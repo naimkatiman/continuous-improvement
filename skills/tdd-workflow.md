@@ -85,6 +85,8 @@ expect(total(cartOf(200.00), "SAVE10")).toEqual(180.00)
 
 Write a test that reproduces the bug before touching the fix. It fails on the current code, showing the reported symptom. If it passes, you have not reproduced the bug: get the exact input and conditions, or tell the user what you tried. Do not fix by guess. Then make the smallest fix, run the focused test, run the full suite, and keep the test.
 
+A bug that shows on only some runs needs more: one failing run is not a reproduction and one passing run is not a fix. Run the test 20 times and record how often it fails, find the cause (order, shared state, timing, a random seed), and write a test that fails every time before you fix it. The `ship` skill, step 3, has the full method. Do not make it pass with a retry, a sleep or a longer timeout.
+
 ## Refactoring
 
 Refactor only when the suite is green, and do not modify tests during it. Run the full suite before and after. If no test covers the code you are about to restructure, first write tests that pass on the current code and prove each can fail by breaking the code briefly. This is the one case where a new test is expected to pass on its first run.
