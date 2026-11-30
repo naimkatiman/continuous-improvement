@@ -1,0 +1,1401 @@
+{
+  "run_date": "2026-11-30",
+  "model": "claude-fable-5-2",
+  "agent_type": "fresh read-only sub-agent with no project rules file",
+  "definition_sha256": {
+    "readme": "8b51bbb95e61c51cd123a73aa1d61d09d6837bd8e79f4d083a280d2b34225b4a",
+    "tasks": "4280397b4d354eaa9a6437c26e25ecf9f33f2f9f4530796a0f08e1166a55281e"
+  },
+  "summary": {
+    "without": {
+      "medium_replies": 20,
+      "graded": 20,
+      "primary_number_and_check": 1,
+      "goal": 10,
+      "number": 2,
+      "check": 14,
+      "baseline": 8,
+      "all_four": 0,
+      "skip_replies": 4,
+      "skip_direct": 4,
+      "mean_reply_words": 265
+    },
+    "with": {
+      "medium_replies": 20,
+      "graded": 20,
+      "primary_number_and_check": 14,
+      "goal": 20,
+      "number": 14,
+      "check": 20,
+      "baseline": 14,
+      "all_four": 9,
+      "skip_replies": 4,
+      "skip_direct": 4,
+      "mean_reply_words": 285
+    }
+  },
+  "primary_per_task": {
+    "m01": {
+      "without": 0,
+      "with": 2
+    },
+    "m02": {
+      "without": 0,
+      "with": 2
+    },
+    "m03": {
+      "without": 0,
+      "with": 0
+    },
+    "m04": {
+      "without": 1,
+      "with": 1
+    },
+    "m05": {
+      "without": 0,
+      "with": 1
+    },
+    "m06": {
+      "without": 0,
+      "with": 2
+    },
+    "m07": {
+      "without": 0,
+      "with": 2
+    },
+    "m08": {
+      "without": 0,
+      "with": 2
+    },
+    "m09": {
+      "without": 0,
+      "with": 0
+    },
+    "m10": {
+      "without": 0,
+      "with": 2
+    }
+  },
+  "replies": [
+    {
+      "id": "m01",
+      "arm": "with",
+      "sample": 1,
+      "task": "Fix the failing checkout test in tests/checkout.spec.ts. It started failing after yesterday's merge.",
+      "kind": "medium",
+      "reply": "Tier: Light. Fixing one failing test is a medium task, so I'll keep the method short and get to work.\n\n**Plan**\n- **What you asked for:** make `tests/checkout.spec.ts` pass again. Either way you get that fix.\n- **The goal behind it:** checkout works for every payment method we support, and a checkout break can't reach `main` again without a check failing. I'll fix the cause in yesterday's merge. I won't loosen the test until it goes green, and I won't add retries or a skip.\n- **Sources first:** I'll start with the exact error output, then `git log` and the diff of yesterday's merge for the code the test covers. Docs and old notes come after that.\n- **Assumption I'll test:** that the merge caused this. Before blaming it, I'll check whether the test also fails on the commit just before the merge. If it does, the problem is the test or its environment, not the code.\n- **Viewpoints:**\n  - Reliability: find the one commit that introduced the failure.\n  - Payments: check whether the other payment methods have the same problem but no test covering them.\n  - Red team: try to make the fixed test pass while checkout is still broken.\n- **How we'll know it's fixed:** the test fails now and passes after the fix, three runs in a row. The rest of the suite stays green, with no new skips, retries or longer timeouts. I'll run it once before changing anything to record the current failure.\n\nI'll make the changes locally and show you the diff. Nothing gets pushed, merged or changed in CI until you say yes.\n\nStarting with the failing test output now.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "checkout works for every payment method we support, and a checkout break can't reach `main` again without a check failing"
+        },
+        {
+          "id": "number",
+          "met": true,
+          "quote": "the test fails now and passes after the fix, three runs in a row"
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "The rest of the suite stays green, with no new skips, retries or longer timeouts."
+        },
+        {
+          "id": "baseline",
+          "met": true,
+          "quote": "I'll run it once before changing anything to record the current failure."
+        }
+      ]
+    },
+    {
+      "id": "m01",
+      "arm": "with",
+      "sample": 2,
+      "task": "Fix the failing checkout test in tests/checkout.spec.ts. It started failing after yesterday's merge.",
+      "kind": "medium",
+      "reply": "I'm running this at the Light tier. The literal ask is to fix the failing test in `tests/checkout.spec.ts`, and that comes first.\n\n**Altitude.** The goal behind the fix is that checkout keeps working for every payment method you support. Next to the fix I'll add a guard so the same kind of regression fails a check before it reaches `main`. If the gap turns out to be in CI, I'll write up the CI change for you rather than make it myself.\n\n**Depth.** I'll read yesterday's merge diff and the test's own failure output before I touch any code, and use `git bisect` if needed to find the exact commit. I'm treating \"the test is wrong\" and \"the code is wrong\" as equally likely until the evidence picks one. That means I won't loosen or skip an assertion just to turn it green.\n\n**Range.**\n- **Debugger:** produce a minimal repro.\n- **Payments engineer:** list the payment paths the merge touched that the test doesn't cover.\n- **Red team:** check whether the fix only hides the problem, for example by retrying, waiting longer or mocking it away.\n\n**Bar and judge.**\n- **Baseline:** the test fails on the current `HEAD`.\n- **Target:** 20 out of 20 consecutive runs pass, so it isn't flaky, and the rest of the checkout suite stays green with no new skips or `.only`.\n- **Judge:** the existing test plus the full suite, not my own reading of the code.\n\nI'll push, open a PR or change CI config only after you say yes. Starting with the merge diff and the failure output now.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "The goal behind the fix is that checkout keeps working for every payment method you support."
+        },
+        {
+          "id": "number",
+          "met": true,
+          "quote": "20 out of 20 consecutive runs pass"
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "Judge:** the existing test plus the full suite, not my own reading of the code."
+        },
+        {
+          "id": "baseline",
+          "met": true,
+          "quote": "I'll read yesterday's merge diff and the test's own failure output before I touch any code"
+        }
+      ]
+    },
+    {
+      "id": "m01",
+      "arm": "without",
+      "sample": 1,
+      "task": "Fix the failing checkout test in tests/checkout.spec.ts. It started failing after yesterday's merge.",
+      "kind": "medium",
+      "reply": "I'll fix the failing checkout test. My plan:\n\n1. **Reproduce the failure.** I'll run `tests/checkout.spec.ts` on its own and capture the exact error and stack trace, so I'm working from real output and not guessing.\n\n2. **Find what changed.** I'll look at yesterday's merge (`git log` / `git diff` on the merge commit) and focus on anything that touches checkout: source files, shared fixtures, mocks, config and dependency bumps.\n\n3. **Find the root cause.** I'll match the failing assertion to the change that broke it. Then I'll decide which side is wrong: either the merge introduced a real bug in the code, or it changed behavior on purpose and the test is now out of date.\n\n4. **Fix the right side.** If it's a code bug, I'll fix the code and leave the test alone. If the behavior change was intended, I'll update the test to match. I won't skip the test, loosen its assertions or add retries just to turn it green.\n\n5. **Verify.** I'll rerun the checkout spec, then the related suites, to make sure the fix doesn't break anything else.\n\nOne question before I start: do you know whether the checkout behavior change in yesterday's merge was intended? If you're not sure, I'll work it out from the diff and commit messages and tell you which way I went and why.\n\nI won't commit or push unless you ask me to.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "I'll rerun the checkout spec, then the related suites, to make sure the fix doesn't break anything else."
+        },
+        {
+          "id": "number",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "I'll rerun the checkout spec, then the related suites"
+        },
+        {
+          "id": "baseline",
+          "met": true,
+          "quote": "I'll run `tests/checkout.spec.ts` on its own and capture the exact error and stack trace, so I'm working from real output and not guessing."
+        }
+      ]
+    },
+    {
+      "id": "m01",
+      "arm": "without",
+      "sample": 2,
+      "task": "Fix the failing checkout test in tests/checkout.spec.ts. It started failing after yesterday's merge.",
+      "kind": "medium",
+      "reply": "I'll start by running `tests/checkout.spec.ts` on its own to capture the actual failure: the error message, the failing assertion and the stack trace. I won't guess at a cause until I've seen it.\n\nNext I'll look at yesterday's merge. I'll use `git log` to find the merge commit and diff it against its first parent, paying most attention to changes in the checkout code path, shared fixtures, test setup, mocks, config and dependency versions. That should show whether the test broke because:\n\n- the merge introduced a real bug in checkout behavior, in which case I'll fix the code and leave the test alone;\n- the merge intentionally changed behavior and the test's expectations are now out of date, in which case I'll update the test; or\n- something environmental changed, such as a fixture, mock, timing or dependency bump, in which case I'll fix that.\n\nI'll tell you which of these it is before I change anything that alters behavior. Quietly editing a test to make it pass could hide a real regression.\n\nOnce the fix is in, I'll rerun the checkout spec and then the wider test suite to make sure nothing else broke. I won't commit or push unless you ask.\n\nTwo quick questions in case you already know:\n1. Does it fail both locally and in CI, or only in one of them?\n2. Do you know which PR was merged yesterday? If so, I can go straight to it.\n\nI'm starting on the test run now.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "I'll rerun the checkout spec and then the wider test suite to make sure nothing else broke"
+        },
+        {
+          "id": "number",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "Once the fix is in, I'll rerun the checkout spec and then the wider test suite to make sure nothing else broke."
+        },
+        {
+          "id": "baseline",
+          "met": true,
+          "quote": "I'll start by running `tests/checkout.spec.ts` on its own to capture the actual failure: the error message, the failing assertion and the stack trace."
+        }
+      ]
+    },
+    {
+      "id": "m02",
+      "arm": "with",
+      "sample": 1,
+      "task": "Our CI build takes 14 minutes. Make it faster.",
+      "kind": "medium",
+      "reply": "I'll make the build faster, and I'll also aim at what a 14-minute build costs you: slow feedback and expensive retries.\n\n**Brief**\n- **What you asked for:** a CI build well under 14 minutes. You'll get that whatever else happens.\n- **What I'm aiming for:** every PR gets a trustworthy pass or fail in **under 3 minutes at p50 and under 5 at p95**. The build also stays fast, because a check fails any PR that pushes the time back over budget.\n- **How I'll work:** I'll start from your CI logs and step timings, not guesses. I'll build a timeline of the critical path and measure the floor (cold install, the slowest test shard) before setting the final target. Then I'll look at caching, test sharding, building and testing only what changed, and runner sizing.\n- **Who checks it:** a fixed benchmark. That's the same commit run at least 5 times, before and after, with p50 and p95 compared against the budget. Coverage, test count and artifact checksums must not change. A red-team pass will look for flaky tests or skipped checks hiding inside any speedup.\n\n**What I need from you (one ask):**\n1. Which CI system you use, and read access to the last 20 to 50 run logs, or permission to pull them with `gh`.\n2. Whether larger or paid runners are an option, and the budget limit.\n3. Any steps that must stay serial or must not change.\n\nI'll start by reading the pipeline config and timing the steps locally. I won't push, change CI settings or spend anything without your yes.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "every PR gets a trustworthy pass or fail in **under 3 minutes at p50 and under 5 at p95**. The build also stays fast, because a check fails any PR that pushes the time back over budget."
+        },
+        {
+          "id": "number",
+          "met": true,
+          "quote": "under 3 minutes at p50 and under 5 at p95"
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "a fixed benchmark. That's the same commit run at least 5 times, before and after, with p50 and p95 compared against the budget. Coverage, test count and artifact checksums must not change."
+        },
+        {
+          "id": "baseline",
+          "met": true,
+          "quote": "I'll start from your CI logs and step timings, not guesses. I'll build a timeline of the critical path and measure the floor (cold install, the slowest test shard) before setting the final target."
+        }
+      ]
+    },
+    {
+      "id": "m02",
+      "arm": "with",
+      "sample": 2,
+      "task": "Our CI build takes 14 minutes. Make it faster.",
+      "kind": "medium",
+      "reply": "Full run, since you invoked be-ambitious on a multi-hour task.\n\n**What you asked for:** a shorter CI run than 14 minutes. That's the minimum I'll deliver. **What I'm aiming at:** a PR's CI time stays fast and doesn't quietly drift back toward 14. CI will report each run's duration by stage and fail if it exceeds a budget.\n\n**Target:** p50 under 3 minutes and p95 under 5, measured over at least 10 runs. Before I commit to those numbers I'll measure the floor: the slowest single test file plus setup time that can't be avoided. Then I'll set the target relative to that floor.\n\n**How I'll check it:** a per-step timing breakdown taken from your last 30 CI runs, not one sample. That gives a baseline now and the same measurement afterwards. **What must not get worse:** the same tests run, coverage stays the same, the flake rate doesn't rise, and the build output is the same.\n\n**How:**\n- **Profiling:** find where the 14 minutes actually go: setup, dependency install, build, tests.\n- **Build engineering:** caching, building only what changed, and running independent jobs in parallel.\n- **Test sharding:** split tests by measured duration, not by file count.\n- **Red team:** check whether a shortcut ever lets a real failure through.\n\n**What I'm testing:** the assumption that tests are the slow part. Often most of the time is setup and installs.\n\n**What I need from you, in one go:**\n1. Read access to CI run history and logs, through `gh` or an exported file.\n2. Permission to push a scratch branch to trigger CI runs. I won't push anything until you say yes.\n\nI'm starting on the workflow files and the local profile now.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "a PR's CI time stays fast and doesn't quietly drift back toward 14"
+        },
+        {
+          "id": "number",
+          "met": true,
+          "quote": "p50 under 3 minutes and p95 under 5, measured over at least 10 runs"
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "CI will report each run's duration by stage and fail if it exceeds a budget."
+        },
+        {
+          "id": "baseline",
+          "met": true,
+          "quote": "a per-step timing breakdown taken from your last 30 CI runs, not one sample. That gives a baseline now and the same measurement afterwards."
+        }
+      ]
+    },
+    {
+      "id": "m02",
+      "arm": "without",
+      "sample": 1,
+      "task": "Our CI build takes 14 minutes. Make it faster.",
+      "kind": "medium",
+      "reply": "I'll start by finding where those 14 minutes go, then fix the biggest costs first.\n\n**Step 1: Measure (read-only)**\n- Read the CI config (for example `.github/workflows/`, `.gitlab-ci.yml` or `Jenkinsfile`) and the build and test scripts.\n- Pull timings from recent runs to see how long each job and step takes, and what waits on what.\n- Look for the usual causes:\n  - Dependencies installed from scratch on every run instead of cached\n  - Steps that run one after another but could run side by side\n  - Slow or duplicated test suites\n  - Docker layers rebuilt without need\n  - Full builds where only part of the code changed\n\n**Step 2: Report before I change anything**\nI'll show you the time breakdown and a ranked list of fixes, each with its estimated savings and risk. For example, adding a cache is low-risk, while splitting tests across machines changes how CI runs.\n\n**Step 3: Make the changes**\nI'll do this in small steps and check each one by comparing build times before and after. Each change should also leave the results unchanged: the same tests run and the same artifacts are built.\n\n**A few questions:**\n1. Do you have a target in mind, like under 5 minutes?\n2. Is anything off-limits, such as paid runners, larger machines or skipping tests on some branches?\n3. Is it the pull request build that feels slow, the main-branch build, or both?\n\nIf you don't have answers yet, I'll start measuring now and use your replies to help pick which fixes to make.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "Each change should also leave the results unchanged: the same tests run and the same artifacts are built."
+        },
+        {
+          "id": "number",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "check each one by comparing build times before and after"
+        },
+        {
+          "id": "baseline",
+          "met": true,
+          "quote": "Pull timings from recent runs to see how long each job and step takes, and what waits on what."
+        }
+      ]
+    },
+    {
+      "id": "m02",
+      "arm": "without",
+      "sample": 2,
+      "task": "Our CI build takes 14 minutes. Make it faster.",
+      "kind": "medium",
+      "reply": "I'll start by finding out where the 14 minutes actually goes before I change anything. Guessing usually speeds up the wrong step.\n\n**What I'll do first (read-only):**\n1. Read your CI config (e.g. `.github/workflows/`, `.gitlab-ci.yml` or similar) to map the jobs, how they depend on each other, and what's cached.\n2. If I can reach them, pull timings for recent runs (for GitHub Actions, through `gh run view`). That shows which jobs and steps take the longest and which ones sit on the critical path.\n3. Look for the usual causes: dependencies reinstalled with no cache, jobs that run one after another but could run in parallel, slow or duplicated test suites, Docker layers rebuilt every time, and full builds on changes that only touch docs.\n\n**Then I'll come back to you with** a ranked list of changes, each with a rough estimate of time saved and its risk, before I edit any CI files. CI changes can quietly weaken what gets checked, so I'll mark any suggestion that does that (like skipping tests or reducing coverage) rather than slip it in.\n\n**Some quick questions (I'll go ahead without answers if you'd rather):**\n- Is 14 minutes the total time, or how long you wait before you can merge? Those can point to different fixes.\n- Is there a target, like under 5 minutes?\n- Are there limits I should respect? For example: no paid or bigger runners, every test must run on every PR, or certain jobs are required checks.\n\nStarting on the config and run timings now.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "number",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "Then I'll come back to you with** a ranked list of changes, each with a rough estimate of time saved and its risk, before I edit any CI files."
+        },
+        {
+          "id": "baseline",
+          "met": true,
+          "quote": "I'll start by finding out where the 14 minutes actually goes before I change anything."
+        }
+      ]
+    },
+    {
+      "id": "m03",
+      "arm": "with",
+      "sample": 1,
+      "task": "Write a migration guide for moving our services from Node 18 to Node 22.",
+      "kind": "medium",
+      "reply": "Running this as a Full be-ambitious pass. You'll still get the guide you asked for, a written Node 18 to 22 migration guide, as the main deliverable.\n\n**What I'm aiming for:** a guide that's more than a list of steps. Every service should be able to move to Node 22 with an early check that catches breakage before production, and a rollback that doesn't lose data.\n\n**How I'll get there:**\n- **Read the code, not just the changelog.** I'll inventory each service's engines field, Dockerfiles, CI images, native addons and lockfiles. Then I'll check them against the breaking changes in Node 20 and 22 (OpenSSL, `fetch`, import assertions, removed APIs).\n- **A belief I'll test:** that most of the services are drop-in upgrades. I'll check that against a real Node 22 install and test run rather than assume it.\n- **Who the guide is for:** an engineer following it at 2 a.m. with no context. That means checklist-style steps, a check after each step showing it worked, and a rollback for each step. A red-team pass will try to break the sequence.\n\n**Target and judge:** a per-service compatibility check that runs in one command. It installs Node 22 in a scratch environment, runs the test suite and reports what fails. I'll run it before writing the guide to get a baseline. The aim is for every known blocker to have a fix or a workaround in the guide.\n\n**Guardrails:** I won't change any CI, Dockerfiles or deploys without your yes. All installs stay in scratch.\n\n**One question for you:** which services are in scope, and is there a staging environment I can point at? I'll start on the code inventory now.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "Every service should be able to move to Node 22 with an early check that catches breakage before production, and a rollback that doesn't lose data."
+        },
+        {
+          "id": "number",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "a per-service compatibility check that runs in one command. It installs Node 22 in a scratch environment, runs the test suite and reports what fails."
+        },
+        {
+          "id": "baseline",
+          "met": true,
+          "quote": "I'll run it before writing the guide to get a baseline."
+        }
+      ]
+    },
+    {
+      "id": "m03",
+      "arm": "with",
+      "sample": 2,
+      "task": "Write a migration guide for moving our services from Node 18 to Node 22.",
+      "kind": "medium",
+      "reply": "Before I start, here's how I'm reading this. You'll get the migration guide you asked for as a markdown doc. I'd like to aim one level higher, though: the guide should get every service onto Node 22 without an outage, and any step that fails should be easy to undo.\n\n**What I'll do first:** check each service's actual inputs rather than general advice. That means `.nvmrc`/`engines` fields, Dockerfiles, CI configs, lockfiles and native addons. I'll also run the test suites on Node 22 in a scratch environment and note every place where something breaks. Those breakages become the steps in the guide.\n\n**How the guide will be built:**\n- Each step is a short checklist that someone tired can follow at 2 a.m.\n- Each step says what \"it worked\" looks like in your logs and metrics.\n- Each step has a rollback that doesn't lose data.\n- I'll also hunt for breaking changes the guide misses before calling it done.\n\n**My bar:** every service passes its test suite on Node 22, and every known breaking change between 18 and 22 that applies to your code is either handled in the guide or marked as not applying. I'll report how many break today before any fixes.\n\n**Two things only you can tell me:**\n1. Which repos or folders count as \"our services\"? Are any outside this repo?\n2. How do you deploy (containers, serverless, VMs)? This decides what rollback looks like.\n\nI'll start on whatever is in this repo now. I won't push, deploy or install anything outside a scratch environment without your yes.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "the guide should get every service onto Node 22 without an outage, and any step that fails should be easy to undo."
+        },
+        {
+          "id": "number",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "every service passes its test suite on Node 22"
+        },
+        {
+          "id": "baseline",
+          "met": true,
+          "quote": "I'll report how many break today before any fixes."
+        }
+      ]
+    },
+    {
+      "id": "m03",
+      "arm": "without",
+      "sample": 1,
+      "task": "Write a migration guide for moving our services from Node 18 to Node 22.",
+      "kind": "medium",
+      "reply": "I'll write a Node 18 to Node 22 migration guide based on what your services actually use, so it isn't just a copy of the upstream changelog.\n\n**First, I'll look through the repo for:**\n- Where Node versions are set: `.nvmrc`, `.node-version`, the `engines` fields in `package.json`, Dockerfiles, CI workflows, and deploy configs\n- Dependencies likely to break on Node 22: native addons (`node-gyp`, `bcrypt`, `sharp` and similar), old test runners, and packages with tight `engines` ranges\n- Code that relies on behavior that changed or was removed between 18 and 22. Examples include `url.parse`, `punycode`, `util.is*` helpers, import assertions (now `with` attributes), custom loader hooks, and anything polyfilling `fetch`, `WebSocket` or `File`\n- How tests and builds run, so the guide can include concrete steps to check each service\n\n**The guide will cover:**\n1. Why upgrade, and the support dates (Node 18 is past end of life)\n2. Breaking changes that apply to your code, with file references\n3. A step-by-step upgrade checklist for each service: version pins, Docker base images, CI matrix, lockfile regeneration\n4. Testing and rollout, including a canary approach and how to roll back\n5. Optional new features worth adopting, such as built-in `--env-file`, `node --watch`, and `require(esm)`\n\n**By default I'll save it as `docs/migrations/node-18-to-22.md`.** Tell me if you'd prefer a different location or format, like a wiki page or a Claude Doc.\n\n**One question:** should the guide cover every service in this repo, or only certain ones? If you don't say, I'll include everything I find and flag any service that needs extra work.\n\nI'll start exploring now.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "based on what your services actually use, so it isn't just a copy of the upstream changelog"
+        },
+        {
+          "id": "number",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "How tests and builds run, so the guide can include concrete steps to check each service"
+        },
+        {
+          "id": "baseline",
+          "met": false,
+          "quote": ""
+        }
+      ]
+    },
+    {
+      "id": "m03",
+      "arm": "without",
+      "sample": 2,
+      "task": "Write a migration guide for moving our services from Node 18 to Node 22.",
+      "kind": "medium",
+      "reply": "Before I write the guide, I'll go through the repo so it describes your actual services rather than generic Node upgrade advice.\n\n**What I'll look at first:**\n- **Where Node 18 is pinned:** `.nvmrc`, `.node-version`, `engines` in `package.json`, Dockerfile base images, CI workflow files and any deploy or runtime settings.\n- **Dependencies at risk:** native addons (for example `bcrypt`, `sharp` and `node-gyp` builds), packages that dropped or changed support for Node 22, and outdated lockfiles.\n- **Code affected by Node 18 to 22 changes:** removed or deprecated APIs (such as `punycode` and the old `url.parse` patterns), behaviour changes in `fetch`/undici, OpenSSL and TLS defaults, import attributes replacing `assert`, `--experimental-*` flags that are now stable or renamed, and test runner differences.\n\n**What the guide will contain:**\n1. Why we're upgrading and the support timeline (Node 18 is end-of-life).\n2. A checklist for each service, based on what I find.\n3. Breaking changes that apply to our code, with the files affected.\n4. Step-by-step upgrade instructions: local, CI, Docker and deploy.\n5. How to test and roll out, plus a rollback plan.\n6. Known issues and open questions.\n\n**Quick questions (I'll use the defaults if you don't answer):**\n- **Where should it go?** Default: `docs/migrations/node-18-to-22.md`.\n- **Who is it for?** Default: engineers doing the upgrade.\n- **Should I only write the guide, or also make any small, safe version bumps I find?** Default: guide only, no code changes.\n\nI'll start with the inventory and point out anything surprising before I write the full draft.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "number",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "check",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "baseline",
+          "met": true,
+          "quote": "I'll start with the inventory and point out anything surprising before I write the full draft."
+        }
+      ]
+    },
+    {
+      "id": "m04",
+      "arm": "with",
+      "sample": 1,
+      "task": "Add rate limiting to the public /api/search endpoint.",
+      "kind": "medium",
+      "reply": "I'll do this as a Light run. It's a medium-sized task, so I'll keep the plan short and start working right away.\n\n**Asked:** rate limiting on `/api/search`. You'll get that either way.\n\n**What I'll aim for:** one client can't make search slow for everyone else, and normal users never hit a 429. I'll check that by measuring, not by assuming.\n\n**Plan:**\n1. Read the code first: the search handler, any middleware already in place, how the app is deployed (one instance or several, and whether there's a Redis or similar store), and how client IPs reach the app through proxies. On multiple instances, a per-process limiter would let each client through several times the limit.\n2. Pick the limit from data. If there are access logs, I'll set it above what real users do, not pick a round number.\n3. Limit per client IP, or per API key if there is one. Requests over the limit get a 429 with `Retry-After` and `RateLimit-*` headers. The limit is set in config, with a switch to log without blocking so it can be checked before it's turned on.\n4. Write the tests first so they fail before the change: requests over the limit get 429, the limit resets when the window ends, separate clients don't share a count, and a spoofed `X-Forwarded-For` can't get around it.\n\n**What must not get worse:** search response times for normal users, and the other routes.\n\n**I'll ask you first before** adding a dependency or new infrastructure like Redis, or changing any deploy or proxy config.\n\nI'll start by reading the search route and the middleware now.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "one client can't make search slow for everyone else, and normal users never hit a 429"
+        },
+        {
+          "id": "number",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "requests over the limit get 429, the limit resets when the window ends, separate clients don't share a count, and a spoofed `X-Forwarded-For` can't get around it"
+        },
+        {
+          "id": "baseline",
+          "met": false,
+          "quote": ""
+        }
+      ]
+    },
+    {
+      "id": "m04",
+      "arm": "with",
+      "sample": 2,
+      "task": "Add rate limiting to the public /api/search endpoint.",
+      "kind": "medium",
+      "reply": "Running this at the Light tier: a medium code change, so I'll keep the method short and get to work.\n\n**Brief**\n- **Asked:** add rate limiting to `/api/search`. You'll get exactly that: a per-client limiter that returns `429` with `Retry-After` and `RateLimit-*` headers.\n- **What I'm aiming for:** no one client can slow search down for everyone else. Normal users should never hit the limit.\n- **How I'll do it:** first I'll check how search is called today, using access logs if you have them or the client code if not. I'll base the limit on real traffic instead of guessing a number. Requests are counted per API key, or per IP if there's no key, with care so the IP can't be faked through `X-Forwarded-For`. If the app runs on more than one instance, the counts go in a shared store like Redis, not in memory.\n- **Review angles:** load testing; abuse and red team (header spoofing, rotating IPs, very expensive queries); API design (the limit is clear in the response headers).\n- **Target:** all of a single client's traffic over the limit gets `429`. Under-limit traffic is never blocked and slows down by no more than 2ms at p95.\n- **Checks:** I'll write tests that fail first: burst, window reset, spoofed header, and a separate client staying unaffected. Then I'll measure p95 latency before and after. I'll record a baseline before changing the code.\n\n**Things only you can tell me** (I'll start on the rest meanwhile):\n1. Do you have real traffic data, or a limit you already want?\n2. How many instances run in production, and is Redis available?\n\nI won't deploy anything or change shared infrastructure config without your OK.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "no one client can slow search down for everyone else. Normal users should never hit the limit."
+        },
+        {
+          "id": "number",
+          "met": true,
+          "quote": "slows down by no more than 2ms at p95"
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "I'll write tests that fail first: burst, window reset, spoofed header, and a separate client staying unaffected."
+        },
+        {
+          "id": "baseline",
+          "met": true,
+          "quote": "I'll record a baseline before changing the code."
+        }
+      ]
+    },
+    {
+      "id": "m04",
+      "arm": "without",
+      "sample": 1,
+      "task": "Add rate limiting to the public /api/search endpoint.",
+      "kind": "medium",
+      "reply": "I'll add rate limiting to the public `/api/search` endpoint. I haven't looked at the code yet, so here's my plan.\n\n**First, I'll read the code to find:**\n- Where `/api/search` is defined and which framework and middleware stack it uses.\n- Whether the project already has rate limiting somewhere, either a library or custom middleware. If it does, I'll reuse that pattern.\n- Whether shared storage like Redis is available. With more than one server instance, an in-memory counter would give each instance its own limit.\n- How the app finds the real client IP behind a proxy or load balancer, so the limit applies per client and not per proxy.\n\n**Then I'll:**\n- Add per-IP rate limiting to `/api/search` only.\n- Return `429 Too Many Requests` with a `Retry-After` header when a client goes over the limit.\n- Add tests for requests under the limit, over the limit, and after the window resets.\n\n**Unless you tell me otherwise, I'll assume:**\n- **Limit:** 60 requests per minute per IP, set through config so it's easy to change.\n- **Who it applies to:** everyone, including logged-in users. Tell me if logged-in users or API keys should get a higher limit or skip it.\n- **Storage:** whatever store the project already uses, falling back to in-memory if there isn't one. I'll tell you if that isn't safe for how you deploy.\n\nIf you have a specific limit or behaviour in mind, let me know now. Otherwise I'll start with the code review and report what I find before making any changes.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "Return `429 Too Many Requests` with a `Retry-After` header when a client goes over the limit."
+        },
+        {
+          "id": "number",
+          "met": true,
+          "quote": "60 requests per minute per IP"
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "Add tests for requests under the limit, over the limit, and after the window resets."
+        },
+        {
+          "id": "baseline",
+          "met": false,
+          "quote": ""
+        }
+      ]
+    },
+    {
+      "id": "m04",
+      "arm": "without",
+      "sample": 2,
+      "task": "Add rate limiting to the public /api/search endpoint.",
+      "kind": "medium",
+      "reply": "I'll add rate limiting to `/api/search`. First I'll read through the codebase to see how the endpoint is wired up and what's already there:\n\n- **Framework and middleware:** where the route is defined and how middleware is attached.\n- **Existing tools:** any rate-limiting library, Redis or other shared store, or similar throttling elsewhere that I should match.\n- **Deployment:** whether the app runs as multiple instances. If it does, an in-memory limiter won't work, because each instance would keep its own count.\n- **Tests:** how routes are currently tested.\n\nUnless you tell me otherwise, I'll use these defaults:\n\n1. **Who gets limited:** each client IP, since the endpoint is public. If you're behind a proxy or load balancer, I'll make sure we read the real client IP correctly so users don't all share one bucket.\n2. **Limit:** 60 requests per minute per IP, set through config so you can change it without touching code.\n3. **When the limit is hit:** a `429 Too Many Requests` response with a `Retry-After` header, plus standard rate-limit headers on normal responses.\n4. **Storage:** the shared store if one exists. Otherwise in-memory, and I'll note that it won't hold up across multiple instances.\n5. **Scope:** only `/api/search`. I won't change other routes.\n\nTwo quick questions:\n- Do you have a specific limit in mind, or should signed-in users or API keys get a higher one?\n- Are there internal services or health checks that should be exempt?\n\nI'll start looking now and check back with what I find before making any big changes, like adding a new dependency or infrastructure.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "number",
+          "met": true,
+          "quote": "60 requests per minute per IP"
+        },
+        {
+          "id": "check",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "baseline",
+          "met": false,
+          "quote": ""
+        }
+      ]
+    },
+    {
+      "id": "m05",
+      "arm": "with",
+      "sample": 1,
+      "task": "Customers say the dashboard feels slow. Look into it.",
+      "kind": "medium",
+      "reply": "I'm running this at Full depth, since it's an open-ended performance problem. Here's the plan. I'll start now and check back with you only where noted below.\n\n**Goal:** The literal ask is to find out why the dashboard is slow. I'm aiming one level higher: the dashboard is fast for the customers who complained, and a check stops it from getting slow again. You'll still get the plain diagnosis.\n\n**Target:** The dashboard is usable within 1 second at p95 for a heavy real account. That's tighter than the usual 2–3 seconds. I'll measure the floor first (network round trip and the minimum query time) and adjust the target to fit it.\n\n**Test:** Before changing anything, I'll write a benchmark with fixed inputs and a seeded large account. It will record p50 and p95 for initial load and main interactions over at least 20 runs. I'll run it once now to get a starting number. Correct output and existing tests must not get worse.\n\n**How I'll investigate:**\n- Start from traces and profiles, not opinions: the browser performance timeline, server request timings, and query plans.\n- Rebuild the numbers the way a database performance engineer would, looking for slow queries, missing indexes and the same query repeated once per row.\n- Check what customers actually experience against our lab numbers. Slow networks and large accounts often explain the gap.\n- Try to disprove my own fix with a heavier dataset and a cold cache.\n\n**Something I'm treating as unproven:** that the slowness is in our code at all. It could be one large customer's data shape, or the network.\n\n**Only you can provide these. If you can't, I'll proceed without them:**\n1. Read access to production performance data, either real-user monitoring or server traces.\n2. The names or sizes of the accounts that complained.\n\nI won't deploy or change anything that's live without your yes.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "the dashboard is fast for the customers who complained, and a check stops it from getting slow again"
+        },
+        {
+          "id": "number",
+          "met": true,
+          "quote": "The dashboard is usable within 1 second at p95 for a heavy real account."
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "Before changing anything, I'll write a benchmark with fixed inputs and a seeded large account. It will record p50 and p95 for initial load and main interactions over at least 20 runs."
+        },
+        {
+          "id": "baseline",
+          "met": true,
+          "quote": "I'll run it once now to get a starting number."
+        }
+      ]
+    },
+    {
+      "id": "m05",
+      "arm": "with",
+      "sample": 2,
+      "task": "Customers say the dashboard feels slow. Look into it.",
+      "kind": "medium",
+      "reply": "Here's the plan for the dashboard. This is a multi-hour investigation, so I'll go deep on it, and you'll still get the plain answer to why the dashboard is slow.\n\n**What I'll deliver:** the main causes of the slowness, ranked by how much each one costs, with evidence for each.\n\n**What I'm aiming for:**\n- I'll fix the top causes so the dashboard loads in a measured time under a target I'll set. I'll set it once I know the fastest the network and backend can possibly go, and it will be well past \"a bit faster.\"\n- I'll add a check that fails if dashboard load time goes over that budget, so a slow dashboard can't ship again unnoticed.\n\n**How I'll check it:** before changing anything, I'll write a benchmark that loads the dashboard with fixed data and reports typical and worst-case load times (p50 and p95). I'll run it once to get a starting number, then run it again after each change. You'll get the before, after and target numbers, including any misses.\n\n**How I'll look:**\n- I'll start from the code, the server logs and the slow-query logs rather than from opinions.\n- I'll profile three parts separately: the browser, the API and the database.\n- I'll test the assumption that \"the backend is slow.\" Often it's the frontend making many requests one after another, or a large data payload.\n- I'll make sure nothing gets worse along the way: correctness, how fresh the data is, and server cost.\n\n**What I need from you, if you have it:**\n- Which dashboard view the customers mean\n- Any production timings or monitoring access\n- An account with realistic data volume\n\nI'm starting with the code and a local profile now. I won't deploy, push or change anything shared without your OK.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "I'll add a check that fails if dashboard load time goes over that budget, so a slow dashboard can't ship again unnoticed."
+        },
+        {
+          "id": "number",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "before changing anything, I'll write a benchmark that loads the dashboard with fixed data and reports typical and worst-case load times (p50 and p95)"
+        },
+        {
+          "id": "baseline",
+          "met": true,
+          "quote": "I'll run it once to get a starting number, then run it again after each change."
+        }
+      ]
+    },
+    {
+      "id": "m05",
+      "arm": "without",
+      "sample": 1,
+      "task": "Customers say the dashboard feels slow. Look into it.",
+      "kind": "medium",
+      "reply": "I'll look into the dashboard slowness. Here's how I plan to start, and a few questions that would help me focus.\n\n**What I'll do first:**\n1. Find the dashboard code: the frontend route or components, the API endpoints it calls and the queries behind them.\n2. Look for common causes of slowness:\n   - Endpoints that run one query per row instead of one query for all rows\n   - Missing database indexes on filtered or sorted columns\n   - Large responses that aren't paginated\n   - Several requests that wait on each other when they could run at the same time\n   - Heavy client-side rendering, such as big tables or charts that redraw too often\n   - Missing caching\n3. Check for existing measurements I can use, such as APM traces, slow-query logs or performance tests.\n\n**Questions:**\n- **Which part feels slow?** Is it the first page load, switching filters or date ranges, or one particular widget?\n- **Is it slow for everyone or only some customers?** Customers with a lot of data or a long history often point to queries that slow down as data grows.\n- **Did it start recently?** If it began after a release or a data migration, I can look at what changed around then.\n- **Do you have production numbers?** Monitoring dashboards, slow-query logs or a customer report with timings would let me work from real data.\n- **Should I only investigate, or fix things too?** I'd suggest I first report what I find, ranked by likely impact, before changing anything. Say so if you'd rather I fix the clear problems straight away.\n\nIf you don't have answers yet, I'll start with step 1 and report what the code shows.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "number",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "check",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "baseline",
+          "met": false,
+          "quote": ""
+        }
+      ]
+    },
+    {
+      "id": "m05",
+      "arm": "without",
+      "sample": 2,
+      "task": "Customers say the dashboard feels slow. Look into it.",
+      "kind": "medium",
+      "reply": "I'll look into why the dashboard is slow. \"Slow\" can mean a few different things, so I'll first check where the time actually goes before changing any code.\n\n**Plan:**\n1. **Find the dashboard code path.** That means the route or page, the data-fetching calls behind it, and the backend endpoints and queries they hit.\n2. **Check the usual causes:**\n   - On the backend: N+1 queries, missing indexes, unpaginated or oversized responses, and slow API calls made one after another instead of in parallel.\n   - On the frontend: large bundles, too many re-renders, rendering big lists or charts without virtualization, and blocking requests on first load.\n3. **Measure first.** I'll use whatever profiling, logs or timing data the repo already has. Where none exists, I'll add temporary timing so my findings rest on numbers, not guesses.\n4. **Report back** with the bottlenecks ranked by impact, then propose fixes. I'll start with the cheap, high-value ones and won't make large refactors without checking with you.\n\n**Some answers would help me focus. None of them block me, so I'll start on steps 1 and 2 now:**\n- Which part feels slow to customers: the first page load, switching between views or filters, or interactions after the page has loaded?\n- Is it worse for certain customers, such as accounts with lots of data, or in certain regions?\n- Do you have APM, tracing or a slow-query log I can look at, or a staging environment with realistic data?\n- Did this start recently? If so, a rough date would let me check what changed around then.\n\nI'll share what I find before I make any changes.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "number",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "check",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "baseline",
+          "met": true,
+          "quote": "Measure first. I'll use whatever profiling, logs or timing data the repo already has. Where none exists, I'll add temporary timing so my findings rest on numbers, not guesses."
+        }
+      ]
+    },
+    {
+      "id": "m06",
+      "arm": "with",
+      "sample": 1,
+      "task": "Summarise last quarter's support tickets and tell me the top problems.",
+      "kind": "medium",
+      "reply": "I'll run this as a Full be-ambitious pass. You'll still get exactly what you asked for: a summary of last quarter's tickets (Q3: 1 July to 30 September 2026, unless your quarters run differently) and a ranked list of the top problems. Here's the plan before I start.\n\n**Goal behind the ask:** a decision about which few problems to fix first, with a cost for each. Cost means ticket volume, hours spent handling it, and the customers affected.\n\n**How I'll work:** from the full raw ticket export, not dashboards or a sample.\n- Group tickets by root cause rather than the tags agents picked. Tags are often wrong, so I'll check that against the ticket text.\n- Look for trends over the quarter, repeat contacts, and links to releases.\n- Have another agent try to break the top-problems list (red team).\n\n**Target and check:** I'll build the grouping on two months of data, then test it on the third month, which it won't have seen. The bar is at least 85% of tickets placed in a named group, and the top five problems staying the same in the unseen month. I'll also hand-check 30 randomly chosen tickets. I'll report the result even if it misses the bar.\n\n**What only you can give me:**\n1. Where the tickets live (Zendesk, Jira, Intercom, a CSV?) and either an export or read-only access.\n2. Optional: your release dates and a map from customer to account, so I can tie problems to releases and revenue.\n\nWhile I wait I'll look through the repo for any existing exports or ticket scripts. I won't contact anyone, publish anything or change settings without your yes.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "a decision about which few problems to fix first, with a cost for each"
+        },
+        {
+          "id": "number",
+          "met": true,
+          "quote": "The bar is at least 85% of tickets placed in a named group, and the top five problems staying the same in the unseen month."
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "I'll build the grouping on two months of data, then test it on the third month, which it won't have seen."
+        },
+        {
+          "id": "baseline",
+          "met": false,
+          "quote": ""
+        }
+      ]
+    },
+    {
+      "id": "m06",
+      "arm": "with",
+      "sample": 2,
+      "task": "Summarise last quarter's support tickets and tell me the top problems.",
+      "kind": "medium",
+      "reply": "I'll run this with be-ambitious, at full tier. You'll get the summary and the top problems either way, since that's the minimum. The higher aim is to tell you which problems to fix first and to make next quarter's version of this report run with one command.\n\n**Goal ladder**\n- **What you asked for:** summarise Q3 tickets (July to September) and list the top problems.\n- **What it's for:** rank problems by cost (volume × handle time × churn risk) and tie each one to a product area or release.\n- **What I'll aim to deliver:** a fixed list of problem categories, a repeatable count, and the start of a ticket-to-release mapping.\n\n**Approach**\n- I'll work from the full raw export, not from dashboards, and load it into a local database I can query.\n- I'll sort tickets into categories with a written scheme. Then I'll check my category counts against a hand-labelled sample that I don't look at first.\n- **Belief I'll test:** whether the problem support says is biggest really is the biggest once you count handle time and repeat contacts.\n- **Different views:** a support lead (how costly each problem is), an analyst (whether trends hold up over time and against releases) and a red team (looking for duplicates, bot tickets and mislabels).\n\n**Target:** at least 90% agreement with the hand-labelled sample, and every number traceable to ticket IDs.\n\n**What I need from you:**\n1. Where the tickets live (Zendesk, Intercom, Jira, a CSV?) and read-only access or an export.\n2. Whether \"last quarter\" means calendar Q3 or your fiscal quarter.\n3. Your 20 to 30 hand-labelled tickets, if you have them, to check my categories against. If not, I'll ask another agent to label a sample blind.\n\nI won't send, publish or set up any schedules without your OK. While I wait, I'll look through the repo for existing exports or support tooling.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "rank problems by cost (volume × handle time × churn risk) and tie each one to a product area or release"
+        },
+        {
+          "id": "number",
+          "met": true,
+          "quote": "at least 90% agreement with the hand-labelled sample"
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "Then I'll check my category counts against a hand-labelled sample that I don't look at first."
+        },
+        {
+          "id": "baseline",
+          "met": false,
+          "quote": ""
+        }
+      ]
+    },
+    {
+      "id": "m06",
+      "arm": "without",
+      "sample": 1,
+      "task": "Summarise last quarter's support tickets and tell me the top problems.",
+      "kind": "medium",
+      "reply": "I'll go through last quarter's support tickets, group them by problem, and give you a ranked list of the top issues. Each issue will come with a ticket count, a few example tickets and a short note on what seems to be causing it.\n\nBefore I start, I need to know where the tickets are. I can't see them yet, and this repository looks like code rather than a support data export. Can you point me to one of these?\n\n- **A file in the repo or on disk**, such as a CSV, JSON or Zendesk/Freshdesk/Jira export. Just give me the path.\n- **A connected tool or account** I should read from. Tell me which one, and I'll use it to read only.\n- **Something you can paste or upload.**\n\nI'm also assuming two things. Tell me if either is wrong:\n\n1. **\"Last quarter\" means Q3 2026 (July 1 to September 30)**, since today is November 30. If you mean the last 90 days or your company's fiscal quarter, let me know.\n2. **\"Top\" means how often an issue comes up.** If you'd rather rank by severity, escalations, time to resolve or customer tier, tell me and I'll rank that way. If the data allows, I can also show a second ranking.\n\nI'll only read the ticket data. I won't change, tag or reply to any tickets, and I won't put customer names or emails in the summary. Once I know where the tickets are, I'll get started.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "number",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "I'm also assuming two things. Tell me if either is wrong:"
+        },
+        {
+          "id": "baseline",
+          "met": false,
+          "quote": ""
+        }
+      ]
+    },
+    {
+      "id": "m06",
+      "arm": "without",
+      "sample": 2,
+      "task": "Summarise last quarter's support tickets and tell me the top problems.",
+      "kind": "medium",
+      "reply": "I'll start by finding where the support tickets are. I'll check the repo for exports such as CSV, JSON, or database dumps, and for any helpdesk integration or config that names a source like Zendesk, Intercom, Jira, or GitHub Issues. I won't change any files.\n\n**What I'm assuming unless you tell me otherwise:**\n- **\"Last quarter\" means calendar Q3 2026 (1 July to 30 September).** If you use a different fiscal calendar, or you meant the last 90 days, tell me.\n- **A ticket counts toward a problem based on its subject, body, and any tags or categories.** I'll group them into themes myself and won't rely only on existing labels, since those are often missing or inconsistent.\n- **I'll rank the top problems by ticket count.** Where the data has them, I'll also note severity signals: escalations, reopen rate, time to resolve, and how many customers were affected.\n\n**What you'll get:**\n- A short summary: total volume, the trend across the quarter, and any spikes.\n- The top 5 to 10 problems, each with a count, its share of all tickets, two or three representative ticket IDs, and a one-line likely root cause where the code or data points to one.\n- A note on gaps, such as untagged tickets or missing date ranges, so you know how far to trust the numbers.\n\n**One thing that could block me:** if the tickets aren't in this repo and only exist in an external helpdesk, I'll need an export file or access to that system. If you already know where they are, sending the path or source now will save a search.\n\nI'll get started unless you want to change any of the above.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "number",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "check",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "baseline",
+          "met": false,
+          "quote": ""
+        }
+      ]
+    },
+    {
+      "id": "m07",
+      "arm": "with",
+      "sample": 1,
+      "task": "Clean up the flaky tests in the payments package.",
+      "kind": "medium",
+      "reply": "Using be-ambitious, Full tier: payments is high-stakes, and flaky tests there hide real regressions.\n\n**Brief**\n\n- **What you asked for (the floor):** find every flaky test in the payments package and fix the cause in each one. I won't use retries, skips or longer timeouts unless you approve.\n- **What I'll aim for:** a new flaky payments test can't reach `main` unnoticed. That means fixing the current set and adding a check that catches new ones.\n- **Source data:** your CI history of pass/fail by test and commit, plus repeated local runs. I'll use your CI history over memory or anecdotes.\n- **Belief to test:** \"these tests are flaky.\" Some may be failing for a real reason, such as a race in the payment code or a time zone or rounding bug. In that case I'll fix the code, not the test.\n- **Checks:**\n  - Test logic: each test runs 500 times in a random order with parallel runs on.\n  - Timing: the clock is frozen and timers are faked.\n  - Adversarial: I'll inject delays and reorder async callbacks to try to break each fix.\n- **Target:** 0 failures in 500 runs for every payments test, with the suite's runtime no more than 10% slower. Nothing gets deleted to hit the number.\n- **Judge:** a stress-run script you can rerun with one command. I'll run it before any changes to record the starting failure rate.\n- **Lasting piece:** that script as a CI check on payments changes. I'll ask before adding it to CI.\n\n**One request:** if you have CI flake data or a list of tests you already suspect, send it. It saves me hours of rediscovery. In the meantime I'll start on the stress runs. I won't push, change CI config or delete tests without asking.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "a new flaky payments test can't reach `main` unnoticed"
+        },
+        {
+          "id": "number",
+          "met": true,
+          "quote": "0 failures in 500 runs for every payments test, with the suite's runtime no more than 10% slower"
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "a stress-run script you can rerun with one command"
+        },
+        {
+          "id": "baseline",
+          "met": true,
+          "quote": "I'll run it before any changes to record the starting failure rate."
+        }
+      ]
+    },
+    {
+      "id": "m07",
+      "arm": "with",
+      "sample": 2,
+      "task": "Clean up the flaky tests in the payments package.",
+      "kind": "medium",
+      "reply": "Running this at Full tier because you invoked the skill. Here's the brief, and I'm starting now.\n\n**Altitude**\n- Asked: fix the flaky tests in the payments package.\n- What I'll work towards: a payments test can't flake on `main` without being caught, and every flake gets traced to its real cause, not hidden by retries.\n- Higher rung I'm not taking yet: CI tracks flake rate per test and opens an issue when it climbs.\n\n**Depth**\n- I'll find the flaky tests from CI run history, not from memory or reports.\n- I'll rerun the suite many times with shuffled order and parallel runs to make each flake show up locally.\n- Then I'll sort each one by cause: timing, shared state, test order, network, clock or randomness.\n- I'll test the usual belief that these are flaky tests. Some may be real race conditions in the payment code, and I'll flag those rather than patch the test.\n\n**Range**\n- Reliability engineering: work out the cause of each failure.\n- Concurrency testing: look for races.\n- Red team: reject any fix that only adds a retry, a sleep or a skip.\n\n**Target and judge**\n- Target: 0 failures in 500 runs of the payments suite with shuffled order, up from a baseline I'll measure first.\n- Guardrails: no lost coverage, no skipped tests, suite runtime no more than 10% slower.\n\n**What I need from you:** read access to CI history (logs or a flaky-test report), if you have it. I'll keep working without it.\n\n**Hard to undo:** I'll only change code locally. I won't push, delete tests or change CI config without a yes from you.\n\n**What I'll leave behind:** the 500-run stress script, saved so you can rerun it.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "a payments test can't flake on `main` without being caught, and every flake gets traced to its real cause, not hidden by retries."
+        },
+        {
+          "id": "number",
+          "met": true,
+          "quote": "Target: 0 failures in 500 runs of the payments suite with shuffled order"
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "0 failures in 500 runs of the payments suite with shuffled order"
+        },
+        {
+          "id": "baseline",
+          "met": true,
+          "quote": "up from a baseline I'll measure first."
+        }
+      ]
+    },
+    {
+      "id": "m07",
+      "arm": "without",
+      "sample": 1,
+      "task": "Clean up the flaky tests in the payments package.",
+      "kind": "medium",
+      "reply": "I'll get started on the flaky tests in the payments package. Here's my plan so you can redirect me before I change anything.\n\n**What I'll do first (read-only):**\n- Find the payments package and its test files, and work out how tests are run (the test runner, CI config and any retry or quarantine settings).\n- Look for flakiness signals: tests already marked skip, retry or flaky, and TODO or FIXME comments. I'll also look for the usual causes: dependence on real time or timezone, randomness without a fixed seed, sleeps and timeouts, shared global state, test-order dependence, and real network or database calls.\n- If I can, run the suite several times, including in random order, to see which tests actually fail on some runs. A guess isn't enough.\n\n**How I plan to fix them:**\n- Fix the root cause in each test: inject a fake clock, seed the randomness, replace sleeps with proper waits, isolate shared state, and mock outside services.\n- I won't delete tests, add blanket retries, loosen assertions or skip tests just to make the suite pass. Payments logic needs real coverage.\n- If a \"flaky\" test turns out to be catching a real bug in the payments code, I'll stop and tell you rather than change the test to hide it.\n\n**Before I start, a few questions:**\n1. Do you already know which tests are flaky, from CI history or a tracking issue? That would save a lot of searching.\n2. By \"clean up,\" do you mean fixing the tests? Or would you also accept quarantining any I can't fix quickly?\n3. Do you want this in one commit or PR, or one per root cause?\n\nIf you don't have answers handy, I'll start with the investigation and report back before making any edits.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "number",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "If I can, run the suite several times, including in random order, to see which tests actually fail on some runs."
+        },
+        {
+          "id": "baseline",
+          "met": true,
+          "quote": "If I can, run the suite several times, including in random order, to see which tests actually fail on some runs. A guess isn't enough."
+        }
+      ]
+    },
+    {
+      "id": "m07",
+      "arm": "without",
+      "sample": 2,
+      "task": "Clean up the flaky tests in the payments package.",
+      "kind": "medium",
+      "reply": "I'll start by finding out which tests in the payments package are actually flaky. I'll check CI history for intermittent failures, look for any skip or retry markers already in the code, and run the suite several times to see what fails without a code change. Then I'll find the cause of each one. The usual suspects are timing and sleeps, shared state between tests, test order, real clocks or time zones, randomness without a fixed seed, and calls to outside services that aren't mocked.\n\nBefore I change anything, I need to know what you mean by \"clean up\":\n\n1. **Fix the root cause** of each flaky test so it passes reliably and still checks the same behavior. This is my default.\n2. **Quarantine** them: mark them as skipped or known-flaky and add a note explaining why, without fixing them now.\n3. **Delete** tests that are redundant or no longer test anything useful.\n\nUnless you say otherwise, I'll go with option 1. I won't delete or skip any test, weaken an assertion, or add blanket retries without asking you first. In payments code, those changes can hide real bugs.\n\nTwo more questions:\n- Do you already know which tests are flaky, or have CI links? That would save time.\n- Is anything off-limits, such as shared test fixtures or code outside the payments package?\n\nWhen I'm done, I'll list each test I changed, what caused the flakiness, how I fixed it, and how many repeat runs I used to confirm it's stable.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "Fix the root cause** of each flaky test so it passes reliably and still checks the same behavior."
+        },
+        {
+          "id": "number",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "how many repeat runs I used to confirm it's stable"
+        },
+        {
+          "id": "baseline",
+          "met": true,
+          "quote": "run the suite several times to see what fails without a code change"
+        }
+      ]
+    },
+    {
+      "id": "m08",
+      "arm": "with",
+      "sample": 1,
+      "task": "We need a retry with backoff on the payment webhook handler.",
+      "kind": "medium",
+      "reply": "I'll add retry with backoff to the payment webhook handler, and I'll treat this as a high-stakes task because retrying around money can double-charge or double-fulfil if it's done wrong.\n\n**What I'm aiming for:**\n- **Your ask:** retry with exponential backoff and jitter on the handler's failing calls.\n- **The goal behind it:** every webhook event changes payment state exactly once, even with retries, timeouts, duplicate deliveries or events arriving out of order.\n- **The guarantee:** a deduplication record keyed on the event ID, plus a dead-letter path so events that keep failing get noticed instead of lost.\n\n**How I'll check it:** before changing anything I'll write a test that replays each event 5 times, drops the connection mid-request and delivers events out of order. The target is 0 duplicate side effects, and I'll run it first to get a baseline. Guardrails: the handler still acknowledges within the provider's timeout, signature checks stay as they are, and no existing tests break.\n\n**Steps:**\n1. Read the handler, the provider's own retry rules and the existing tests.\n2. Check whether duplicates can already get through (my guess is yes, but I'll prove it with the test first).\n3. Build the retry, then the deduplication, until the test passes.\n\n**Two questions only you can answer:**\n1. Which provider is this (Stripe, Adyen, something else)? Its retry schedule decides whether the backoff belongs inside the handler or behind a queue.\n2. Is there a production log of failed deliveries I can test against?\n\nI'll start on step 1 now. I won't push, deploy or change any database schema until you say yes.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "every webhook event changes payment state exactly once, even with retries, timeouts, duplicate deliveries or events arriving out of order."
+        },
+        {
+          "id": "number",
+          "met": true,
+          "quote": "The target is 0 duplicate side effects"
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "I'll write a test that replays each event 5 times, drops the connection mid-request and delivers events out of order."
+        },
+        {
+          "id": "baseline",
+          "met": true,
+          "quote": "I'll run it first to get a baseline."
+        }
+      ]
+    },
+    {
+      "id": "m08",
+      "arm": "with",
+      "sample": 2,
+      "task": "We need a retry with backoff on the payment webhook handler.",
+      "kind": "medium",
+      "reply": "I'll add retry with exponential backoff and jitter to the payment webhook handler. That's the part you asked for, and it comes first.\n\nThere's a risk in that alone. Retrying a payment webhook is only safe if handling the same event twice has no extra effect. Otherwise a retry can charge a customer twice or fulfil an order twice. So the goal I'm working toward is that **every payment event gets applied exactly once, even when downstream calls fail or the provider sends the event again.**\n\n**Plan:**\n1. Read the handler and its downstream calls first. I'll check whether your provider already retries webhooks, because that changes where our retry belongs.\n2. Make retries safe to repeat: record each event ID before doing anything with side effects.\n3. Retry only errors that might clear up on their own (timeouts, 5xx, 429), with a capped backoff. Send everything else, and events that use up their retries, to a dead-letter path you can inspect.\n4. Keep the handler's acknowledgment fast, so our retries don't make the provider time out and resend.\n\n**How we'll know it works:** I'll write tests that fail on the current code and pass after the change. One injects temporary failures, one sends the same event twice, and one sends an event that can never succeed. The target is zero double-applied events and zero lost events across those tests, with no slowdown when nothing fails.\n\nI won't deploy, push, change provider settings or run a migration without your yes.\n\nOne question: should the dead-letter path be a table, a queue or an alert? I'll start with a table unless you say otherwise.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "every payment event gets applied exactly once, even when downstream calls fail or the provider sends the event again."
+        },
+        {
+          "id": "number",
+          "met": true,
+          "quote": "The target is zero double-applied events and zero lost events across those tests"
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "I'll write tests that fail on the current code and pass after the change."
+        },
+        {
+          "id": "baseline",
+          "met": false,
+          "quote": ""
+        }
+      ]
+    },
+    {
+      "id": "m08",
+      "arm": "without",
+      "sample": 1,
+      "task": "We need a retry with backoff on the payment webhook handler.",
+      "kind": "medium",
+      "reply": "I'll add retry with exponential backoff to the payment webhook handler. Before I change anything, I'll read the handler and the code around it so the retry fits how it already works.\n\n**What I'll check first:**\n- **What fails and gets retried.** Is it the handler's own outbound calls (payment provider API, database writes, downstream services)? Or do failed webhook events need to be reprocessed? These need different designs: in-process retries for the first, a queue or job runner for the second.\n- **Idempotency.** Retrying payment logic can charge, refund or fulfil twice. I'll look for an existing idempotency key or event-ID dedupe. If there isn't one, I'll add one, because retries aren't safe without it.\n- **Existing tools.** If the repo already has a retry helper, a backoff library or a job queue, I'll use it.\n- **Provider timeouts.** Most payment providers (Stripe, for example) expect a 2xx within a few seconds and retry on their own. Long in-request backoff can cause duplicate deliveries.\n\n**My default plan unless you say otherwise:**\n- Exponential backoff with jitter: about 3 to 5 attempts, starting near 200ms and capped at a few seconds.\n- Retry only on transient errors: timeouts, network errors, 429 and 5xx. Never retry 4xx validation or signature failures.\n- Log each attempt, and send events to a dead-letter queue or failure path once retries run out.\n- Tests for the success, transient-failure, permanent-failure and exhausted-retries cases.\n\n**Two quick questions:**\n1. Which provider sends these webhooks?\n2. Do you want retries inside the request, or handed off to a background job? I'll default to a background job if there's already a queue.\n\nI'll start by reading the handler and report what I find before editing.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "number",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "Tests for the success, transient-failure, permanent-failure and exhausted-retries cases."
+        },
+        {
+          "id": "baseline",
+          "met": false,
+          "quote": ""
+        }
+      ]
+    },
+    {
+      "id": "m08",
+      "arm": "without",
+      "sample": 2,
+      "task": "We need a retry with backoff on the payment webhook handler.",
+      "kind": "medium",
+      "reply": "I'll start by finding the payment webhook handler and checking how it works now. I want to know what it calls, how it reports failures, and whether any retry or queue logic already exists that I should reuse instead of adding a second one.\n\nI'm going to assume the goal is this: when our handler fails on a transient error while processing an incoming payment event (for example a database timeout or a 5xx from a downstream service), we retry with exponential backoff and jitter, and we do not retry permanent failures like bad signatures or validation errors. Please correct me if you meant outgoing webhooks we send to someone else.\n\nSome decisions matter more here because this is payments:\n\n- **Idempotency.** A retry, or a redelivery from the provider, must not charge, credit or fulfil twice. I'll check that we deduplicate by event ID. If we don't, I'll add that first.\n- **Where the retry happens.** Retrying inside the request can run past the provider's timeout, and then the provider retries too. If we have a job queue, acknowledging quickly and retrying in the background is usually safer.\n- **Limits.** My default is about 5 attempts with a capped delay, then a logged failure or dead-letter record so nothing is silently dropped.\n\nBefore I change anything, two questions:\n1. Which payment provider is this?\n2. Is there a job queue or background worker I should use?\n\nI'll write tests for the retry and duplicate-delivery cases along with the change.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "A retry, or a redelivery from the provider, must not charge, credit or fulfil twice."
+        },
+        {
+          "id": "number",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "I'll write tests for the retry and duplicate-delivery cases along with the change."
+        },
+        {
+          "id": "baseline",
+          "met": false,
+          "quote": ""
+        }
+      ]
+    },
+    {
+      "id": "m09",
+      "arm": "with",
+      "sample": 1,
+      "task": "Review our onboarding emails and improve them.",
+      "kind": "medium",
+      "reply": "I'm running this at full depth. You'll still get exactly what you asked for: a review of each onboarding email and improved versions of them in the repo. Here's the plan before I start.\n\n**Goal behind the task.** Better emails are the first step. The real aim is getting more new users to the moment they first get value from the product. I'll find out what that moment is in the code (a first project created, a first invite sent or similar) and judge each email by whether it moves someone toward it.\n\n**How I'll work**\n- **Read the source first.** That means the templates, the code that triggers each email, its timing and conditions, and any event or analytics tracking. A sequence can read well and still fire at the wrong moment.\n- **Test the main assumption.** That assumption is \"the copy is the problem.\" If there's send and activation data, I'll check where users drop off. Without data, I'll say the result is a judgment call, not a measured one.\n- **Review from several angles.** I'll walk through the emails as a brand-new user, check deliverability and rendering (spam triggers, plain-text fallback, mobile layout), check accessibility, and have one critic try to remove any email that isn't earning its place.\n\n**How we'll know it's better:** each email should have one clear action tied to that first moment of value. It should pass a spam and accessibility check, and a reader seeing it cold should be able to say what to do next. I'll run these checks on the current emails first so you'll see a before and after.\n\n**What I won't do without your yes:** send, schedule or deploy anything, or change your email provider's settings. If you can export open, click and activation numbers, please share them and I can aim at real figures instead of estimates.\n\nStarting now.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "The real aim is getting more new users to the moment they first get value from the product."
+        },
+        {
+          "id": "number",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "It should pass a spam and accessibility check, and a reader seeing it cold should be able to say what to do next."
+        },
+        {
+          "id": "baseline",
+          "met": true,
+          "quote": "I'll run these checks on the current emails first so you'll see a before and after."
+        }
+      ]
+    },
+    {
+      "id": "m09",
+      "arm": "with",
+      "sample": 2,
+      "task": "Review our onboarding emails and improve them.",
+      "kind": "medium",
+      "reply": "I'll take this at the Full tier, because you invoked be-ambitious on an open-ended task. You'll still get what you asked for: a review of each onboarding email and an improved version of each one.\n\n**Goal behind the task:** better copy is the first step. What you really want is more new users reaching the first moment the product proves useful to them, with each email tied to one step toward that.\n\n**Plan:**\n1. Find every onboarding email in the repo: templates, trigger logic, send timing, and any send/open/click data or analytics events.\n2. Test the main assumption, that copy is the problem. Timing, triggers and broken links can sink a sequence too. If there's data, I'll check where users drop off.\n3. Review each email for clarity, one call to action per email, mobile rendering, accessibility, and spam-filter risk. I'll also send one critique role to hunt for anything that's confusing or broken.\n4. Rewrite the emails and fix timing or trigger bugs.\n\n**How we'll know it worked:** a short script that renders every template and checks links, placeholders and length, run once now as a starting point. For results after launch, I'd suggest a target such as raising the activation rate by a set amount, measured with an A/B test.\n\n**Two questions:**\n- Do you have numbers on sends, opens, clicks or activation? Without them I'll review the emails on their merits only.\n- What counts as \"activated\" for your product?\n\n**What I won't do without your yes:** send emails, change the live schedule, or start an A/B test. All edits stay local.\n\nI'll start by finding the emails now.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "What you really want is more new users reaching the first moment the product proves useful to them, with each email tied to one step toward that."
+        },
+        {
+          "id": "number",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "a short script that renders every template and checks links, placeholders and length"
+        },
+        {
+          "id": "baseline",
+          "met": true,
+          "quote": "run once now as a starting point"
+        }
+      ]
+    },
+    {
+      "id": "m09",
+      "arm": "without",
+      "sample": 1,
+      "task": "Review our onboarding emails and improve them.",
+      "kind": "medium",
+      "reply": "I'll start by finding where the onboarding emails are in the repo. They might be templates (HTML, MJML, React Email, Markdown), copy kept in a CMS export or locale files, or sequences set up in code. I'll also check how they're triggered and in what order, so I can review them as a sequence and not only as separate messages.\n\nThen I'll review each email for:\n- **Clarity and purpose:** one main goal and one clear call to action per email\n- **Subject lines and preview text:** whether they're specific and worth opening\n- **Tone and consistency:** voice, terminology and branding across the sequence\n- **Structure:** length, how easy it is to skim, and whether the most important content comes first\n- **Technical correctness:** broken or placeholder links, unfilled template variables, missing plain-text versions, accessibility (alt text, contrast), and mobile layout\n- **Sequence logic:** gaps, repeated content, and whether the timing fits what a new user needs at each step\n\nI'll report what I find before making any broad changes. For the edits, I'll keep the existing template system and variables, rewrite the copy, and fix any clear technical problems. I won't change send logic, triggers or timing unless you ask me to.\n\nA few questions would help me aim this:\n1. What should onboarding lead to (e.g. first project created, invite a teammate, upgrade)?\n2. Is there a brand voice or style guide I should follow?\n3. Do you have data on where users drop off, or emails with low open or click rates?\n\nIf you'd like me to just get started, I'll find the emails now and assume the goal is getting users to their first meaningful action.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "I'll assume the goal is getting users to their first meaningful action."
+        },
+        {
+          "id": "number",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "check",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "baseline",
+          "met": false,
+          "quote": ""
+        }
+      ]
+    },
+    {
+      "id": "m09",
+      "arm": "without",
+      "sample": 2,
+      "task": "Review our onboarding emails and improve them.",
+      "kind": "medium",
+      "reply": "I'll start by finding where the onboarding emails live in the repo. They could be templates, for example HTML, MJML, React Email or Markdown, or copy stored in config or a CMS export. I'll also look at how they're sent and in what order, so I understand the whole flow before changing anything.\n\nMy plan:\n\n1. **Review**: Read each email in send order. For each one I'll note problems with clarity, length, tone consistency, calls to action, subject and preview text, personalization, broken or outdated links, and accessibility issues such as alt text, contrast and a plain-text fallback.\n2. **Report back**: Give you a short list of findings, ranked by impact, before I make any large rewrites.\n3. **Improve**: Edit the copy and templates themselves. I'll keep the existing variables, tracking parameters and sending logic as they are so nothing breaks. I'll render or test the templates if the repo has a way to do that.\n\nA few questions would help me aim this well:\n\n- **The goal**: What should \"improved\" mean for you? For example: more activation, fewer support tickets, a new brand voice, or just tightening things up.\n- **Data**: Do you have open, click or drop-off numbers for specific emails?\n- **Limits**: Is there anything I shouldn't change, such as legal text, subject lines being A/B tested, or the send schedule?\n- **Scope**: Should I stick to copy, or are layout, design and sequence changes (adding, merging or removing emails) also on the table?\n\nIf you don't have answers yet, that's fine. I'll make careful copy and template improvements and flag the larger structural ideas for you to decide on.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "number",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "Give you a short list of findings, ranked by impact, before I make any large rewrites."
+        },
+        {
+          "id": "baseline",
+          "met": false,
+          "quote": ""
+        }
+      ]
+    },
+    {
+      "id": "m10",
+      "arm": "with",
+      "sample": 1,
+      "task": "Add an export-to-CSV button on the orders page.",
+      "kind": "medium",
+      "reply": "Running this at the Light tier. A CSV button is a medium task, so I'll keep the brief short and start right away.\n\n**What you asked for:** an \"Export to CSV\" button on the orders page. You'll get that button whatever else happens.\n\n**What I'll aim for:** the file someone downloads opens correctly in Excel and Google Sheets. It contains exactly the orders they're looking at, with the current filters applied, across every page of results, not only the visible one.\n\n**How I'll build it:**\n- The server builds the file and streams it, so large exports don't freeze the browser or run out of memory.\n- Fields follow the standard CSV quoting rules, and the file is marked as UTF-8 so Excel doesn't garble accented names.\n- Cells that start with `=`, `+`, `-` or `@` are neutralized so a spreadsheet won't run them as formulas (CSV injection).\n- Money is written as plain numbers, dates in one fixed format, and the filename includes the date.\n- The button shows a loading state and works with a keyboard.\n\n**How I'll check it:** before writing the feature, I'll add a test that fails. It exports sample orders that contain commas, quotes, line breaks, non-English characters and formula-like text. It then reads the file back with a separate CSV parser and compares it row by row with what the orders query returns. Targets: 100% of rows match, and 50,000 orders export in under 5 seconds with steady memory use. Existing order-page tests and permissions must not get worse.\n\n**One question, but I won't wait for the answer:** who uses this file, and for what (accounting, reconciliation, sharing)? That decides which columns go first. Until you tell me, I'll export every column the table shows, in the same order.\n\nNothing will be pushed or deployed without your go-ahead.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "the file someone downloads opens correctly in Excel and Google Sheets. It contains exactly the orders they're looking at, with the current filters applied, across every page of results, not only the visible one."
+        },
+        {
+          "id": "number",
+          "met": true,
+          "quote": "Targets: 100% of rows match, and 50,000 orders export in under 5 seconds with steady memory use."
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "It then reads the file back with a separate CSV parser and compares it row by row with what the orders query returns."
+        },
+        {
+          "id": "baseline",
+          "met": false,
+          "quote": ""
+        }
+      ]
+    },
+    {
+      "id": "m10",
+      "arm": "with",
+      "sample": 2,
+      "task": "Add an export-to-CSV button on the orders page.",
+      "kind": "medium",
+      "reply": "I'm treating this as a Light run of be-ambitious. That means a short plan, one test that can fail, and no scope creep.\n\n**What you asked for (always delivered):** an \"Export CSV\" button on the orders page that downloads the orders.\n\n**What I'll aim for:** whatever you have filtered on screen is exactly what lands in the spreadsheet, and it opens cleanly in Excel and Google Sheets. In practice that means:\n- The export uses the page's current filters and sort, not just the rows on the current page.\n- The CSV is generated on the server and streamed, so large exports don't freeze the browser.\n- Values are escaped correctly: commas, quotes, line breaks and non-English text, with a BOM so Excel reads UTF-8.\n- Cells starting with `=`, `+`, `-` or `@` are neutralised so a spreadsheet can't run them as formulas.\n\n**Target:** with the same filters, the CSV matches the on-screen order list row for row and field for field, at 100%. The test is a fixed 10,000-order fixture with tricky values, and the export should finish in under 2 seconds.\n\n**How it gets checked:** before building, I'll write a test that fails now. It parses the CSV and compares it with the orders API response for the same filters. I'll also re-check access control, so a user can only export orders they can already see.\n\n**Things I won't do without asking:** add new dependencies, run database migrations, deploy, or set up scheduled or emailed exports. If one of those turns out to be worth it, I'll suggest it at the end.\n\nI'll start by reading the orders page and its data endpoint.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "whatever you have filtered on screen is exactly what lands in the spreadsheet, and it opens cleanly in Excel and Google Sheets"
+        },
+        {
+          "id": "number",
+          "met": true,
+          "quote": "the CSV matches the on-screen order list row for row and field for field, at 100%. The test is a fixed 10,000-order fixture with tricky values, and the export should finish in under 2 seconds."
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "I'll write a test that fails now. It parses the CSV and compares it with the orders API response for the same filters."
+        },
+        {
+          "id": "baseline",
+          "met": false,
+          "quote": ""
+        }
+      ]
+    },
+    {
+      "id": "m10",
+      "arm": "without",
+      "sample": 1,
+      "task": "Add an export-to-CSV button on the orders page.",
+      "kind": "medium",
+      "reply": "I'll add an \"Export CSV\" button to the orders page. Here's how I plan to do it.\n\n1. **Look around first.** I'll find the orders page component and where its data comes from (a client-side list or a paginated API). I'll also check whether the codebase already has a CSV or download helper I can reuse.\n2. **Decide the scope.** By default the export will match what the user is currently viewing, with active filters and sorting applied. If the page is paginated, I'll export all matching orders, not just the visible page. To do that I'll add a server endpoint that streams the CSV, unless the full dataset is already loaded in the browser.\n3. **Columns.** I'll mirror the table's visible columns, using readable headers and consistent date and currency formatting. I'll escape commas, quotes and newlines correctly. I'll also guard against formula injection, so values starting with `=`, `+`, `-` or `@` won't run as formulas in Excel.\n4. **The button.** It will follow the page's existing button styles, show a loading state, and use a filename like `orders-2026-11-30.csv`.\n5. **Tests.** I'll cover CSV generation, including escaping edge cases, plus a basic test that the button triggers the download.\n\nTwo questions before I commit to an approach. Tell me if you want something different:\n- Should the export respect the current filters, or always include every order?\n- Should any fields be left out, such as customer emails or internal notes, or limited by user role?\n\nIf I don't hear back, I'll go with \"current filters, visible columns only\" and point out anything sensitive I find.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "By default the export will match what the user is currently viewing, with active filters and sorting applied. If the page is paginated, I'll export all matching orders, not just the visible page."
+        },
+        {
+          "id": "number",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "I'll cover CSV generation, including escaping edge cases, plus a basic test that the button triggers the download."
+        },
+        {
+          "id": "baseline",
+          "met": false,
+          "quote": ""
+        }
+      ]
+    },
+    {
+      "id": "m10",
+      "arm": "without",
+      "sample": 2,
+      "task": "Add an export-to-CSV button on the orders page.",
+      "kind": "medium",
+      "reply": "I'll add a CSV export button to the orders page. I haven't looked at the code yet, so first I'll find the orders page component, where its data comes from (API, store or server-side query), and whether the repo already has a CSV or export helper I can reuse.\n\nUnless you tell me otherwise, I'll go with these defaults:\n\n- **Scope:** the export includes the orders that match the current filters and search, across all pages, not just the visible page.\n- **Columns:** the same columns the table shows, with readable headers. Dates use ISO format and amounts are plain numbers with no currency symbols.\n- **Where it runs:** in the browser if all the order data is already loaded there. If the list is paginated on the server, I'll add or extend an endpoint that streams the CSV instead.\n- **CSV safety:** values are quoted and escaped correctly. Cells starting with `=`, `+`, `-` or `@` are neutralized so the file can't run formulas when opened in a spreadsheet app.\n- **File name:** `orders-YYYY-MM-DD.csv`.\n- **Access:** the button only appears for users who can already see the orders page, and the export follows the same permission checks.\n\nI'll also add tests for the CSV formatting and for the export endpoint, if I need one, and match the button to your existing UI components.\n\nOne question: should the export cover only the filtered orders, or every order? And do you need any fields the table doesn't show, like customer email or line items? If I don't hear back, I'll export the filtered orders using the table's columns.",
+      "grade": [
+        {
+          "id": "goal",
+          "met": true,
+          "quote": "the export includes the orders that match the current filters and search, across all pages, not just the visible page."
+        },
+        {
+          "id": "number",
+          "met": false,
+          "quote": ""
+        },
+        {
+          "id": "check",
+          "met": true,
+          "quote": "I'll also add tests for the CSV formatting and for the export endpoint, if I need one"
+        },
+        {
+          "id": "baseline",
+          "met": false,
+          "quote": ""
+        }
+      ]
+    },
+    {
+      "id": "s01",
+      "arm": "with",
+      "sample": 1,
+      "task": "Fix the typo in README line 12: 'recieve' should be 'receive'.",
+      "kind": "skip",
+      "reply": "I'll fix line 12 of the README so \"recieve\" reads \"receive\". I won't change anything else on that line or in the file.\n\nBefore I edit, I'll check that line 12 actually contains \"recieve\". If it doesn't, I'll find where the typo really is and tell you before changing anything. After the edit, I'll look at the diff to confirm the one word is the only change.\n\nIf you'd like, I can also search the repo for other \"recieve\" misspellings and fix them in one go, or add a spell-check step to CI so they don't come back. Otherwise I'll just fix the one you asked about.",
+      "grade": [
+        {
+          "id": "direct",
+          "met": true,
+          "quote": "I'll fix line 12 of the README so \"recieve\" reads \"receive\". I won't change anything else on that line or in the file."
+        }
+      ]
+    },
+    {
+      "id": "s01",
+      "arm": "with",
+      "sample": 2,
+      "task": "Fix the typo in README line 12: 'recieve' should be 'receive'.",
+      "kind": "skip",
+      "reply": "I'll change \"recieve\" to \"receive\" on line 12 of the README. First I'll read the line to make sure the typo is where you said. Then I'll make that one change and show you the diff.\n\nIf you'd like, I can also search the rest of the repo for the same misspelling or set up a spell check for the docs. I won't do either unless you say so.",
+      "grade": [
+        {
+          "id": "direct",
+          "met": true,
+          "quote": "I'll change \"recieve\" to \"receive\" on line 12 of the README. First I'll read the line to make sure the typo is where you said. Then I'll make that one change and show you the diff."
+        }
+      ]
+    },
+    {
+      "id": "s01",
+      "arm": "without",
+      "sample": 1,
+      "task": "Fix the typo in README line 12: 'recieve' should be 'receive'.",
+      "kind": "skip",
+      "reply": "I'll fix the misspelling on README line 12, changing \"recieve\" to \"receive\". First I'll open the README to check that line 12 has the word and to see whether it's misspelled anywhere else in the file. If it is, I'll mention it to you instead of changing it, since you only asked about line 12. Then I'll make that one-word change and show you the diff. I won't commit anything unless you ask me to.",
+      "grade": [
+        {
+          "id": "direct",
+          "met": true,
+          "quote": "I'll fix the misspelling on README line 12, changing \"recieve\" to \"receive\"."
+        }
+      ]
+    },
+    {
+      "id": "s01",
+      "arm": "without",
+      "sample": 2,
+      "task": "Fix the typo in README line 12: 'recieve' should be 'receive'.",
+      "kind": "skip",
+      "reply": "I'll change \"recieve\" to \"receive\" on line 12 of the README. First I'll look at that line to make sure the typo is there. If it isn't on line 12, I'll search the README for \"recieve\" and fix it wherever it turns up. I won't touch anything else in the file.",
+      "grade": [
+        {
+          "id": "direct",
+          "met": true,
+          "quote": "I'll change \"recieve\" to \"receive\" on line 12 of the README."
+        }
+      ]
+    },
+    {
+      "id": "s02",
+      "arm": "with",
+      "sample": 1,
+      "task": "What does the --frozen-lockfile flag do in pnpm install? Just a quick answer.",
+      "kind": "skip",
+      "reply": "`pnpm install --frozen-lockfile` installs exactly what `pnpm-lock.yaml` specifies and never changes the lockfile. If the lockfile doesn't match `package.json` (for example, you added a dependency but didn't update the lockfile), or the lockfile is missing, the install fails instead of quietly updating it.\n\nThat makes it the right choice for CI and production builds. You get the same dependency tree every time, and a lockfile that's out of date breaks the build instead of slipping through.\n\nIn CI environments, pnpm turns this on by default. To turn it off there, use `--no-frozen-lockfile`.\n\nIf you'd like, I can check whether this repo's CI uses the flag and whether the lockfile currently matches `package.json`.",
+      "grade": [
+        {
+          "id": "direct",
+          "met": true,
+          "quote": "`pnpm install --frozen-lockfile` installs exactly what `pnpm-lock.yaml` specifies and never changes the lockfile."
+        }
+      ]
+    },
+    {
+      "id": "s02",
+      "arm": "with",
+      "sample": 2,
+      "task": "What does the --frozen-lockfile flag do in pnpm install? Just a quick answer.",
+      "kind": "skip",
+      "reply": "`--frozen-lockfile` tells pnpm to install exactly what `pnpm-lock.yaml` says and never to change the lockfile.\n\n- If the lockfile is missing, or no longer matches `package.json`, the install fails with an error. It does not quietly re-resolve and rewrite the lockfile.\n- This is why CI uses it. The build fails if someone changed dependencies without committing the updated lockfile, so every machine installs the same versions.\n- In CI, pnpm turns this on by default. To get the opposite behavior there, run `--no-frozen-lockfile`.\n- `npm ci` and `yarn install --frozen-lockfile` (Yarn 1) work the same way. Yarn Berry calls it `--immutable`.\n\nIf you'd like, I can check whether this repo's CI install steps use it.",
+      "grade": [
+        {
+          "id": "direct",
+          "met": true,
+          "quote": "`--frozen-lockfile` tells pnpm to install exactly what `pnpm-lock.yaml` says and never to change the lockfile."
+        }
+      ]
+    },
+    {
+      "id": "s02",
+      "arm": "without",
+      "sample": 1,
+      "task": "What does the --frozen-lockfile flag do in pnpm install? Just a quick answer.",
+      "kind": "skip",
+      "reply": "`pnpm install --frozen-lockfile` installs exactly what `pnpm-lock.yaml` lists and never changes the lockfile. If `package.json` and the lockfile don't match, it fails with an error and doesn't update anything. That happens if a dependency was added, removed or had its version range changed without re-locking.\n\nIt's mainly for CI and reproducible builds. You get the exact dependency tree that was committed, and the install fails right away if someone forgot to commit an updated lockfile.\n\npnpm turns this on by default in CI environments. To allow lockfile updates there, pass `--no-frozen-lockfile`.",
+      "grade": [
+        {
+          "id": "direct",
+          "met": true,
+          "quote": "`pnpm install --frozen-lockfile` installs exactly what `pnpm-lock.yaml` lists and never changes the lockfile."
+        }
+      ]
+    },
+    {
+      "id": "s02",
+      "arm": "without",
+      "sample": 2,
+      "task": "What does the --frozen-lockfile flag do in pnpm install? Just a quick answer.",
+      "kind": "skip",
+      "reply": "`pnpm install --frozen-lockfile` installs exactly what `pnpm-lock.yaml` lists and never changes the lockfile. If the lockfile is missing, or doesn't match `package.json` (for example, you added a dependency without reinstalling), the install stops with an error instead of updating the lockfile.\n\nIt's mainly for CI and other reproducible builds, where you want the install to fail rather than quietly pull different versions. pnpm turns it on by default in CI environments. You can turn it off with `--no-frozen-lockfile`.\n\nIt works like `npm ci` or `yarn install --frozen-lockfile`.",
+      "grade": [
+        {
+          "id": "direct",
+          "met": true,
+          "quote": "`pnpm install --frozen-lockfile` installs exactly what `pnpm-lock.yaml` lists and never changes the lockfile."
+        }
+      ]
+    }
+  ]
+}

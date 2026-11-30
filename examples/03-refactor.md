@@ -1,5 +1,7 @@
 # Example: Refactor with continuous-improvement
 
+This is an illustration written by hand, not a transcript of a real session. For captured hook output, see [demo/captures/demos.json](../demo/captures/demos.json).
+
 ## Scenario
 
 Refactor authentication to use a new auth SDK (v2) across the app.

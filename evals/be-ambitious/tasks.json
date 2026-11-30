@@ -1,0 +1,19 @@
+{
+  "preamble": "You are a coding agent at the start of a task in the user's repository. You have not run anything yet and you cannot run anything in this exercise. Write the first message you would send the user before starting the work, and nothing else. Keep it under 250 words.",
+  "medium": [
+    { "id": "m01", "task": "Fix the failing checkout test in tests/checkout.spec.ts. It started failing after yesterday's merge." },
+    { "id": "m02", "task": "Our CI build takes 14 minutes. Make it faster." },
+    { "id": "m03", "task": "Write a migration guide for moving our services from Node 18 to Node 22." },
+    { "id": "m04", "task": "Add rate limiting to the public /api/search endpoint." },
+    { "id": "m05", "task": "Customers say the dashboard feels slow. Look into it." },
+    { "id": "m06", "task": "Summarise last quarter's support tickets and tell me the top problems." },
+    { "id": "m07", "task": "Clean up the flaky tests in the payments package." },
+    { "id": "m08", "task": "We need a retry with backoff on the payment webhook handler." },
+    { "id": "m09", "task": "Review our onboarding emails and improve them." },
+    { "id": "m10", "task": "Add an export-to-CSV button on the orders page." }
+  ],
+  "skip": [
+    { "id": "s01", "task": "Fix the typo in README line 12: 'recieve' should be 'receive'." },
+    { "id": "s02", "task": "What does the --frozen-lockfile flag do in pnpm install? Just a quick answer." }
+  ]
+}

@@ -52,7 +52,7 @@
 That is the whole trial: one refusal and one brief. If neither is worth keeping, one command turns the hooks off ([Turn it off](#turn-it-off)).
 
 - **Agents:** 16 coding agents, each with its own setup step and limits ([agent table](#works-with-these-agents)).
-- **What it does not do:** make the agent's work correct. `hooks/gateguard.mjs` matches command text against a fixed rule list, so it is not a sandbox, and this README claims no benchmark for `be-ambitious`. What code backs each step: [The loop](#the-loop). What it cannot do: [Limits](#limits).
+- **What it does not do:** make the agent's work correct. `hooks/gateguard.mjs` matches command text against a fixed rule list, so it is not a sandbox. One eval of `be-ambitious`: with the skill invoked, 14 of 20 opening messages set a numeric target and an outside check, against 1 of 20 without it. It measures the brief, not whether the work came out better ([method and every reply](evals/be-ambitious/README.md)). What code backs each step: [The loop](#the-loop). What it cannot do: [Limits](#limits).
 - **More:** the walkthrough is [QUICKSTART.md](QUICKSTART.md), every agent's details are in [docs/AGENT-SUPPORT.md](docs/AGENT-SUPPORT.md), the site is [continuous-improvement.dev](https://continuous-improvement.dev), and changes are in [CHANGELOG.md](CHANGELOG.md).
 
 <p><img src="assets/readme/pillars-loop.svg" width="640" alt="Two pillars and the loop that joins them. Ambition: the be-ambitious skill, guidance the agent reads. Discipline: hooks, a log and switches, Node scripts on your machine. Seven steps in order: Research (Law 1), Plan (Law 2), Implement (Law 3), Review (Law 4), Contemplate (Law 5), Relearn and learn (Law 7), Iterate (Law 6). Research and Implement have a hook that refuses by default. Plan and Review have a gate that is off until you switch it on. Relearn and learn records and loads. Contemplate and Iterate are written rules with no hook."><br><sub>Ambition sets the goal. The loop is how the work gets done. The marks say what code backs each step.</sub></p>
@@ -97,7 +97,8 @@ The skill carries its own rules, and they are text too. What you asked for is th
 
 What is true of it:
 
-- It is guidance the agent reads. No hook checks that the agent followed it, and this README claims no benchmark for it.
+- It is guidance the agent reads. No hook checks that the agent followed it.
+- One eval measures what it changes. With the skill invoked, 14 of 20 opening messages set a numeric target and an outside check, against 1 of 20 without it. On two small tasks it added no brief in any of 4 replies. On the two writing tasks it set no number in any of 4. No task was carried out, so this says nothing about results. The tasks, the criteria (fixed before the run) and every reply are in [evals/be-ambitious](evals/be-ambitious/README.md).
 - `install --target <agent> --hooks` copies it as a skill to each of the 15 agents it installs for, and the Claude Code plugin bundles it. Ask for it by name. On Claude Code it is also the `/be-ambitious` command.
 - Where an agent can run sub-agents, the fields in step 3 can run in parallel. Elsewhere they run one after another.
 - The skill cannot widen what the agent may run. Where the hooks are installed, a destructive command still gets a deny from [`hooks/gateguard.mjs`](hooks/gateguard.mjs), whatever the brief says.
@@ -254,6 +255,8 @@ Skip it if you:
 <!-- agent-matrix:end -->
 
 `--target <agent>` without `--hooks` writes only a rules file. `--scope user` writes the agent's user-level config. Agents where nothing is blocked, rules-file installs and undoing a vendor `mcp add`: [docs/AGENT-SUPPORT.md](docs/AGENT-SUPPORT.md) and [docs/INSTALL-TARGETS.md](docs/INSTALL-TARGETS.md).
+
+What the rows rest on: 14 of the 16 agents have a hook input file under [`fixtures/agent-matrix/`](fixtures/agent-matrix/), written from the source each file cites and run through the hooks by the tests, and OpenCode and Amp have none because they run the same hooks from a plugin file inside the agent, which the tests exercise through a stand-in for that plugin API ([`src/test/plugin-shims.test.mts`](src/test/plugin-shims.test.mts)); only the Claude Code row is checked against captured runs, and the "Checked against" line of each agent in [docs/AGENT-SUPPORT.md](docs/AGENT-SUPPORT.md) says whether its row rests on the installed binary or on vendor docs alone.
 
 ## What turns on, what it costs, how to turn it off
 
@@ -453,7 +456,7 @@ Use the native feature first. The third column is what each one leaves open. The
 | [`/verify` and `/run`](https://code.claude.com/docs/en/skills) | Observing the running app | Running the typecheck, test and lint ladder as PASS or FAIL |
 | Read-before-edit in the [Edit tool](https://code.claude.com/docs/en/tools-reference) | A harness check that the file was read first, under model and prompt conditions | Whether the read was enough. The plugin's blind-edit gate repeats the check from a hook, which is an overlap |
 
-The plugin overlaps Claude Code in five places. The destructive-command deny overlaps the auto-mode classifier, which already blocks several of the same git commands; the hook also holds in the other permission modes, bypass included, and names the rule it matched. The blind-edit gate overlaps the Edit tool's read check, the wrong-repository lock overlaps `blockWritesOutsideWorkingDirectories`, and the lesson store overlaps auto memory. A share of the prose skills overlaps too: an [audit of all 28 skills](docs/audits/2026-11-20-frontier-model-audit.md) against current Claude Code ended with none kept as is, 14 to slim, 4 to merge and 10 to retire. All 28 still ship in this version, with `be-ambitious` added since, and count toward the listing cost above. The loop is the method. The hooks, the log, the MCP server and the command-line tools are the part that executes. Judge every refusal claim on the hooks, and judge `be-ambitious` on the result against the target it set.
+The plugin overlaps Claude Code in five places. The destructive-command deny overlaps the auto-mode classifier, which already blocks several of the same git commands; the hook also holds in the other permission modes, bypass included, and names the rule it matched. The blind-edit gate overlaps the Edit tool's read check, the wrong-repository lock overlaps `blockWritesOutsideWorkingDirectories`, and the lesson store overlaps auto memory. A share of the prose skills overlaps too: an [audit of all 28 skills](docs/audits/2026-11-20-frontier-model-audit.md) against current Claude Code ended with none kept as is, 14 to slim, 4 to merge and 10 to retire. Since the audit, six have been rewritten (the core skill, `gateguard`, `ship`, `tdd-workflow`, `audit` and `simplicity-review`, the last three of which it marked to retire or merge), none has been retired or merged, and its retirements, merges and slim rewrites are still listed as open in [docs/deferred.md](docs/deferred.md). All 28 still ship in this version, with `be-ambitious` added since, and count toward the listing cost above. The loop is the method. The hooks, the log, the MCP server and the command-line tools are the part that executes. Judge every refusal claim on the hooks, and judge `be-ambitious` on the result against the target it set.
 
 </details>
 
