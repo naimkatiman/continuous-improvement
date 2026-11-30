@@ -1,7 +1,7 @@
 ---
 name: wild-risa-balance
 tier: "2"
-description: Enforces Law 2 (Plan Is Sacred) of the 7 Laws of AI Agent Discipline. Decision-framing lens that pairs WILD generation with RISA execution when emitting recommendation lists. Not a runtime hook.
+description: Shapes a recommendation list so bold options and safe ones do not compete in one flat list. The agent writes exactly 2 WILD bets on top and at least 5 RISA safe items below, or 3 to 5 plain items for a beginner, then waits for the operator's go before acting. Use when writing a list of 3 or more recommendations, or when a plan looks too cautious or too speculative. Not for carrying the list out. Guidance for Law 2 (Plan Is Sacred), with no hook behind it.
 origin: continuous-improvement
 user-invocable: false
 ---
@@ -73,7 +73,7 @@ Recommendation blocks ship in **two tiers** depending on the operator's signaled
 
 **Default = expert.** Switch to beginner only when one of these triggers fires:
 
-- **Explicit flag** — the operator types `/beginner` or refers to themselves as a beginner ("for beginner", "as a beginner", "I'm new to this").
+- **Explicit flag** — the operator types `/beginner` or refers to themselves as a beginner ("for beginner", "as a beginner", "I'm new to this"). `/beginner` and `/expert` are keywords this skill reads in a message. The plugin ships no command by either name.
 - **Explicit lite framing** — "simple list", "just the top 3", "small list", "short version", "no need for surgical".
 - **Auto-detect heuristic** — the **first message of the thread** contains any of: `beginner`, `new to (this|claude|the system)`, `simple`, `explain like`, `first time`, `i'm just starting`, `i'm learning`. Single-message false positives are acceptable — the operator flips with `/expert` if mismatched.
 
@@ -91,20 +91,20 @@ When in beginner tier:
 - Order: descending impact.
 - No WILD/RISA labels. No counts annotation. No tiered tables.
 
-### Expert tier (default for Naim, default in this repo)
+### Expert tier (the default)
 
-The full WILD+RISA structure documented above: ≥7 items, exactly 2 WILD + ≥5 RISA, WILD on top descending, RISA below descending, counts annotated inline.
+This is the tier for any operator who has not triggered the beginner tier. It is the full WILD+RISA structure documented above: ≥7 items, exactly 2 WILD + ≥5 RISA, WILD on top descending, RISA below descending, counts annotated inline.
 
 Each item still leads with the outcome inside both WILD and RISA: `<verb> <thing> → <observable result>`.
 
 ### Tier signal in the 3-section close
 
-When Phase 7's three-section close lands, the `## Recommendation` header carries an explicit tier suffix:
+When a reply ends with the three-section close (What has been done, What is next, Recommendation; Phase 7 of `proceed-with-the-recommendation`), the `## Recommendation` header carries an explicit tier suffix:
 
 - Expert: `## Recommendation (expert)`
 - Beginner: `## Recommendation (beginner)`
 
-The Stop hook regex (`^#+ +Recommendation(?:\s|$)`) already accepts both forms — the suffix is documentation, not a gate. The point is a self-describing audit trail: a future reader (or an instinct scan) can tell which tier was applied without re-deriving it from item count or label presence.
+The optional Stop hook `hooks/three-section-close.mjs` (off by default) looks for the heading with the pattern `^#+ +Recommendation(?:\s|$)`, which matches both forms. The suffix is a label for the reader. Nothing checks it. The point is a self-describing audit trail: a future reader (or an instinct scan) can tell which tier was applied without re-deriving it from item count or label presence.
 
 ### The "no" escape valve (both tiers)
 
@@ -122,18 +122,20 @@ A "wait for instructions" agent fails by silence — sitting on a known next ste
 
 Surface a next step when any of these are true:
 
-- A persistent roadmap names an undone step — MemoryCore `current-session.md`, `docs/plans/*`, `⚠️ Deferred` entries in a project `CLAUDE.md`, or pending operator actions logged in MemoryCore.
+- A persistent roadmap names an undone step — a plan file such as `docs/plans/*` or `task_plan.md`, a deferred list in the project's rules file (for example `CLAUDE.md` or `AGENTS.md`), or a session-notes or memory file the project keeps.
 - The current task is finished and a stated session goal implies the next one.
 - The session has drifted from a stated roadmap (asked to do A, but B is now blocked by A's choice).
 - An instinct or memory record predicts a near-term action the operator typically forgets (e.g., "rotate keys before next deploy", "push branch after N commits").
 
 ### Hard boundary — surface, do not execute
 
-Surfacing emits the next step as a recommendation item. It does **not** mean running the command, editing the file, or shipping the change. Execution still requires explicit "proceed", "go", "run it", or equivalent. The boundary is non-negotiable:
+Surfacing emits the next step as a recommendation item. It does **not** mean running the command, editing the file, or shipping the change. Execution still requires explicit "proceed", "go", "run it", or equivalent. Hold this boundary in every mode:
 
-- Global CLAUDE.md: "If instructions conflict or information is missing, stop and ask."
-- Auto Mode: even in autonomous execution, "anything that deletes data or modifies shared or production systems still needs explicit user confirmation."
+- If instructions conflict or information is missing, stop and ask.
+- An autonomous or auto-approve mode does not change it. Deleting data, or changing a shared or production system, still needs the operator's explicit yes.
 - Trust is asymmetric — one unauthorized "helpful" action costs more than a hundred missed surfacings. Recovery is one-way.
+
+No hook holds this boundary for you. The plugin's `hooks/gateguard.mjs` refuses some destructive shell commands and edits of existing files the session has not read. It has no way to know what the operator approved.
 
 ### Format
 
@@ -141,7 +143,7 @@ A surfaced item lives inside the normal RISA block. Mark it inline as `(surfaced
 
 ```
 RISA baseline — ship regardless (5 of ≥5)
-1. Run remote D1 migration before next deploy → unblocks Close/Cancel admin button. (surfaced — pending operator action since 2026-05-04)
+1. Run the pending database migration before the next deploy → the new admin action stops failing. (surfaced — docs/plans/admin-actions.md, step 4 still open)
 2. ...
 ```
 
@@ -178,15 +180,17 @@ RISA baseline — ship regardless (5 of ≥5)
 1. Add the missing test for the failure path noted in verification.
 2. Rename the ambiguous flag to match its actual behavior.
 3. Backfill the type on the public export that currently widens to `any`.
-4. Wire the existing Stop hook into the new skill's checklist gate.
-5. Update the README mirror so the bundled plugin matches the source skill. (surfaced — verify:skill-mirror gate flagged drift in last CI run)
+4. Add the retry limit the queue worker is missing, so a poisoned job stops looping.
+5. Update the README install section to use the renamed flag. (surfaced — docs/plans/flag-rename.md, step 5 still open)
 ```
 
 Total: 7 items (2 WILD + 5 RISA). That is the floor — emit more on either side if the surface warrants it. The fifth RISA item is marked `(surfaced — <source>)` to demonstrate the convention from the Proactive Roadmap Surfacing section: items lifted from a roadmap or memory carry an inline source attribution so the operator can tell roadmap-driven items apart from current-request items.
 
 ## Related
 
+This skill works without any of these. Each line says what to do when the skill it names is not installed.
+
 - `continuous-improvement` — the 7 Laws card (core skill)
-- `proceed-with-the-recommendation` — execution arm; carries surfaced items across the surface → execute boundary defined in the Proactive Roadmap Surfacing section above
-- `superpowers:brainstorming` — upstream WILD generator
-- `verification-loop` — downstream RISA verifier
+- `proceed-with-the-recommendation` — execution arm; carries surfaced items across the surface → execute boundary defined in the Proactive Roadmap Surfacing section above. Without it: after the operator's go, do the items in list order, one at a time, and check each before starting the next.
+- `superpowers:brainstorming` — upstream WILD generator, from an optional companion plugin. Without it: write the two WILD items yourself from the four WILD tests above.
+- `verification-loop` — downstream RISA verifier. Without it: run the project's own build and tests and quote the result before calling an item done.

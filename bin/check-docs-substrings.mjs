@@ -46,6 +46,19 @@ export const DOCS_ASSERTIONS = [
     // "beginner" is also the npm installer's default mode, which installs no
     // guards, so the old wording pointed a reader at the wrong install.
     { file: "README.md", pattern: "If you don't know which to pick, use the plugin.", source: "docs-substrings-manifest:readme-install-decision-rule" },
+    // README.md first screen — locked 2026-11-30
+    // (docs/plans/2026-11-30-gauntlet-reference-bar.md). A reader with one minute
+    // pastes what the first screen shows, so the Claude Code commands and one
+    // whole --target command stay literal, with no placeholder to fill in. The
+    // first screen links to the two Install headings below for recovery and for
+    // the off switch, so a rename there breaks its links.
+    // src/test/loop-stages.test.mts ("the README first screen") holds their order
+    // and checks the probe's refusal against demo/captures/demos.json.
+    { file: "README.md", pattern: "/plugin marketplace add naimkatiman/continuous-improvement", source: "loop-stages.test.mts:the README first screen" },
+    { file: "README.md", pattern: "/plugin install continuous-improvement@continuous-improvement", source: "loop-stages.test.mts:the README first screen" },
+    { file: "README.md", pattern: "npx continuous-improvement install --target codex --hooks", source: "loop-stages.test.mts:the README first screen" },
+    { file: "README.md", pattern: "### Check that it worked", source: "loop-stages.test.mts:the README first screen" },
+    { file: "README.md", pattern: "### Turn it off", source: "loop-stages.test.mts:the README first screen" },
     // CONTRIBUTING.md (src/test/community.test.mts)
     { file: "CONTRIBUTING.md", pattern: /Contributing/, source: "community.test.mts:16" },
     { file: "CONTRIBUTING.md", pattern: /npm test/, source: "community.test.mts:17" },

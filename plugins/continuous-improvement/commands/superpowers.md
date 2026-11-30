@@ -1,13 +1,13 @@
 ---
 name: superpowers
-description: "Law activator and dispatcher — route the task to the right Law-aligned specialist across continuous-improvement and four vendored upstream skill libraries (Obra superpowers, addy-agent-skills, ruflo-swarm, oh-my-claudecode)."
+description: "Pick the skill that fits the task from a routing table that covers this plugin and four optional companion plugins (Obra superpowers, addy-agent-skills, ruflo-swarm, oh-my-claudecode). It names the route and does none of the work. Law activator for the 7 Laws: guidance only."
 ---
 
 # /superpowers
 
-`/superpowers` is **the dispatcher**, not a peer skill. It does not do work itself; it routes each user task to the correct Law-aligned specialist so the right discipline fires automatically instead of the agent skipping a step.
+`/superpowers` is a routing table, not a skill that does work. The agent reads it to pick the skill that fits the task, so it has a route to look up instead of improvising one. Nothing here activates by itself, and no hook checks that a stage was done.
 
-The 7 Laws define *what* discipline must be applied. `/superpowers` decides *which specialist* enforces it for this specific task, across four sources installed from this marketplace.
+The 7 Laws say *what* to do. `/superpowers` names *which skill* covers it for this task, across this plugin and four optional companion plugins installed from this marketplace.
 
 ## Routing surface (four sources)
 
@@ -27,21 +27,21 @@ Two routing targets carry the same short name across sources. Treat them as dist
 
 | Short name | `obra/superpowers` (Obra) | `continuous-improvement` (CI fork) |
 |---|---|---|
-| `superpowers` (skill) | activator routing into Obra skills | `superpowers` skill in this repo: Law-aligned activator wrapping the dispatcher commitments below |
+| `superpowers` (skill) | activator routing into Obra skills | `superpowers` skill in this plugin: the routing table the agent reads, with inline fallbacks for when no companion is installed |
 | `ralph` | not present in Obra | bundled here; `oh-my-claudecode` ships its own `ralph` — pick deliberately, do not auto-merge |
 
 If both Obra `superpowers` and continuous-improvement are loaded, you can call either explicitly: `superpowers:test-driven-development` (Obra) or `tdd-workflow` (CI). Same Law (3+4), different implementation depth.
 
 ## Dispatcher commitments (override looser global defaults when `/superpowers` is in scope)
 
-When this dispatcher is active for a task, these six rules apply over any looser convention:
+When the user runs `/superpowers` for a task, follow these six rules over any looser convention. They are text the agent reads. No hook checks them.
 
 1. **Subagent-driven development is the default for non-trivial tasks.** Two-stage spec + quality review per [obra/superpowers § subagent-driven-development](https://github.com/obra/superpowers).
 2. **Parallel fan-out goes through `superpowers:dispatching-parallel-agents`** (or `/swarm`), not hand-rolled `Task` calls.
-3. **TDD runs RED → GREEN → REFACTOR.** Code written before its test is **deleted**, not retrofitted. Routes to `tdd-workflow` (CI) or `superpowers:test-driven-development` (Obra) — pick by depth, never both for the same task.
+3. **TDD runs RED → GREEN → REFACTOR.** Code the agent wrote in this session before its test is **deleted** and written again test-first. Code the user wrote, or code that was there before the session, is kept: write the test around it and show the test can fail without the change. Routes to `tdd-workflow` (CI) or `superpowers:test-driven-development` (Obra). Pick one by depth, never both for the same task.
 4. **Branch isolation is `using-git-worktrees`** by default for any task that touches more than one file.
 5. **`finishing-a-development-branch` runs before any push.** No bypass via `--no-verify`, `--force`, or direct push to `main`.
-6. **Obra `superpowers` and `continuous-improvement:superpowers` stay distinct.** Both can be installed; neither shadows the other; the dispatcher names which one is firing.
+6. **Obra `superpowers` and `continuous-improvement:superpowers` stay distinct.** Both can be installed and neither shadows the other. Say which one you are using.
 
 ## Routing rules (which source wins)
 
@@ -64,14 +64,13 @@ When this dispatcher is active for a task, these six rules apply over any looser
 
 ## Missing-companion detection
 
-If `/superpowers` is asked to route to a source that is not installed, it does not silently fall back to the inline placeholder. It must:
+A companion is installed when its skills appear in the agent's skill list under its prefix: `superpowers:`, `agent-skills:`, `ruflo-swarm:` or `oh-my-claudecode:`. When a route names a source that is not installed:
 
-1. **Name the missing source** explicitly (e.g. `obra/superpowers` not loaded).
-2. **Quote the exact install line** for it from the marketplace already added in setup, e.g. `/plugin install superpowers@continuous-improvement`.
-3. **State the inline-fallback equivalent** that will run if the user declines to install (and which Law that fallback enforces).
-4. **Stop and ask** before continuing. Do not silently downgrade.
+1. **Use the next skill in the row's chain,** or the matching inline section of the `superpowers` skill (Test-Driven Development, Brainstorming Protocol, Plan Format, Code Review Severity, Subagent Development, Git Worktrees). Say which one you used and which Law it covers.
+2. **If the row has neither,** name the missing source (e.g. `obra/superpowers` not loaded), quote its install line from the marketplace already added in setup, e.g. `/plugin install superpowers@continuous-improvement`, and ask whether to install it or continue without it.
+3. **Do not report that a skill ran when it did not.**
 
-This is the same hard-halt discipline used by `proceed-with-the-recommendation` for `needs-approval` items.
+This is guidance for the agent, with one exception in code: `hooks/companion-preference.mjs` refuses a bundled route, and only under the `strict-companions` setting described in the `superpowers` skill.
 
 ## Subcommands
 
@@ -100,7 +99,7 @@ Active for current task:
 
 ### `/superpowers enable <skill>`
 
-Explicitly enable a skill for the current session — useful when the dispatcher's intent detection guesses wrong:
+Tell the agent to use one named skill for the rest of the session, when the route it picked from the table is not the one you want:
 
 ```
 /superpowers enable test-driven-development
@@ -109,9 +108,9 @@ Explicitly enable a skill for the current session — useful when the dispatcher
 
 ### `/superpowers workflow <type>`
 
-Activate a complete workflow preset:
+Follow a complete workflow preset:
 
-| Preset | Skills activated (in order) |
+| Preset | Skills used (in order) |
 |---|---|
 | `new-feature` | `superpowers:brainstorming` → `:using-git-worktrees` → `:writing-plans` → `tdd-workflow` → `verification-loop` → `:requesting-code-review` → `:finishing-a-development-branch` |
 | `bug-fix` | `superpowers:systematic-debugging` → `verification-loop` → `tdd-workflow` (regression test first) → `:requesting-code-review` |
@@ -126,7 +125,7 @@ Example:
 
 ## Verification protocol (Law 4)
 
-Every routed skill must verify before reporting completion. The dispatcher refuses to advance to the next stage until the current one shows:
+Verify each stage before reporting it complete. Do not move to the next stage until the current one shows:
 
 1. Code runs without errors
 2. Output matches expected result
@@ -134,16 +133,16 @@ Every routed skill must verify before reporting completion. The dispatcher refus
 4. Build passes
 5. Change explainable in one sentence
 
-This is `verification-loop` from `continuous-improvement`. It runs after every workflow stage, not just at the end.
+This is the Law 4 list from the core `continuous-improvement` skill. The `verification-loop` skill has the agent run the project's own build, typecheck, lint and test commands for it. Check after every workflow stage, not just at the end. Nothing stops the next stage for you: the check is the agent's to run.
 
 ## Integration
 
-`/superpowers` integrates with:
+`/superpowers` pairs with:
 
-- **`/seven-laws`** — runs after each stage to capture the reflection block and update instincts (Laws 5 + 7)
-- **`/proceed-with-the-recommendation`** — orchestrates a list of recommendations end-to-end, using `/superpowers` per item
-- **`/workspace-surface-audit`** — runs at task start to confirm the right routing surface is actually present (Law 1 pre-flight)
-- **`/ralph`** — autonomous variant; takes a PRD and walks it story-by-story under the same routing table
+- **`/seven-laws`**: run it at the end of the task to write the reflection and save its rule as an instinct (Laws 5 + 7). No hook runs it between stages.
+- **`/proceed-with-the-recommendation`**: walks a list of recommendations end to end, and routes each item with the same kind of table.
+- **`/workspace-surface-audit`**: run it at task start when you are not sure which routing sources are installed (Law 1 pre-flight).
+- **`/ralph`**: the autonomous variant. It takes a PRD and walks it story by story.
 
 ## Example session
 
@@ -154,27 +153,27 @@ User: "Build a checkout flow"
   Sources: continuous-improvement [x], obra/superpowers [x], others [ ]
   Routing intent: new-feature
 
-[brainstorming activates — obra/superpowers]
+[brainstorming, from obra/superpowers]
 AI: "Clarifying questions: 1) Payment provider? 2) Guest checkout?"
 
 User: "Stripe, yes guest checkout"
 
-[using-git-worktrees activates — obra/superpowers]
+[using-git-worktrees, from obra/superpowers]
 AI: "Created worktree at ../checkout-feature"
 
-[writing-plans activates — obra/superpowers]
+[writing-plans, from obra/superpowers]
 AI: "Plan created with 6 tasks. Approve?"
 
 User: "Approved"
 
-[tdd-workflow activates — continuous-improvement]
+[tdd-workflow, from continuous-improvement]
 AI: "Task 1 RED: write failing test for cart validation..."
 AI: "Task 1 GREEN: minimal handler. Verifying with `npm test cart.test.ts`..."
 AI: "Task 1 REFACTOR: extract validator, tests still green. Committing."
 
-[verification-loop activates — continuous-improvement]
+[verification-loop, from continuous-improvement]
 AI: "Build [x] Types [x] Lint [x] Tests 42/42 [x] Security scan clean [x]"
 
-[finishing-a-development-branch activates — obra/superpowers]
+[finishing-a-development-branch, from obra/superpowers]
 AI: "Options: merge / PR / keep / discard?"
 ```

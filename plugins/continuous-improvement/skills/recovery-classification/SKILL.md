@@ -1,7 +1,7 @@
 ---
 name: recovery-classification
 tier: "2"
-description: "Enforces Law 4 (Verify Before Reporting) of the 7 Laws of AI Agent Discipline. After any failure in the verification ladder or auto-loop, classify the failure class before retrying — provider, tool-schema, deterministic-policy, git, worktree, runtime — so retry-vs-pause-vs-self-heal-vs-stop is an intentional decision, not a generic 'try again'."
+description: "Has the agent name the class of a failure before any retry (provider, tool-schema, deterministic-policy, git, worktree or runtime) and take the action that class calls for: back off and retry, repair the input, pause and ask, self-heal, or stop. Use when a verification step, a loop unit or a tool call has just failed and you are about to run it again. Not for a first attempt, and never a way to retry a call that a hook or policy refused. Guidance for Law 4 (Verify Before Reporting)."
 origin: continuous-improvement
 user-invocable: false
 ---

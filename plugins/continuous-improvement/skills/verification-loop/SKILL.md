@@ -1,20 +1,20 @@
 ---
 name: verification-loop
 tier: "1"
-description: "Enforces Law 4 (Verify Before Reporting) of the 7 Laws of AI Agent Discipline. A comprehensive verification system for agent coding sessions covering build, types, lint, tests, security, and diff with a PASS/FAIL report."
+description: "Has the agent resolve the project's own build, typecheck, lint and test commands, run them, scan the diff for leaked secrets and debug leftovers, review the diff, confirm the stated goal landed, then print a PASS/FAIL report. Use when a feature, fix or refactor is finished and before opening a PR. Not for a security review. Guidance for Law 4 (Verify Before Reporting): the agent runs it because it read it. The one hook behind it is hooks/typecheck-stop.mjs, off by default."
 origin: continuous-improvement
 ---
 
 # Verification Loop Skill
 
-A comprehensive verification system for agent coding sessions.
+A checklist the agent runs after a change: resolve the project's own commands, run them, read the diff, then confirm the goal landed. It is text the agent reads. No hook runs the build, lint or tests; the one optional typecheck hook is described under Integration with Hooks.
 
 ## When to Use
 
 Invoke this skill:
 - After completing a feature or significant code change
 - Before creating a PR
-- When you want to ensure quality gates pass
+- When you need evidence that the build, types, lint and tests pass
 - After refactoring
 
 ## Verification Phases
@@ -23,7 +23,7 @@ Invoke this skill:
 
 Every project has its own actual invocation for build / typecheck / lint / test / security / deploy-receipt. Hardcoding `npm run build` and `npm run test` works when the project happens to use those exact scripts; for everything else (pnpm, yarn, cargo, go, mise, just, custom scripts, monorepos with workspace-scoped commands) it returns "deps not installed" or "config not found" misreads from the wrong invocation. Phase 0 runs first so Phases 1–6 never have to guess.
 
-**Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-verify-ladder.mjs"`** (source: `scripts/resolve-verify-ladder.mjs`) at the repo root. It encodes the full four-step resolution priority and emits the fenced block below. Use `--json` for machine consumption.
+**Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-verify-ladder.mjs"`** (source: `scripts/resolve-verify-ladder.mjs`) at the repo root. It encodes the full four-step resolution priority and emits the fenced block below. Use `--json` for machine consumption. If the script is not available (the variable is unset or the file is missing), apply the four steps under "Resolution priority" by hand and print the same block.
 
 ```
 $ node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-verify-ladder.mjs"
@@ -59,65 +59,92 @@ Each row shows the resolved command + its source (`manifest`, `sniff:<file>:<key
 
 A starter manifest is provided at `templates/verify-ladder.example.json`; copy it to `.claude/verify-ladder.json` and trim per project.
 
+**Rows without a command.** A row marked `ask operator` has no command: ask the operator for it, and if they have none, record that phase as `skipped` in the report. A row marked `skipped` (the manifest set it to `null`) is skipped on purpose. Do not substitute a command the ladder did not resolve.
+
+Phase 0 is done when the block is printed and every row is a command, a deliberate skip, or a question you have asked.
+
+**How Phases 1–5 use the ladder.** Each phase runs the command in its ladder row, exactly as resolved. The commands shown inside those phases are examples of what a row holds for a Node project (and one Python example); they are not defaults. Take pass or fail from the command's exit code. Shorten long output when you quote it, but do not pipe the command through `head` or `tail`, which hides the exit code.
+
 ### Phase 1: Build Verification
 Run the `build` command from the resolved ladder. Example for a default Node project:
 ```bash
 # Resolved from package.json scripts.build:
-npm run build 2>&1 | tail -20
+npm run build
 ```
 
-If build fails, STOP and fix before continuing.
+If build fails, STOP and fix before continuing. Done when the command exits 0.
 
 ### Phase 2: Type Check
+Run the `typecheck` command from the resolved ladder. Examples of what that row holds:
 ```bash
-# TypeScript projects
-npx tsc --noEmit 2>&1 | head -30
+# Node project, resolved from package.json scripts.typecheck:
+npm run typecheck
 
-# Python projects
-pyright . 2>&1 | head -30
+# Python project, resolved from pyproject.toml:
+pyright
 ```
 
-Report all type errors. Fix critical ones before continuing.
+Report every type error. Done when the command exits 0, or when each remaining error is listed under "Issues to Fix" in the report and the Types line says FAIL.
 
 ### Phase 3: Lint Check
+Run the `lint` command from the resolved ladder. Examples of what that row holds:
 ```bash
-# JavaScript/TypeScript
-npm run lint 2>&1 | head -30
+# Node project, resolved from package.json scripts.lint:
+npm run lint
 
-# Python
-ruff check . 2>&1 | head -30
+# Python project, resolved from pyproject.toml:
+ruff check .
 ```
 
-### Phase 4: Test Suite
-```bash
-# Run tests with coverage
-npm run test -- --coverage 2>&1 | tail -50
+Done when the command exits 0, or when the warning count is in the report and the Lint line says FAIL.
 
-# Check coverage threshold
-# Target: 80% minimum
+### Phase 4: Test Suite
+Run the `test` command from the resolved ladder. Example for a default Node project:
+```bash
+# Resolved from package.json scripts.test:
+npm test
 ```
 
 Report:
 - Total tests: X
 - Passed: X
 - Failed: X
-- Coverage: X%
+- Coverage: X%, or `n/a`
 
-### Phase 5: Security Scan
+This skill sets no coverage target. Report coverage only when the project's test command prints it, and compare it to a threshold only when the project defines one. Done when the command exits 0 and the counts above are copied from its output, not estimated.
+
+### Phase 5: Secret and Debug-Leftover Scan
+
+This phase is a quick scan, not a security review. It can catch a pasted key or a stray debug print in the lines this change added. It does not find injection, broken authentication, missing access checks or vulnerable dependencies on its own.
+
+1. **Dependency audit, if the ladder has one.** Run the `security` command from the resolved ladder (for example `npm audit --audit-level=high`) and record its exit code. If the row has no command, handle it as "Rows without a command" in Phase 0 says.
+2. **Scan the added lines.** `<base>` is the branch the PR will target, for example `origin/main`. The patterns below suit a JavaScript or TypeScript project; change them to fit the project's language.
+
 ```bash
-# Check for secrets
-grep -rn "sk-" --include="*.ts" --include="*.js" . 2>/dev/null | head -10
-grep -rn "api_key" --include="*.ts" --include="*.js" . 2>/dev/null | head -10
+# Added lines since the branch left <base>, committed or not
+BASE=$(git merge-base <base> HEAD)
 
-# Check for console.log
-grep -rn "console.log" --include="*.ts" --include="*.tsx" src/ 2>/dev/null | head -10
+# Likely secrets: provider key shapes, private key blocks, key-like assignments
+git diff "$BASE" | grep -E '^\+.*(sk-[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|BEGIN [A-Z ]*PRIVATE KEY)'
+git diff "$BASE" | grep -iE '^\+.*(api[_-]?key|secret|password|token)[[:space:]]*[:=]'
+
+# Debug leftovers
+git diff "$BASE" | grep -E '^\+.*(console\.log|debugger)'
+
+# Which file a hit came from
+git diff "$BASE" -S'<matched text>' --name-only
 ```
+
+Each hit is a line to read, not a verdict: a test fixture can match, and a secret in a shape these patterns do not cover will not. `git diff` does not show untracked files, so read any new untracked file yourself. Done when every hit is either removed or named in the report with its file and the reason it stays.
+
+When the change touches authentication, input handling or secret storage, this scan is not enough. Ask for a real security review: the host's own security review command where it has one, or the `agent-skills:security-and-hardening` skill if that companion plugin is installed. If neither is available, write `Security review: not done` in the report so the scan is not read as one.
 
 ### Phase 6: Diff Review
 ```bash
-# Show what changed
-git diff --stat
-git diff HEAD~1 --name-only
+# Everything this branch changed since it left <base> (the PR's target branch, as in Phase 5), committed or not
+git diff --stat "$(git merge-base <base> HEAD)"
+# New files git is not tracking yet
+git status --short
 ```
 
 Review each changed file for:
@@ -125,9 +152,11 @@ Review each changed file for:
 - Missing error handling
 - Potential edge cases
 
+Done when every file in the list is one you meant to change, or is reverted, or is named in the report as unexpected.
+
 ### Phase 7: Result + Completeness Gate
 
-Phases 1–6 verify mechanism — build green, types clean, tests pass, no secrets, diff intentional. Phase 7 verifies outcome: did the work the operator actually asked for actually land? Mechanism passing while outcome is missing is the most expensive failure mode in this loop, because the green report invites a merge that doesn't deliver.
+Phases 1–6 verify mechanism — build green, types clean, tests pass, no obvious secrets in the added lines, diff intentional. Phase 7 verifies outcome: did the work the operator actually asked for actually land? Mechanism passing while outcome is missing is the most expensive failure mode in this loop, because the green report invites a merge that doesn't deliver.
 
 Two questions, both required to be `Yes`:
 
@@ -145,7 +174,7 @@ If either is `No`, the verification report goes back to the operator with the ex
 
 ### Phase 8: Deploy Receipt (auto-deploy projects only)
 
-For repos whose `verify-ladder.json` declares a `deploy_receipt` field — or whose sniff path detects an auto-deploy target — the verify is not complete until the deployed SHA matches the merge SHA and a healthcheck returns 200. Hand off to the `deploy-receipt` skill (Law 4 deploy-seam companion landed in PR #83) and treat its `Receipt status: COMPLETE` as the gate.
+For repos whose `verify-ladder.json` declares a `deploy_receipt` field — or whose sniff path detects an auto-deploy target — the verify is not complete until the deployed SHA matches the merge SHA and a healthcheck returns 200. Hand off to the `deploy-receipt` skill and treat its `Receipt status: COMPLETE` as the gate. If that skill is not installed, do the two checks yourself with the scripts below: the deployed SHA equals the merge SHA, and the project's health endpoint returns 200. Report COMPLETE only when both hold.
 
 **Detection.** Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/detect-deploy-target.sh"` (source: `scripts/detect-deploy-target.sh`) at the repo root. Output is one of `railway` / `cloudflare` / `vercel` / `netlify` / `fly` / `appengine` / `apprunner` / `gha-deploy` / `none`. Anything except `none` triggers handoff to `deploy-receipt`; `none` means Phase 8 is skipped (no deploy seam exists).
 
@@ -174,7 +203,7 @@ Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/run-synthetic.mjs"` (source: `scripts/r
 
 **Surfacing rule:**
 
-A failed synthetic check surfaces as `INCOMPLETE — synthetic drift` at the same severity as a failed deploy receipt. The merge moves to "Immediate operator action" with the named drift and the diff payload. Do NOT downgrade synthetic drift to "warning" — the rung exists because the report flagged exactly this gap (deploys that look healthy but serve broken responses).
+A failed synthetic check surfaces as `INCOMPLETE — synthetic drift` at the same severity as a failed deploy receipt. The merge moves to "Immediate operator action" with the named drift and the diff payload. Do NOT downgrade synthetic drift to "warning" — the rung exists for exactly this gap (deploys that look healthy but serve broken responses).
 
 **Anti-patterns specific to this rung:**
 
@@ -193,11 +222,11 @@ After running all phases, produce a verification report:
 VERIFICATION REPORT
 ==================
 
-Build:        [PASS/FAIL]
-Types:        [PASS/FAIL] (X errors)
-Lint:         [PASS/FAIL] (X warnings)
-Tests:        [PASS/FAIL] (X/Y passed, Z% coverage)
-Security:     [PASS/FAIL] (X issues)
+Build:        [PASS/FAIL/skipped]
+Types:        [PASS/FAIL/skipped] (X errors)
+Lint:         [PASS/FAIL/skipped] (X warnings)
+Tests:        [PASS/FAIL/skipped] (X/Y passed, coverage Z% or n/a)
+Secret scan:  [CLEAN/HITS] (X hits; dependency audit PASS/FAIL/skipped) — quick scan, not a security review
 Diff:         [X files changed]
 Goal landed:  [YES/NO] — <one-line evidence or gap>
 All promised: [YES/NO] — <X of Y steps Done; list any Skipped>
@@ -211,22 +240,19 @@ Issues to Fix:
 2. ...
 ```
 
-`Overall: READY` requires every line above to pass, including both Phase 7 gates. Mechanism-green plus outcome-`No` is `NOT READY` — surface the gap, do not ship.
+`Overall: READY` requires every line above to pass, including both Phase 7 gates. A `skipped` line counts as passing only when the ladder skipped it on purpose (the manifest set it to `null`) or the operator said to skip it; name each skip under "Issues to Fix" so the reader sees what did not run. Mechanism-green plus outcome-`No` is `NOT READY` — surface the gap, do not ship.
 
 ## Continuous Mode
 
-For long sessions, run verification every 15 minutes or after major changes:
+In a long session, run the loop at checkpoints instead of once at the end:
 
-```markdown
-Set a mental checkpoint:
-- After completing each function
-- After finishing a component
-- Before moving to next task
+- After each finished function or component: Phases 2 and 4 only (the resolved `typecheck` and `test` rows).
+- Before moving to the next task, and before any PR: the full loop from Phase 0.
 
-Run: /verify
-```
+To run it, invoke this skill by name (`verification-loop`). The `/ship` command uses this loop as its verify step when fixing a single defect.
 
 ## Integration with Hooks
 
-This skill complements PostToolUse hooks but provides deeper verification.
-Hooks catch issues immediately; this skill provides comprehensive review.
+No hook runs this loop. The agent runs it because it read this text.
+
+One optional hook covers part of Phase 2: `hooks/typecheck-stop.mjs`, a Stop hook that is off by default. With `CI_TYPECHECK_GATE=block` (older name `CLAUDE_TYPECHECK_GATE`), it runs the project typecheck at the end of a turn when TypeScript files changed and sends a failure back to the agent. It covers TypeScript only. No hook runs the build, lint or tests.

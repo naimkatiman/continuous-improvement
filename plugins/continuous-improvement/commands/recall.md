@@ -1,6 +1,6 @@
 ---
 name: recall
-description: Search past tool-call observations with BM25 ranking to answer "have I seen this before?" before re-deriving a fix or repeating a mistake. Enforces Law 1 (Research Before Executing).
+description: Search past tool-call observations with BM25 ranking to answer "have I seen this before?" before re-deriving a fix or repeating a mistake. Guidance for Law 1 (Research Before Executing).
 ---
 
 # /recall — Episodic Search Over Past Sessions
@@ -44,6 +44,6 @@ Snippets are passed through a secret redactor (AWS keys, JWT-shaped triplets, be
 
 ## Pairs with
 
-- **`recall`** skill — the discipline this command runs.
+- **`recall`** skill: the procedure this command follows.
 - **`continuous-improvement`** (core SKILL.md, Law 1 — Research Before Executing).
-- **`gateguard`** — recall a past failure before clearing a high-risk action.
+- **`gateguard`**: after the hook refuses a destructive command, recall a past failure and include it in the message to the user. A refused command cannot be cleared. Only a file edit can.

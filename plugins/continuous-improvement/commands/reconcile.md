@@ -1,6 +1,6 @@
 ---
 name: reconcile
-description: Establish git ground truth (branch, status, stashes, worktrees, ahead/behind) before any mutation, halt on protected or destructive operations, then carry the known-good state through a single-concern commit, a push, an open PR, and — after the PR merges — a fast-forward of the default branch. Enforces Law 1 (Research Before Executing).
+description: Read the repository's git state before changing it (branch, upstream, ahead and behind, stashes, worktrees, an operation in progress), stop at protected or destructive operations, then carry the known state through a single-concern commit, a push, one open PR and, after the PR merges, a fast-forward of the default branch. Guidance for Law 1 (Research Before Executing).
 ---
 
 # /reconcile — Ground Truth, Then Commit, Push, and Open the PR
@@ -55,7 +55,7 @@ behind    -> git pull --ff-only
 diverged  -> rebase/merge deliberately; never blind --force
 ```
 
-STOP for authorization before: pushing to a protected branch (this repo = feature branch + PR, never direct push to main), merging the PR you opened, `--force` / `--force-with-lease`, `reset --hard`, `clean -fd`, force-deleting a branch (`branch -D`), or removing a dirty worktree. Never stage with `git add -A` on a Windows autocrlf tree (it commits phantom line-ending-only changes) — stage by explicit filename.
+STOP for authorization before: pushing to a protected branch (use a feature branch and a PR, not a direct push to `main`), merging the PR you opened, `--force` / `--force-with-lease`, `reset --hard`, `clean -fd`, force-deleting a branch (`branch -D`), or removing a dirty worktree. Never stage with `git add -A` on a Windows autocrlf tree (it commits phantom line-ending-only changes) — stage by explicit filename.
 
 ## Commit and open the PR (self-contained)
 
@@ -94,8 +94,8 @@ git branch -d <type>/<slug>            # delete the merged feature branch (safe 
 
 ## Pairs with
 
-- **`reconcile`** skill — the discipline this command runs.
-- **`gateguard`** — the runtime gate for mutating tool calls and destructive shell.
-- **`recall`** — recall whether the same git op failed here before.
-- **`audit`** — the loop that often produces the fix `/reconcile` then ships.
-- **`/ship`** — the TDD-gated single-defect variant; `commit-commands:commit-push-pr` is the external-plugin equivalent of the commit → PR tail.
+- **`reconcile`** skill: the procedure this command follows.
+- **`gateguard`**: `hooks/gateguard.mjs` refuses destructive shell commands and an edit of an existing file the session has not read. It reads no git state, so detecting a concurrent writer is your step, not the hook's.
+- **`recall`**: recall whether the same git op failed here before.
+- **`audit`**: reports only, unless the user asks for fixes. When it ends in a fix, `/reconcile` is the path from branch to open PR.
+- **`/ship`**: run by the user, takes one fix to a PR with quoted test evidence. `commit-commands:commit-push-pr` is the external-plugin equivalent of the commit → PR tail.

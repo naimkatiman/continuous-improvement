@@ -25,7 +25,7 @@ For a single-item, `safe`-tagged confirmation, append `--once` to skip P-MAG, Pl
 Trigger phrases:
 
 - `/proceed-with-the-recommendation --once`
-- `/proceed --once`
+- `/proceed --once` (a phrase the skill reads in a message; the plugin ships no `/proceed` command)
 - "proceed once with that" / "just do that one"
 - Any standard trigger phrase plus the literal `--once` suffix
 
@@ -63,7 +63,7 @@ Full behavior is defined in [`skills/proceed-with-the-recommendation.md`](../ski
 | `superpowers:writing-plans` | Plan breakdown when the list >3 items or >150 LOC |
 | `superpowers:*` | Per-item specialist routing (TDD, debugging, review, verification, parallel) |
 | `ralph` | Long-running PRD-style autonomous execution |
-| `simplify`, `security-review`, `documentation-lookup`, `schedule`, `loop`, `update-config`, `commit-commands:*` | continuous-improvement helpers |
+| `simplify`, `security-review`, `documentation-lookup`, `schedule`, `loop`, `update-config`, `commit-commands:*` | Host built-ins and other plugins, used when present. None of them ships in this plugin |
 
 If none of those are installed, the skill still works — every routing row has an inline fallback and every item still gets a verification step.
 

@@ -1,7 +1,7 @@
 ---
 name: reconcile
 tier: "2"
-description: Enforces Law 1 (Research Before Executing) of the 7 Laws of AI Agent Discipline. Establishes git ground truth — branch, status, stashes, worktrees, ahead/behind — before any mutation, halts on protected or destructive operations, then carries the known-good state through to a landed PR: stage by filename, commit one concern, push the feature branch, verify the push landed, open the PR, and after the PR merges fast-forward the default branch and check it out.
+description: "Has the agent read the repository's git state before changing it (branch, upstream, ahead and behind counts, real content drift, stashes, worktrees, a merge or rebase in progress), stop at protected or destructive operations, then stage by filename, commit one concern, push a feature branch, confirm the push landed and open one PR. Use when another session may be writing to the same checkout, when the tree is not what you expect, or when finished work needs to land. Not for merging the PR, force pushes or deploys. Guidance for Law 1 (Research Before Executing)."
 origin: continuous-improvement
 user-invocable: true
 ---
@@ -82,7 +82,7 @@ When another session/loop may be active, do not assume the tree is yours:
   If either field moved, another writer got there first — re-survey from the top instead of committing onto an unexpected base. A missing or unparseable field counts as *shifted*; "we could not tell" is never "nothing moved". Both calls exit 1 if the tree is blocked, so capture the baseline without `set -e` (or guard it) when a blocker is expected.
 - More than one entry in `git worktree list --porcelain` means a sibling checkout exists that another session may be writing to. The runner flags this.
 - If the git index keeps changing while you are idle, a writer is active. Pause and surface it rather than racing.
-- If `gateguard` is installed, its Parallel-Actor Gate already captured this baseline on the session's first mutation by running `bash "${CLAUDE_PLUGIN_ROOT}/scripts/git-state-snapshot.sh"` (source: `scripts/git-state-snapshot.sh`) and divergence-checks every later mutation — `reconcile` complements that gate, it does not replace it. That shell snapshot needs Git Bash and derives its `dirty` count from `git status`, which overstates drift on an `autocrlf` tree; `ci-reconcile --snapshot` is the same envelope without either limitation. Without gateguard, run one of them yourself.
+- No hook does this for you. `hooks/gateguard.mjs` reads no git state: it captures no baseline and does not notice another session writing to the same checkout. Capture and compare the baseline yourself, with `ci-reconcile --snapshot` as above or with `bash "${CLAUDE_PLUGIN_ROOT}/scripts/git-state-snapshot.sh"` (source: `scripts/git-state-snapshot.sh`). The shell snapshot needs Git Bash and derives its `dirty` count from `git status`, which overstates drift on an `autocrlf` tree. `ci-reconcile --snapshot` is the same envelope without either limitation.
 
 ## Classify, Then Act
 
@@ -99,7 +99,7 @@ Branch from a base only after confirming `local <base>` equals `origin/<base>` �
 
 STOP and get explicit authorization before:
 
-- Pushing to a protected branch (e.g. `main`) — this repo's flow is feature branch + PR, never direct push.
+- Pushing to a protected branch (e.g. `main`). Use a feature branch and a PR, not a direct push.
 - Merging the PR you opened, or force-deleting a branch (`git branch -D`) — both stay human decisions, never auto-actions on green CI.
 - `git push --force` / `--force-with-lease`, `git reset --hard`, `git clean -fd`, `worktree remove` on a dirty worktree, or dropping a stash with uncommitted value.
 
@@ -176,6 +176,6 @@ git branch -d <type>/<slug>            # delete the merged feature branch (safe 
 ## Pairs With
 
 - **`recall`** (Law 1) — before a risky git op, recall whether the same operation failed on this repo before.
-- **`gateguard`** (Law 1) — the runtime gate (`hooks/gateguard.mjs`); `reconcile` is the procedure you run once a destructive git action is in play.
-- **`audit`** (Law 4) — when an audit ends in a fix, `reconcile` is the safe path from branch to landed PR.
-- **`commit-commands:commit-push-pr`** — the external-plugin equivalent of the commit → push → PR tail; `reconcile` reimplements it inline so the flow works with no companion installed. For a TDD-gated single-defect variant, use `/ship`.
+- **`gateguard`** (Law 1): `hooks/gateguard.mjs` refuses destructive git commands such as `git reset --hard`, `git clean -f`, a force push and `git branch -D`, and it reads no git state. `reconcile` is how you find out what such a command would change before you show it to the user.
+- **`audit`** (Law 4): `audit` reports only, unless the user asks for fixes. When it does end in a fix, `reconcile` is the safe path from branch to landed PR.
+- **`commit-commands:commit-push-pr`**: the external-plugin equivalent of the commit → push → PR tail. `reconcile` reimplements it inline so the flow works with no companion installed. To take one fix to a PR with quoted test evidence, the user runs `/ship`.

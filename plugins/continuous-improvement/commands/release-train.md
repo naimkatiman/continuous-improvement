@@ -1,19 +1,19 @@
 ---
 name: release-train
-description: "Autonomous multi-PR release train — plan stacked single-concern PRs, open each on its own branch, monitor CI, rebase on conflicts, and ship in dependency order while you sleep. Driven by report.html horizon item 'Autonomous Multi-PR Release Trains'."
+description: "Long-running multi-PR release train: take an approved plan of stacked single-concern PRs, open each on its own branch, wait for CI, rebase on conflicts, and merge in dependency order only when green and approved. Halts at branch protection and at any check it cannot resolve."
 ---
 
 # /release-train
 
-Long-running autonomous orchestrator for stacked-PR rollouts. Driven by the user's session report (1,218 messages, 178 sessions): the audit-then-execute pattern landed at `fully_achieved` when sessions opened with a stacked-PR plan; sessions that started as big-bang multi-file edits landed at `partially_achieved`.
+Long-running procedure for stacked-PR rollouts. It starts from a written, approved plan of single-concern PRs and walks them in dependency order, instead of one large multi-file change that is hard to review and hard to back out in part.
 
-This command formalizes the pattern. It does NOT bypass branch protection, force-push, or merge unreviewed PRs.
+It does NOT bypass branch protection, force-push, or merge unreviewed PRs.
 
 ## Preconditions
 
 Before invoking this command:
 
-1. A `RELEASE_PLAN.md` (or `docs/plans/YYYY-MM-DD-<slug>.md`) exists in the repo with a per-PR table, dependency graph, worktree-per-PR, and out-of-scope list. Per the Stacked-PR Plan Precondition in the unified `/superpowers` dispatcher.
+1. A `RELEASE_PLAN.md` (or `docs/plans/YYYY-MM-DD-<slug>.md`) exists in the repo with a per-PR table, dependency graph, worktree-per-PR, and out-of-scope list. This is the Stacked-PR Plan Precondition of the `superpowers` skill.
 2. The plan was reviewed and explicitly approved by the operator.
 3. The base branch (`main`) is clean and up to date with `origin/main`.
 4. CI is green on `origin/main`.
@@ -55,7 +55,7 @@ Re-invoke `/release-train` after the halt is resolved. The orchestrator reads `r
 
 ## Composition
 
-This command activates the unified `/superpowers` dispatcher and routes through:
+This command follows the `/superpowers` routing table and uses, where installed:
 
 - `superpowers:writing-plans` (or its inline fallback) to validate the plan
 - `superpowers:using-git-worktrees` for isolation per PR
@@ -75,7 +75,7 @@ This command activates the unified `/superpowers` dispatcher and routes through:
 ## Example
 
 ```
-/release-train docs/plans/2026-05-07-unified-five-plugin-dispatcher.md
+/release-train docs/plans/2026-01-15-checkout-rollout.md
 ```
 
 Reads the plan, opens worktrees in dependency order, ships each PR through the full discipline, halts only at policy gates.
