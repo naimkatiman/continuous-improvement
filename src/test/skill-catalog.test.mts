@@ -16,15 +16,15 @@ const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 describe("skill-catalog — lawOf", () => {
   it("lifts a single Law tag", () => {
-    assert.equal(lawOf("Enforces Law 1 (Research Before Executing) of the 7 Laws."), "1");
+    assert.equal(lawOf("Runs the project's checks. Guidance for Law 4 (Verify Before Reporting)."), "4");
   });
 
   it("lifts a combined Law tag", () => {
-    assert.equal(lawOf("Enforces Law 3 + 4 of the 7 Laws."), "3 + 4");
+    assert.equal(lawOf("Guidance for Law 3 + 4 of the 7 Laws."), "3 + 4");
   });
 
   it("recognizes the all-7 and activator forms", () => {
-    assert.equal(lawOf("Enforces all 7 Laws as a standing stance."), "all 7");
+    assert.equal(lawOf("Guidance for all 7 Laws as a standing stance."), "all 7");
     assert.equal(lawOf("Law activator — routes tasks."), "activator");
   });
 
@@ -72,22 +72,44 @@ describe("skill-catalog — enforcementOf", () => {
 });
 
 describe("skill-catalog — summarize", () => {
-  it("strips the Law preamble", () => {
+  // Older descriptions still open with "Enforces Law N"; the catalog strips that form too.
+  it("strips an Enforces preamble at the start", () => {
     assert.equal(
-      summarize("Enforces Law 1 (Research Before Executing) of the 7 Laws of AI Agent Discipline. Blocks edits."),
-      "Blocks edits.",
+      summarize("Enforces Law 1 (Research Before Executing) of the 7 Laws of AI Agent Discipline. Searches the log first."),
+      "Searches the log first.",
     );
   });
 
-  it("strips a Guidance preamble the same way", () => {
+  it("strips a Guidance sentence at the start, at the end, and between two sentences", () => {
     assert.equal(
       summarize("Guidance for Law 2 (Plan Is Sacred) of the 7 Laws of AI Agent Discipline. Sets a target first."),
       "Sets a target first.",
     );
+    assert.equal(
+      summarize("Sets a target first. Use when a plan looks too cautious. Guidance for Law 2 (Plan Is Sacred)."),
+      "Sets a target first. Use when a plan looks too cautious.",
+    );
+    assert.equal(
+      summarize("Checks the worktree. Guidance for Law 4 (Verify Before Reporting): a check the agent runs itself, with no hook behind it."),
+      "Checks the worktree.",
+    );
+    assert.equal(
+      summarize("Runs the checks. Guidance for Law 4 (Verify Before Reporting): the agent runs it because it read it. The one hook behind it is hooks/typecheck-stop.mjs, off by default."),
+      "Runs the checks. The one hook behind it is hooks/typecheck-stop.mjs, off by default.",
+    );
+    assert.equal(
+      summarize("Guidance for Law 1 (Research Before Executing), Law 3 (One Thing at a Time) and Law 4 (Verify Before Reporting). Takes one fix to a pull request."),
+      "Takes one fix to a pull request.",
+    );
   });
 
-  it("leaves an untagged description alone", () => {
-    assert.equal(summarize("Blocks edits."), "Blocks edits.");
+  it("leaves an untagged description alone, and a sentence that only mentions a Law", () => {
+    assert.equal(summarize("Searches the log first."), "Searches the log first.");
+    assert.equal(
+      summarize("Searches the log first. Law activator for the 7 Laws: guidance only."),
+      "Searches the log first. Law activator for the 7 Laws: guidance only.",
+    );
+    assert.equal(summarize("Runs the checks Law 4 asks for. Prints a report."), "Runs the checks Law 4 asks for. Prints a report.");
   });
 
   it("returns empty string for a missing description", () => {
@@ -101,12 +123,18 @@ describe("skill-catalog — renderSkillCatalogHtml", () => {
     {
       name: "gateguard",
       tier: "1",
-      description: "Enforces Law 1 of the 7 Laws. Fact gate.",
+      description: "Guidance for Law 1 (Research Before Executing). Describes the edit gate.",
       enforcement: "hook",
       hookFile: "gateguard.mjs",
       law: "1",
     },
-    { name: "audit", tier: "2", description: "Enforces Law 4. Audits commits.", enforcement: "command", law: "4" },
+    {
+      name: "audit",
+      tier: "2",
+      description: "Reviews a change. Guidance for Law 4 (Verify Before Reporting).",
+      enforcement: "command",
+      law: "4",
+    },
   ];
 
   it("renders a complete standalone document", () => {

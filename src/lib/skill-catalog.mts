@@ -98,11 +98,19 @@ function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
-/** Strip the "Enforces Law N (…) of the 7 Laws…" or "Guidance for Law N…" preamble; keep what it does. */
+/**
+ * A whole sentence that opens with the Law tag: "Enforces Law N (…) of the 7
+ * Laws…" or "Guidance for Law N (…)…", up to its full stop. It may open the
+ * description, close it, or sit between two other sentences.
+ */
+const LAW_SENTENCE = /(?:^|(?<=[.!?])\s+)(?:Enforces|Guidance for)\s+(?:all\s+7\s+Laws|Law\s*[1-7])[^.]*\./gi;
+
+/** Strip the Law sentence wherever it sits; keep what the skill does. The Law column already shows the tag. */
 export function summarize(description: string | undefined): string {
   if (!description) return "";
   return description
-    .replace(/^(?:Enforces|Guidance for)\s+(all\s+7\s+Laws|Law\s*[1-7](\s*\+\s*[1-7])?)[^.]*\.\s*/i, "")
+    .replace(LAW_SENTENCE, "")
+    .trim()
     .replace(/^Use this skill to\s*/i, "")
     .trim();
 }

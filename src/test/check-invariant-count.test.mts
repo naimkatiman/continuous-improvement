@@ -180,6 +180,7 @@ describe("check-invariant-count — orphan verify:* scripts", () => {
       writeFileSync(join(root, "AGENTS.md"), claim);
       mkdirSync(join(root, "docs"));
       writeFileSync(join(root, "docs", "RELEASING.md"), claim);
+      writeFileSync(join(root, "CONTRIBUTING.md"), claim);
       const { violations } = checkInvariantCount(root);
       assert.equal(violations.length, 1);
       assert.match(violations[0], /script "verify:foo"/);
@@ -192,8 +193,8 @@ describe("check-invariant-count — orphan verify:* scripts", () => {
 });
 
 describe("check-invariant-count — against the real repo", () => {
-  it("scans the three files that carry the claim", () => {
-    assert.deepEqual(CLAIM_FILES, ["CLAUDE.md", "AGENTS.md", join("docs", "RELEASING.md")]);
+  it("scans the four files that carry the claim", () => {
+    assert.deepEqual(CLAIM_FILES, ["CLAUDE.md", "AGENTS.md", join("docs", "RELEASING.md"), "CONTRIBUTING.md"]);
   });
 
   it("every claim in the repo matches the actual verify:all chain", () => {
