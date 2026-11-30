@@ -54,7 +54,7 @@ Audit the active repo, MCP servers, plugins, connectors, env surfaces, and harne
 ```
 ## Current Surface
 - MCP: filesystem, github, playwright
-- Plugins: beginner, expert (continuous-improvement)
+- Plugins: continuous-improvement
 - Env: STRIPE_API_KEY, FAL_KEY configured
 - Framework: Next.js 15, React 19, TypeScript
 

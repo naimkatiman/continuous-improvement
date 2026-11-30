@@ -1,7 +1,7 @@
 ---
 name: ralph
 tier: companion
-description: "Enforces Law 6 (Iterate Means One Thing) of the 7 Laws of AI Agent Discipline at PRD scale. Ralph is an autonomous AI agent loop that runs repeatedly until all PRD items are complete. Converts PRDs to executable JSON, implements stories iteratively with quality checks, and tracks progress."
+description: "Runs a PRD as a loop of small stories: convert the PRD to prd.json, pick the highest-priority story that has not passed, implement it, prove each acceptance criterion with a fresh test, build or lint run, commit, record progress, and repeat until every story passes or the iteration limit is reached. Use when a feature has three or more stories and outgrows one context window. Not for a one-shot fix, work with no PRD yet, or exploration. The loop script comes from the upstream project, snarktank/ralph: this plugin does not ship it. Guidance for Law 6 (Iterate Means One Thing)."
 origin: https://github.com/snarktank/ralph
 disable-model-invocation: true
 ---
@@ -30,6 +30,7 @@ Ralph runs iteratively until all PRD stories are complete. Each iteration: picks
 - Git repository
 - PRD document (markdown format)
 - `jq` installed (`brew install jq` on macOS)
+- The loop script and its prompt templates under `scripts/ralph/` in the project. This plugin does not ship `ralph.sh`, `prompt.md`, the `scripts/ralph/CLAUDE.md` template or a `prd` skill. They belong to the upstream project named in this file's `origin`, https://github.com/snarktank/ralph. Check that `scripts/ralph/ralph.sh` exists before step 3. If it does not, tell the user, and either set it up from upstream or walk the Ralph Loop Steps below by hand, one story per pass. Without a `prd` skill, write the PRD yourself in step 1.
 
 ## Workflow
 

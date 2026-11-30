@@ -1,21 +1,7 @@
 ---
 name: token-budget-advisor
 tier: "2"
-description: >-
-  Enforces Law 2 (Plan Is Sacred) of the 7 Laws of AI Agent Discipline by
-  making token-budget tradeoffs explicit before the response is composed.
-  Offers the user an informed choice about how much response depth to
-  consume before answering. Use this skill when the user explicitly
-  wants to control response length, depth, or token budget.
-  TRIGGER when: "token budget", "token count", "token usage", "token limit",
-  "response length", "answer depth", "short version", "brief answer",
-  "detailed answer", "exhaustive answer", "respuesta corta vs larga",
-  "cuántos tokens", "ahorrar tokens", "responde al 50%", "dame la versión
-  corta", "quiero controlar cuánto usas", or clear variants where the
-  user is explicitly asking to control answer size or depth.
-  DO NOT TRIGGER when: user has already specified a level in the current
-  session (maintain it), the request is clearly a one-word answer, or
-  "token" refers to auth/session/payment tokens rather than response size.
+description: "Before answering, estimates the prompt's size and offers the user four depth levels (25, 50, 75 or 100 percent) with a rough token count for each, then answers at the level they pick. Use when the user asks to control answer length, depth or token budget: short version, tldr, brief answer, exhaustive answer, respond at 50%, respuesta corta, cuántos tokens. Not when a level was already chosen this session (keep it), for a one-line answer, or when token means an auth, session or payment token. Guidance for Law 2 (Plan Is Sacred)."
 origin: community
 ---
 
@@ -36,9 +22,7 @@ Intercept the response flow to offer the user a choice about response depth **be
 
 ### Step 1 — Estimate input tokens
 
-Use the repository's canonical context-budget heuristics to estimate the prompt's token count mentally.
-
-Use the same calibration guidance as `context-budget`:
+Estimate the prompt's token count with these two rules of thumb. They are heuristics, not a tokenizer:
 
 - prose: `words × 1.3`
 - code-heavy or mixed/code blocks: `chars / 4`

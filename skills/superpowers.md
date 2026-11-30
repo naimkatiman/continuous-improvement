@@ -1,30 +1,34 @@
 ---
 name: superpowers
 tier: companion
-description: "Law activator for the 7 Laws of AI Agent Discipline. Unified four-source dispatcher — routes tasks to the correct Law-aligned specialist across the CI plugin (tdd-workflow, verification-loop, gateguard, ralph, deploy-receipt) and four registered upstream companions (Obra superpowers, addy agent-skills, ruflo-swarm, oh-my-claudecode) so the right discipline fires automatically instead of the agent skipping a step. Product-management coverage comes from phuryn/pm-skills via an out-of-band marketplace install (see docs/THIRD_PARTY.md). Not a peer skill — a dispatcher for the others."
+description: "Routing table the agent reads to pick a skill for a task: test first, verify, debug, plan, review, isolate a branch, check a deploy. Rows name skills bundled in this plugin and in four optional companion plugins (Obra superpowers, addy agent-skills, ruflo-swarm, oh-my-claudecode), with inline steps for when none is installed. Use when unsure which skill fits a task. Not for doing the work itself. Law activator for the 7 Laws: guidance only. Its one hook, hooks/companion-preference.mjs, refuses a route only in strict-companions mode."
 origin: https://github.com/obra/superpowers
 ---
 
-# Superpowers — Mandatory Agent Workflows (Four-Source Dispatcher)
+# Superpowers: Routing Table for Agent Workflows (Four-Source Dispatcher)
 
-Superpowers enforces a structured development workflow. Skills activate automatically when their trigger conditions are met. This is not optional guidance — it is mandatory workflow.
+This skill is a routing table the agent reads. It names a workflow order and, for each kind of task, which skill to use. Nothing forces the agent to follow it: no skill here activates by itself, and no hook checks that a stage was done. The one hook behind this skill is `hooks/companion-preference.mjs`, and it only acts on the setting described under "Companion-Preference Override".
 
 ## Philosophy
 
-AI agents skip steps, guess, and declare "done" without verifying. Superpowers blocks this by making workflow stages explicit and enforced.
+AI agents skip steps, guess, and declare "done" without verifying. This skill answers that by naming each workflow stage and the skill that covers it, so the agent has a route to look up instead of improvising one. Naming the route is all it does.
 
-## What changed in v3.8.0
+## Sources: this plugin plus four optional companions
 
-The dispatcher now routes across **four registered marketplaces** instead of relying on Obra installed separately. All four are installable from one marketplace entry:
+The table routes across this plugin and four companion plugins. The companions are optional. All four install from the same marketplace as this plugin:
 
 ```
 /plugin install superpowers@continuous-improvement       # Obra's 14 workflow skills
 /plugin install agent-skills@continuous-improvement      # Addy's 21 SDLC skills
 /plugin install ruflo-swarm@continuous-improvement       # Agent swarm + Monitor stream
-/plugin install oh-my-claudecode@continuous-improvement  # 38 skills + 19 agents
+/plugin install oh-my-claudecode@continuous-improvement  # 37 skills + 19 agents
 ```
 
 The CI plugin (this dispatcher + `tdd-workflow`, `verification-loop`, `gateguard`, `ralph`, `deploy-receipt`, etc.) installs by default. The four companions are opt-in — install only what you need.
+
+**How to tell what is installed.** A companion is installed when its skills appear in the agent's skill list under its prefix: `superpowers:`, `agent-skills:`, `ruflo-swarm:` or `oh-my-claudecode:`. Check the list before you route to one.
+
+**When a companion is not installed.** Use the next skill in the row's chain. If nothing in the chain is installed, use the matching inline section near the end of this file (Test-Driven Development, Brainstorming Protocol, Plan Format, Code Review Severity, Subagent Development, Git Worktrees). If the row has no inline section either, tell the operator which plugin provides the skill, quote its install line from the block above, and ask whether to install it or continue without it. Do not pretend the skill ran.
 
 Product-management coverage (PRD, OKRs, personas, GTM, etc.) is provided by `phuryn/pm-skills` via an out-of-band Claude Code marketplace install:
 
@@ -44,28 +48,30 @@ See `docs/THIRD_PARTY.md` for plugin-by-plugin scope.
 
 ## The Basic Workflow
 
-| Order | Skill | When It Activates |
-|-------|-------|-------------------|
+Rows 1 to 7 are skills from the optional `superpowers` companion plugin. Row 8 ships in this plugin. Without the companion, follow the same order with the inline sections near the end of this file.
+
+| Order | Skill | When to use it |
+|-------|-------|----------------|
 | 1 | **brainstorming** | Before writing code. Classifies the request as spike, bounded or architectural, then scales the ceremony to it: a 2-3 sentence probe, a short design in chat, or questions plus alternatives plus a sectioned design and a written spec. Approval is required before implementation on all three paths. |
 | 2 | **using-git-worktrees** | After design approval. Creates isolated workspace on new branch, runs project setup, verifies clean test baseline. |
 | 3 | **writing-plans** | With approved design. Breaks work into bite-sized tasks (2-5 minutes each). Every task has exact file paths, complete code, verification steps. |
 | 4 | **subagent-driven-development** or **executing-plans** | With plan. Dispatches fresh subagent per task with two-stage review (spec compliance, then code quality), or executes in batches with human checkpoints. |
-| 5 | **test-driven-development** | During implementation. Enforces RED-GREEN-REFACTOR: write failing test, watch it fail, write minimal code, watch it pass, commit. Deletes code written before tests. |
-| 6 | **requesting-code-review** | Between tasks. Reviews against plan, reports issues by severity. Critical issues block progress. |
+| 5 | **test-driven-development** | During implementation. Tells the agent to work RED-GREEN-REFACTOR: write failing test, watch it fail, write minimal code, watch it pass, commit. It also tells the agent to delete code written before its test. |
+| 6 | **requesting-code-review** | Between tasks. Reviews against plan, reports issues by severity. The agent fixes critical issues before it continues. |
 | 7 | **finishing-a-development-branch** | When tasks complete. Verifies tests, presents options (merge/PR/keep/discard), cleans up worktree. |
 | 8 | **deploy-receipt** | When the deploy branch auto-deploys (Railway / Cloudflare Workers / Vercel / Netlify / Fly.io / etc.). Verifies deployed SHA matches merge SHA and healthcheck returns 200. Until the receipt is COMPLETE the merge is not reported as done. |
 
-The agent checks for relevant skills before any task. These are mandatory workflows, not suggestions.
+Check this table before starting a task. It is the recommended order, and following it is the agent's job: nothing checks that a stage was done.
 
 ## Four-Source Routing Table
 
-When a task trigger fires, the dispatcher resolves to the first available skill in the preference chain. Order = preference order. Items prefixed with `ci:` are bundled in this plugin; others are namespaced by their installed plugin name.
+Find the row that matches the task and use the first skill in its chain that is installed. Order = preference order. Items prefixed with `ci:` are bundled in this plugin (`ci:tdd-workflow` is the `tdd-workflow` skill); others are namespaced by their installed plugin name. "The dispatcher" in this file means the agent reading this table. No program does the routing.
 
 | Trigger | Law | Preferred → Fallback chain |
 |---|---|---|
 | Write a failing test before code | 3+4 | `ci:tdd-workflow` → `superpowers:test-driven-development` → `agent-skills:test-driven-development` |
 | Verify before declaring done | 4 | `ci:verification-loop` → `superpowers:verification-before-completion` |
-| Block edit until investigation present | 1 | `ci:gateguard` (no equivalents) |
+| About to edit a file not yet read, or to run a destructive shell command (the hook asks for investigation facts before an edit only under `CI_GATEGUARD_FILE_GATE=strict`) | 1 | `ci:gateguard` (no equivalents) |
 | Diagnose root cause across layers | 6 | `superpowers:systematic-debugging` → `agent-skills:debugging-and-error-recovery` |
 | Refine vague request into design | 2 | `superpowers:brainstorming` → `agent-skills:idea-refine` |
 | Decompose plan into atomic tasks | 2 | `superpowers:writing-plans` → `agent-skills:planning-and-task-breakdown` → `ci:planning-with-files` |
@@ -92,11 +98,17 @@ When a task trigger fires, the dispatcher resolves to the first available skill 
 | Coordinator role for staged hand-off | 3 | `ruflo-swarm:agents/coordinator` (when ruflo installed) |
 | Product-management work (PRD, OKRs, personas, GTM, growth, market research, analytics) | 1+2+5 | Install `phuryn/pm-skills` via Claude Code marketplace — see docs/THIRD_PARTY.md. Eight installable plugins (`pm-toolkit`, `pm-product-strategy`, `pm-product-discovery`, `pm-market-research`, `pm-data-analytics`, `pm-marketing-growth`, `pm-go-to-market`, `pm-execution`) cover the full lifecycle. Out of band — not a `/plugin install <name>@continuous-improvement` target. |
 
-When no installed plugin in the chain resolves, the dispatcher falls back to the inline protocols below (Test-Driven Development, Brainstorming, Plan Format, etc.) so the workflow still works on a clean install.
+Five entries in the table are not skill files in this plugin:
+
+- `ci:planning-with-files` and `ci:learn-eval` are slash commands: `/planning-with-files` and `/learn-eval`.
+- `ci:context-budget` names a skill this plugin does not ship. For that row, use `agent-skills:context-engineering` if it is installed. Otherwise trim the context by hand: keep only the files the task needs in scope.
+- `simplify` and `security-review` are built into some hosts, Claude Code among them. They are not part of this plugin.
+
+When nothing in a row's chain is installed, fall back to the inline sections near the end of this file (Test-Driven Development, Brainstorming Protocol, Plan Format, etc.), as described under "When a companion is not installed" above. A route is done when you can name the skill or inline section you used for the task.
 
 ## Companion-Preference Override
 
-The four-source routing table above is **CI-first by default**: where a CI-bundled skill (`ci:tdd-workflow`, `ci:verification-loop`, `ci:planning-with-files`, `ci:context-budget`, `ci:ralph`, `ci:learn-eval`) and a companion skill resolve the same trigger, the table lists the CI skill first and the dispatcher picks it. That is the conservative default — the CI plugin ships with the marketplace, the companions are opt-in installs, so a clean install routes to skills that are guaranteed present.
+The four-source routing table above is **CI-first by default**: where a skill bundled in this plugin and a companion skill cover the same trigger, use the bundled one. That is the conservative default: the bundled skills arrive with this plugin, and the companions are separate installs that may not be there. The rows this applies to are listed under "Which rows the override affects".
 
 Once the operator has explicitly installed a companion plugin (`superpowers@continuous-improvement`, `agent-skills@continuous-improvement`, `ruflo-swarm@continuous-improvement`, `oh-my-claudecode@continuous-improvement`), the default starts working against them: the installed companion is shadowed by the CI fallback for the same trigger. This override flag respects the operator's explicit install choice without forcing every user to relitigate routing per task.
 
@@ -116,9 +128,9 @@ Valid values:
 
 | Value | Behavior |
 |---|---|
-| `"ci-first"` (default) | Unchanged from the routing tables above. CI-bundled skills win every chain where they appear. |
-| `"companions-first"` | For any routing row that lists both a CI skill and a companion alternative, the dispatcher reads the chain right-to-left: companion first, CI as the silent fallback if the companion plugin is not installed. CI-only rows (`ci:gateguard`, `ci:deploy-receipt`, `ci:workspace-surface-audit`, `ci:proceed-with-the-recommendation`) are unaffected because no companion exists. |
-| `"strict-companions"` | Same as `companions-first`, but the CI fallback is suppressed. If the companion plugin is not installed, the dispatcher hard-halts with the same shape as the missing-companion detection in `/superpowers` and asks the operator to install the companion or change the flag. Use when you want a guarantee that the installed companion ran, not the CI shim. |
+| `"ci-first"` (default) | Unchanged from the routing tables above. For the four rows listed below, use the bundled skill. |
+| `"companions-first"` | For the four rows listed below, use the companion first, and the bundled skill only if the companion plugin is not installed. The hook prints a one-line advisory naming the companion and allows the call. CI-only rows (`ci:gateguard`, `ci:deploy-receipt`, `ci:workspace-surface-audit`, `ci:proceed-with-the-recommendation`) are unaffected because no companion exists. |
+| `"strict-companions"` | Same rows, and the bundled route is refused: `hooks/companion-preference.mjs` denies a `Skill` call to the bundled skill. The deny reason names the companion when its plugin is installed, or the install line when it is not. Then use the companion, install it, or change the flag. The hook refuses the bundled call. It does not check that the companion ran. See "Runtime enforcement" for the calls it cannot see. |
 
 ### Which rows the override affects
 
@@ -133,28 +145,39 @@ These are the routing rows where the override changes the resolved target. Rows 
 
 `superpowers:writing-plans` already wins the planning chain under both settings — it is the first entry, with `ci:planning-with-files` as the third fallback — so that row is unchanged.
 
-### Hard halts that remain regardless of the flag
+Two of the four rows need a note. The routing table lists `oh-my-claudecode:ultragoal` before `ci:ralph` for a long autonomous run, and under `ci-first` that row still resolves to `ci:ralph`. The context-window row has no bundled skill to prefer, because this plugin ships no `context-budget` skill, so under every setting it resolves to `agent-skills:context-engineering` when that is installed and to trimming the context by hand when it is not.
 
-The override does not disable:
+### What the flag does not change
+
+Two hooks run the same under every value of the flag:
 
 - `gateguard` PreToolUse gate on a blind edit of an existing file and on destructive shell commands, with the fact list only under `CI_GATEGUARD_FILE_GATE=strict` (Law 1, runtime layer in `hooks/gateguard.mjs`)
-- Stop-hook three-section-close discipline when enabled with `CLAUDE_THREE_SECTION_CLOSE=on` (Law 4 + Law 7, runtime layer in `hooks/three-section-close.mjs`, off by default)
-- Dispatcher commitments 1–6 above (subagent-driven-development default, parallel fan-out routing, TDD RED-GREEN-REFACTOR, worktree isolation, finishing-a-development-branch before push, distinct Obra/CI variants)
+- Stop-hook three-section-close check when enabled with `CLAUDE_THREE_SECTION_CLOSE=on` (Law 4 + Law 7, runtime layer in `hooks/three-section-close.mjs`, off by default)
+
+Two pieces of guidance also stay as written. They are text the agent reads, with no hook behind them:
+
+- The six dispatcher commitments listed in the `/superpowers` command (subagent-driven-development default, parallel fan-out routing, TDD RED-GREEN-REFACTOR, worktree isolation, finishing-a-development-branch before push, distinct Obra/CI variants)
 - Phase 0 P-MAG in `proceed-with-the-recommendation` (Law 5 + Law 7)
 
-These are framework invariants, not routing preferences. The flag re-orders which specialist runs; it does not weaken what the framework guarantees.
+The flag only changes which of two skills to use for the four rows above.
 
 ### Runtime enforcement
 
-The override is enforced at the PreToolUse layer by `hooks/companion-preference.mjs`. On every `Skill` tool call, the hook reads `~/.claude/settings.json` for the `companion_preference` value and:
+One part of the override is backed by code: `hooks/companion-preference.mjs`, a PreToolUse hook on Claude Code. When a `Skill` tool call names one of the four mapped skills, the hook reads `companion_preference` from `~/.claude/settings.json` and:
 
-- `ci-first` (default): no-op, allow.
-- `companions-first`: emit a one-line stderr advisory naming the preferred companion; allow.
-- `strict-companions`: block the call. Reason names the companion when its plugin is installed, or the `/plugin install <plugin>@continuous-improvement` hint when it is not.
+- `ci-first` (default): allows the call.
+- `companions-first`: prints a one-line stderr advisory naming the preferred companion, then allows the call.
+- `strict-companions`: denies the call. The reason names the companion when its plugin is installed, or the `/plugin install <plugin>@continuous-improvement` hint when it is not.
+
+What the hook cannot do:
+
+- It matches four skill names only: `tdd-workflow`, `verification-loop`, `context-budget` and `ralph`, bare or with a `ci:` prefix. A plugin-namespaced name such as `continuous-improvement:tdd-workflow` does not match, so on a plugin install the hook usually sees nothing to act on and `strict-companions` denies nothing.
+- It treats a companion as installed when the directory `~/.claude/plugins/<plugin>` exists. It does not check that the companion skill loaded or ran.
+- It never starts a skill. Choosing the companion after a deny or an advisory is still the agent's step.
 
 The override map inside `hooks/companion-preference.mjs` stays row-aligned with the "Which rows the override affects" table above. Drift surfaces in the hook test suite, which walks the same pairs and fails on any new CI→companion row that the hook does not recognize.
 
-The hook fails open. If `~/.claude/settings.json` is missing, malformed, or unreadable, the hook emits `{ "decision": "allow" }` and exits 0. Bugs in the hook never block tool calls — they only fail to enforce.
+The hook fails open on its settings. If `~/.claude/settings.json` is missing, malformed, or unreadable, the hook treats the mode as `ci-first`, prints nothing and exits 0, which allows the call. A payload that is not valid JSON is allowed the same way.
 
 ### Telemetry
 
@@ -165,11 +188,11 @@ Every hook invocation that touches a mapped CI skill appends one JSONL line to `
 - `block` — mode is `strict-companions`; companion installed; tool call blocked.
 - `block-not-installed` — mode is `strict-companions`; companion missing; blocked with install hint.
 
-Non-mapped skills and non-`Skill` tool calls write nothing. The writer wraps `appendFileSync` in try/catch — telemetry failure never changes the hook decision, preserving the fail-open invariant. The JSONL file is the evidence base for a future default-flip decision: after a 7-day window, the operator can grep / aggregate the file to see which routing rows the override fires on, how often, and whether the companion was installed at the time.
+Non-mapped skills and non-`Skill` tool calls write nothing. The writer wraps `appendFileSync` in try/catch — telemetry failure never changes the hook decision, preserving the fail-open invariant. The JSONL file shows an operator which routing rows the override would touch, how often, and whether the companion was installed at the time, which is the evidence for choosing a setting. Read it with grep, or with `/companion-preference`, which needs a clone of this repository because the plugin bundle does not ship its script.
 
 ## Stacked-PR Plan Precondition (≥3 files)
 
-Any change touching three or more files — across `skills/`, `src/`, `bin/`, `commands/`, or any combination — must produce a stacked-PR plan as a precondition to the first edit landing. The 28-day usage report shows a clean correlation: sessions that opened with a stacked-PR plan landed at `fully_achieved`; sessions that began as a single big-bang multi-file edit landed at `partially_achieved` (landing-page dark theme, market-data-hub wiring, RAG misrouting). Single-concern PRs are the lever that closes that gap.
+For a change that touches three or more source files, write a stacked-PR plan before the first edit. One large multi-file edit is hard to review and hard to revert in part. A train of single-concern PRs keeps each step small enough to check and to back out alone. This is guidance: no hook counts files or looks for the plan.
 
 The required plan output has four components, in this order:
 
@@ -178,21 +201,23 @@ The required plan output has four components, in this order:
 3. **Worktree per PR** — branch name + base commit. Sequential by default; parallel only when items share no state.
 4. **Out-of-scope list** — anything explicitly NOT in the train. Drive-by temptations get logged here, not implemented.
 
-The plan ships as the FIRST commit of the train's first PR (under `docs/plans/YYYY-MM-DD-<slug>.md`) and is cited by every subsequent commit it produces.
+The plan ships as the FIRST commit of the train's first PR (under `docs/plans/YYYY-MM-DD-<slug>.md`, or wherever the project keeps plans) and is cited by every subsequent commit it produces. The precondition is met when that file exists with all four components and the operator has seen it.
 
-### When this rule does NOT fire
+### When this rule does not apply
 
-The threshold targets multi-concern feature work, not high-volume mechanical changes. The rule does NOT fire on:
+The threshold targets multi-concern feature work, not high-volume mechanical changes. The rule does not apply to:
 
 - **Markdown-only commits** — README, CHANGELOG, docs/ updates that touch many files but ship one concern.
 - **Lockfile-only commits** — `package-lock.json`, `pnpm-lock.yaml`, `Cargo.lock`, etc. updated in isolation by a dependency bump.
 - **Generated-only commits** — output of `npm run build`, `tsc`, codemod sweeps, or any tool whose input is one source file and whose output is many derived files. The source change is what counts toward the threshold; the regenerated artifacts ride free.
-- **Vendor-snapshot refreshes** — `third-party/<name>/` updated by a documented `bin/refresh-third-party.mjs` driver. The single source of change is the upstream SHA bump.
-- **Skill-mirror sync commits** — `skills/<name>.md` + `plugins/continuous-improvement/skills/<name>/SKILL.md` count as one file pair, not two, since the CONTRIBUTING.md skill mirror rule treats them as the same concern.
+- **Vendor-snapshot refreshes** — a vendored directory updated by the project's own refresh script. The single source of change is the upstream version bump.
+- **Mirrored-file sync commits** — a source file and its generated or mirrored copy count as one file, not two, when the project treats them as the same concern.
 
 If you are unsure whether the rule applies, the fall-through default is to write the plan. A 30-line plan doc is cheap; a stranded big-bang edit is expensive.
 
 ## Skill Library
+
+Every skill in this list comes from the optional `superpowers` companion plugin, except `deploy-receipt`, which ships in this plugin. When the companion is not installed, the inline sections after this list cover testing, brainstorming, plans, review, subagents and worktrees; for debugging, use `agent-skills:debugging-and-error-recovery` if installed, or reproduce the failure and find its cause before changing code.
 
 ### Testing
 - **test-driven-development** — RED-GREEN-REFACTOR cycle (includes testing anti-patterns reference)
@@ -219,7 +244,9 @@ If you are unsure whether the rule applies, the fall-through default is to write
 - **writing-skills** — Create new skills following best practices (includes testing methodology)
 - **using-superpowers** — Introduction to the skills system
 
-## Test-Driven Development (Mandatory)
+## Test-Driven Development (inline fallback)
+
+Use this section when no TDD skill in the routing table is installed.
 
 ```
 RED: Write failing test → Watch it fail
@@ -227,7 +254,7 @@ GREEN: Write minimal code → Watch it pass
 REFACTOR: Improve while staying green → Commit
 ```
 
-Code written before tests is deleted. No exceptions.
+Delete code you wrote in this session before its test, then write the test first. Keep code the user wrote or that was there before the session: write the test around it and show the test can fail without the change. Each step is done when you have seen the test run: failing for RED, passing for GREEN and after REFACTOR.
 
 ## Brainstorming Protocol
 
@@ -254,7 +281,7 @@ Every task in a plan must include:
 
 | Level | Action |
 |-------|--------|
-| Critical | Blocks progress. Must fix before continuing. |
+| Critical | Stop the task. Fix it before continuing. |
 | Warning | Should fix. Note and continue. |
 | Info | Noted for later. No action required. |
 
@@ -279,14 +306,14 @@ Clean separation, parallel development, easy cleanup.
 
 ## Using Superpowers
 
-Superpowers skills activate when their trigger conditions are detected. The dispatcher resolves each trigger through the four-source routing table above:
+Match the request to a row of the four-source routing table above and follow its chain. Each example below shows the companion route; when that companion is not installed, take the next entry in the row or the inline section.
 
 - "Create a feature" → `superpowers:brainstorming` → `superpowers:writing-plans` → `superpowers:executing-plans`
 - "Fix this bug" → `superpowers:systematic-debugging` → `superpowers:verification-before-completion`
 - "Review this PR" → `superpowers:requesting-code-review`
 - "Draft a PRD" / "Write OKRs" / "Build a persona" → install `phuryn/pm-skills` (out of band — see docs/THIRD_PARTY.md)
 - "Run this PRD autonomously" → `ci:ralph`
-- "Fan out parallel provider migration" → `superpowers:dispatching-parallel-agents` or `/swarm` (PR D)
+- "Fan out parallel provider migration" → `superpowers:dispatching-parallel-agents` or `/swarm`
 - "Visual regression check the landing page" → `oh-my-claudecode:visual-verdict`
 
-No manual skill selection. The framework detects the trigger, resolves the chain, and enforces.
+The agent does this matching itself, from the table. Two optional hooks touch routing and neither picks a skill for you: `hooks/route-prompt.mjs` (off by default, turned on with `CI_ROUTE_PROMPT=1`) adds a short skill suggestion when a prompt matches its table, and `hooks/companion-preference.mjs` acts only on the setting described under "Companion-Preference Override".

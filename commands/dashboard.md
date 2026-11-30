@@ -41,7 +41,7 @@ Generate a visual dashboard for this project's continuous-improvement status.
 ║  └───────────────────────────────────────────────────────┘   ║
 ║                                                              ║
 ║  ┌─ Health ──────────────────────────────────────────────┐   ║
-║  │  Stale (30+ days): <n>    Decaying: <n>               │   ║
+║  │  Stale (last_seen 30+ days ago): <n>                  │   ║
 ║  │  Recently reinforced: <n>                             │   ║
 ║  └───────────────────────────────────────────────────────┘   ║
 ║                                                              ║
@@ -50,7 +50,7 @@ Generate a visual dashboard for this project's continuous-improvement status.
 
 ## After Display
 
-- If stale instincts > 0: suggest reviewing them
+- If stale instincts > 0: suggest reviewing them. No code decays an instinct, so a stale one keeps its confidence until someone edits the file or calls `ci_reinforce`
 - If unprocessed observations > 20: suggest running analysis
-- If no instincts exist: explain the auto-leveling timeline
+- If no instincts exist: say that is expected. An instinct appears only when one is saved, for example by `/continuous-improvement` after a reflection with a rule to add. The level is a label `ci_status` prints, not something that advances by itself
 - Show available instinct packs that haven't been loaded yet

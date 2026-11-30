@@ -1,7 +1,7 @@
 ---
 name: state-reconciliation
 tier: "2"
-description: "Enforces Law 4 (Verify Before Reporting) of the 7 Laws of AI Agent Discipline. Pre-dispatch invariant: reconcile DB-vs-disk-vs-memory state before any unit runs, so a stale flag, missing artifact, or out-of-sync row never re-dispatches a unit that already completed or never started."
+description: "Has the agent compare each piece of runtime state a project keeps in more than one place (a database row, a file on disk, in-memory loop state) before a loop or a verification run starts, name which copy is the authority, and report STALE, DIVERGED or MISSING as a blocker instead of dispatching work. Use when resuming after a crash, pause or compaction, or when a stale flag or lock keeps re-running the same unit. Not for a project whose only state is the git tree. Guidance for Law 4 (Verify Before Reporting)."
 origin: continuous-improvement
 user-invocable: false
 ---

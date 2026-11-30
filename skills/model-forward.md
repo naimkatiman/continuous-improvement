@@ -1,7 +1,7 @@
 ---
 name: model-forward
 tier: "1"
-description: Enforces all 7 Laws as a standing stance — go with Claude Code and the model, not against it. Skills are scaffolding that merges into the model over time; the durable core is goal-driven execution (the higher the stated goal, the better) plus self-discipline guardrails.
+description: "A stance for deciding how much scaffolding to keep: prefer the host agent's native feature over a custom skill or hook that duplicates it, confirm the current model still has a weakness before adding a workaround for it, and propose retiring a stale guardrail to the user instead of removing it yourself. Use when about to add or keep a skill, hook or wrapper, or when a skill's instructions conflict with the host's current practice. Not a license to skip verification or any other law. Guidance for all 7 Laws."
 origin: continuous-improvement
 user-invocable: true
 ---

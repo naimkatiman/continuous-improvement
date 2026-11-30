@@ -11,11 +11,11 @@ Ralph is an autonomous AI agent loop that runs repeatedly until all PRD items ar
 
 ### `/ralph init`
 
-Initialize Ralph in your project:
+Initialize Ralph in your project. This plugin does not ship the loop script or the prompt templates: they come from the upstream project, https://github.com/snarktank/ralph. Tell the user where each file came from, and do not invent a `ralph.sh`.
 
 1. Create `scripts/ralph/` directory
-2. Add `ralph.sh` loop script
-3. Add prompt templates for Amp and Claude Code
+2. Add the upstream `ralph.sh` loop script
+3. Add the upstream prompt templates for Amp and Claude Code
 4. Create example `prd.json`
 
 ### `/ralph convert <prd-file>`

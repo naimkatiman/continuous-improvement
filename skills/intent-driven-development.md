@@ -1,7 +1,7 @@
 ---
 name: intent-driven-development
 tier: "2"
-description: "Enforces Law 2 (Plan Is Sacred) of the 7 Laws of AI Agent Discipline. Turn an ambiguous or high-impact change into scoped, verifiable acceptance criteria (observable AC-NNN, explicit in/out scope, named verification methods, and a [revised] protocol that forbids silently dropping a criterion) before or alongside implementation, so the plan that gets built is the plan that was agreed, not an invented default. Use when clarifying a feature, defining acceptance criteria, de-risking a security/data/migration/integration change, or preparing implementation requirements for another agent. Do not trigger for trivial edits, straightforward fixes, active debugging, or code review."
+description: "Turns an ambiguous or high-impact change into scoped, checkable acceptance criteria before or alongside the build: observable AC-NNN items, explicit in and out of scope, a named verification method for each, and a [revised] mark in place of silently dropping a criterion. Use when clarifying a feature, defining acceptance criteria, de-risking a security, data, migration or integration change, or preparing requirements for another agent. Not for trivial edits, straightforward fixes, active debugging or code review. Guidance for Law 2 (Plan Is Sacred)."
 origin: continuous-improvement
 user-invocable: true
 argument-hint: "[the change to scope into acceptance criteria]"

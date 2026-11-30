@@ -1,34 +1,45 @@
 ---
 name: audit
-description: Audit a window of recent commits for real defects, confirm each finding before fixing, verify every surface a fix touches, then report confirmed/dismissed/no-op with evidence. Enforces Law 4 (Verify Before Reporting).
+description: "Review a branch or PR before it merges, or audit a window of landed commits: pin the diff, account for every changed file, run one find pass per defect class, confirm each finding against the code, then report confirmed, dismissed and nothing-to-change with evidence. Reports only, unless you ask for fixes. Guidance for Law 4 (Verify Before Reporting)."
+argument-hint: "[branch | PR number | commit range]"
 ---
 
-# /audit — Confirm Recent Commits Before You Trust Them
+# /audit: Review a Change and Prove Every Finding
 
-Run the audit-driven loop over recent work: a merged commit with green CI is a claim, not a proof.
+Runs the `audit` skill. Green CI on a change is a claim. This command has the agent check that claim against the code and show what it read.
 
-## What it does
-
-Takes a commit window, hunts for real defects one concern at a time, proves each finding against the actual code (false positives die before any edit), fixes on a branch with the smallest diff, verifies every surface the fix touches, and reports honestly. Backed by the `audit` skill.
-
-## The loop
+## Usage
 
 ```
-1. Scope    git log to pick the window (e.g. HEAD~10..HEAD, or main since last release)
-2. Find     one pass per dimension: value/economy drift, concurrency, surface coverage, type/contract
-3. Confirm  read the actual lines; state in one sentence why it is real, or dismiss it
-4. Fix      one concern per commit; prefer a failing test first, then green
-5. Verify   exercise EVERY surface (backend, frontend, admin, cache, migration), not just the edited one
-6. Report   confirmed (with the proof), dismissed (with why), no-op (in scope, nothing to change)
+/audit                    review the current branch against the default branch
+/audit feature/login      review that branch before it merges
+/audit 42                 review pull request 42
+/audit v1.4.0..HEAD       audit the commits since that tag
+/audit HEAD~10..HEAD      audit the last ten commits
 ```
 
-## Default skeptical
+A branch, a PR number or no argument selects review mode. A commit range selects audit mode. Both end in a report and change no files. To get fixes, ask for them in words ("audit HEAD~10..HEAD and fix what you confirm"). They go on a new branch, one concern per commit.
 
-Findings are hypotheses. Default each to a false positive until the code proves the bug — defaulting to "real" is how plausible-but-wrong fixes ship. For a thorough audit, fan the find pass out across dimensions with parallel reviewers, then verify each survivor adversarially.
+## The steps
 
-## Pairs with
+```
+1. Scope    pin base, head and merge-base; list the commits and the changed files; stop on a bad ref or an empty diff
+2. Ledger   every changed file is marked full, part (with the reason), not read (with the reason) or generated (from what)
+3. Find     eight passes, one concern each: correctness, error paths, security and trust boundaries, data and
+            migrations, concurrency and repeats, contracts, tests and gates, surface coverage
+4. Confirm  re-read the cited lines; say in one sentence why the defect is real, or dismiss it; mark pre-existing ones
+5. Report   severity, file:line, claim, evidence, smallest fix; then dismissed, then nothing to change
+```
 
-- **`audit`** skill — the discipline this command runs.
-- **`code-review`** / **`security-review`** — the per-dimension passes.
-- **`reconcile`** — the safe branch→PR path once the audit produces a fix.
-- **`recall`** — check whether a finding was already hit and fixed before.
+## What the report holds
+
+- A header with the base, the head SHA and the merge-base, so the review is tied to one commit.
+- A coverage row for every changed file and a line for every pass. A missing row or line means that part was not done.
+- Candidates the agent could not prove, listed as dismissed with the reason. No confirmed findings is a valid result.
+- Defects that were already on the base branch, listed apart from the ones this change adds.
+
+## Related
+
+- **`audit`** skill: the full procedure, the checklist for each pass and the done check.
+- **`simplicity-review`**: asks whether a change is over-built. `/audit` asks whether it is wrong.
+- **`reconcile`**: the branch-to-PR path when you asked for fixes and want them pushed. Without it, push the fix branch and open the PR yourself.

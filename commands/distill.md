@@ -1,6 +1,6 @@
 ---
 name: distill
-description: Distill repeated successful tool sequences from the observation log into reusable draft instincts, with an explicit propose-edit-promote ladder. Enforces Law 7 (Learn From Every Session).
+description: Distill repeated successful tool sequences from the observation log into reusable draft instincts, with an explicit propose-edit-promote ladder. Guidance for Law 7 (Learn From Every Session).
 ---
 
 # /distill — Trajectory Distillation

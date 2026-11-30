@@ -1,7 +1,7 @@
 ---
 name: grill-me
 tier: "2"
-description: Enforces Law 1 (Research Before Executing) of the 7 Laws of AI Agent Discipline. Interview the user relentlessly about a plan or design until shared understanding is reached, resolving every branch of the decision tree before any code is written. Ported from mattpocock/skills under MIT.
+description: "Has the agent interview the user about a plan or design one question at a time, each with a recommended answer, walking every branch of the decision tree and reading the codebase first when it can answer the question. Use when a goal is stated with no spec under it, before drafting an RFC or PRD, or when the user says grill me or stress-test this plan. Not for open-ended ideation. Stop once a fresh agent could carry out the plan. Ported from mattpocock/skills under MIT. Guidance for Law 1 (Research Before Executing)."
 origin: https://github.com/mattpocock/skills
 ---
 

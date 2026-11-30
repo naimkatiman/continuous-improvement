@@ -1,14 +1,14 @@
 ---
 name: handoff
 tier: "2"
-description: Enforces Law 5 (Reflect After Every Session) of the 7 Laws of AI Agent Discipline. Compact the current conversation into a handoff document for another agent to pick up. Ported from mattpocock/skills under MIT.
+description: "Has the agent write a one-screen handoff document for a fresh agent: the goal, the current state, decisions not recorded elsewhere, open questions, the next step and the skills to load, saved to a path from mktemp. Use when a session ends with the task unfinished, when context is nearly full, or before switching repository or branch. Not for a session that continues with the same agent (use strategic-compact). Ported from mattpocock/skills under MIT. Guidance for Law 5 (Reflect After Every Session)."
 argument-hint: "What will the next session be used for?"
 origin: https://github.com/mattpocock/skills
 ---
 
 # /handoff — Hand the session off to a fresh agent
 
-Ported verbatim in behavior from [mattpocock/skills `in-progress/handoff`](https://github.com/mattpocock/skills/blob/main/skills/in-progress/handoff/SKILL.md) (MIT, © 2026 Matt Pocock). Cold-storage snapshot at [`third-party/mattpocock-skills/skills/in-progress/handoff/SKILL.md`](../third-party/mattpocock-skills/skills/in-progress/handoff/SKILL.md); SHA pin in [`third-party/MANIFEST.md`](../third-party/MANIFEST.md).
+Ported verbatim in behavior from [mattpocock/skills `productivity/handoff`](https://github.com/mattpocock/skills/blob/main/skills/productivity/handoff/SKILL.md) (MIT, © 2026 Matt Pocock). Upstream moved the file out of `in-progress/` after the snapshot was taken, so the local copy keeps the old path. Cold-storage snapshot at [`third-party/mattpocock-skills/skills/in-progress/handoff/SKILL.md`](../third-party/mattpocock-skills/skills/in-progress/handoff/SKILL.md); SHA pin in [`third-party/MANIFEST.md`](../third-party/MANIFEST.md).
 
 ## What this skill does
 
@@ -55,4 +55,4 @@ Anything that is already captured elsewhere gets a path or URL pointer, not a du
 
 ## Attribution
 
-This skill is a port of [mattpocock/skills `in-progress/handoff`](https://github.com/mattpocock/skills/blob/main/skills/in-progress/handoff/SKILL.md). MIT-licensed upstream, MIT-licensed here. See [`third-party/mattpocock-skills/LICENSE`](../third-party/mattpocock-skills/LICENSE) for the verbatim license and [`third-party/mattpocock-skills/OUR_NOTES.md`](../third-party/mattpocock-skills/OUR_NOTES.md) for the vendoring rationale and drift radar.
+This skill is a port of [mattpocock/skills `productivity/handoff`](https://github.com/mattpocock/skills/blob/main/skills/productivity/handoff/SKILL.md). MIT-licensed upstream, MIT-licensed here. See [`third-party/mattpocock-skills/LICENSE`](../third-party/mattpocock-skills/LICENSE) for the verbatim license and [`third-party/mattpocock-skills/OUR_NOTES.md`](../third-party/mattpocock-skills/OUR_NOTES.md) for the vendoring rationale and drift radar.

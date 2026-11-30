@@ -1,411 +1,119 @@
 ---
 name: tdd-workflow
 tier: "1"
-description: Enforces Law 3 (One Thing at a Time) and Law 4 (Verify Before Reporting) of the 7 Laws of AI Agent Discipline. Use this skill when writing new features, fixing bugs, or refactoring code. Enforces test-driven development with 80%+ coverage including unit, integration, and E2E tests.
+description: "Has the agent find the repository's own test commands, then build one behavior per cycle with one failing test, seen failing for the expected reason, the smallest code that passes it, and the full suite before the next. Use when adding or changing behavior test-first, or fixing a bug that needs a reproducing test. Not for docs, config, generated files or throwaway spikes, and not for checking code that is already written (use verification-loop). Guidance for Law 3 (One Thing at a Time) and Law 4 (Verify Before Reporting)."
 origin: continuous-improvement
 ---
 
 # Test-Driven Development Workflow
 
-This skill ensures all code development follows TDD principles with comprehensive test coverage.
+One behavior at a time: a failing test, the smallest code that passes it, the full suite, then the next behavior. This skill is text you read. No hook in this plugin checks that a test came first, so the only proof is the command output you quote in your report.
 
-## When to Activate
+## When to use it, and when not
 
-- Writing new features or functionality
-- Fixing bugs or issues
-- Refactoring existing code
-- Adding API endpoints
-- Creating new components
+Use it when a change adds or alters behavior a caller can observe: a new feature, a new rule on an existing one, a bug fix.
 
-## Core Principles
+Do not use it for documentation, configuration values, generated files, formatting, renames with no behavior change, or a spike the user has said will be thrown away. If the user says "no tests for this", do the work without this skill and say in the report that no test covers it.
 
-### 1. Tests BEFORE Code
-ALWAYS write tests first, then implement code to make tests pass.
+## Step 0: Find how this repository tests
 
-### 2. Coverage Requirements
-- Minimum 80% coverage (unit + integration + E2E)
-- All edge cases covered
-- Error scenarios tested
-- Boundary conditions verified
+Do this before writing anything. Read the build manifest, the README or contributing guide, the CI workflow, and two or three test files next to the code you will change. Write down four facts:
 
-### 3. Test Types
+1. The test runner and how it is started here (a script or wrapper checked into the repository wins over a globally installed tool).
+2. Where tests live and how they are named and structured.
+3. The focused command: one test file, or one test by name.
+4. The full-suite command: the one CI runs.
 
-#### Unit Tests
-- Individual functions and utilities
-- Component logic
-- Pure functions
-- Helpers and utilities
+Never assume a command. `npm test`, `pytest`, `cargo test`, `go test ./...` and `./gradlew test` are examples of what you might find, not defaults to try.
 
-#### Integration Tests
-- API endpoints
-- Database operations
-- Service interactions
-- External API calls
+Then run the full suite once, before any edit, and keep the result. If tests already fail, tell the user which ones before you start, and leave them alone unless asked.
 
-#### E2E Tests (Playwright)
-- Critical user flows
-- Complete workflows
-- Browser automation
-- UI interactions
+**No tests or no runner in this repository:** stop and ask. Adding a test framework is a new dependency and the user's call. Offer two options: add the smallest runner the stack already provides, or do the change without this skill and describe the manual check you ran.
 
-## TDD Workflow Steps
+Done when you can state the focused and full-suite commands and you hold the baseline result.
 
-### Step 1: Write User Journeys
-```
-As a [role], I want to [action], so that [benefit]
+## Step 1: List the behaviors, pick one
 
-Example:
-As a user, I want to search for markets semantically,
-so that I can find relevant markets even without exact keywords.
-```
+Write the behaviors the request asks for as plain sentences, each one observable through the public interface: the function, endpoint, command or screen that existing callers already use. For a discount code field that might be: a valid code lowers the total, an unknown code is rejected with a message, an expired code is rejected, an empty field leaves the total unchanged.
 
-### Step 2: Generate Test Cases
-For each user journey, create comprehensive test cases:
+This list is a plan. Do not write tests for all of it now. Tests written in a batch describe a guessed design, and the code is then written to satisfy the guess.
 
-```typescript
-describe('Semantic Search', () => {
-  it('returns relevant markets for query', async () => {
-    // Test implementation
-  })
+Test at the level the neighboring tests use. Do not add a new kind of test (a browser end-to-end test, for example) unless the repository already has that kind for this area or the user asks for it. If two layers could plausibly own the behavior and the request does not say which, ask before the first test.
 
-  it('handles empty query gracefully', async () => {
-    // Test edge case
-  })
+Done when the list exists and you have named the first behavior and the interface you will test it through.
 
-  it('falls back to substring search when Redis unavailable', async () => {
-    // Test fallback behavior
-  })
+## The cycle: once per behavior
 
-  it('sorts results by similarity score', async () => {
-    // Test sorting logic
-  })
-})
-```
+1. **Write one test** for the one behavior, in the style of the neighboring tests. Take the expected value from the request or the spec.
+2. **Run the focused command and read the failure.** Three outcomes:
+   - *It fails for the expected reason:* the message names the missing behavior, such as an assertion that got the old result, or a function or field that this slice is about to add. Go to step 3.
+   - *It passes:* write no production code yet. Either the behavior already exists, or the test does not exercise it (wrong target, an assertion that never runs, a mock standing in for the code under test). Read the production code to find out which. If the behavior is there, comment out the line responsible and run the test: a failure shows the test covers it. Restore the line, keep the test, and move to the next behavior. If the behavior is not there, the test is wrong: fix it until it fails for the expected reason.
+   - *It fails for another reason* (syntax error, bad import, missing fixture, crash in setup): fix the test or its setup, not production code, and run again until the failure is the expected one.
+3. **Write the smallest code that passes this test.** Nothing for behaviors further down the list. If you notice one you missed, add it to the list.
+4. **Run the focused command** until the test passes. If it fails, fix the code. Change the test only if it contradicts the request, and then return to step 2 to see the corrected test fail.
+5. **Run the full suite.** If a test that passed in the Step 0 baseline now fails, your change broke existing behavior: fix the code. Do not edit, skip or delete that test to get green. The one exception is a request that changes that behavior on purpose, and then you name the test and the reason in the report.
+6. **Refactor only if needed, and only on green.** Change structure, not behavior. Leave test files untouched and rerun the full suite after each change. If a test has to change for the suite to pass, you changed behavior: undo it and give that change its own cycle.
+7. **Mark the behavior done** and return to step 1 of the cycle with the next one.
 
-### Step 3: Run Tests (They Should Fail)
-```bash
-npm test
-# Tests should fail - we haven't implemented yet
-```
+If the full suite takes minutes, run the focused test plus the tests for the surrounding module in each cycle, and the full suite at least once after your last edit. Say in the report that you did this.
 
-### Step 4: Implement Code
-Write minimal code to make tests pass:
+## What a test worth keeping is
 
-```typescript
-// Implementation guided by tests
-export async function searchMarkets(query: string) {
-  // Implementation here
-}
-```
+- It exercises behavior through the public interface. It does not call private functions, count calls on internal collaborators, or read the database directly when the interface can report the result. The check: it would still pass after a rewrite of the internals that keeps the behavior.
+- Its expected values come from an independent source: the request, the spec, or an example worked by hand. It never computes the answer the way the code does.
+- You have seen it fail.
+- It covers one behavior and its name says which. Several assertions are fine when they describe the same behavior.
+- It replaces only what sits outside the system (network, clock, randomness, third-party services), the way neighboring tests already do. It does not mock the module under test.
+- It has no fixed sleeps and no empty body. A test with no assertion passes without checking anything.
 
-### Step 5: Run Tests Again
-```bash
-npm test
-# Tests should now pass
-```
-
-### Step 6: Refactor
-Improve code quality while keeping tests green:
-- Remove duplication
-- Improve naming
-- Optimize performance
-- Enhance readability
-
-### Step 7: Verify Coverage
-```bash
-npm run test:coverage
-# Verify 80%+ coverage achieved
-```
-
-## Testing Patterns
-
-### Unit Test Pattern (Jest/Vitest)
-```typescript
-import { render, screen, fireEvent } from '@testing-library/react'
-import { Button } from './Button'
-
-describe('Button Component', () => {
-  it('renders with correct text', () => {
-    render(<Button>Click me</Button>)
-    expect(screen.getByText('Click me')).toBeInTheDocument()
-  })
-
-  it('calls onClick when clicked', () => {
-    const handleClick = jest.fn()
-    render(<Button onClick={handleClick}>Click</Button>)
-
-    fireEvent.click(screen.getByRole('button'))
-
-    expect(handleClick).toHaveBeenCalledTimes(1)
-  })
-
-  it('is disabled when disabled prop is true', () => {
-    render(<Button disabled>Click</Button>)
-    expect(screen.getByRole('button')).toBeDisabled()
-  })
-})
-```
-
-### API Integration Test Pattern
-```typescript
-import { NextRequest } from 'next/server'
-import { GET } from './route'
-
-describe('GET /api/markets', () => {
-  it('returns markets successfully', async () => {
-    const request = new NextRequest('http://localhost/api/markets')
-    const response = await GET(request)
-    const data = await response.json()
-
-    expect(response.status).toBe(200)
-    expect(data.success).toBe(true)
-    expect(Array.isArray(data.data)).toBe(true)
-  })
-
-  it('validates query parameters', async () => {
-    const request = new NextRequest('http://localhost/api/markets?limit=invalid')
-    const response = await GET(request)
-
-    expect(response.status).toBe(400)
-  })
-
-  it('handles database errors gracefully', async () => {
-    // Mock database failure
-    const request = new NextRequest('http://localhost/api/markets')
-    // Test error handling
-  })
-})
-```
-
-### E2E Test Pattern (Playwright)
-```typescript
-import { test, expect } from '@playwright/test'
-
-test('user can search and filter markets', async ({ page }) => {
-  // Navigate to markets page
-  await page.goto('/')
-  await page.click('a[href="/markets"]')
-
-  // Verify page loaded
-  await expect(page.locator('h1')).toContainText('Markets')
-
-  // Search for markets
-  await page.fill('input[placeholder="Search markets"]', 'election')
-
-  // Wait for debounce and results
-  await page.waitForTimeout(600)
-
-  // Verify search results displayed
-  const results = page.locator('[data-testid="market-card"]')
-  await expect(results).toHaveCount(5, { timeout: 5000 })
-
-  // Verify results contain search term
-  const firstResult = results.first()
-  await expect(firstResult).toContainText('election', { ignoreCase: true })
-
-  // Filter by status
-  await page.click('button:has-text("Active")')
-
-  // Verify filtered results
-  await expect(results).toHaveCount(3)
-})
-
-test('user can create a new market', async ({ page }) => {
-  // Login first
-  await page.goto('/creator-dashboard')
-
-  // Fill market creation form
-  await page.fill('input[name="name"]', 'Test Market')
-  await page.fill('textarea[name="description"]', 'Test description')
-  await page.fill('input[name="endDate"]', '2025-12-31')
-
-  // Submit form
-  await page.click('button[type="submit"]')
-
-  // Verify success message
-  await expect(page.locator('text=Market created successfully')).toBeVisible()
-
-  // Verify redirect to market page
-  await expect(page).toHaveURL(/\/markets\/test-market/)
-})
-```
-
-## Test File Organization
+One example, in pseudocode, to show the second point:
 
 ```
-src/
-├── components/
-│   ├── Button/
-│   │   ├── Button.tsx
-│   │   ├── Button.test.tsx          # Unit tests
-│   │   └── Button.stories.tsx       # Storybook
-│   └── MarketCard/
-│       ├── MarketCard.tsx
-│       └── MarketCard.test.tsx
-├── app/
-│   └── api/
-│       └── markets/
-│           ├── route.ts
-│           └── route.test.ts         # Integration tests
-└── e2e/
-    ├── markets.spec.ts               # E2E tests
-    ├── trading.spec.ts
-    └── auth.spec.ts
+# Passes by construction: the expectation repeats the code's own formula
+expect(total(cart, "SAVE10")).toEqual(cart.subtotal * (1 - rateFor("SAVE10")))
+
+# Worth keeping: the spec says SAVE10 takes 10% off, and 10% off 200.00 is 180.00
+expect(total(cartOf(200.00), "SAVE10")).toEqual(180.00)
 ```
 
-## Mocking External Services
+## Code that was written before its test
 
-### Supabase Mock
-```typescript
-jest.mock('@/lib/supabase', () => ({
-  supabase: {
-    from: jest.fn(() => ({
-      select: jest.fn(() => ({
-        eq: jest.fn(() => Promise.resolve({
-          data: [{ id: 1, name: 'Test Market' }],
-          error: null
-        }))
-      }))
-    }))
-  }
-}))
-```
+- **Code you wrote in this session with no test:** delete it by default, then run the cycle from step 1. A test written to fit code you can still see tends to assert what the code does, not what was asked. Delete only the lines this session's own edits added, by editing them out. Do not revert the whole file, which can discard changes that are not yours. If you cannot tell whose code it is, treat it as the user's.
+- **Code the user wrote, code the user asked you to keep, or anything that was there before this session:** do not delete it. Write the test around it, then show the test can fail without the change: temporarily comment out or revert only those lines, run the focused command, see the expected failure, restore the lines exactly, and see the pass. Quote both runs. If the change cannot be disabled safely, say so and report that the test was never seen failing.
 
-### Redis Mock
-```typescript
-jest.mock('@/lib/redis', () => ({
-  searchMarketsByVector: jest.fn(() => Promise.resolve([
-    { slug: 'test-market', similarity_score: 0.95 }
-  ])),
-  checkRedisHealth: jest.fn(() => Promise.resolve({ connected: true }))
-}))
-```
+## Bug fixes
 
-### OpenAI Mock
-```typescript
-jest.mock('@/lib/openai', () => ({
-  generateEmbedding: jest.fn(() => Promise.resolve(
-    new Array(1536).fill(0.1) // Mock 1536-dim embedding
-  ))
-}))
-```
+Write a test that reproduces the bug before touching the fix. It fails on the current code, showing the reported symptom. If it passes, you have not reproduced the bug: get the exact input and conditions, or tell the user what you tried. Do not fix by guess. Then make the smallest fix, run the focused test, run the full suite, and keep the test.
 
-## Test Coverage Verification
+## Refactoring
 
-### Run Coverage Report
-```bash
-npm run test:coverage
-```
+Refactor only when the suite is green, and do not modify tests during it. Run the full suite before and after. If no test covers the code you are about to restructure, first write tests that pass on the current code and prove each can fail by breaking the code briefly. This is the one case where a new test is expected to pass on its first run.
 
-### Coverage Thresholds
-```json
-{
-  "jest": {
-    "coverageThresholds": {
-      "global": {
-        "branches": 80,
-        "functions": 80,
-        "lines": 80,
-        "statements": 80
-      }
-    }
-  }
-}
-```
+## Excuses you will make, and the answers
 
-## Common Testing Mistakes to Avoid
+| What you will tell yourself | Answer |
+|---|---|
+| "This is too small to need a test first." | Then the cycle is short. A small validation rule still has an empty input and a boundary to get wrong. |
+| "I'll write all the tests first, then the code." | That is the batch this skill exists to avoid. One test, one piece of code, then the next. |
+| "I'll write the code now and add tests after." | A test added after passes on its first run, so nobody has seen it catch anything. |
+| "The new test passed first time, so it works." | A pass before the code exists means the test is not testing the new behavior. Take the "it passes" branch of step 2. |
+| "It failed, so that's red." | Read the message. An import error is not the failure you need. |
+| "The focused test passes, the full suite can wait." | The full suite is how you learn you broke something else. Run it now. |
+| "That failing test is unrelated, I'll skip it." | Compare with the baseline run from Step 0. If it passed there, your change broke it, so fix the code. If it failed there, you have already reported it. |
+| "I can't find the test command, I'll try `npm test`." | Go back to Step 0. If the repository does not say, ask. |
+| "I'll add end-to-end tests and a coverage threshold to be thorough." | Nobody asked. Match the kinds of test the repository already has. |
+| "I ran it by hand and it works." | A manual check is gone after this session. The test stays. |
 
-### FAIL: WRONG: Testing Implementation Details
-```typescript
-// Don't test internal state
-expect(component.state.count).toBe(5)
-```
+## Done
 
-### PASS: CORRECT: Test User-Visible Behavior
-```typescript
-// Test what users see
-expect(screen.getByText('Count: 5')).toBeInTheDocument()
-```
+The work is done when your report holds this evidence, not when a percentage is reached:
 
-### FAIL: WRONG: Brittle Selectors
-```typescript
-// Breaks easily
-await page.click('.css-class-xyz')
-```
+- The focused and full-suite commands you used, as found in Step 0.
+- For each behavior on the list: the test name, the failure message you saw before the code existed, and the pass after.
+- The summary line of a full-suite run made after your last edit, quoted.
+- Every test you skipped, disabled, deleted or loosened, named with the reason. Normally this list is empty.
+- Every behavior on the list you did not finish, named.
 
-### PASS: CORRECT: Semantic Selectors
-```typescript
-// Resilient to changes
-await page.click('button:has-text("Submit")')
-await page.click('[data-testid="submit-button"]')
-```
+Coverage is a number to look at, never a gate this skill sets. If the project already measures coverage, run its command and report the figure for the files you touched. If the project's CI has its own threshold, that is the project's rule and you meet it. Do not add a coverage tool or a threshold yourself.
 
-### FAIL: WRONG: No Test Isolation
-```typescript
-// Tests depend on each other
-test('creates user', () => { /* ... */ })
-test('updates same user', () => { /* depends on previous test */ })
-```
-
-### PASS: CORRECT: Independent Tests
-```typescript
-// Each test sets up its own data
-test('creates user', () => {
-  const user = createTestUser()
-  // Test logic
-})
-
-test('updates user', () => {
-  const user = createTestUser()
-  // Update logic
-})
-```
-
-## Continuous Testing
-
-### Watch Mode During Development
-```bash
-npm test -- --watch
-# Tests run automatically on file changes
-```
-
-### Pre-Commit Hook
-```bash
-# Runs before every commit
-npm test && npm run lint
-```
-
-### CI/CD Integration
-```yaml
-# GitHub Actions
-- name: Run Tests
-  run: npm test -- --coverage
-- name: Upload Coverage
-  uses: codecov/codecov-action@v3
-```
-
-## Best Practices
-
-1. **Write Tests First** - Always TDD
-2. **One Assert Per Test** - Focus on single behavior
-3. **Descriptive Test Names** - Explain what's tested
-4. **Arrange-Act-Assert** - Clear test structure
-5. **Mock External Dependencies** - Isolate unit tests
-6. **Test Edge Cases** - Null, undefined, empty, large
-7. **Test Error Paths** - Not just happy paths
-8. **Keep Tests Fast** - Unit tests < 50ms each
-9. **Clean Up After Tests** - No side effects
-10. **Review Coverage Reports** - Identify gaps
-
-## Success Metrics
-
-- 80%+ code coverage achieved
-- All tests passing (green)
-- No skipped or disabled tests
-- Fast test execution (< 30s for unit tests)
-- E2E tests cover critical user flows
-- Tests catch bugs before production
-
----
-
-**Remember**: Tests are not optional. They are the safety net that enables confident refactoring, rapid development, and production reliability.
+For build, type and lint checks before you report, use the `verification-loop` skill. If it is not installed, run the commands the repository's CI runs for those checks and quote their output.

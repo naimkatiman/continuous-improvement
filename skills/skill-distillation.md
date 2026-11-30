@@ -1,7 +1,7 @@
 ---
 name: skill-distillation
 tier: "2"
-description: Enforces Law 7 (Learn From Every Session) of the 7 Laws of AI Agent Discipline. Distills repeated successful tool sequences into reusable draft instincts, so a pattern that worked three times becomes a captured recipe instead of being re-derived from scratch every session.
+description: "Mines the observation log for tool sequences that ended in a passing check and recurred across sessions, then walks a ladder: list candidates (ci_distill_candidates), write a draft (ci_distill_propose), edit its body by hand, promote it to an instinct at 0.5 (ci_distill_promote). Use when a multi-step task succeeded the same way more than once, or in a retrospective. Nothing is promoted until you do it. An optional hook, hooks/workflow-distill.mjs, prints a one-line reminder after a verified Workflow run when CLAUDE_WORKFLOW_DISTILL_NUDGE=on. Guidance for Law 7 (Learn From Every Session)."
 origin: continuous-improvement
 user-invocable: true
 ---
