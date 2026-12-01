@@ -9,7 +9,7 @@ origin: https://github.com/naimkatiman/continuous-improvement
 
 ## Overview
 
-One reusable skill that ties the continuous-improvement framework to a concrete execution engine. When the user greenlights a list of recommendations, this skill walks them in order under the **7 Laws**, routes each item to the best companion (`superpowers:*`, `ralph`, continuous-improvement helpers), and falls back to explicit inline behavior when a companion is not installed. Never silent no-op, never drive-by, never skip verification.
+One reusable skill that ties the continuous-improvement framework to a concrete execution engine. When the user greenlights a list of recommendations, this skill walks them in order under the **7 Laws**, routes each item to the best companion (`superpowers:*`, continuous-improvement helpers), and falls back to explicit inline behavior when a companion is not installed. Never silent no-op, never drive-by, never skip verification.
 
 Core principle: **execute in order, one concern at a time, verify before advancing, reflect at the end.**
 
@@ -37,7 +37,7 @@ This skill is the orchestrator for the other companions in this repo. It does no
 | Plan restatement + tagging + routing decision | `superpowers:writing-plans` (if plan > 3 items or > 150 LOC) else inline | Law 2: Plan Is Sacred |
 | Per-item specialist routing | `superpowers:*` / `simplify` / `schedule` / `loop` / `security-review` / `documentation-lookup` / `update-config` / `commit-commands:*` (see routing table) | Law 3: One Thing at a Time |
 | Per-item verification | `superpowers:verification-before-completion` or inline smallest-check | Law 4: Verify Before Reporting |
-| Long-running or autonomous execution (PRD-style, multi-iteration) | `ralph` | Laws 3 + 6 at scale |
+| Long-running or autonomous execution (PRD-style, multi-iteration) | `oh-my-claudecode:ralph` if installed, else the inline story loop in the routing table | Laws 3 + 6 at scale |
 | End-of-run reflection | Write a Reflection block + append to `~/.claude/instincts/<hash>/observations.jsonl` | Laws 5 + 7: Reflect, Learn |
 | Iterate if user course-corrects | Restart from Phase 2 with the corrected list | Law 6: Iterate Means One Thing |
 
@@ -204,11 +204,11 @@ For each item in the ORIGINAL order:
 
 Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/route-recommendation.mjs" "<item>"` (source: `scripts/route-recommendation.mjs`) to match a single recommendation item to its preferred chain + inline fallback. Default mode prints the matched row; `--json` for programmatic consumption; `--list` enumerates every row. The programmatic source of truth is `scripts/route-recommendation.routes.json` — the table below is the human-readable documentation that mirrors it. If they drift, the routes.json file wins.
 
-Rows whose **Preferred skill** is not bundled with the `continuous-improvement` plugin carry a `(Reference behavior — does not require <skill>.)` marker on the fallback cell. The marker makes the soft-dependency contract visible at point of use: the inline fallback is fully self-contained and runs without that skill installed. Rows whose preferred skill ships with the plugin (`ralph`, `tdd-workflow`, `continuous-improvement`) carry no marker — the dedicated skill is always available.
+Rows whose **Preferred skill** is not bundled with the `continuous-improvement` plugin carry a `(Reference behavior — does not require <skill>.)` marker on the fallback cell. The marker makes the soft-dependency contract visible at point of use: the inline fallback is fully self-contained and runs without that skill installed. Rows whose preferred skill ships with the plugin (`tdd-workflow`, `deploy-receipt`, `continuous-improvement`) carry no marker — the dedicated skill is always available.
 
 | Recommendation type | Preferred skill | Inline fallback |
 |---|---|---|
-| Long-running / PRD-style autonomous execution | `ralph` (companion in this repo) | Break into sub-recommendations, run this skill recursively per sub-item |
+| Long-running / PRD-style autonomous execution | `oh-my-claudecode:ralph` | Split the PRD into stories, each with acceptance criteria a test, build or lint run can prove (`intent-driven-development` writes them), and run this skill once per story, highest priority first: prove each criterion with its own fresh run, commit that story alone, note what you learned, then take the next. A story that will not fit is split, never marked passed with a TODO, and the loop does not stop to summarise between stories. This plugin ships no loop script: for an unattended run use upstream snarktank/ralph or the host's `/loop` or `/goal`. (Reference behavior — does not require `oh-my-claudecode`.) |
 | Implement feature / add capability | `superpowers:brainstorming` → `superpowers:writing-plans` | Restate goal → list 3 design options → pick one → outline files to touch → build. (Reference behavior — does not require `superpowers`.) |
 | Fix bug / investigate failure | `superpowers:systematic-debugging` | Hypothesis → add logs/tests → reproduce → smallest fix → verify with the failing repro. (Reference behavior — does not require `superpowers:systematic-debugging`.) |
 | Write tests / add coverage | `superpowers:test-driven-development` or `tdd-workflow` | RED (failing test) → GREEN (minimal code) → REFACTOR; one test, one behavior |
@@ -236,7 +236,7 @@ Rows whose **Preferred skill** is not bundled with the `continuous-improvement` 
 | Stream live observation of long agent runs | `ruflo-swarm:monitor-stream` | Push-based event log; poll fallback if the MCP server is offline. (Reference behavior — does not require `ruflo-swarm`.) |
 | Visual regression / browser-level diff | `oh-my-claudecode:visual-verdict` | Playwright screenshot diff against staging baseline. (Reference behavior — does not require `oh-my-claudecode`.) |
 | Multi-session retrospective across a sprint | `learn-eval` | What worked / what failed / what to do differently / 3 ranked next moves. (Reference behavior — does not require `oh-my-claudecode`.) |
-| Long autonomous run with quality gates | `oh-my-claudecode:ultragoal` → `ralph` | PRD-shaped autonomous loop with verify-between-iterations. (Reference behavior — does not require `oh-my-claudecode`.) |
+| Long autonomous run with quality gates | `oh-my-claudecode:ultragoal` → `oh-my-claudecode:ralph` | PRD-shaped autonomous loop with verify-between-iterations: the story loop in the first row of this table. (Reference behavior — does not require `oh-my-claudecode`.) |
 | Product-management work (PRD, user stories, acceptance criteria, OKRs, experiments, personas, JTBD, lean canvas, market sizing, competitive analysis, meetings family, launch checklist) | Install phuryn/pm-skills via Claude Code marketplace — see docs/THIRD_PARTY.md | Out-of-band install (`claude plugin marketplace add phuryn/pm-skills` + the eight `pm-*@pm-skills` plugins). Inline fallback: keep the work shape (problem → user → goal → metric → scope; Given/When/Then per story; objective + 3-5 measurable KRs; we-believe / we'll-know hypothesis; TAM/SAM/SOM bottom-up; cross-cutting meetings agenda/brief/recap/synthesize) without depending on a specific routing target. |
 
 ## Phase 4: Verify (Law 4 — Verify Before Reporting)
@@ -429,7 +429,6 @@ Restart the Claude Code session so the registry picks it up. **No other plugins 
 ## Pairs best with (all in this repo)
 
 - `SKILL.md` (core) — the 7 Laws of AI Agent Discipline; this skill is its execution engine
-- `ralph.md` — autonomous multi-iteration loops for PRD-scale work
 - `superpowers.md` — routing table the agent reads to pick a skill for each kind of task
 
 Install them together for the full continuous-improvement experience, or use this skill alone — it is self-contained.

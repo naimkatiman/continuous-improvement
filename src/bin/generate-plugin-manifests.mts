@@ -186,7 +186,6 @@ async function writePluginBundleReadme(): Promise<void> {
     "",
     "- `continuous-improvement` — core 7 Laws skill",
     "- `proceed-with-the-recommendation` — the orchestrator itself",
-    "- `ralph` — autonomous PRD-scale loop",
     "- `tdd-workflow` — one failing test, the smallest code that passes it, then the full suite, one behavior at a time",
     "- The tier 1 and tier 2 skills, among them `gateguard`, `verification-loop`,",
     "  `goal-monitor` and `wild-risa-balance`.",

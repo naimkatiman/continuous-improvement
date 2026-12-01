@@ -7,7 +7,6 @@
   ],
   "negative": [
     { "prompt": "what do you recommend next? split the risky ideas from the safe ones", "owner": "wild-risa-balance" },
-    { "prompt": "here's the PRD, keep iterating story by story until the whole thing is done", "owner": "ralph" },
     { "prompt": "which skill should I reach for on this debugging task?", "owner": "superpowers" }
   ]
 }

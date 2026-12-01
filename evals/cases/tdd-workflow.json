@@ -9,7 +9,6 @@
   "negative": [
     { "prompt": "the feature is done, run build, lint and the tests before I open the PR", "owner": "verification-loop" },
     { "prompt": "take the failing login test fix through a PR and merge it once CI is green", "owner": "ship" },
-    { "prompt": "work through the PRD story by story and commit after each one passes", "owner": "ralph" },
     { "prompt": "this function works but it's way too complicated, trim it down", "owner": "simplicity-review" }
   ]
 }

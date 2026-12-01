@@ -38,7 +38,6 @@ const COMMAND_FILES = [
     "learn-eval.md",
     "planning-with-files.md",
     "proceed-with-the-recommendation.md",
-    "ralph.md",
     "release-train.md",
     "seven-laws.md",
     "superpowers.md",
@@ -49,7 +48,7 @@ const COMMAND_FILES = [
 // no longer ships. Install and --uninstall both remove them by name, because
 // nothing else would: a name that leaves COMMAND_FILES is otherwise never
 // rewritten or deleted. Add a name here in the commit that retires the command.
-const RETIRED_COMMAND_FILES = ["workspace-surface-audit.md"];
+const RETIRED_COMMAND_FILES = ["workspace-surface-audit.md", "ralph.md"];
 // The lib modules each installed hook imports as ../lib/<file>. A hook resolves
 // ../lib from the REAL path of where it is installed, not from the package and
 // not from the path written to settings.json, so both hooks sit one level inside

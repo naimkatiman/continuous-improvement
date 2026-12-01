@@ -9,9 +9,9 @@
     {
       "name": "Long-running / PRD-style autonomous execution",
       "patterns": ["\\bprd\\b", "\\bautonomous\\b", "long.running", "iterati(ve|on) loop", "ralph"],
-      "preferred": ["ralph"],
-      "fallback": "Break into sub-recommendations, run proceed-with-the-recommendation recursively per sub-item.",
-      "marker": null
+      "preferred": ["oh-my-claudecode:ralph"],
+      "fallback": "Split the PRD into stories, each with acceptance criteria a test, build or lint run can prove (intent-driven-development writes them), and run proceed-with-the-recommendation once per story, highest priority first: prove each criterion with its own fresh run, commit that story alone, note what you learned, then take the next. A story that will not fit is split, never marked passed with a TODO, and the loop does not stop to summarise between stories. This plugin ships no loop script: for an unattended run use upstream snarktank/ralph or the host's /loop or /goal.",
+      "marker": "oh-my-claudecode"
     },
     {
       "name": "Implement feature / add capability",
@@ -198,8 +198,8 @@
     {
       "name": "Long autonomous run with quality gates",
       "patterns": ["long autonomous", "ultrawork", "quality gates? (between|per) iteration"],
-      "preferred": ["oh-my-claudecode:ultragoal", "ralph"],
-      "fallback": "PRD-shaped autonomous loop with verify-between-iterations.",
+      "preferred": ["oh-my-claudecode:ultragoal", "oh-my-claudecode:ralph"],
+      "fallback": "PRD-shaped autonomous loop with verify-between-iterations: the story loop in the first row of this table.",
       "marker": "oh-my-claudecode"
     },
     {

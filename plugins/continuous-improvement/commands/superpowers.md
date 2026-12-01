@@ -13,23 +13,21 @@ The 7 Laws say *what* to do. `/superpowers` names *which skill* covers it for th
 
 | Source | Where it lives | Examples of what it routes to |
 |---|---|---|
-| `continuous-improvement` (this plugin) | bundled — always present | `gateguard` (Law 1), `tdd-workflow` (Law 3+4), `verification-loop` (Law 4), `wild-risa-balance` (Law 2), `proceed-with-the-recommendation` (all 7), `ralph` (Law 6) |
+| `continuous-improvement` (this plugin) | bundled — always present | `gateguard` (Law 1), `tdd-workflow` (Law 3+4), `verification-loop` (Law 4), `wild-risa-balance` (Law 2), `proceed-with-the-recommendation` (all 7) |
 | `obra/superpowers` (Jesse Vincent) | vendored at `third-party/superpowers/`, pinned SHA `f2cbfbe` (v5.1.0) | `superpowers:brainstorming`, `:writing-plans`, `:executing-plans`, `:test-driven-development`, `:systematic-debugging`, `:requesting-code-review`, `:receiving-code-review`, `:verification-before-completion`, `:dispatching-parallel-agents`, `:using-git-worktrees`, `:finishing-a-development-branch`, `:subagent-driven-development`, `:writing-skills`, `:using-superpowers` |
 | `addyosmani/agent-skills` | vendored at `third-party/addy-agent-skills/`, pinned SHA `742dca5` (v1.0.0) | `spec-driven-development`, `source-driven-development`, `context-engineering`, `idea-refine`, `incremental-implementation`, `code-review-and-quality`, `code-simplification`, `security-and-hardening`, `debugging-and-error-recovery`, `performance-optimization`, `api-and-interface-design`, `frontend-ui-engineering`, `browser-testing-with-devtools`, `ci-cd-and-automation`, `deprecation-and-migration`, `documentation-and-adrs`, `git-workflow-and-versioning`, `planning-and-task-breakdown`, `shipping-and-launch` |
 | `ruflo-swarm` (ruvnet) | vendored at `third-party/ruflo-swarm/`, pinned SHA `addb5cd` (v0.2.0) | `swarm-init`, `monitor-stream`; `swarm_*` and `agent_*` MCP tools; `/swarm`, `/watch` |
-| `oh-my-claudecode` (Yeachan-Heo) | vendored at `third-party/oh-my-claudecode/`, pinned SHA `4820f56` (v5.3.0) | 37 skills + 19 agents — `release`, `ultragoal`, `launch`, `team`, `trace`, `visual-verdict`, `debug`, `review`, `research`, `deep-interview`, `autopilot`, `autoresearch`, plus a separate `ralph` (overlaps with our `/ralph` — see "Distinct variants" below) |
+| `oh-my-claudecode` (Yeachan-Heo) | vendored at `third-party/oh-my-claudecode/`, pinned SHA `4820f56` (v5.3.0) | 37 skills + 19 agents — `release`, `ultragoal`, `launch`, `team`, `trace`, `visual-verdict`, `debug`, `review`, `research`, `deep-interview`, `autopilot`, `autoresearch`, `ralph` |
 
 PM coverage (product-management skills) lives **outside** this marketplace. If you need it, install [`phuryn/pm-skills`](https://github.com/phuryn/pm-skills) separately via Claude Code's host marketplace; the dispatcher names it as a routing target without pre-resolving the namespace. See [docs/THIRD_PARTY.md § Routing in /superpowers](../docs/THIRD_PARTY.md#routing-in-superpowers).
 
 ## Distinct variants — never collapse them
 
-Two routing targets carry the same short name across sources. Treat them as distinct; do not silently substitute one for the other.
+One routing target carries the same short name across sources. Treat the two as distinct; do not silently substitute one for the other.
 
 | Short name | `obra/superpowers` (Obra) | `continuous-improvement` (CI fork) |
 |---|---|---|
 | `superpowers` (skill) | activator routing into Obra skills | `superpowers` skill in this plugin: the routing table the agent reads, with inline fallbacks for when no companion is installed |
-| `ralph` | not present in Obra | bundled here; `oh-my-claudecode` ships its own `ralph` — pick deliberately, do not auto-merge |
-
 If both Obra `superpowers` and continuous-improvement are loaded, you can call either explicitly: `superpowers:test-driven-development` (Obra) or `tdd-workflow` (CI). Same Law (3+4), different implementation depth.
 
 ## Dispatcher commitments (override looser global defaults when `/superpowers` is in scope)
@@ -53,7 +51,7 @@ When the user runs `/superpowers` for a task, follow these six rules over any lo
 | Write tests for new code | `tdd-workflow` (CI default) or `superpowers:test-driven-development` (Obra, deeper) | CI / Obra |
 | Verify before reporting "done" | `verification-loop` | CI |
 | Refactor, multi-file | `superpowers:using-git-worktrees` → `:writing-plans` → `tdd-workflow` → `:finishing-a-development-branch` | Obra → Obra → CI → Obra |
-| Long autonomous PRD execution | `/ralph` (CI variant) | CI |
+| Long autonomous PRD execution | `oh-my-claudecode:ralph` or `oh-my-claudecode:ultragoal`; with neither installed, the story loop in `proceed-with-the-recommendation`'s routing table | oh-my-claudecode / CI |
 | Parallel sub-agent fan-out | `superpowers:dispatching-parallel-agents` or `/swarm` | Obra / ruflo-swarm |
 | Spec-first, contract-first feature | `spec-driven-development` | addy-agent-skills |
 | Frontend / UI generation | `frontend-design` (external plugin) | external |
@@ -141,8 +139,6 @@ This is the Law 4 list from the core `continuous-improvement` skill. The `verifi
 
 - **`/seven-laws`**: run it at the end of the task to write the reflection and save its rule as an instinct (Laws 5 + 7). No hook runs it between stages.
 - **`/proceed-with-the-recommendation`**: walks a list of recommendations end to end, and routes each item with the same kind of table.
-- **`/ralph`**: the autonomous variant. It takes a PRD and walks it story by story.
-
 ## Example session
 
 ```

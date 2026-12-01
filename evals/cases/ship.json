@@ -10,7 +10,6 @@
   "negative": [
     { "prompt": "did the merge actually reach production? check the deployed SHA", "owner": "deploy-receipt" },
     { "prompt": "commit this, push the feature branch and open a PR, another session may have touched the checkout", "owner": "reconcile" },
-    { "prompt": "review the PR for bugs before it merges, report only", "owner": "audit" },
-    { "prompt": "convert the PRD into stories and loop until every story passes", "owner": "ralph" }
+    { "prompt": "review the PR for bugs before it merges, report only", "owner": "audit" }
   ]
 }

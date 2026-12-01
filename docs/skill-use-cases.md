@@ -2,7 +2,7 @@
 
 [`docs/skills.md`](skills.md) is the **catalog** (what each skill *is*). This page is the **decision guide** (when to *reach for it*, and how to tell two similar-sounding skills apart).
 
-The plugin ships **23 skills** (1 core + 1 featured + 7 tier-1 + 12 tier-2 + 2 always-bundled companions). Most confusion is not "what does this skill do" — it is "I have two skills that both sound like *stop and check first*; which one is this situation?" The [disambiguation section](#4-disambiguation--this-not-that) is the answer to that.
+The plugin ships **22 skills** (1 core + 1 featured + 7 tier-1 + 12 tier-2 + 1 always-bundled companion). Most confusion is not "what does this skill do" — it is "I have two skills that both sound like *stop and check first*; which one is this situation?" The [disambiguation section](#4-disambiguation--this-not-that) is the answer to that.
 
 ---
 
@@ -36,9 +36,9 @@ The marketplace ships **5 plugins**: 1 native + 4 vendored, pinned-SHA snapshots
 | **`superpowers`** (obra, v6.3.0) | Optional | You want the dedicated skills that the `superpowers` routing table names (TDD, debugging, writing-plans, git-worktrees, parallel agents) instead of its inline fallbacks. Seven of the eight steps in that skill's basic workflow are this companion's skills. The table works without the companion: the agent then follows the inline sections |
 | `agent-skills` (Addy Osmani, v1.0.0) | Situational | You want the 21-skill SDLC set: spec-driven-development, performance-optimization, security-and-hardening, frontend-ui-engineering, browser-testing, CI/CD, migrations |
 | `ruflo-swarm` (ruvnet, v0.2.0) | Situational | You need multi-agent **swarm** coordination — `swarm_*`/`agent_*` MCP tools, Monitor streams, worktree isolation, `/swarm` + `/watch` |
-| `oh-my-claudecode` (Yeachan-Heo, v5.3.0) | Situational | You want heavy multi-agent orchestration (ultragoal, autopilot, team, trace). **Overlaps** `ralph`/`superpowers` — pick per task, do not run all three at once |
+| `oh-my-claudecode` (Yeachan-Heo, v5.3.0) | Situational | You want heavy multi-agent orchestration (ultragoal, autopilot, team, trace), or its `ralph` loop for a PRD. **Overlaps** `superpowers` — pick per task, do not run both at once |
 
-**Where to start:** the `continuous-improvement` plugin alone. It installs all 23 skills, the hooks and the MCP server, and no companion is required. "Beginner" and "expert" are modes of the npm installer and of the MCP server, not sets of skills or plugins: [`docs/skills.md`](skills.md#what-beginner-and-expert-mean) has the detail. Add a companion only when its specialty (workflow skills, swarm, SDLC depth, multi-agent ops) is the actual task.
+**Where to start:** the `continuous-improvement` plugin alone. It installs all 22 skills, the hooks and the MCP server, and no companion is required. "Beginner" and "expert" are modes of the npm installer and of the MCP server, not sets of skills or plugins: [`docs/skills.md`](skills.md#what-beginner-and-expert-mean) has the detail. Add a companion only when its specialty (workflow skills, swarm, SDLC depth, multi-agent ops) is the actual task.
 
 ---
 
@@ -87,9 +87,7 @@ Bounded blast radius is not a separate skill: set `CI_GATEGUARD_TARGET_LOCK=bloc
 
 ### Iterate at scale (Law 6)
 
-| Skill | Reach for it when… | Not for… |
-|---|---|---|
-| `ralph` | You have a PRD and want an autonomous loop to grind it story-by-story with quality checks between iterations | A single change — that is plain `tdd-workflow` |
+No bundled skill covers this step since `ralph` was retired. For a PRD to work story by story, scope it with `intent-driven-development`, then follow the story loop in the first row of the routing table in `proceed-with-the-recommendation`. For a dedicated loop skill, use `oh-my-claudecode:ralph` from that companion plugin; for an unattended run, upstream [snarktank/ralph](https://github.com/snarktank/ralph) or the host's `/loop`. A single change is plain `tdd-workflow`.
 
 ### Reflect & learn — *carry it forward* (Law 5 + 7)
 
@@ -190,7 +188,7 @@ The skills that get confused, separated by the one word that distinguishes them.
 | Am I drifting off the goal? | `goal-monitor` |
 | Running low on context, mid-task | `handoff` (write the doc first, then run `/compact` at a phase boundary) |
 | Wrapping up for the next session | `handoff` |
-| A big PRD to grind through | `ralph` |
+| A big PRD to grind through | `proceed-with-the-recommendation` (the story loop in the first row of its routing table), or `oh-my-claudecode:ralph` when that companion is installed |
 | This sequence has worked 3× — stop re-deriving it | `skill-distillation` |
 | Before any git mutation | `reconcile` |
 | Bold options keep losing to safe ones in a recommendation list | `wild-risa-balance` |

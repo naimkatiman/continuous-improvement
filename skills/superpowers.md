@@ -24,7 +24,7 @@ The table routes across this plugin and four companion plugins. The companions a
 /plugin install oh-my-claudecode@continuous-improvement  # 37 skills + 19 agents
 ```
 
-The CI plugin (this dispatcher + `tdd-workflow`, `verification-loop`, `gateguard`, `ralph`, `deploy-receipt`, etc.) installs by default. The four companions are opt-in — install only what you need.
+The CI plugin (this dispatcher + `tdd-workflow`, `verification-loop`, `gateguard`, `deploy-receipt`, etc.) installs by default. The four companions are opt-in — install only what you need.
 
 **How to tell what is installed.** A companion is installed when its skills appear in the agent's skill list under its prefix: `superpowers:`, `agent-skills:`, `ruflo-swarm:` or `oh-my-claudecode:`. Check the list before you route to one.
 
@@ -84,7 +84,7 @@ Find the row that matches the task and use the first skill in its chain that is 
 | Pre-review checklist before requesting review | 4 | `superpowers:requesting-code-review` → `agent-skills:code-review-and-quality` |
 | Respond to reviewer feedback | 4 | `superpowers:receiving-code-review` |
 | Verify deployed SHA matches merge SHA | 4 | `ci:deploy-receipt` (only source) |
-| Run autonomous PRD loop | 6 | `ci:ralph` → `oh-my-claudecode:ralph` (heavy overlap; prefer CI) |
+| Run autonomous PRD loop | 6 | `oh-my-claudecode:ralph` → the story loop in the first row of `ci:proceed-with-the-recommendation`'s routing table |
 | Audit-then-execute production fix sweep | all | `ci:proceed-with-the-recommendation` (only source) |
 | Spec-first contract before implementation | 2 | `agent-skills:spec-driven-development` (only source) |
 | Source-first reading before writing | 1 | `agent-skills:source-driven-development` (only source) |
@@ -93,7 +93,7 @@ Find the row that matches the task and use the first skill in its chain that is 
 | Security review for auth/input/secrets | 4 | `agent-skills:security-and-hardening` → `security-review` |
 | Browser-level visual regression | 4 | `oh-my-claudecode:visual-verdict` (only source) |
 | Reflect after session, extract patterns | 5+7 | `ci:learn-eval` |
-| Long autonomous run with quality gates | 6 | `oh-my-claudecode:ultragoal` → `ci:ralph` |
+| Long autonomous run with quality gates | 6 | `oh-my-claudecode:ultragoal` → `oh-my-claudecode:ralph` |
 | Coordinator role for staged hand-off | 3 | `ruflo-swarm:agents/coordinator` (when ruflo installed) |
 | Product-management work (PRD, OKRs, personas, GTM, growth, market research, analytics) | 1+2+5 | Install `phuryn/pm-skills` via Claude Code marketplace — see docs/THIRD_PARTY.md. Eight installable plugins (`pm-toolkit`, `pm-product-strategy`, `pm-product-discovery`, `pm-market-research`, `pm-data-analytics`, `pm-marketing-growth`, `pm-go-to-market`, `pm-execution`) cover the full lifecycle. Out of band — not a `/plugin install <name>@continuous-improvement` target. |
 
@@ -140,11 +140,11 @@ These are the routing rows where the override changes the resolved target. Rows 
 | Write a failing test before code | `ci:tdd-workflow` | `superpowers:test-driven-development`, then `agent-skills:test-driven-development` |
 | Verify before declaring done | `ci:verification-loop` | `superpowers:verification-before-completion` |
 | Curate the right context window | `ci:context-budget` | `agent-skills:context-engineering` |
-| Long autonomous run with quality gates | `ci:ralph` | `oh-my-claudecode:ultragoal`, then `ci:ralph` |
+| Long autonomous run with quality gates | `ci:ralph` | `oh-my-claudecode:ultragoal` |
 
 `superpowers:writing-plans` already wins the planning chain under both settings — it is the first entry, with `ci:planning-with-files` as the third fallback — so that row is unchanged.
 
-Two of the four rows need a note. The routing table lists `oh-my-claudecode:ultragoal` before `ci:ralph` for a long autonomous run, and under `ci-first` that row still resolves to `ci:ralph`. The context-window row has no bundled skill to prefer, because this plugin ships no `context-budget` skill, so under every setting it resolves to `agent-skills:context-engineering` when that is installed and to trimming the context by hand when it is not.
+Two of the four rows need a note, because neither has a bundled skill to prefer. This plugin ships no `context-budget` skill, so under every setting the context-window row resolves to `agent-skills:context-engineering` when that is installed and to trimming the context by hand when it is not. The `ralph` skill was retired from this plugin, so under every setting the long-run row resolves to `oh-my-claudecode:ultragoal` when that is installed and to the story loop in the first row of `proceed-with-the-recommendation`'s routing table when it is not. The hook still matches both names, as described under "Runtime enforcement".
 
 ### What the flag does not change
 
@@ -170,7 +170,7 @@ One part of the override is backed by code: `hooks/companion-preference.mjs`, a 
 
 What the hook cannot do:
 
-- It matches four skill names only: `tdd-workflow`, `verification-loop`, `context-budget` and `ralph`, bare or with a `ci:` prefix. A plugin-namespaced name such as `continuous-improvement:tdd-workflow` does not match, so on a plugin install the hook usually sees nothing to act on and `strict-companions` denies nothing.
+- It matches four skill names only: `tdd-workflow`, `verification-loop`, `context-budget` and `ralph`, bare or with a `ci:` prefix. This plugin ships neither `context-budget` nor `ralph`, so a call that matches one of those two names a skill from somewhere else, and under `strict-companions` the hook denies it all the same. A plugin-namespaced name such as `continuous-improvement:tdd-workflow` does not match, so on a plugin install the hook usually sees nothing to act on and `strict-companions` denies nothing.
 - It treats a companion as installed when the directory `~/.claude/plugins/<plugin>` exists. It does not check that the companion skill loaded or ran.
 - It never starts a skill. Choosing the companion after a deny or an advisory is still the agent's step.
 
@@ -311,7 +311,7 @@ Match the request to a row of the four-source routing table above and follow its
 - "Fix this bug" → `superpowers:systematic-debugging` → `superpowers:verification-before-completion`
 - "Review this PR" → `superpowers:requesting-code-review`
 - "Draft a PRD" / "Write OKRs" / "Build a persona" → install `phuryn/pm-skills` (out of band — see docs/THIRD_PARTY.md)
-- "Run this PRD autonomously" → `ci:ralph`
+- "Run this PRD autonomously" → `oh-my-claudecode:ralph`
 - "Fan out parallel provider migration" → `superpowers:dispatching-parallel-agents` or `/swarm`
 - "Visual regression check the landing page" → `oh-my-claudecode:visual-verdict`
 
