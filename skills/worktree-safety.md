@@ -15,7 +15,7 @@ A check the agent runs itself. Before any tool call that writes source files or 
 - Before every Edit / Write / Bash that touches source code in a multi-worktree session.
 - Before any `git` command in an auto-loop.
 - After any pause/resume — CWD may have drifted, the worktree may have been pruned, the lease may have expired.
-- When the verification ladder reports a class-`worktree` failure (see `recovery-classification`).
+- When a verification step fails with a worktree error: a missing `.git`, an invalid root, a prunable worktree, or a worktree another session owns.
 
 ## Why This Skill Exists
 
@@ -47,7 +47,7 @@ worktree-safety (resolved):
   lease:         owned by session 4f2a (this session)  → CLEAR
 ```
 
-The check is done when the block is printed with a value on all five lines. If any line is non-`CLEAR`, do not make the source-writing call. Hand the failing line to `recovery-classification` as class `worktree`; if that skill is not installed, stop and report the failing line to the operator. Do not repair the worktree and continue in the same step.
+The check is done when the block is printed with a value on all five lines. If any line is non-`CLEAR`, do not make the source-writing call. Stop and report the failing line to the operator. Do not repair the worktree and continue in the same step.
 
 ## Anti-Patterns
 
@@ -62,5 +62,4 @@ The check is done when the block is printed with a value on all five lines. If a
 Each of these is optional. This skill's five checks and its stop rule work without them.
 
 - [verification-loop](verification-loop.md) — run this check before its Phase 0; print the resolved-safety block before the resolved-ladder block.
-- [recovery-classification](recovery-classification.md) — any non-`CLEAR` line goes here as class `worktree`. Without it, stop and report the line.
 - [gateguard](gateguard.md) — gateguard is backed by a hook (`hooks/gateguard.mjs`) that can refuse a tool call. This skill has no hook: it is the check the agent runs itself before it makes the call.

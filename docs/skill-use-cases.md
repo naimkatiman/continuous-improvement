@@ -2,7 +2,7 @@
 
 [`docs/skills.md`](skills.md) is the **catalog** (what each skill *is*). This page is the **decision guide** (when to *reach for it*, and how to tell two similar-sounding skills apart).
 
-The plugin ships **26 skills** (1 core + 1 featured + 7 tier-1 + 14 tier-2 + 3 always-bundled companions). Most confusion is not "what does this skill do" — it is "I have three skills that all sound like *stop and check first*; which one is this situation?" The [disambiguation section](#4-disambiguation--this-not-that) is the answer to that.
+The plugin ships **25 skills** (1 core + 1 featured + 7 tier-1 + 13 tier-2 + 3 always-bundled companions). Most confusion is not "what does this skill do" — it is "I have three skills that all sound like *stop and check first*; which one is this situation?" The [disambiguation section](#4-disambiguation--this-not-that) is the answer to that.
 
 ---
 
@@ -12,7 +12,7 @@ These **9 skills are the minimum set**: the repo's tier-1, the featured orchestr
 
 | Skill | Tier | Law | The one job it does | You reach for it when… |
 |---|---|---|---|---|
-| `continuous-improvement` (core) | core | all 7 | The seven-step loop: research, plan, implement, review, contemplate, relearn and learn, iterate. Before the final report it has the agent reflect and save one rule as a lesson, when you corrected it, an approach was dropped or a check failed twice | Loads when a task edits files or runs commands. The other 25 are each tagged with the Law they serve. |
+| `continuous-improvement` (core) | core | all 7 | The seven-step loop: research, plan, implement, review, contemplate, relearn and learn, iterate. Before the final report it has the agent reflect and save one rule as a lesson, when you corrected it, an approach was dropped or a check failed twice | Loads when a task edits files or runs commands. The other 24 are each tagged with the Law they serve. |
 | `proceed-with-the-recommendation` ⭐ | featured | all 7 | Execution arm — walks any numbered recommendation list top-to-bottom, one concern at a time, verifying per item | Any agent (or you) emits a list of next steps and you want them *done*, not just listed |
 | `gateguard` | 1 | 1 | Describes the hook `hooks/gateguard.mjs`, which refuses a destructive shell command that matches its rule list, and an edit of an existing file when the session's log shows no read of it. The four-fact list applies only under `CI_GATEGUARD_FILE_GATE=strict` | You do not invoke it. Where the hooks are installed, the hook runs before each tool call. After a blind-edit refusal the agent reads the file and retries. After a destructive-command refusal nothing the agent does clears it: it stops, shows you the command and waits |
 | `recall` | 1 | 1 | BM25 search over past sessions — "have I hit this before?" | The start of a task that smells familiar, *before* re-deriving a fix or repeating a mistake |
@@ -38,7 +38,7 @@ The marketplace ships **5 plugins**: 1 native + 4 vendored, pinned-SHA snapshots
 | `ruflo-swarm` (ruvnet, v0.2.0) | Situational | You need multi-agent **swarm** coordination — `swarm_*`/`agent_*` MCP tools, Monitor streams, worktree isolation, `/swarm` + `/watch` |
 | `oh-my-claudecode` (Yeachan-Heo, v5.3.0) | Situational | You want heavy multi-agent orchestration (ultragoal, autopilot, team, trace). **Overlaps** `ralph`/`superpowers` — pick per task, do not run all three at once |
 
-**Where to start:** the `continuous-improvement` plugin alone. It installs all 26 skills, the hooks and the MCP server, and no companion is required. "Beginner" and "expert" are modes of the npm installer and of the MCP server, not sets of skills or plugins: [`docs/skills.md`](skills.md#what-beginner-and-expert-mean) has the detail. Add a companion only when its specialty (workflow skills, swarm, SDLC depth, multi-agent ops) is the actual task.
+**Where to start:** the `continuous-improvement` plugin alone. It installs all 25 skills, the hooks and the MCP server, and no companion is required. "Beginner" and "expert" are modes of the npm installer and of the MCP server, not sets of skills or plugins: [`docs/skills.md`](skills.md#what-beginner-and-expert-mean) has the detail. Add a companion only when its specialty (workflow skills, swarm, SDLC depth, multi-agent ops) is the actual task.
 
 ---
 
@@ -84,7 +84,6 @@ Bounded blast radius is not a separate skill: set `CI_GATEGUARD_TARGET_LOCK=bloc
 | `deploy-receipt` | The merge target auto-deploys and you must prove the deployed SHA matches merged HEAD + healthcheck 200 | Local pre-merge verification (use `verification-loop`) |
 | `audit` | Reviewing a *branch or pull request before it merges*, or auditing a *window of commits that already landed*. Each finding is proven against the code, and the result is a report unless you ask for fixes | Checking your own change as you write it (that is `verification-loop`), or style and over-building (that is `simplicity-review`) |
 | `simplicity-review` | The change works, its tests pass, and you want to know if it is *over-built*: could it reuse an existing file, a stdlib or native feature, or fewer lines. Review mode reports TRIM findings or GO and edits nothing. Apply mode simplifies one change at a time and reruns the existing tests unmodified after each | Verifying *correctness* (use `verification-loop`), finding defects in a branch or in landed commits (use `audit`), or code whose tests fail; this judges minimality |
-| `recovery-classification` | A verification-ladder or auto-loop step **just failed** and you need to classify *why* (provider / tool-schema / policy / git / worktree / runtime) before retrying | A first attempt — this is the retry-decision layer |
 | `worktree-safety` | Before a source-writing call **inside a git worktree** — validates the worktree root, leases, ownership | Plain single-checkout repos (use `reconcile` for general git truth) |
 | `ship` | One fix has to reach a pull request with test evidence, without disturbing unrelated local work: written test-first in a separate worktree, or already on the branch and shipped as it is | Multi-PR coordination (use `release-train`), a review-only pass (use `audit`), a push to a protected branch, or a deploy |
 
@@ -112,7 +111,7 @@ Bounded blast radius is not a separate skill: set `CI_GATEGUARD_TARGET_LOCK=bloc
 
 | Skill | Reach for it when… | Not for… |
 |---|---|---|
-| `model-forward` | Never invoked per task — it is the background posture: go *with* the model, treat skills as scaffolding that fades as the model internalizes them | A concrete action; it frames *how* you use the other 25, it does not do work itself |
+| `model-forward` | Never invoked per task — it is the background posture: go *with* the model, treat skills as scaffolding that fades as the model internalizes them | A concrete action; it frames *how* you use the other 24, it does not do work itself |
 
 ---
 
@@ -187,7 +186,7 @@ The skills that get confused, separated by the one word that distinguishes them.
 | An agent handed me a numbered list | `proceed-with-the-recommendation` |
 | I don't know which skill fits this task | `superpowers` |
 | Running unattended, and file-tool writes must stay inside the repository | the `gateguard` hook with `CI_GATEGUARD_TARGET_LOCK=block` |
-| A verify step just failed | `recovery-classification` |
+| A verify step just failed | `verification-loop` (before the rerun, say whether the failure is transient, a rejected input or a refusal) |
 | Reviewing a branch or PR before merge, or recent commits, for defects | `audit` |
 | One fix has to reach a PR with test evidence | `ship` |
 | My change works, but is it over-engineered? | `simplicity-review` (review mode reports, apply mode trims) |

@@ -8,7 +8,7 @@ Two pillars for a coding agent. Ambition is the `be-ambitious` skill: guidance f
 
 - **Guard hooks.** `hooks/gateguard.mjs` denies an edit of an existing file the session has not read, and every destructive shell command. Other hooks ship switched off or log-only until you set a variable: the "What it refuses" table in [discipline.md](discipline.md#what-it-refuses) lists each one with its switch.
 - **A log and lessons.** `bin/observe.mjs` appends one redacted row per tool call to a local log, and `/recall` searches it. `/continuous-improvement` records a correction as a lesson when you run it, and `hooks/session.mjs` prints the lessons at 0.5 confidence and above (at most 10) into the next session's context. Nothing applies a lesson for you: it works because the model reads it.
-- **Skills and commands.** 26 skills and 30 slash commands. They are text the agent reads. No hook checks that the agent followed one.
+- **Skills and commands.** 25 skills and 30 slash commands. They are text the agent reads. No hook checks that the agent followed one.
 
 Only the first two run as code. When this page says a hook "denies", a script does it. When it says a skill "tells the agent to", the agent may or may not comply, and you check the result.
 
@@ -103,7 +103,7 @@ So you do not go looking for them here:
 
 ## See also
 
-- [skills.md](skills.md): the full 26-skill catalog, with the Law tag and the code behind each skill
+- [skills.md](skills.md): the full 25-skill catalog, with the Law tag and the code behind each skill
 - [skill-use-cases.md](skill-use-cases.md): when to reach for each skill, and how to tell similar-sounding skills apart
 - [README](../README.md): install, the loop and the limits
 - [discipline.md](discipline.md): every hook with its default and switch

@@ -67,6 +67,8 @@ Phase 0 is done when the block is printed and every row is a command, a delibera
 
 **How Phases 1–5 use the ladder.** Each phase runs the command in its ladder row, exactly as resolved. The commands shown inside those phases are examples of what a row holds for a Node project (and one Python example); they are not defaults. Take pass or fail from the command's exit code. Shorten long output when you quote it, but do not pipe the command through `head` or `tail`, which hides the exit code.
 
+**Before you rerun a failed phase**, say which kind of failure it was: a transient one (a timeout, a rate limit, a dropped connection) can be rerun as it is, a rejected input (a wrong flag, a missing field, a bad path) is repaired first and never resent unchanged, and a refusal by a hook or a policy is not rerun at all, so stop and ask the operator. A failure that fits none of the three is not transient: read its output and find the cause before the next run.
+
 ### Phase 1: Build Verification
 Run the `build` command from the resolved ladder. Example for a default Node project:
 ```bash
