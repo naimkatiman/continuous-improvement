@@ -4,7 +4,7 @@ Per-project synthetic checks that run after `deploy-receipt` reports `COMPLETE` 
 
 ## Why this directory exists
 
-The 28-day usage report flagged a gap that `deploy-receipt` alone does not close: a deploy can land with a matching SHA and a 200 healthcheck, and still serve broken responses on real endpoints (stale data sources, mis-routed APIs, dropped headers, regressed payload shapes). The receipt confirms the deploy seam; synthetic checks confirm the application surface.
+`deploy-receipt` alone leaves a gap: a deploy can land with a matching SHA and a 200 healthcheck, and still serve broken responses on real endpoints (stale data sources, mis-routed APIs, dropped headers, regressed payload shapes). The receipt confirms the deploy seam; synthetic checks confirm the application surface.
 
 A synthetic check is a single executable file that:
 
@@ -20,9 +20,9 @@ The drift surfaces as `INCOMPLETE` on the verification-loop ladder, NOT as `COMP
 One check per file. Filename: `<name>.synthetic.<ext>`, where `<ext>` is one of `sh`, `mjs`, `ts`, `py`. Examples:
 
 - `version-endpoint.synthetic.sh`
-- `top-gainers-payload-shape.synthetic.mjs`
+- `search-payload-shape.synthetic.mjs`
 - `feed-freshness.synthetic.ts`
-- `bot-trigger-routing.synthetic.py`
+- `webhook-routing.synthetic.py`
 
 The extension determines how the verification-loop runner invokes the file (`bash`, `node`, `tsx`, `python`). Files without a recognized extension are skipped with a warning.
 
@@ -45,7 +45,8 @@ A check that needs additional configuration reads it from the project's existing
 | Exit code | Meaning |
 |---|---|
 | `0` | Production matches the baseline on the dimensions this check measures |
-| Non-zero | Drift detected; stdout MUST contain a human-readable diff |
+| `2` | Configuration error: the check could not run (a required input is missing, the endpoint is unreachable). The runner counts it apart from drift |
+| Any other non-zero | Drift detected; stdout MUST contain a human-readable diff |
 
 The runner captures stdout and stderr verbatim. On non-zero exit, the diff lands in the verification-loop output unmodified — agents do not re-summarize it. Operators see the actual mismatch.
 
@@ -59,10 +60,10 @@ The runner captures stdout and stderr verbatim. On non-zero exit, the diff lands
 
 ## Sample
 
-`example-version-endpoint.synthetic.sh` is a minimal example showing the contract — curl `/version` against both URLs, diff the JSON, exit non-zero on mismatch. Copy it as a starting point and adjust the endpoint, the diff dimensions, and the failure message for your project.
+`example-version-endpoint.synthetic.sh` is a minimal example showing the contract — curl `/version` against both URLs, diff the JSON, exit non-zero on mismatch. Copy it as a starting point and adjust the endpoint, the diff dimensions, and the failure message for your project. `example-payload-shape.synthetic.mjs` is a second sample: it compares the keys and value types of the two `/version` responses and lets the values differ.
 
 ## How the rung resolves these files
 
-Phase 8 of the verification-loop skill, when the ladder declares `synthetic_checks: "synthetic-checks/"` (the directory name), runs every `*.synthetic.*` file in that directory in lexical order. Any non-zero exit surfaces as `INCOMPLETE — synthetic drift on <filename>` and includes the captured diff in the verification report. The rung runs only after `deploy-receipt` reports `COMPLETE`; it does not run if the receipt is INCOMPLETE (that is a different gap, addressed at the receipt rung).
+Phase 9 of the verification-loop skill, when the ladder declares `synthetic_checks: "synthetic-checks/"` (the directory name), runs every `*.synthetic.*` file in that directory in lexical order. A non-zero exit other than `2` surfaces as `INCOMPLETE — synthetic drift on <filename>` and includes the captured diff in the verification report. An exit of `2` with no drift surfaces as `INCOMPLETE — config error`. The rung runs only after `deploy-receipt` reports `COMPLETE`; it does not run if the receipt is INCOMPLETE (that is a different gap, addressed at the receipt rung).
 
 A project that wants to skip the rung sets `synthetic_checks: null` in its ladder. A project that wants to point at a different directory sets `synthetic_checks: "infra/synthetic/"`. A project with no `synthetic-checks/` directory and no ladder field gets the rung silently skipped — the ladder Phase 0 resolution names it as "skipped — no synthetic-checks directory found" so the operator can spot the absence.

@@ -1,5 +1,7 @@
 # X Thread: The 7 Laws of AI Agent Discipline
 
+This is a draft of a social media thread, added with the v3.0.0 release in April 2026. It is not an example session and not a transcript of one, and it has not been updated since: where it differs from [README.md](../README.md), the README is right (for example, saved lessons do not decay and nothing applies them for you). For captured hook output, see [demo/captures/demos.json](../demo/captures/demos.json).
+
 > Copy-paste ready. Each section = 1 tweet. Thread of 7.
 
 ---

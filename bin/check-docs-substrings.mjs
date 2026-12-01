@@ -341,6 +341,17 @@ export const DOCS_ASSERTIONS = [
     { file: "plugins/continuous-improvement/commands/companion-preference.md", pattern: "companion-preference-status.mjs", source: "docs-substrings-manifest:companion-preference-status-reader" },
     { file: "commands/companion-preference.md", pattern: "## Subcommands", source: "docs-substrings-manifest:companion-preference-status-reader" },
     { file: "plugins/continuous-improvement/commands/companion-preference.md", pattern: "## Subcommands", source: "docs-substrings-manifest:companion-preference-status-reader" },
+    // gateguard rule table and "Not matched" list, locked 2026-11-30
+    // (docs/plans/2026-11-30-gauntlet-reference-bar.md). src/test/gateguard-skill-contract.test.mts
+    // reads the skill at test time and compares it with lib/destructive-bash.mjs. It finds its
+    // way in by these three anchors:
+    //   - the table header              → the rows under it are the rule ids and their commands
+    //   - the `substring:<text>` row id → the one row that names the fallback patterns
+    //   - "### Not matched"             → the list of commands the skill says still pass
+    // A reworded anchor fails that test with a message about the anchor.
+    { file: "skills/gateguard.md", pattern: "| Rule id in the refusal | Refused | Passes |", source: "gateguard-skill-contract.test.mts:ruleTable" },
+    { file: "skills/gateguard.md", pattern: "| `substring:<text>` |", source: "gateguard-skill-contract.test.mts:FALLBACK_ROW_ID" },
+    { file: "skills/gateguard.md", pattern: "### Not matched", source: "gateguard-skill-contract.test.mts:notMatchedSpans" },
 ];
 export function checkAssertions(repoRoot, assertions = DOCS_ASSERTIONS) {
     const fileCache = new Map();

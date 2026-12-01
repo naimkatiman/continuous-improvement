@@ -1,5 +1,7 @@
 # Example: Feature Build with continuous-improvement
 
+This is an illustration written by hand, not a transcript of a real session. For captured hook output, see [demo/captures/demos.json](../demo/captures/demos.json).
+
 ## Scenario
 
 Add pagination to a REST API endpoint: `GET /api/products`

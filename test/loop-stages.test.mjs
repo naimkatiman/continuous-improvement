@@ -252,7 +252,16 @@ describe("the README first screen", () => {
         assert.match(top, /Hooks: Node scripts on your machine\. No model calls, no network calls\./);
         assert.match(top, /\[The loop\]\(#the-loop\)/);
         assert.match(top, /\[Limits\]\(#limits\)/);
-        assert.match(top, /it is not a sandbox, and this README claims no benchmark for `be-ambitious`/);
+        assert.match(top, /it is not a sandbox\./);
+        // The one number the README states for be-ambitious comes from the eval's
+        // results file, and says what the eval measured and what it did not.
+        const evalRun = JSON.parse(read("evals/be-ambitious/results-2026-11-30.json"));
+        const armCount = (arm) => `${evalRun.summary[arm].primary_number_and_check} of ${evalRun.summary[arm].medium_replies}`;
+        const claim = `${armCount("with")} opening messages set a numeric target and an outside check, against ${armCount("without")} without it`;
+        assert.ok(top.includes(claim), `the first screen states the eval's primary counts: ${claim}`);
+        assert.ok(readme.split(claim).length - 1 >= 2, "the Ambition section states the same counts");
+        assert.match(top, /It measures the brief, not whether the work came out better/);
+        assert.match(top, /\(evals\/be-ambitious\/README\.md\)/);
     });
     // A reader pastes what the first screen shows. The Claude Code commands and
     // one --target id are whole, the other ids are one link away, and the reason

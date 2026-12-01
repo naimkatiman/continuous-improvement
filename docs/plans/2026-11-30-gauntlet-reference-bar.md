@@ -111,4 +111,39 @@ Biggest gap: the skills (1 of 9), then the first screen (0 of 3).
 
 ### Round 1: build
 
-Nine builders with disjoint file ownership, each given the reviewers' findings for its files: README first screen; `tdd-workflow`, `audit`, `simplicity-review`, `ship`, `gateguard`, core `SKILL.md`; the stale contributor and user docs; four skills that contradict "only hooks enforce". The lead: the "Enforces Law N" description sweep on the remaining skills, the CI smoke step that could not fail, `verify:all` on every pull request, then build, tests and a fresh review.
+Nine builders with disjoint file ownership, each given the reviewers' findings for its files: README first screen; `tdd-workflow`, `audit`, `simplicity-review`, `ship`, `gateguard`, core `SKILL.md`; the stale contributor and user docs; four skills that contradict "only hooks enforce". Three integration builders then carried the rewrites through cross-references, tests and tool strings, and moved every "Enforces Law N" description to "what it does, when to use it, Guidance for Law N". The lead: the CI smoke step that could not fail, `verify:all` on every pull request, build, tests, and a fresh review.
+
+Commits `52fa6ea`, `c4e2887`, `a23b777`, `a6ee688`, `887f5aa` on `feat/gauntlet-reference-bar`, local only.
+
+### Round 1: result
+
+Gates at the round-1 tree: `npm run build` exit 0; `npm run verify:all` exit 0, 21 of 21 checks OK. Full suite: 5,000 of 5,021 pass, 20 skipped, 1 fail. The one failure is a 2,000 ms time budget in `test/hook.test.mjs` ("completes within 2000ms" took 2,722 ms). The same test fails the same way on the untouched main checkout at `aeb5adf` on this machine (5,090 ms), and the hook, the observer and the test are byte-identical to `origin/main`, so it is machine load and not this change. G2 is recorded as not met on this host and is to be read from CI.
+
+36 fresh reviewers, two per comparison, on the round-1 tree:
+
+| Scenario | vs matt | vs addy | vs gstack | Won |
+|---|---|---|---|---|
+| S1 first screen | win 2-0 | win 2-0 | win 2-0 | 3 of 3 (was 0) |
+| S2 install to first value | win 2-0 | win 2-0 | win 2-0 | 3 of 3 (was 3) |
+| S4 adopt for the team | loss 0-2 | loss 0-2 | split 1-1 | 0 of 3 (was 1) |
+| S3 skills | tdd, audit, core: 3 wins | tdd, audit, simplicity: 3 wins | ship, audit, gateguard: 3 wins | 9 of 9 (was 1) |
+
+**15 of 18 won, 1 split, 2 lost (baseline 5).** The count target is met. The condition that all nine of S1, S2 and S4 are among the wins is not: S4 is 0 of 3.
+
+Read with care: the skills were rewritten from these reviewers' own findings and then judged by reviewers of the same kind, so the 9 of 9 is the weakest number here. The sealed scenario at the end is the check on that.
+
+What still decides S4, in the reviewers' words:
+
+- Coherence and size. 29 skills, 30 commands, a routing skill into four companion plugins, 1,229 tracked files. Skills they call off the two pillars: `roast`, `token-budget-advisor`, `wild-risa-balance`. Marketing files at the repository root. The project's own audit says to retire 10 skills and all still ship. Five of six reviewers name a smaller default bundle as the change that would reverse their pick.
+- Evidence for skills. The hooks are tested and the skills are not: "this README claims no benchmark for be-ambitious". The addy reference requires an eval file per skill.
+- Cost to contribute. TypeScript compiled into committed `.mjs`, a generated mirror, 20 invariants.
+- Step 6 is Law 7 and step 7 is Law 6.
+- `CLAUDE.md` still says a skill "enforces" and that "skills make the agent obey".
+
+Of these, the bundle cut, the root files, the Law numbers and `CLAUDE.md` are the owner's decisions and are not taken here. They are asked.
+
+### Round 2: build
+
+- A preregistered eval of `be-ambitious`: [evals/be-ambitious/README.md](../../evals/be-ambitious/README.md). Definition fixed before the run, SHA-256 `8b51bbb95e61c51cd123a73aa1d61d09d6837bd8e79f4d083a280d2b34225b4a` (README) and `4280397b4d354eaa9a6437c26e25ecf9f33f2f9f4530796a0f08e1166a55281e` (tasks).
+- A test that parses the rule table in `skills/gateguard.md` and checks every row against the classifier, so the skill cannot drift from the code.
+- The remaining false or unbacked statements reviewers named: the `grill-me` "verbatim" claim, the leftover text in `synthetic-checks/README.md`, the examples that read as captured runs, how each of the 16 agents is verified, and what has been done since the skills audit.

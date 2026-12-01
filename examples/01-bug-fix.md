@@ -1,5 +1,7 @@
 # Example: Bug Fix with continuous-improvement
 
+This is an illustration written by hand, not a transcript of a real session. For captured hook output, see [demo/captures/demos.json](../demo/captures/demos.json).
+
 ## Scenario
 
 User reports: "Login form submits twice on slow connections"
