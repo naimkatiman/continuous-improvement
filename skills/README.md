@@ -50,7 +50,6 @@ The plugin install bundles every skill on this page, and each one loads when you
 | `skill-distillation` | Turn tool sequences that recurred across successful sessions into draft lessons for you to review | End of a session, after a multi-step task that worked |
 | `state-reconciliation` | Reconcile database, disk and in-memory state before dispatching a unit of work | After a crash, a pause or a compaction, when state lives outside source control |
 | `strategic-compact` | Suggest `/compact` at a phase boundary (research to plan, plan to implement, debug to next) instead of waiting for automatic compaction | Multi-phase tasks that approach context limits |
-| `token-budget-advisor` | Offer a 25%, 50%, 75% or 100% response-depth choice before answering | When you ask about response length or token budget |
 | `wild-risa-balance` | Shape a recommendation list as bold options (WILD: Wild, Imaginative, Limitless, Disruptive) above a safe baseline (RISA: Realistic, Important, Specific, Agreeable) | Lists where bold options keep losing to safe ones |
 | `worktree-safety` | Check five things before writing source or running git in a worktree: the root resolves, `.git` is present, the worktree is registered, the branch is the expected one, and this session owns the worktree. Any miss means stop and report | Several worktrees or sessions share one clone, an unattended loop, or a resume after a pause |
 

@@ -131,7 +131,7 @@ async function writePluginBundleReadme() {
         "- `tdd-workflow` — one failing test, the smallest code that passes it, then the full suite, one behavior at a time",
         "- `workspace-surface-audit` — environment + capability audit",
         "- The tier 1 and tier 2 skills, among them `gateguard`, `verification-loop`,",
-        "  `token-budget-advisor`, `strategic-compact` and `wild-risa-balance`.",
+        "  `strategic-compact` and `wild-risa-balance`.",
         "  `skills/README.md` lists every skill by tier. A skill is text the agent",
         "  reads. Only a script under `hooks/` can refuse a tool call.",
         "",

@@ -65,7 +65,7 @@ describe("parseSkillFrontmatter", () => {
   it("handles >- block scalars the same as >", () => {
     const md = [
       "---",
-      "name: token-budget-advisor",
+      "name: example-skill",
       "tier: \"2\"",
       "description: >-",
       "  Offers the user an informed choice about response depth.",

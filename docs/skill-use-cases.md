@@ -2,7 +2,7 @@
 
 [`docs/skills.md`](skills.md) is the **catalog** (what each skill *is*). This page is the **decision guide** (when to *reach for it*, and how to tell two similar-sounding skills apart).
 
-The plugin ships **29 skills** (1 core + 1 featured + 7 tier-1 + 17 tier-2 + 3 always-bundled companions). Most confusion is not "what does this skill do" — it is "I have four skills that all sound like *stop and check first*; which one is this situation?" The [disambiguation section](#4-disambiguation--this-not-that) is the answer to that.
+The plugin ships **28 skills** (1 core + 1 featured + 7 tier-1 + 16 tier-2 + 3 always-bundled companions). Most confusion is not "what does this skill do" — it is "I have four skills that all sound like *stop and check first*; which one is this situation?" The [disambiguation section](#4-disambiguation--this-not-that) is the answer to that.
 
 ---
 
@@ -38,7 +38,7 @@ The marketplace ships **5 plugins**: 1 native + 4 vendored, pinned-SHA snapshots
 | `ruflo-swarm` (ruvnet, v0.2.0) | Situational | You need multi-agent **swarm** coordination — `swarm_*`/`agent_*` MCP tools, Monitor streams, worktree isolation, `/swarm` + `/watch` |
 | `oh-my-claudecode` (Yeachan-Heo, v5.3.0) | Situational | You want heavy multi-agent orchestration (ultragoal, autopilot, team, trace). **Overlaps** `ralph`/`superpowers` — pick per task, do not run all three at once |
 
-**Where to start:** the `continuous-improvement` plugin alone. It installs all 29 skills, the hooks and the MCP server, and no companion is required. "Beginner" and "expert" are modes of the npm installer and of the MCP server, not sets of skills or plugins: [`docs/skills.md`](skills.md#what-beginner-and-expert-mean) has the detail. Add a companion only when its specialty (workflow skills, swarm, SDLC depth, multi-agent ops) is the actual task.
+**Where to start:** the `continuous-improvement` plugin alone. It installs all 28 skills, the hooks and the MCP server, and no companion is required. "Beginner" and "expert" are modes of the npm installer and of the MCP server, not sets of skills or plugins: [`docs/skills.md`](skills.md#what-beginner-and-expert-mean) has the detail. Add a companion only when its specialty (workflow skills, swarm, SDLC depth, multi-agent ops) is the actual task.
 
 ---
 
@@ -65,7 +65,6 @@ Grouped by the job, not the tier. Each skill gets the **trigger** that is unique
 | `be-ambitious` | You have a big goal and the task as typed is smaller than it: climb to the outcome, fix a hard number and an outside judge, then do the work | A typo, a one-line fix, or anything you asked for "just" or "exactly" as written |
 | `intent-driven-development` | A change is ambiguous or high-impact and you need scoped, verifiable acceptance criteria (observable AC-NNN + named verification) before building | Trivial edits, clear specs, active debugging, or code review (conditions already known) |
 | `goal-monitor` | Mid-session, to catch drift from the stated `## Goal` in `task_plan.md` before it reaches "done" | End-of-session reflection (that is `/seven-laws`) |
-| `token-budget-advisor` | A big answer is coming and you want to pick depth (25/50/75/100%) before spending the tokens | Short, obvious answers |
 | `wild-risa-balance` | Emitting a recommendation list where bold options keep losing to safe ones in a flat ranking — split into pilots above a baseline | Single-option decisions |
 
 ### Execution safety — *one thing, bounded blast radius* (Law 3)
@@ -163,11 +162,10 @@ The skills that get confused, separated by the one word that distinguishes them.
 - `recall` — **reads** the past (search before deriving). Law 1.
 - `skill-distillation` — **writes** the past (capture a repeated success). Law 7.
 
-### The three "context window" skills
+### The two "context window" skills
 
 - `strategic-compact` — compact **mid-task** at a phase boundary.
 - `handoff` — compact **at end-of-session** into a portable brief.
-- `token-budget-advisor` — size a **single answer** before spending the tokens.
 
 ### The two "router" skills
 
@@ -204,7 +202,6 @@ The skills that get confused, separated by the one word that distinguishes them.
 | This sequence has worked 3× — stop re-deriving it | `skill-distillation` |
 | Before any git mutation | `reconcile` |
 | Bold options keep losing to safe ones in a recommendation list | `wild-risa-balance` |
-| A big answer is coming and I want to pick depth before spending tokens | `token-budget-advisor` |
 | Reconcile DB/disk/memory before dispatching a unit of work | `state-reconciliation` |
 | Before writing source inside a git worktree | `worktree-safety` |
 | The background posture for every task | `model-forward` |
