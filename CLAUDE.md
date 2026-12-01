@@ -27,10 +27,11 @@ Project-local rules for AI coding agents. Global rules live in `~/.claude/CLAUDE
 - Direct edits to `.mjs` files are **wiped on next `npm run build`** and fail CI's `git diff --exit-code -- bin test lib plugins` invariant. PR #66 was rejected for exactly this; PRs #73/#74 shipped the fix.
 - After editing `.mts`: `npm run build` regenerates the `.mjs`. Commit both.
 
-## Environment Notes (Windows + Git Bash + PowerShell)
+## Environment notes
 
-- Shell is Git Bash on Windows. `jq` is not installed — use Node, PowerShell, or vendored helpers for JSON parsing.
-- `autocrlf=true` produces 40+ phantom modifications on `git status` after a clean checkout. **Never** stage with `git add .` or `git add -A`. Stage by explicit filename. Use `git diff --stat` (not `git status`) to see real content drift.
+- CI runs on Linux. The maintainer's host is Windows with Git Bash, and the notes below come from there.
+- Do not assume `jq`. Use Node for JSON parsing.
+- On Windows with `autocrlf=true`, a clean checkout can show 40+ phantom modifications in `git status`. On any host: **never** stage with `git add .` or `git add -A`. Stage by explicit filename, and use `git diff --stat` (not `git status`) to see real content drift.
 - CLAUDE.md is case-sensitive on the filesystem when checked into Git. Always uppercase.
 
 ## Git & Release Workflow
@@ -43,7 +44,7 @@ Project-local rules for AI coding agents. Global rules live in `~/.claude/CLAUDE
 ## third-party vendoring contract
 
 - `third-party/` holds 5 **pinned-SHA snapshots**: the four companion plugins the marketplace ships (`third-party/superpowers/`, `third-party/addy-agent-skills/`, `third-party/ruflo-swarm/`, `third-party/oh-my-claudecode/`) and `third-party/mattpocock-skills/`, the source of three ported skills.
-- Each snapshot must carry a non-empty `OUR_NOTES.md` (drift radar + integration scope) and a `LICENSE`, and have a block in `third-party/MANIFEST.md` with its local path and pinned SHA. `verify:third-party-shape` checks all four.
+- Each snapshot must carry a non-empty `OUR_NOTES.md` (drift radar + integration scope) and a `LICENSE`, and have a block in `third-party/MANIFEST.md` with its local path and pinned SHA. `verify:third-party-shape` checks these four conditions for every snapshot.
 - To refresh a snapshot: `node bin/refresh-third-party.mjs <name>` from a worktree off `origin/main`.
 - Never edit files inside `third-party/<name>/` directly — those are verbatim upstream copies. Cross-cutting integration code lives outside the snapshot.
 

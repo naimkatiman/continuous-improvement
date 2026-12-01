@@ -123,6 +123,8 @@ Which hook runs on which event, with its default and its switch, is the table un
 
 The images under `assets/readme/`, which the README and the pages under `docs/` show, are drawn by `node bin/render-readme-assets.mjs --write` from real runs captured by `node bin/capture-readme-demos.mjs`, and the pillars image from the loop's own table in `src/lib/loop-stages.mts`. `node bin/check-agent-matrix.mjs --write` writes the agents map, the agent table and the loop table. A test fails when one drifts, and the release steps recapture them.
 
+The root `AGENTS.md` is `CLAUDE.md` with the file names swapped, and `src/test/rules-files-sync.test.mts` fails when they differ, so edit `CLAUDE.md` and regenerate `AGENTS.md` from it with three replacements in this order: `~/.claude/CLAUDE.md` becomes `~/.codex/AGENTS.md`, then every `CLAUDE.md` becomes `AGENTS.md`, then every `claude.md` becomes `agents.md`.
+
 ### Editing the CLI / MCP server / linter
 
 **Do not edit `bin/*.mjs`, `hooks/*.mjs`, `lib/*.mjs`, `test/*.test.mjs`, or anything under `plugins/` directly.**
