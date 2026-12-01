@@ -83,6 +83,12 @@ jobs:
         if: matrix.shard == 1
         run: npm run verify:docs-substrings
 
+      # Every content invariant plus the typecheck, once per pull request. Before
+      # this step a pull request ran two of them and the rest waited for release.
+      - name: Verify every repo invariant (verify:all)
+        if: matrix.shard == 1 && matrix.node-version == 20
+        run: npm run verify:all
+
       - name: Verify instinct packs are valid JSON
         if: matrix.shard == 1
         run: |
@@ -149,5 +155,7 @@ jobs:
 
       - name: Verify transcript linter works
         run: |
-          echo '{"tool":"Bash","event":"tool_start"}' | node bin/lint-transcript.mjs --stdin || true
-          echo "✓ Transcript linter runs without errors"
+          set -o pipefail
+          echo '{"tool":"Bash","event":"tool_start"}' | node bin/lint-transcript.mjs --stdin | tee lint-report.md
+          grep -q "Events analyzed:\*\* 1" lint-report.md
+          echo "✓ Transcript linter ran, exited 0 and reported the one event it was given"
