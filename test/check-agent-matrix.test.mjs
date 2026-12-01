@@ -14,7 +14,7 @@ import { HOOK_AGENT_IDS, PLUGIN_AGENT_IDS, planAgentInstall, resolveHookAgent } 
 import { AGENT_PROFILES } from "../lib/agent-profiles.mjs";
 import { LOOP_TABLE_END, LOOP_TABLE_START, renderLoopStepsHtml, renderLoopTableMarkdown } from "../lib/loop-stages.mjs";
 import { AGENT_SUPPORT, blocksPreTool, compatibleWith, installFlags, renderCloudplugin, supportTier, } from "../lib/agent-support.mjs";
-import { AGENT_MAP_SVG, BLOCK_END, BLOCK_START, CHANGELOG_FILE, CLAIM_SCAN_FILES, CLOUDPLUGIN, changelogClaims, checkAgentMatrix, findBlockingClaims, headingAnchor, renderAgentMapSvg, renderReadmeTierMarkdown, renderSupportDoc, renderTierHtml, renderTierMarkdown, spliceBlock, supportViolations, writeAgentMatrix, } from "../bin/check-agent-matrix.mjs";
+import { AGENT_MAP_SVG, BLOCK_END, BLOCK_START, CHANGELOG_FILE, CLAIM_SCAN_FILES, README_DETAIL_PAGES, CLOUDPLUGIN, changelogClaims, checkAgentMatrix, findBlockingClaims, headingAnchor, renderAgentMapSvg, renderReadmeTierMarkdown, renderSupportDoc, renderTierHtml, renderTierMarkdown, spliceBlock, supportViolations, writeAgentMatrix, } from "../bin/check-agent-matrix.mjs";
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const REPO_ROOT = join(__dirname, "..");
 const row = (over) => ({
@@ -333,6 +333,8 @@ describe("checkAgentMatrix", () => {
         writeFileSync(join(root, "docs", "landing", "index.html"), `<p>x</p>\n${LOOP_TABLE_START}\nold\n${LOOP_TABLE_END}\n${BLOCK_START}\nold\n${BLOCK_END}\n`);
         writeFileSync(join(root, "QUICKSTART.md"), "# q\n");
         writeFileSync(join(root, "llms.txt"), "# l\n");
+        for (const page of README_DETAIL_PAGES)
+            writeFileSync(join(root, page), "# p\n");
         return root;
     }
     it("reports every stale surface, then passes after --write", () => {
@@ -414,7 +416,8 @@ describe("checkAgentMatrix", () => {
         assert.deepEqual(checkAgentMatrix(REPO_ROOT), []);
     });
     it("scans the docs people read before installing", () => {
-        assert.deepEqual([...CLAIM_SCAN_FILES], ["README.md", "QUICKSTART.md", "llms.txt", "docs/AGENT-SUPPORT.md", "docs/landing/index.html"]);
+        assert.deepEqual([...README_DETAIL_PAGES], ["docs/ambition.md", "docs/discipline.md", "docs/memory.md", "docs/claude-code.md", "docs/commands.md"]);
+        assert.deepEqual([...CLAIM_SCAN_FILES], ["README.md", "QUICKSTART.md", "llms.txt", "docs/AGENT-SUPPORT.md", "docs/landing/index.html", ...README_DETAIL_PAGES]);
     });
 });
 // llms.txt lists the agents per tier in prose; each list must be exactly the
@@ -682,6 +685,8 @@ describe("conditional and ambiguous blocking claims, and the CHANGELOG leads", (
             writeFileSync(join(root, "docs", "landing", "index.html"), `<p>x</p>\n${LOOP_TABLE_START}\n${LOOP_TABLE_END}\n${BLOCK_START}\n${BLOCK_END}\n`);
             writeFileSync(join(root, "QUICKSTART.md"), "# q\n");
             writeFileSync(join(root, "llms.txt"), "# l\n");
+            for (const page of README_DETAIL_PAGES)
+                writeFileSync(join(root, page), "# p\n");
             writeAgentMatrix(root);
             assert.deepEqual(checkAgentMatrix(root), []);
             writeFileSync(join(root, CHANGELOG_FILE), "## [Unreleased]\n\n- **A deny now blocks on Junie too** — x.\n");

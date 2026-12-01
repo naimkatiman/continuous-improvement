@@ -264,7 +264,6 @@ describe("the README first screen", () => {
 
   it("opens with the title, then the headline with who it is for and what it is, then the two pillars and the install commands", () => {
     assert.ok(readme.startsWith("# continuous-improvement\n"), "the title is line 1");
-    assert.match(readme.trimEnd(), /<!-- README structure rationale: [^>]*2026-11-30-gauntlet-reference-bar\.md[^>]*-->$/, "the structure note closes the file");
     const lead = top.split("\n").find((line) => line.startsWith(`**${HEADLINE}**`));
     assert.ok(lead, "the headline opens its own paragraph");
     assert.match(lead, /for developers who /, "the reader");
@@ -294,7 +293,7 @@ describe("the README first screen", () => {
       `${evalRun.summary[arm].primary_number_and_check} of ${evalRun.summary[arm].medium_replies}`;
     const claim = `${armCount("with")} opening messages set a numeric target and an outside check, against ${armCount("without")} without it`;
     assert.ok(top.includes(claim), `the first screen states the eval's primary counts: ${claim}`);
-    assert.ok(readme.split(claim).length - 1 >= 2, "the Ambition section states the same counts");
+    assert.ok(read("docs/ambition.md").includes(claim), "docs/ambition.md states the same counts");
     assert.match(top, /It measures the brief, not whether the work came out better/);
     assert.match(top, /\(evals\/be-ambitious\/README\.md\)/);
   });
@@ -342,34 +341,41 @@ describe("the README first screen", () => {
 // The README first screen gives every agent one command and links to
 // QUICKSTART.md as the walkthrough, so the walkthrough may not start by asking
 // for Claude Code.
-describe("the README Discipline section", () => {
+// The Discipline section moved from the README to docs/discipline.md on
+// 2026-12-01. Its four parts run from "What it refuses" to the heading of
+// "What turns on", and the README keeps Limits and the loop table.
+describe("the Discipline page, docs/discipline.md", () => {
   const readme = read("README.md");
-  const section = (from: string, to: string): string => readme.slice(readme.indexOf(from), readme.indexOf(to));
-  const discipline = section("\n## Discipline\n", "\n## Install\n");
+  const page = read("docs/discipline.md");
+  const both = `${readme}\n${page}`;
+  const discipline = page.slice(page.indexOf("\n## What it refuses\n"), page.indexOf("\n## What turns on, what it costs, how to turn it off\n"));
 
-  // "What turns on" and Limits hold the detail. Discipline says the point of
-  // each part and links there, so a fact is stated once.
+  // "What turns on" and the README's Limits hold the detail. The four parts
+  // say the point of each and link there, so a fact is stated once.
   it("says what each part is and leaves the detail to What turns on and Limits", () => {
-    assert.ok(discipline.includes("](#what-turns-on-what-it-costs-how-to-turn-it-off)") && discipline.includes("](#limits)"));
+    assert.ok(discipline.startsWith("\n## What it refuses\n"), "the four parts sit between What it refuses and What turns on");
+    assert.ok(discipline.includes("](#what-turns-on-what-it-costs-how-to-turn-it-off)") && discipline.includes("](../README.md#limits)"));
     for (const repeat of [/are on after install:/, /No hook writes inside your repository/, /No hook runs tests, lint or a build/, /Contemplate and Iterate have no hook/, /no runtime dependencies/]) {
       assert.doesNotMatch(discipline, repeat);
-      assert.match(readme.replace(discipline, ""), repeat.source.includes("after install") ? /\*\*On after install:\*\*/ : repeat, "it is still said, once, where the detail is");
+      assert.match(both.replace(discipline, ""), repeat.source.includes("after install") ? /\*\*On after install:\*\*/ : repeat, "it is still said, once, where the detail is");
     }
     for (const once of ["No hook writes inside your repository", "the blind-edit gate, the log, the lesson load", "no runtime dependencies"]) {
-      assert.equal(readme.split(once).length - 1, 1, once);
+      assert.equal(both.split(once).length - 1, 1, once);
     }
   });
 
   it("does not say that every other hook waits for a switch, since two of them write local state by default", () => {
-    assert.match(readme, /The goal-drift check runs without reaching the model and rewrites `goal-drift-state\.json`/);
-    for (const doc of [readme, read("QUICKSTART.md")]) {
+    assert.match(page, /The goal-drift check runs without reaching the model and rewrites `goal-drift-state\.json`/);
+    assert.doesNotMatch(readme, /Every other hook waits for a switch/);
+    for (const doc of [page, read("QUICKSTART.md")]) {
       assert.doesNotMatch(doc, /Every other hook waits for a switch/);
       assert.match(doc, /Every other hook refuses nothing and sends the model nothing until you set its switch/);
     }
   });
 
-  it("defines a Stop gate once, in the loop table", () => {
-    assert.equal(readme.split("runs when the agent ends its turn").length - 1, 1);
+  it("defines a Stop gate once, in the README's loop table", () => {
+    assert.equal(both.split("runs when the agent ends its turn").length - 1, 1);
+    assert.ok(readme.includes("runs when the agent ends its turn"), "the definition is the README's");
     assert.match(discipline, /Stop gate/);
   });
 });

@@ -215,5 +215,6 @@ The skills that get confused, separated by the one word that distinguishes them.
 
 - [`docs/skills.md`](skills.md) — the full catalog with per-skill descriptions and Law tagging
 - [`docs/using-this-plugin.md`](using-this-plugin.md) — the daily loop and the agentic-engineering habit mapping
-- [`README.md`](../README.md): install, the hook table and the limits
+- [`README.md`](../README.md): install, the loop and the limits
+- [`docs/discipline.md`](discipline.md#what-turns-on-what-it-costs-how-to-turn-it-off): the hook table
 - [`SKILL.md`](../SKILL.md) — the full 7 Laws spec

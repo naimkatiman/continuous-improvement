@@ -30,6 +30,7 @@ import {
   BLOCK_START,
   CHANGELOG_FILE,
   CLAIM_SCAN_FILES,
+  README_DETAIL_PAGES,
   CLOUDPLUGIN,
   changelogClaims,
   checkAgentMatrix,
@@ -393,6 +394,7 @@ describe("checkAgentMatrix", () => {
     writeFileSync(join(root, "docs", "landing", "index.html"), `<p>x</p>\n${LOOP_TABLE_START}\nold\n${LOOP_TABLE_END}\n${BLOCK_START}\nold\n${BLOCK_END}\n`);
     writeFileSync(join(root, "QUICKSTART.md"), "# q\n");
     writeFileSync(join(root, "llms.txt"), "# l\n");
+    for (const page of README_DETAIL_PAGES) writeFileSync(join(root, page), "# p\n");
     return root;
   }
 
@@ -483,7 +485,8 @@ describe("checkAgentMatrix", () => {
   });
 
   it("scans the docs people read before installing", () => {
-    assert.deepEqual([...CLAIM_SCAN_FILES], ["README.md", "QUICKSTART.md", "llms.txt", "docs/AGENT-SUPPORT.md", "docs/landing/index.html"]);
+    assert.deepEqual([...README_DETAIL_PAGES], ["docs/ambition.md", "docs/discipline.md", "docs/memory.md", "docs/claude-code.md", "docs/commands.md"]);
+    assert.deepEqual([...CLAIM_SCAN_FILES], ["README.md", "QUICKSTART.md", "llms.txt", "docs/AGENT-SUPPORT.md", "docs/landing/index.html", ...README_DETAIL_PAGES]);
   });
 });
 
@@ -778,6 +781,7 @@ describe("conditional and ambiguous blocking claims, and the CHANGELOG leads", (
       writeFileSync(join(root, "docs", "landing", "index.html"), `<p>x</p>\n${LOOP_TABLE_START}\n${LOOP_TABLE_END}\n${BLOCK_START}\n${BLOCK_END}\n`);
       writeFileSync(join(root, "QUICKSTART.md"), "# q\n");
       writeFileSync(join(root, "llms.txt"), "# l\n");
+      for (const page of README_DETAIL_PAGES) writeFileSync(join(root, page), "# p\n");
       writeAgentMatrix(root);
       assert.deepEqual(checkAgentMatrix(root), []);
       writeFileSync(join(root, CHANGELOG_FILE), "## [Unreleased]\n\n- **A deny now blocks on Junie too** — x.\n");

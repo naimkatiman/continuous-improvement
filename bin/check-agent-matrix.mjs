@@ -20,8 +20,9 @@
  *     rendered from them byte for byte.
  *   - .cloudplugin/marketplace.json carries compatibleWith from the rows that
  *     block, and the package.json version (the build writes both).
- *   - No sentence in README.md, QUICKSTART.md, llms.txt, docs/AGENT-SUPPORT.md
- *     or docs/landing/index.html, nor the bold lead of a CHANGELOG.md
+ *   - No sentence in README.md, QUICKSTART.md, llms.txt, docs/AGENT-SUPPORT.md,
+ *     docs/landing/index.html or the pages the README hands its detail to
+ *     (README_DETAIL_PAGES), nor the bold lead of a CHANGELOG.md
  *     [Unreleased] entry, names an agent whose row cannot block a tool call
  *     together with a blocking verb, unless the sentence negates it. A claim
  *     for a conditional row (Junie) must name its condition, and a short name
@@ -59,7 +60,10 @@ export const CLOUDPLUGIN = ".cloudplugin/marketplace.json";
 export const AGENT_MAP_SVG = "assets/readme/agents-map.svg";
 export const BLOCK_START = "<!-- agent-matrix:start -->";
 export const BLOCK_END = "<!-- agent-matrix:end -->";
-export const CLAIM_SCAN_FILES = ["README.md", "QUICKSTART.md", "llms.txt", SUPPORT_DOC, "docs/landing/index.html"];
+// The README keeps its first screen, the loop, Install, the agent table and Limits, and links
+// to these pages for the rest (2026-12-01). The sentences that moved there stay in the scan.
+export const README_DETAIL_PAGES = ["docs/ambition.md", "docs/discipline.md", "docs/memory.md", "docs/claude-code.md", "docs/commands.md"];
+export const CLAIM_SCAN_FILES = ["README.md", "QUICKSTART.md", "llms.txt", SUPPORT_DOC, "docs/landing/index.html", ...README_DETAIL_PAGES];
 // Only the bold lead of each [Unreleased] entry is scanned: the lead is the
 // outcome a reader takes away, released sections are history, and an entry's
 // body walks through mechanism (encoders, exit codes) the sentence heuristic

@@ -51,14 +51,47 @@ export const DOCS_ASSERTIONS: DocsAssertion[] = [
   { file: "README.md", pattern: /task_plan\.md/, source: "community.test.mts:89" },
   { file: "README.md", pattern: /ci_plan_init/, source: "community.test.mts:90" },
 
-  // README.md install decision rule — locked 2026-05-05 to prevent silent
-  // rewording. The install section leads with this one line because the
-  // previous "pick one path" framing left first-time installers
-  // comparison-shopping. Reworded 2026-11-21 from "use Beginner." to "use the
-  // plugin.": the README now names the two paths "plugin" and "npm", and
-  // "beginner" is also the npm installer's default mode, which installs no
-  // guards, so the old wording pointed a reader at the wrong install.
-  { file: "README.md", pattern: "If you don't know which to pick, use the plugin.", source: "docs-substrings-manifest:readme-install-decision-rule" },
+  // Install decision rule — locked 2026-05-05 to prevent silent rewording. The
+  // "Two install paths" section leads with this one line because the previous
+  // "pick one path" framing left first-time installers comparison-shopping.
+  // Reworded 2026-11-21 from "use Beginner." to "use the plugin.": the section
+  // names the two paths "plugin" and "npm", and "beginner" is also the npm
+  // installer's default mode, which installs no guards, so the old wording
+  // pointed a reader at the wrong install. The section moved from the README to
+  // docs/claude-code.md on 2026-12-01, and the README's Install section links
+  // to its heading, so the heading is pinned with it.
+  { file: "docs/claude-code.md", pattern: "If you don't know which to pick, use the plugin.", source: "docs-substrings-manifest:readme-install-decision-rule" },
+  { file: "docs/claude-code.md", pattern: "## Two install paths", source: "docs-substrings-manifest:readme-link-targets" },
+
+  // Headings the README and the rendered loop table link to — locked
+  // 2026-12-01, when the README handed its detail to pages under docs/. The
+  // loop table (src/lib/loop-stages.mts, LINTER) and the landing page link to
+  // the README's "Unattended runs and CI" heading, and QUICKSTART.md,
+  // CONTRIBUTING.md and docs/discipline.md itself link to "What turns on".
+  // A rename of either breaks those links, and this manifest is the only check
+  // that says so: the repository has no link checker.
+  { file: "README.md", pattern: "## Unattended runs and CI", source: "docs-substrings-manifest:readme-link-targets" },
+  { file: "docs/discipline.md", pattern: "## What turns on, what it costs, how to turn it off", source: "docs-substrings-manifest:readme-link-targets" },
+
+  // The other headings that a link in another file names — locked 2026-12-01
+  // with the two above. The README, QUICKSTART.md and the pages under docs/
+  // link to each of these by its #fragment, and GitHub loads the page and
+  // ignores a fragment that matches no heading, so a rename leaves a dead
+  // anchor that nothing else reports. Each pattern is the whole heading line,
+  // so a longer heading that starts the same way does not satisfy it.
+  { file: "README.md", pattern: /^## The loop\r?$/m, source: "docs-substrings-manifest:cross-file-link-targets" },
+  { file: "README.md", pattern: /^## Works with these agents\r?$/m, source: "docs-substrings-manifest:cross-file-link-targets" },
+  { file: "README.md", pattern: /^## Limits\r?$/m, source: "docs-substrings-manifest:cross-file-link-targets" },
+  { file: "docs/discipline.md", pattern: /^## What it refuses\r?$/m, source: "docs-substrings-manifest:cross-file-link-targets" },
+  { file: "docs/discipline.md", pattern: /^## Unattended runs and CI\r?$/m, source: "docs-substrings-manifest:cross-file-link-targets" },
+  { file: "docs/memory.md", pattern: /^## Memory\r?$/m, source: "docs-substrings-manifest:cross-file-link-targets" },
+  { file: "docs/memory.md", pattern: /^## MCP server\r?$/m, source: "docs-substrings-manifest:cross-file-link-targets" },
+  { file: "docs/claude-code.md", pattern: /^## What it costs on Claude Code\r?$/m, source: "docs-substrings-manifest:cross-file-link-targets" },
+  { file: "docs/claude-code.md", pattern: /^## Companion plugins\r?$/m, source: "docs-substrings-manifest:cross-file-link-targets" },
+  { file: "docs/claude-code.md", pattern: /^## Troubleshooting install\r?$/m, source: "docs-substrings-manifest:cross-file-link-targets" },
+  { file: "docs/commands.md", pattern: /^## Slash commands\r?$/m, source: "docs-substrings-manifest:cross-file-link-targets" },
+  { file: "docs/commands.md", pattern: /^## Command-line tools in the npm package\r?$/m, source: "docs-substrings-manifest:cross-file-link-targets" },
+  { file: "docs/using-this-plugin.md", pattern: /^## Is it for you\?\r?$/m, source: "docs-substrings-manifest:cross-file-link-targets" },
 
   // README.md first screen — locked 2026-11-30
   // (docs/plans/2026-11-30-gauntlet-reference-bar.md). A reader with one minute

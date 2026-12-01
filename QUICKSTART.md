@@ -1,6 +1,6 @@
 # Quickstart
 
-continuous-improvement stands on two pillars: ambition (the `be-ambitious` skill, guidance the agent reads) and discipline (hooks, a local log and switches). This walkthrough takes the discipline side first, because you can watch it act: install, watch one guard refuse a command, look at what it logged, check the wiring, save a lesson. Then it tries the ambition side, and undoes all of it. [README.md](README.md) has the loop step by step and the full list of what turns on and what it costs.
+continuous-improvement stands on two pillars: ambition (the `be-ambitious` skill, guidance the agent reads) and discipline (hooks, a local log and switches). This walkthrough takes the discipline side first, because you can watch it act: install, watch one guard refuse a command, look at what it logged, check the wiring, save a lesson. Then it tries the ambition side, and undoes all of it. [README.md](README.md) has the loop step by step, and [docs/discipline.md](docs/discipline.md#what-turns-on-what-it-costs-how-to-turn-it-off) has the full list of what turns on and what it costs.
 
 You need one of the 16 agents in [README, Works with these agents](README.md#works-with-these-agents), and `node` 18 or newer on your `PATH`. The hooks are Node scripts. Without `node` none of them runs and nothing is denied.
 
@@ -36,7 +36,7 @@ What is on after this step:
 - a goal-drift check at turn end, on agents with a turn-end hook. By default it rewrites `goal-drift-state.json` and writes a debug-log line on drift, and never reaches the model
 - on Claude Code only, a hook that appends a row to `companion-preference.jsonl` when a `Skill` call names one of four skills by its bare name or with a `ci:` prefix (a plugin-namespaced name is not matched)
 
-Every other hook refuses nothing and sends the model nothing until you set its switch. The full table is in the [README](README.md#what-turns-on-what-it-costs-how-to-turn-it-off).
+Every other hook refuses nothing and sends the model nothing until you set its switch. The full table is in [docs/discipline.md](docs/discipline.md#what-turns-on-what-it-costs-how-to-turn-it-off).
 
 ## 2. Watch a guard refuse a command
 
@@ -147,7 +147,7 @@ A wired install ends with this line:
 ✓ wired — commands, gateguard, observe all confirmed.
 ```
 
-A failed check prints `✗` with its fix, such as `gateguard: ✗ (hooks/gateguard.mjs not wired; check node is on PATH, restart Claude Code, see README → Two install paths)`.
+A failed check prints `✗` with its fix, such as `gateguard: ✗ (hooks/gateguard.mjs not wired; check node is on PATH, restart Claude Code, see README → Check that it worked)`.
 
 ## 5. Optional: record a lesson
 
@@ -211,10 +211,10 @@ The hooks wrote nothing inside your repository. The `--target` install wrote you
 
 ## Where next
 
-- The ambition side: what `be-ambitious` tells the agent, and what is true of it ([README, Ambition](README.md#ambition))
+- The ambition side: what `be-ambitious` tells the agent, and what is true of it ([docs/ambition.md](docs/ambition.md))
 - The loop, and what code backs each step: [README, The loop](README.md#the-loop)
-- Every hook, its default, its switch and its cost: [README, What turns on](README.md#what-turns-on-what-it-costs-how-to-turn-it-off)
+- Every hook, its default, its switch and its cost: [docs/discipline.md, What turns on](docs/discipline.md#what-turns-on-what-it-costs-how-to-turn-it-off)
 - What the guards do not catch: [README, Limits](README.md#limits)
-- Deny rules for unattended runs and the CI transcript linter: [README, Unattended runs and CI](README.md#unattended-runs-and-ci)
+- Deny rules for unattended runs and the CI transcript linter: [docs/discipline.md, Unattended runs and CI](docs/discipline.md#unattended-runs-and-ci)
 - The hooks agent by agent: [docs/AGENT-SUPPORT.md](docs/AGENT-SUPPORT.md)
-- Claude Code without the plugin: [README, Two install paths](README.md#two-install-paths)
+- Claude Code without the plugin: [docs/claude-code.md, Two install paths](docs/claude-code.md#two-install-paths)
