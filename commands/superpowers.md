@@ -113,7 +113,7 @@ Follow a complete workflow preset:
 | Preset | Skills used (in order) |
 |---|---|
 | `new-feature` | `superpowers:brainstorming` → `:using-git-worktrees` → `:writing-plans` → `tdd-workflow` → `verification-loop` → `:requesting-code-review` → `:finishing-a-development-branch` |
-| `bug-fix` | `superpowers:systematic-debugging` → `verification-loop` → `tdd-workflow` (regression test first) → `:requesting-code-review` |
+| `bug-fix` | `superpowers:systematic-debugging` → `tdd-workflow` (regression test first) → `verification-loop` → `:requesting-code-review` |
 | `refactor` | `superpowers:using-git-worktrees` → `:writing-plans` → `tdd-workflow` → `:requesting-code-review` → `:finishing-a-development-branch` |
 | `review` | `superpowers:requesting-code-review` → `:receiving-code-review` |
 | `release` | `/release-train` → `verification-loop` → `superpowers:finishing-a-development-branch` |

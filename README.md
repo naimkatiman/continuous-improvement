@@ -53,7 +53,7 @@ That is the whole trial: one refusal and one brief. If neither is worth keeping,
 
 - **Agents:** 16 coding agents, each with its own setup step and limits ([agent table](#works-with-these-agents)).
 - **What it does not do:** make the agent's work correct. `hooks/gateguard.mjs` matches command text against a fixed rule list, so it is not a sandbox. One eval of `be-ambitious`: with the skill invoked, 14 of 20 opening messages set a numeric target and an outside check, against 1 of 20 without it. It measures the brief, not whether the work came out better ([method and every reply](evals/be-ambitious/README.md)). What code backs each step: [The loop](#the-loop). What it cannot do: [Limits](#limits).
-- **More:** the walkthrough is [QUICKSTART.md](QUICKSTART.md), every agent's details are in [docs/AGENT-SUPPORT.md](docs/AGENT-SUPPORT.md), the site is [continuous-improvement.dev](https://continuous-improvement.dev), and changes are in [CHANGELOG.md](CHANGELOG.md).
+- **More:** [which skill for which job](#which-skill-for-which-job), the walkthrough is [QUICKSTART.md](QUICKSTART.md), every agent's details are in [docs/AGENT-SUPPORT.md](docs/AGENT-SUPPORT.md), the site is [continuous-improvement.dev](https://continuous-improvement.dev), and changes are in [CHANGELOG.md](CHANGELOG.md).
 
 <p><img src="assets/readme/pillars-loop.svg" width="640" alt="Two pillars and the loop that joins them. Ambition: the be-ambitious skill, guidance the agent reads. Discipline: hooks, a log and switches, Node scripts on your machine. Seven steps in order: Research (Law 1), Plan (Law 2), Implement (Law 3), Review (Law 4), Contemplate (Law 5), Relearn and learn (Law 7), Iterate (Law 6). Research and Implement have a hook that refuses by default. Plan and Review have a gate that is off until you switch it on. Relearn and learn records and loads. Contemplate and Iterate are written rules with no hook."><br><sub>Ambition sets the goal. The loop is how the work gets done. The marks say what code backs each step.</sub></p>
 
@@ -153,6 +153,26 @@ One hook file serves every agent: [`hooks/gateguard.mjs`](hooks/gateguard.mjs). 
 ### What you do not control with it
 
 It is not a sandbox: the deny matches command text against a fixed rule list, and a write through shell redirection passes. The full list, by step of the loop: [Limits](#limits).
+
+## Which skill for which job
+
+On Claude Code each of these is a slash command or loads by name. On the other agents, ask for the skill by name. All of them are guidance the agent reads: [The loop](#the-loop) says which steps a hook backs.
+
+| You have | Reach for | What it has the agent do first |
+|---|---|---|
+| A test that is failing or flaky, and a fix that has to merge | `/ship` | Reproduce it as a test. For a failure on only some runs: measure the rate, find the cause, then fix. Then verify, open the pull request and watch CI |
+| A feature or bug fix to build test-first | `tdd-workflow` | Find how this repository runs its tests, then one failing test per behaviour |
+| A branch or pull request to review before it merges | `/audit` | Pin the diff, read every changed file, prove each finding against the code |
+| Code that works and is more complicated than it needs to be | `/simplicity-review` | Report what to trim, or apply one trim at a time with the tests rerun after each |
+| A goal bigger than one ticket | `/be-ambitious` | Write the goal behind the task, a numeric target and the check that judges it |
+| A plan you are not sure about | `/grill-me`, `/roast` | Ask you one question at a time, or attack the plan from five sides |
+| Work you are about to call done | `verification-loop` | Run the project's own build, type, lint and test commands and quote the output |
+| An error or task that looks familiar | `/recall` | Search the log of past tool calls in this repository |
+| A checkout whose state you do not trust | `/reconcile` | Read branch, HEAD, stashes and worktrees before anything is changed |
+| A command that came back refused | `gateguard` | Stop, show you the command and what it would delete, and wait |
+| A session that is ending | `/continuous-improvement` | Reflect, then save one lesson for the next session |
+
+Every skill and command: [Slash commands](#slash-commands) and [docs/skill-use-cases.md](docs/skill-use-cases.md).
 
 ## Install
 

@@ -186,6 +186,7 @@ The skills that get confused, separated by the one word that distinguishes them.
 | The request is vague | `grill-me` (→ `grill-with-docs` if it should persist) |
 | I don't know what this environment can do | `workspace-surface-audit` |
 | New feature or bug fix, built test-first | `tdd-workflow` |
+| A test is failing or flaky and the fix has to merge | `ship` (step 3 covers a failure that shows on only some runs) |
 | I think I'm done | `verification-loop` |
 | It merged to an auto-deploy branch | `deploy-receipt` |
 | An agent handed me a numbered list | `proceed-with-the-recommendation` |

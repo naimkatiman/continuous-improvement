@@ -217,7 +217,7 @@ If you are unsure whether the rule applies, the fall-through default is to write
 
 ## Skill Library
 
-Every skill in this list comes from the optional `superpowers` companion plugin, except `deploy-receipt`, which ships in this plugin. When the companion is not installed, the inline sections after this list cover testing, brainstorming, plans, review, subagents and worktrees; for debugging, use `agent-skills:debugging-and-error-recovery` if installed, or reproduce the failure and find its cause before changing code.
+Every skill in this list comes from the optional `superpowers` companion plugin, except `deploy-receipt`, which ships in this plugin. When the companion is not installed, the inline sections after this list cover testing, brainstorming, plans, review, subagents and worktrees; for debugging, use `agent-skills:debugging-and-error-recovery` if installed, or follow step 3 of the bundled `ship` skill: reproduce the failure, measure how often it fails if it is intermittent, and find its cause before changing code.
 
 ### Testing
 - **test-driven-development** — RED-GREEN-REFACTOR cycle (includes testing anti-patterns reference)
