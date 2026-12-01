@@ -185,6 +185,29 @@ Having read the sealed scenario's verdicts, the lead could no longer use it as a
 
 **Final, on `d73e199`: 16 of 18 open comparisons (baseline 5), and 3 of 3 on the sealed scenario.**
 
+### Round 4: target, fixed before the build (2026-12-01)
+
+The owner's instruction after the round-3 report: let the reviewers finish, then build. The limit of three rounds above was this session's own and is lifted by that instruction.
+
+The gap is S4 against matt and addy. The four losing verdicts name two things a build can change: the README is 655 lines, and the project's own audit lists retirements that never happened. Round 4 builds both and measures them apart, so the owner can see what the retirements buy before deciding on them.
+
+- **Arm A, `feat/gauntlet-reference-bar`:** the README cut to its first screen, the loop, which skill for which job, install, agents and limits, with the rest moved to `docs/` and nothing deleted.
+- **Arm B, `feat/core-bundle`, stacked on arm A:** the retirements from the 2026-11-20 audit that this branch did not overturn, one commit per skill, so each stays a separate decision and can become its own pull request ([docs/deferred.md](../deferred.md): one operator decision and one PR per skill). `tdd-workflow` and `simplicity-review` were marked for retirement by that audit, were rewritten in round 1 and won their blind comparisons, so they stay. The `superpowers` router stays too: removing it removes two of the 20 invariants, which `CLAUDE.md` and `AGENTS.md` name, and those files are not edited without the owner's yes.
+
+Targets:
+
+| What | Target |
+|---|---|
+| S4 on arm B | 3 of 3 |
+| S1, S2, S3 on both arms | No comparison that was won on `d73e199` is lost |
+| A new sealed scenario, H3, on arm B | 2 of 3. Written by an independent agent, unread by the lead until the verdicts are in |
+| G1 | `npm run verify:all` exit 0 at every commit on both arms |
+| G5 | Nothing pushed |
+
+S4 is run on both arms. The difference between them is what the retirements are worth.
+
+The README's closing comment, which named this plan as the reason for its structure, is removed in arm A (a reviewer read it as a sign the page was tuned for review). What it recorded: the first screen is one sentence for what and who, the quick start, the refusal, then the loop, on top of [2026-11-25-two-pillars.md](2026-11-25-two-pillars.md). Structures this replaced: [2026-11-22-readme-all-agents.md](2026-11-22-readme-all-agents.md), [2026-11-20-frontier-model-refresh.md](2026-11-20-frontier-model-refresh.md), [2026-08-22-readme-still-useful.md](2026-08-22-readme-still-useful.md), [2026-06-28-readme-progressive-disclosure.md](2026-06-28-readme-progressive-disclosure.md).
+
 ## Against the target
 
 | Target | Result |
