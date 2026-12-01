@@ -4,7 +4,7 @@ Project-local rules for AI coding agents. Global rules live in `~/.claude/CLAUDE
 
 ## Repository
 
-- npm package `continuous-improvement` (Claude Code plugin + GitHub Action transcript linter)
+- npm package `continuous-improvement` (two pillars for coding agents: the `be-ambitious` skill, and hooks, a local log and a seven-step loop; a Claude Code plugin, and `install --target <agent> --hooks` for the other agents, plus a GitHub Action transcript linter; per-agent support in [docs/AGENT-SUPPORT.md](docs/AGENT-SUPPORT.md))
 - Marketplace at `.claude-plugin/marketplace.json` ships 5 plugins: 1 native + 4 vendored companions (Obra superpowers, addy/agent-skills, ruflo-swarm, oh-my-claudecode). pm-skills is out-of-band per [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
 - Source layout: `skills/`, `commands/`, `hooks/`, `agents/`, `bin/`, `lib/`, `templates/`, `instinct-packs/`, `synthetic-checks/`, `third-party/`, `plugins/continuous-improvement/`.
 
@@ -12,7 +12,7 @@ Project-local rules for AI coding agents. Global rules live in `~/.claude/CLAUDE
 
 - For any non-trivial request, produce a short plan before editing files. Under the 7 Laws this is Law 2.
 - When the user references prior work (`PR #X`, `last session's fix`), verify it exists with `gh pr view X` or `git log` before acting on the assumption.
-- Use TDD for new features: failing test → code → verify. The native [tdd-workflow](skills/tdd-workflow.md) skill enforces RED-GREEN-REFACTOR strictly — pre-test code is deleted.
+- Use TDD for new features: failing test → code → verify. The native [tdd-workflow](skills/tdd-workflow.md) skill is the method: one failing test per behaviour, then the smallest code that passes it. It is guidance the agent reads. No hook checks that a test came first, so quote the failing run and the passing run.
 
 ## Verification Discipline
 
@@ -42,8 +42,8 @@ Project-local rules for AI coding agents. Global rules live in `~/.claude/CLAUDE
 
 ## third-party vendoring contract
 
-- The 5 vendored companions (`third-party/superpowers/`, `third-party/addy-agent-skills/`, `third-party/ruflo-swarm/`, `third-party/oh-my-claudecode/`, `third-party/mattpocock-skills/`) are **pinned-SHA snapshots**.
-- Each snapshot must carry `MANIFEST.md` (SHA + version), `OUR_NOTES.md` (drift radar + integration scope), `CLAUDE.md` (read-only guard).
+- `third-party/` holds 5 **pinned-SHA snapshots**: the four companion plugins the marketplace ships (`third-party/superpowers/`, `third-party/addy-agent-skills/`, `third-party/ruflo-swarm/`, `third-party/oh-my-claudecode/`) and `third-party/mattpocock-skills/`, the source of three ported skills.
+- Each snapshot must carry a non-empty `OUR_NOTES.md` (drift radar + integration scope) and a `LICENSE`, and have a block in `third-party/MANIFEST.md` with its local path and pinned SHA. `verify:third-party-shape` checks all four.
 - To refresh a snapshot: `node bin/refresh-third-party.mjs <name>` from a worktree off `origin/main`.
 - Never edit files inside `third-party/<name>/` directly — those are verbatim upstream copies. Cross-cutting integration code lives outside the snapshot.
 
@@ -58,17 +58,19 @@ Ask `recall` first — it searches the observation log across all sessions and f
 
 ## Deferred → [docs/deferred.md](docs/deferred.md)
 
-⚠️ Logged, not dropped. Open items: `token-budget-advisor` / `strategic-compact` / `handoff` / `superpowers` retirement decisions, the `skill-distill` empty-verify-output data-model call, and two v3.27.0 hook defects the Claude goldens pin (gateguard ignores NotebookEdit's `notebook_path`; three hooks crash on `null` stdin).
+⚠️ Logged, not dropped. Open items: the skill retirement and merge decisions from the 2026-11-20 audit, the `skill-distill` empty-verify-output data-model call, and two v3.27.0 hook defects the Claude goldens pin (gateguard ignores NotebookEdit's `notebook_path`; three hooks crash on `null` stdin).
 
-## Companion skills (enforce these rules at the tool boundary)
+## Skills and hooks behind these rules
 
-| Rule | Enforcing skill |
-|---|---|
-| Think Before Acting | [gateguard](skills/gateguard.md) — blocks Edit/Write/Bash before grounding; `CI_GATEGUARD_TARGET_LOCK=block` also refuses writes outside the project root |
-| Verification Discipline | [verification-loop](skills/verification-loop.md) — per-project ladder via `templates/verify-ladder.example.json`; `hooks/typecheck-stop.mjs` — opt-in Stop-boundary typecheck gate (off by default; `CLAUDE_TYPECHECK_GATE=block` re-prompts the model with tsc failures) |
-| Build pipeline | `bin/check-everything-mirror.mjs` + `verify:generated` script |
-| 7 Laws routing | [proceed-with-the-recommendation](skills/proceed-with-the-recommendation.md) — walks recommendation lists under all 7 Laws |
-| Recommendation shape | [wild-risa-balance](skills/wild-risa-balance.md) — 5+2 floor + R-I-S-A filter |
-| Goal-Driven Execution | [goal-monitor](skills/goal-monitor.md) + `hooks/goal-drift-stop.mjs` — Stop-boundary drift gate (warn by default; `CLAUDE_GOAL_DRIFT_GATE=block` enforces) |
+A skill is guidance the agent reads. Nothing checks that it was followed. Only a hook refuses a call, and the last column says which one does and when.
 
-CLAUDE.md text tells humans the rule. Skills make the agent obey it. Keep both layers.
+| Rule | Guidance the agent reads | What a hook refuses |
+|---|---|---|
+| Think Before Acting | [gateguard](skills/gateguard.md) describes the hook and what to do after a refusal | `hooks/gateguard.mjs` refuses destructive shell commands, and an edit of an existing file the session's log shows no read of (`CI_GATEGUARD_FILE_GATE`, default `evidence`). `CI_GATEGUARD_TARGET_LOCK=block` also refuses file-tool writes outside the project root |
+| Verification Discipline | [verification-loop](skills/verification-loop.md), with a per-project ladder from `templates/verify-ladder.example.json` | Off by default. `hooks/typecheck-stop.mjs` with `CI_TYPECHECK_GATE=block` sends a failing typecheck back at the end of a turn |
+| Build pipeline | None | No hook. `bin/check-everything-mirror.mjs` and the `verify:generated` script fail CI on a stale generated file |
+| 7 Laws routing | [proceed-with-the-recommendation](skills/proceed-with-the-recommendation.md) walks recommendation lists under all 7 Laws | None |
+| Recommendation shape | [wild-risa-balance](skills/wild-risa-balance.md): 5+2 floor and the R-I-S-A filter | None |
+| Goal-Driven Execution | [goal-monitor](skills/goal-monitor.md) | `hooks/goal-drift-stop.mjs` logs drift by default. `CI_GOAL_DRIFT_GATE=block` sends a drifted wrap-up back, shown to work on Claude Code only |
+
+CLAUDE.md states the rule, a skill tells the agent how to follow it, and a hook refuses the call where one exists. Keep the three apart: do not write that a skill enforces.
