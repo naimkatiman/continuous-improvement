@@ -22,7 +22,7 @@ Four verified-but-unfixed findings remain from the PR #154 feature audit, left t
 Remaining skills that note flagged as retirement/slimming candidates. Each needs its own operator decision and its own PR — do not batch them.
 
 - **`safety-guard`** — **CLOSED 2026-08-07**: retired with operator approval. See `docs/plans/2026-08-07-six-rules-context-engineering.md` and the 2026-08-07 row in [past-mistakes.md](past-mistakes.md).
-- **`token-budget-advisor`** — still the smallest-dependency-surface candidate; asking a depth menu can be worse than honoring an already-stated brevity preference. Open.
+- **`token-budget-advisor`** — **CLOSED 2026-12-01**: retired on branch feat/core-bundle per the 2026-11-20 audit verdict (the merge of that branch is the owner's decision). See the skill's row in `docs/audits/2026-11-20-frontier-model-audit.md`.
 - **`strategic-compact`** — keep unless a broader tier-2 slimming pass happens; if slimmed, decide whether its core guidance merges into `handoff` or `verification-loop` first. Open.
 - **`handoff`** — keep unless native resume/memory demonstrably covers cross-harness handoffs. Open.
 - **`superpowers`** — keep; retiring it requires a replacement home for stacked-PR preconditions, companion preference, and routing docs. Open.
@@ -31,7 +31,7 @@ Remaining skills that note flagged as retirement/slimming candidates. Each needs
 
 Logged by the four-PR refresh train. Each item is an owner decision or broader than that train; action or close each explicitly.
 
-- **Five native-covered skills proposed for retirement:** `token-budget-advisor`, `strategic-compact`, `state-reconciliation`, `recovery-classification`, `worktree-safety`. Verdicts and the file cascade per skill are in `docs/audits/2026-11-20-frontier-model-audit.md`. Per the 2026-06-18 rule above: one operator decision and one PR per skill. `worktree-safety` also needs `commands/ship.md` and `scripts/README.md` edited in the same PR (ship lists it as a hard stop).
+- **Five native-covered skills proposed for retirement:** `token-budget-advisor`, `strategic-compact`, `state-reconciliation`, `recovery-classification`, `worktree-safety`. Verdicts and the file cascade per skill are in `docs/audits/2026-11-20-frontier-model-audit.md`. Per the 2026-06-18 rule above: one operator decision and one PR per skill. `worktree-safety` also needs `commands/ship.md` and `scripts/README.md` edited in the same PR (ship lists it as a hard stop). **`token-budget-advisor` CLOSED 2026-12-01**: retired on branch feat/core-bundle per the 2026-11-20 audit verdict (the merge of that branch is the owner's decision). The other four are open.
 - **Second retirement wave:** `tdd-workflow`, `superpowers`, `ralph`, `workspace-surface-audit`, `simplicity-review`, the commands `/swarm`, `/learn-eval`, `/companion-preference`; merges of `/dashboard`, `/goal-check`, `/distill`, `/harvest`, the `/continuous-improvement` alias, `audit`, `handoff`, `grill-me`.
 - **14 SLIM rewrites:** targets and pinned strings in the audit doc.
 - **MCP surface cut (19 tools to about 4):** changes a tool contract. Includes paging for `ci_instincts` and bounding the paths `ci_goal_check` may read.

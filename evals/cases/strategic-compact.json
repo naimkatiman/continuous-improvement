@@ -8,7 +8,6 @@
   ],
   "negative": [
     { "prompt": "I'm done for today and the task isn't finished, write notes for whoever picks this up tomorrow", "owner": "handoff" },
-    { "prompt": "we just resumed after compaction and the loop reran a unit that was already complete", "owner": "state-reconciliation" },
-    { "prompt": "give me the short version, I'm low on tokens", "owner": "token-budget-advisor" }
+    { "prompt": "we just resumed after compaction and the loop reran a unit that was already complete", "owner": "state-reconciliation" }
   ]
 }
