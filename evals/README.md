@@ -48,7 +48,7 @@ The same checks run in `npm test`, in `test/skill-routing.test.mjs`. `--skill` j
 
 ### Measured on 2026-12-01
 
-27 skills, 27 case files, 110 positive and 82 negative prompts, every prompt passing. The rank-1 rate is 78.2% (86 of 110). The floor is 72%: the rate measured when every skill first had a case file (77.1%) less five points, rounded down. It is the constant `RANK1_RATE_FLOOR_PCT` in [`src/lib/skill-routing-cases.mts`](../src/lib/skill-routing-cases.mts). Raise it when the rate rises. The most similar pair of descriptions is `grill-me` and `grill-with-docs` at 0.357.
+26 skills, 26 case files, 105 positive and 78 negative prompts, every prompt passing. The rank-1 rate is 78.1% (82 of 105). The floor is 72%: the rate measured when every skill first had a case file (77.1%) less five points, rounded down. It is the constant `RANK1_RATE_FLOOR_PCT` in [`src/lib/skill-routing-cases.mts`](../src/lib/skill-routing-cases.mts). Raise it when the rate rises. The most similar pair of descriptions is `grill-me` and `grill-with-docs` at 0.354.
 
 ### Add or change a case
 

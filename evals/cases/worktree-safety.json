@@ -8,7 +8,6 @@
   ],
   "negative": [
     { "prompt": "what branch am I on, am I ahead of origin, and are there stashes lying around?", "owner": "reconcile" },
-    { "prompt": "the lock file says a worker is running but that process is dead, which one is right?", "owner": "state-reconciliation" },
     { "prompt": "git clean -fd got refused by the hook, how do I proceed?", "owner": "gateguard" }
   ]
 }
