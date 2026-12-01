@@ -1,0 +1,14 @@
+{
+  "skill": "verification-loop",
+  "positive": [
+    { "prompt": "I'm done with the refactor, is it actually ready for a PR?" },
+    { "prompt": "run lint, typecheck and the tests on what I just changed and paste the output" },
+    { "prompt": "did I leave any console.log or API keys in this change?" },
+    { "prompt": "before you call it finished, prove the build is green and the bug is really gone" }
+  ],
+  "negative": [
+    { "prompt": "the merge went in an hour ago, is the new version live yet?", "owner": "deploy-receipt" },
+    { "prompt": "have a second look at Sam's pull request and list any real bugs", "owner": "audit" },
+    { "prompt": "write the test for the new rate limiter before any code exists", "owner": "tdd-workflow" }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "skill": "roast",
+  "positive": [
+    { "prompt": "roast this: a browser extension that summarises pull requests for $5 a month" },
+    { "prompt": "should I even build a Notion clone for dentists? give me a brutal second opinion" },
+    { "prompt": "I'm about to spend three months on an AI resume builder. Tell me why it will fail." },
+    { "prompt": "is there a real market for a paid CLI that lints commit messages, or am I kidding myself?" }
+  ],
+  "negative": [
+    { "prompt": "I've decided to build the importer. Ask me questions until the plan has no gaps.", "owner": "grill-me" },
+    { "prompt": "look over this branch and tell me only about real bugs you can prove", "owner": "audit" },
+    { "prompt": "give me options for the pricing page, a couple of bold bets on top and the safe ones below", "owner": "wild-risa-balance" }
+  ]
+}

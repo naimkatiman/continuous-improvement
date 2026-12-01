@@ -1,0 +1,14 @@
+{
+  "skill": "intent-driven-development",
+  "positive": [
+    { "prompt": "what does done look like for the CSV export feature? write it down so we can check it" },
+    { "prompt": "before we touch the payments migration, spell out exactly what has to be true when it's finished" },
+    { "prompt": "I need acceptance criteria for the SSO login work that a contractor can build from" },
+    { "prompt": "this ticket just says 'make search better'. Turn it into something we can actually test, and list what we're not doing." }
+  ],
+  "negative": [
+    { "prompt": "I only have a one-line goal for the sync feature. Interview me until we have a real plan.", "owner": "grill-me" },
+    { "prompt": "start the coupon feature by writing a test that fails, then implement just enough to pass it", "owner": "tdd-workflow" },
+    { "prompt": "the refactor is finished, run typecheck, lint and tests and tell me if it's good to open a PR", "owner": "verification-loop" }
+  ]
+}

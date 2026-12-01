@@ -1,0 +1,14 @@
+{
+  "skill": "simplicity-review",
+  "positive": [
+    { "prompt": "this PR is 600 lines for a two-field form, is it over-engineered?" },
+    { "prompt": "the export feature works now, can you tidy it up without breaking anything" },
+    { "prompt": "do we really need this wrapper class or does the standard library already cover it?" },
+    { "prompt": "simplify the retry helper I just wrote, the tests already pass" }
+  ],
+  "negative": [
+    { "prompt": "look for real defects in this diff, I don't care about style", "owner": "audit" },
+    { "prompt": "add a max-length rule to the username field, test first", "owner": "tdd-workflow" },
+    { "prompt": "should we even keep this custom hook now that the agent does the same thing natively?", "owner": "model-forward" }
+  ]
+}

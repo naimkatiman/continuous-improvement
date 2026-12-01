@@ -2,7 +2,7 @@
 name: ship
 tier: "1"
 description: >-
-  Run by the user with /ship, never started by the agent. Takes one fix to a pull request that carries quoted test evidence: written test-first in an isolated worktree, or, when the fix is already on the current branch, shipped in place without discarding it. Watches CI to a result and merges only when the user asked for a merge or the repository's rules allow it. Use when the user says to ship one fix, including a failing or flaky test that has to be fixed and merged. Not for multi-PR rollouts, pushes to a protected branch, or deploys. Guidance for Law 1 (Research Before Executing), Law 3 (One Thing at a Time) and Law 4 (Verify Before Reporting).
+  Run by the user with /ship, never started by the agent. Takes one fix to a pull request that carries quoted test evidence: written test-first in an isolated worktree, or, when the fix is already on the current branch, shipped in place without discarding it. Watches the CI checks until they finish and merges only when the user asked for a merge or the repository's rules allow it. Use when the user says to ship one fix or hotfix, including a failing or flaky test that has to be fixed and merged. Not for multi-PR rollouts, pushes to a protected branch, or deploys. Guidance for Law 1 (Research Before Executing), Law 3 (One Thing at a Time) and Law 4 (Verify Before Reporting).
 origin: continuous-improvement
 user-invocable: true
 disable-model-invocation: true

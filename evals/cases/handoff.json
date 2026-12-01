@@ -1,0 +1,14 @@
+{
+  "skill": "handoff",
+  "positive": [
+    { "prompt": "I have to stop for today and the refactor is half done. Write something the next session can start from." },
+    { "prompt": "context is at 90%, write notes for a new chat so I can continue there" },
+    { "prompt": "I'm switching over to the billing repo now, capture where we are on this one first" },
+    { "prompt": "summarise this conversation for a colleague's agent who will take over the migration tomorrow" }
+  ],
+  "negative": [
+    { "prompt": "research is done and we're moving to implementation, is now a good time to /compact?", "owner": "strategic-compact" },
+    { "prompt": "before you wrap up, reflect on what went wrong this session and save the lesson", "owner": "continuous-improvement" },
+    { "prompt": "we've been editing for an hour, are we still working on what task_plan.md says?", "owner": "goal-monitor" }
+  ]
+}

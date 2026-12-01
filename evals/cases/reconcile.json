@@ -1,0 +1,14 @@
+{
+  "skill": "reconcile",
+  "positive": [
+    { "prompt": "git status shows files I never touched, what's going on with this checkout?" },
+    { "prompt": "the work's finished, get it onto a branch and up for review" },
+    { "prompt": "I think the push went through but GitHub doesn't show my commit" },
+    { "prompt": "am I ahead or behind origin? there's also a stash I don't remember making" }
+  ],
+  "negative": [
+    { "prompt": "just git reset --hard and force push, the remote copy is garbage", "owner": "gateguard" },
+    { "prompt": "the PR's open and reviewed, merge it for me when CI finishes", "owner": "ship" },
+    { "prompt": "it merged an hour ago, check production is running that commit", "owner": "deploy-receipt" }
+  ]
+}

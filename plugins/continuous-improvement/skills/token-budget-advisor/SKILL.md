@@ -1,7 +1,7 @@
 ---
 name: token-budget-advisor
 tier: "2"
-description: "Before answering, estimates the prompt's size and offers the user four depth levels (25, 50, 75 or 100 percent) with a rough token count for each, then answers at the level they pick. Use when the user asks to control answer length, depth or token budget: short version, tldr, brief answer, exhaustive answer, respond at 50%, respuesta corta, cuántos tokens. Not when a level was already chosen this session (keep it), for a one-line answer, or when token means an auth, session or payment token. Guidance for Law 2 (Plan Is Sacred)."
+description: "Before answering, estimates the prompt's size and offers the user four depth levels (25, 50, 75 or 100 percent) with a rough token count for each, then answers at the level they pick. Use when the user asks to control answer length, detail or token budget: short version, tldr, brief answer, go deep, exhaustive answer, respond at 50%, respuesta corta, cuántos tokens. Not when a level was already chosen this session (keep it), for a one-line answer, or when token means an auth, session or payment token. Guidance for Law 2 (Plan Is Sacred)."
 origin: community
 ---
 

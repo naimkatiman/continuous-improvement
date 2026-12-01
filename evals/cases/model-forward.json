@@ -1,0 +1,14 @@
+{
+  "skill": "model-forward",
+  "positive": [
+    { "prompt": "Claude Code has plan mode built in now, do we still need our own planning skill?" },
+    { "prompt": "should I add a hook to stop the model forgetting to run tests, or is that solved already?" },
+    { "prompt": "this guardrail keeps firing on stuff the model doesn't do anymore, can we drop it?" },
+    { "prompt": "the skill tells you to do it one way but the harness docs say another, which wins?" }
+  ],
+  "negative": [
+    { "prompt": "which plugins and MCP servers am I missing in this setup?", "owner": "workspace-surface-audit" },
+    { "prompt": "this wrapper works but it's over-engineered, strip it back without changing behaviour", "owner": "simplicity-review" },
+    { "prompt": "why was my git clean refused by the hook?", "owner": "gateguard" }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "skill": "recall",
+  "positive": [
+    { "prompt": "haven't we hit this EPERM error before? what did we do last time" },
+    { "prompt": "I swear we fixed this exact webpack failure a couple of weeks ago, find it" },
+    { "prompt": "before I rerun the migration, did it blow up the last time someone tried?" },
+    { "prompt": "what was that command we used to regenerate the manifests a few days back?" }
+  ],
+  "negative": [
+    { "prompt": "write down where we are so the next agent can pick this up tomorrow", "owner": "handoff" },
+    { "prompt": "what did we learn this session? save it as a rule for next time", "owner": "continuous-improvement" },
+    { "prompt": "this three-step release routine worked again, turn it into something reusable", "owner": "skill-distillation" }
+  ]
+}

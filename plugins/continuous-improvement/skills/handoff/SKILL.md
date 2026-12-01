@@ -1,7 +1,7 @@
 ---
 name: handoff
 tier: "2"
-description: "Has the agent write a one-screen handoff document for a fresh agent: the goal, the current state, decisions not recorded elsewhere, open questions, the next step and the skills to load, saved to a path from mktemp. Use when a session ends with the task unfinished, when context is nearly full, or before switching repository or branch. Not for a session that continues with the same agent (use strategic-compact). Ported from mattpocock/skills under MIT. Guidance for Law 5 (Reflect After Every Session)."
+description: "Has the agent write a one-screen handoff note a fresh agent can pick up tomorrow: the goal, the current state, decisions not recorded elsewhere, open questions, the next step and the skills to load, written to a mktemp path. Use when stopping today with the task not finished, when context is nearly full, or before switching repository or branch. Not for a session that continues with the same agent (use strategic-compact). Ported from mattpocock/skills under MIT. Guidance for Law 5 (Reflect After Every Session)."
 argument-hint: "What will the next session be used for?"
 origin: https://github.com/mattpocock/skills
 ---

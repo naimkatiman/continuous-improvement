@@ -1,0 +1,14 @@
+{
+  "skill": "wild-risa-balance",
+  "positive": [
+    { "prompt": "what should we do next on this repo? give me options, including a couple of risky ones" },
+    { "prompt": "your suggestions are all too safe, where are the bold bets?" },
+    { "prompt": "I'm new to this, just give me a short list of what to do next" },
+    { "prompt": "list your recommendations for the onboarding flow, but keep the moonshots apart from the sure things" }
+  ],
+  "negative": [
+    { "prompt": "yes, do the whole list you just gave me", "owner": "proceed-with-the-recommendation" },
+    { "prompt": "pressure-test this product idea from five angles and tell me go or kill", "owner": "roast" },
+    { "prompt": "take this task and go big: aim for the outcome behind it, then do the work", "owner": "be-ambitious" }
+  ]
+}

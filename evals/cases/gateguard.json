@@ -1,0 +1,15 @@
+{
+  "skill": "gateguard",
+  "positive": [
+    { "prompt": "why did my rm -rf on the build folder get blocked?" },
+    { "prompt": "the hook refused my edit, what do I do now" },
+    { "prompt": "I'm about to drop the users table in prod, anything I should check first?" },
+    { "prompt": "can you just hard reset the branch and clean out the untracked files" },
+    { "prompt": "wipe the dist directory and force push over the remote", "top_k": 2 }
+  ],
+  "negative": [
+    { "prompt": "the same command failed twice, should I just retry it?", "owner": "recovery-classification" },
+    { "prompt": "which branch am I on and is anything unpushed before I commit?", "owner": "reconcile" },
+    { "prompt": "check the worktree is the one this session owns before I write to it", "owner": "worktree-safety" }
+  ]
+}

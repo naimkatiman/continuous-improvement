@@ -1,7 +1,7 @@
 ---
 name: proceed-with-the-recommendation
 tier: featured
-description: "Walks the recommendation list the agent gave in its previous turn, in the original order: restate and tag each item, route it to a skill or an inline fallback, verify it before the next one, reflect at the end, and close with three sections (done, next, recommendation). Use when the user approves that list, for example proceed with your recommendation, do all of it, or yes do it. Not when the previous turn held no list, and not for a destructive item the user has not named: it stops and asks. Standalone, with inline fallbacks. Guidance for all 7 Laws."
+description: "Walks the list of recommendations or suggestions the agent gave in its previous turn, in the original order: restate and tag each item, route it to a skill or an inline fallback, verify it before the next one, reflect at the end, and close with three sections (done, next, recommendation). Use when the user approves that list or plan or gives it the green light, for example go ahead, do all of it, or yes do it. Not when the previous turn held no list. It holds a destructive step the user has not named and asks. Standalone, with inline fallbacks. Guidance for all 7 Laws."
 origin: https://github.com/naimkatiman/continuous-improvement
 ---
 

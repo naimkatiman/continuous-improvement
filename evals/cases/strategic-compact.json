@@ -1,0 +1,14 @@
+{
+  "skill": "strategic-compact",
+  "positive": [
+    { "prompt": "context is at 85 percent, is now a good time to /compact?" },
+    { "prompt": "research is done and the plan is written, should I clear context before I start coding?" },
+    { "prompt": "responses are getting slow and you keep forgetting earlier details, what should we do?" },
+    { "prompt": "that approach was a dead end, I want a clean slate before trying the other design" }
+  ],
+  "negative": [
+    { "prompt": "I'm done for today and the task isn't finished, write notes for whoever picks this up tomorrow", "owner": "handoff" },
+    { "prompt": "we just resumed after compaction and the loop reran a unit that was already complete", "owner": "state-reconciliation" },
+    { "prompt": "give me the short version, I'm low on tokens", "owner": "token-budget-advisor" }
+  ]
+}

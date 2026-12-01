@@ -31,7 +31,7 @@ git add skills/<name>.md plugins/continuous-improvement/skills/<name>/SKILL.md
 git commit -m "docs(skills): <what changed in <name>>"
 ```
 
-If you changed the `description:` line in the frontmatter, the build also rewrites the two catalogues made from it, `plugins/continuous-improvement/skills/README.md` and `docs/skill-catalog.html`. Add them to the same commit. `git diff --stat` lists every file the build changed.
+If you changed the `description:` line in the frontmatter, the build also rewrites the two catalogues made from it, `plugins/continuous-improvement/skills/README.md` and `docs/skill-catalog.html`. Add them to the same commit. `git diff --stat` lists every file the build changed. Run `npm run eval:routing` too: the prompts in `evals/cases/` are ranked against the description, and a reworded description can stop one of them reaching its skill. [evals/README.md](evals/README.md) says what a failure means.
 
 No count changes when you edit a skill, so there is no number to update. Some tests assert on skill text: if you removed or reworded a sentence, run `npm test` as well, and a failure names the file and the string it expected. Adding a skill is the longer path: [Quick path: add a skill](#quick-path-add-a-skill).
 
@@ -171,7 +171,7 @@ A skill is one Markdown file in [`skills/`](skills/). The build copies it into t
 
 ### Quick path: add a skill
 
-Six steps. Each ends in something you can check.
+Seven steps. Each ends in something you can check.
 
 **1. Write `skills/<your-skill>.md`.** Start with this frontmatter, then write the body as instructions to the agent.
 
@@ -206,7 +206,16 @@ The repository states its skill count in several files. `npm run fix:counts` rew
 
 **4. Add the rows and sentences no lint asks for.** Add your skill to the two tables in [docs/skills.md](docs/skills.md) (the short one by tier and the full one), the tier table in [skills/README.md](skills/README.md) and the [Law Coverage Matrix](#law-coverage-matrix) below. Then correct the three sentences that state the skill count where no lint reads it: the "Skills and commands" bullet in [docs/using-this-plugin.md](docs/using-this-plugin.md), the sentence about names in the listing in [docs/claude-code.md](docs/claude-code.md) (its total changes too) and the "skills, commands, agents" line in `docs/landing/index.html`. Done when a search for your skill name finds it in all four tables and a search for the old count finds none of the three sentences.
 
-**5. Run the tests.**
+**5. Add routing cases.** Write `evals/cases/<your-skill>.json` with at least 3 positive and 2 negative prompts; `npm test` fails without it. A positive prompt is something a user would type that should load your skill. A negative prompt sounds close but belongs to another bundled skill, which you name as its `owner`. Write them in a user's words before you look at the scores, and do not copy phrases from your description. [evals/README.md](evals/README.md) has the file format.
+
+```bash
+npm run eval:routing
+node bin/eval-routing.mjs --skill <your-skill>
+```
+
+The second command shows every prompt with its rank, its score and the top three skills. When a realistic prompt does not reach your skill, change the description, not the prompt. Done when `npm run eval:routing` ends with `OK routing`.
+
+**6. Run the tests.**
 
 ```bash
 npm test
@@ -214,7 +223,7 @@ npm test
 
 Some tests assert on doc text. A failure names the file and the string it expected. Done when the summary reports `fail 0`.
 
-**6. Commit one concern.** Stage by explicit path: your `skills/<your-skill>.md`, the files the build wrote (the new directory under `plugins/continuous-improvement/skills/`, the bundled `plugins/continuous-improvement/skills/README.md`, the manifests under `.claude-plugin/` and `plugins/`, both copies of `lib/plugin-metadata.mjs`, `docs/skill-catalog.html`), the files `fix:counts` named in step 3 and the files you edited in step 4. `git diff --stat` lists the changed files. Then commit:
+**7. Commit one concern.** Stage by explicit path: your `skills/<your-skill>.md`, your `evals/cases/<your-skill>.json`, the files the build wrote (the new directory under `plugins/continuous-improvement/skills/`, the bundled `plugins/continuous-improvement/skills/README.md`, the manifests under `.claude-plugin/` and `plugins/`, both copies of `lib/plugin-metadata.mjs`, `docs/skill-catalog.html`), the files `fix:counts` named in step 3 and the files you edited in step 4. `git diff --stat` lists the changed files. Then commit:
 
 ```bash
 git commit -m "feat(skills): add <your-skill>, guidance for Law N"
@@ -280,6 +289,7 @@ A skill fits when it gives the agent guidance for at least one of the 7 Laws, or
 ### What is *not* automated (the honest limits)
 
 - No test checks that a skill changes what an agent does. The lints check that the files, counts and catalogues agree with each other.
+- The routing eval (`npm run eval:routing`, and the same checks in `npm test`) ranks the prompts in `evals/cases/` against every skill's name and description by word overlap. It shows that a description shares vocabulary with the requests it should answer, and that a nearby skill's description does not outrank it. It runs no model, so it does not show that an agent would pick the skill, and it says nothing about what the skill does once loaded. The one with-and-without comparison in the repository is [evals/be-ambitious/](evals/be-ambitious/README.md), run by hand. [evals/README.md](evals/README.md) covers both.
 - The [Law Coverage Matrix](#law-coverage-matrix) below is hand-maintained. Add your new skill to the right Law row when you ship it.
 - The skill tables in [docs/skills.md](docs/skills.md) and [skills/README.md](skills/README.md) are hand-maintained, one row per skill. The count beside them (docs/skills.md says "29 skills") is checked by `verify:skill-count-prose` and rewritten by `npm run fix:counts`; the rows are not.
 - A command's line in the "Slash commands" list of [docs/commands.md](docs/commands.md) is written by hand, because it carries a description. `verify:command-count` names a command that has no line.
@@ -323,6 +333,7 @@ node --test test/hook.test.mjs      # Run a single test file
 npm run verify:generated            # Confirm source and generated artifacts are in sync
 npm run verify:all                  # The single contributor gate (20 invariants + typecheck)
 npm run fix:counts                  # Rewrite the skill and command counts the lints pin, then build
+npm run eval:routing                # Rank the prompts in evals/cases/ against every skill description
 ```
 
 Tests must:

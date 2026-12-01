@@ -1,0 +1,14 @@
+{
+  "skill": "state-reconciliation",
+  "positive": [
+    { "prompt": "why does the runner start unit 4 over again every morning? it finished yesterday" },
+    { "prompt": "after the crash the database says in_progress but the output file is already on disk, which one do I trust?" },
+    { "prompt": "we just resumed from a pause, check the progress file matches the DB before you start the next unit" },
+    { "prompt": "there's a lock file left over from a process that died, and nothing will dispatch" }
+  ],
+  "negative": [
+    { "prompt": "git status shows files I didn't touch, did another session change this checkout?", "owner": "reconcile" },
+    { "prompt": "the migration step failed again with a 503, do I retry or stop?", "owner": "recovery-classification" },
+    { "prompt": "confirm this worktree is registered and not prunable before the loop writes to it", "owner": "worktree-safety" }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "skill": "ship",
+  "positive": [
+    { "prompt": "/ship the null check fix for the login handler" },
+    { "prompt": "ship this fix: open the PR, wait for CI, merge when green" },
+    { "prompt": "the flaky checkout test needs fixing and merging today" },
+    { "prompt": "get this one-line fix merged, watch CI for me" },
+    { "prompt": "I already committed the fix here, take it the rest of the way to a merged pull request" }
+  ],
+  "negative": [
+    { "prompt": "did the merge actually reach production? check the deployed SHA", "owner": "deploy-receipt" },
+    { "prompt": "commit this, push the feature branch and open a PR, another session may have touched the checkout", "owner": "reconcile" },
+    { "prompt": "review the PR for bugs before it merges, report only", "owner": "audit" },
+    { "prompt": "convert the PRD into stories and loop until every story passes", "owner": "ralph" }
+  ]
+}

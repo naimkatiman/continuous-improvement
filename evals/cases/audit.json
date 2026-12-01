@@ -1,0 +1,14 @@
+{
+  "skill": "audit",
+  "positive": [
+    { "prompt": "can you look over PR 212 and tell me if anything in it is actually broken" },
+    { "prompt": "go through everything that merged since v2.3 and flag real bugs, don't fix anything yet" },
+    { "prompt": "my teammate's branch is up for review, is it safe to merge?" },
+    { "prompt": "we cut a release tomorrow, check this week's commits on main for anything that slipped through" }
+  ],
+  "negative": [
+    { "prompt": "I just wrapped up the refactor, run the build and tests and tell me if I'm good to open a PR", "owner": "verification-loop" },
+    { "prompt": "this diff feels bloated for what the ticket asked, what can we cut?", "owner": "simplicity-review" },
+    { "prompt": "poke holes in my migration plan before I write any code, one question at a time", "owner": "grill-me" }
+  ]
+}
