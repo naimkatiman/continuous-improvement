@@ -37,7 +37,7 @@ The plugin ships **22 skills**: 1 core + 1 featured + 7 tier-1 + 12 tier-2 + 1 a
 | 2 | `wild-risa-balance` (M) | Shape recommendation lists | prose |
 | companion | `superpowers` | Routing table the agent reads: which skill fits a task, in this plugin or in four companion plugins | `hooks/companion-preference.mjs` |
 
-Source files are in [`skills/`](../skills/), plus [SKILL.md](../SKILL.md) for the core skill. The 22 skills and 28 slash commands are prose the model reads. `--target <agent> --hooks` copies the skills to agents that read skills; the slash commands are Claude Code's, and an agent such as Gemini CLI keeps its own command files. Codex, GitHub Copilot CLI, Devin, Kiro, Goose and Amp have no command files, so they get the 13 commands without a same-name skill as skills. Only the hooks, the MCP server and the command-line tools execute. Adding a 23rd skill: [the recipe in CONTRIBUTING.md](../CONTRIBUTING.md#evolution--adding-a-new-skill).
+Source files are in [`skills/`](../skills/), plus [SKILL.md](../SKILL.md) for the core skill. The 22 skills and 26 slash commands are prose the model reads. `--target <agent> --hooks` copies the skills to agents that read skills; the slash commands are Claude Code's, and an agent such as Gemini CLI keeps its own command files. Codex, GitHub Copilot CLI, Devin, Kiro, Goose and Amp have no command files, so they get the 11 commands without a same-name skill as skills. Only the hooks, the MCP server and the command-line tools execute. Adding a 23rd skill: [the recipe in CONTRIBUTING.md](../CONTRIBUTING.md#evolution--adding-a-new-skill).
 
 ## Full table
 

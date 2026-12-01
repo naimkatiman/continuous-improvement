@@ -8,7 +8,7 @@ Two pillars for a coding agent. Ambition is the `be-ambitious` skill: guidance f
 
 - **Guard hooks.** `hooks/gateguard.mjs` denies an edit of an existing file the session has not read, and every destructive shell command. Other hooks ship switched off or log-only until you set a variable: the "What it refuses" table in [discipline.md](discipline.md#what-it-refuses) lists each one with its switch.
 - **A log and lessons.** `bin/observe.mjs` appends one redacted row per tool call to a local log, and `/recall` searches it. `/continuous-improvement` records a correction as a lesson when you run it, and `hooks/session.mjs` prints the lessons at 0.5 confidence and above (at most 10) into the next session's context. Nothing applies a lesson for you: it works because the model reads it.
-- **Skills and commands.** 22 skills and 28 slash commands. They are text the agent reads. No hook checks that the agent followed one.
+- **Skills and commands.** 22 skills and 26 slash commands. They are text the agent reads. No hook checks that the agent followed one.
 
 Only the first two run as code. When this page says a hook "denies", a script does it. When it says a skill "tells the agent to", the agent may or may not comply, and you check the result.
 
@@ -72,7 +72,7 @@ If you do nothing else, do this. Each step ends in something you can check.
 |---|---|---|
 | Fix one defect and open one pull request | `/ship` | Ships |
 | Walk a list of recommendations in order, verifying each | `/proceed-with-the-recommendation` | Ships |
-| Compare N candidates against one contract test | `/swarm`: one sub-agent per candidate, each in its own worktree, then a comparison report. It merges nothing | Ships |
+| Compare N candidates against one contract test | `superpowers:dispatching-parallel-agents`, with one sub-agent per candidate. The rules for the comparison are in the fan-out row of the routing table in `/proceed-with-the-recommendation`: one base ref and one shared contract test, freeze the candidate list and the contract test first, name the winner from the measured rubric, merge nothing | The rules ship. `superpowers:dispatching-parallel-agents` is a companion: `/plugin install superpowers@continuous-improvement` |
 | Run independent tasks in parallel | `superpowers:dispatching-parallel-agents` | Companion: `/plugin install superpowers@continuous-improvement` |
 | Loop over a PRD story by story | `/proceed-with-the-recommendation`: the story loop is written in the first row of its routing table. A dedicated loop skill is `oh-my-claudecode:ralph` | The story loop ships. `oh-my-claudecode:ralph` is a companion: `/plugin install oh-my-claudecode@continuous-improvement` |
 | Ship a stack of single-concern pull requests | `/release-train`, from a written and approved plan | Ships |
@@ -84,7 +84,6 @@ If you do nothing else, do this. Each step ends in something you can check.
 | Habit | Invoke | From |
 |---|---|---|
 | Turn a repeated tool sequence into a draft lesson | `/distill` (the `skill-distillation` skill): candidates come from the log, and a draft is not loaded into any session until you promote it | Ships |
-| Turn a session pattern into a skill file | `/learn-eval`: extract the pattern, check its quality, choose where to save it | Ships |
 | Classify friction in the log into typed lessons | `/harvest` | Clone |
 | Write or edit a skill | `superpowers:writing-skills` | Companion: `/plugin install superpowers@continuous-improvement` |
 | Review before merge | `/audit` for recent commits, with each finding confirmed before any fix. `/simplicity-review` for over-engineering in the diff and `/production-readiness-review` for a ranked list across five dimensions: these two report and change nothing | Ships |

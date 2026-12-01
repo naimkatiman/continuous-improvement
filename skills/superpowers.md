@@ -92,14 +92,14 @@ Find the row that matches the task and use the first skill in its chain that is 
 | Simplify code, remove duplication | 6 | `agent-skills:code-simplification` → `simplify` |
 | Security review for auth/input/secrets | 4 | `agent-skills:security-and-hardening` → `security-review` |
 | Browser-level visual regression | 4 | `oh-my-claudecode:visual-verdict` (only source) |
-| Reflect after session, extract patterns | 5+7 | `ci:learn-eval` |
+| Reflect after session, extract patterns | 5+7 | `ci:continuous-improvement` → `ci:skill-distillation` |
 | Long autonomous run with quality gates | 6 | `oh-my-claudecode:ultragoal` → `oh-my-claudecode:ralph` |
 | Coordinator role for staged hand-off | 3 | `ruflo-swarm:agents/coordinator` (when ruflo installed) |
 | Product-management work (PRD, OKRs, personas, GTM, growth, market research, analytics) | 1+2+5 | Install `phuryn/pm-skills` via Claude Code marketplace — see docs/THIRD_PARTY.md. Eight installable plugins (`pm-toolkit`, `pm-product-strategy`, `pm-product-discovery`, `pm-market-research`, `pm-data-analytics`, `pm-marketing-growth`, `pm-go-to-market`, `pm-execution`) cover the full lifecycle. Out of band — not a `/plugin install <name>@continuous-improvement` target. |
 
-Five entries in the table are not skill files in this plugin:
+Four entries in the table are not skill files in this plugin:
 
-- `ci:planning-with-files` and `ci:learn-eval` are slash commands: `/planning-with-files` and `/learn-eval`.
+- `ci:planning-with-files` is a slash command: `/planning-with-files`.
 - `ci:context-budget` names a skill this plugin does not ship. For that row, use `agent-skills:context-engineering` if it is installed. Otherwise trim the context by hand: keep only the files the task needs in scope.
 - `simplify` and `security-review` are built into some hosts, Claude Code among them. They are not part of this plugin.
 
@@ -133,7 +133,7 @@ Valid values:
 
 ### Which rows the override affects
 
-These are the routing rows where the override changes the resolved target. Rows not listed here are CI-only or companion-only and route the same under any setting. `ci:learn-eval` was listed here until OMC 5.x: its companion `oh-my-claudecode:retrospective` never existed upstream, so the row is CI-only and the override cannot change it.
+These are the routing rows where the override changes the resolved target. Rows not listed here are CI-only or companion-only and route the same under any setting. The reflect row was listed here until OMC 5.x: its companion `oh-my-claudecode:retrospective` never existed upstream, so the row is CI-only and the override cannot change it.
 
 | Trigger | `ci-first` (default) | `companions-first` |
 |---|---|---|
@@ -312,7 +312,7 @@ Match the request to a row of the four-source routing table above and follow its
 - "Review this PR" → `superpowers:requesting-code-review`
 - "Draft a PRD" / "Write OKRs" / "Build a persona" → install `phuryn/pm-skills` (out of band — see docs/THIRD_PARTY.md)
 - "Run this PRD autonomously" → `oh-my-claudecode:ralph`
-- "Fan out parallel provider migration" → `superpowers:dispatching-parallel-agents` or `/swarm`
+- "Fan out parallel provider migration" → `superpowers:dispatching-parallel-agents` → `ruflo-swarm:swarm-init`
 - "Visual regression check the landing page" → `oh-my-claudecode:visual-verdict`
 
 The agent does this matching itself, from the table. Two optional hooks touch routing and neither picks a skill for you: `hooks/route-prompt.mjs` (off by default, turned on with `CI_ROUTE_PROMPT=1`) adds a short skill suggestion when a prompt matches its table, and `hooks/companion-preference.mjs` acts only on the setting described under "Companion-Preference Override".

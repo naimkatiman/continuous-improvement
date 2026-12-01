@@ -50,7 +50,7 @@ function setupRepo(opts: RepoOpts): string {
   writeFileSync(join(root, "plugins", "beginner.json"), JSON.stringify(toolsArray(opts.beginner)));
   writeFileSync(
     join(root, "docs", "skills.md"),
-    `Tier 2 skills, the MCP server (${opts.skillsClaim} tools), session hooks, /learn-eval.\n`,
+    `Tier 2 skills, the MCP server (${opts.skillsClaim} tools), session hooks, /recall.\n`,
   );
   writeFileSync(
     join(root, "docs", "memory.md"),

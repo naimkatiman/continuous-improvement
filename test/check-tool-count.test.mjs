@@ -30,7 +30,7 @@ function setupRepo(opts) {
     mkdirSync(join(root, "src", "bin"), { recursive: true });
     writeFileSync(join(root, "plugins", "expert.json"), JSON.stringify(toolsArray(opts.expert)));
     writeFileSync(join(root, "plugins", "beginner.json"), JSON.stringify(toolsArray(opts.beginner)));
-    writeFileSync(join(root, "docs", "skills.md"), `Tier 2 skills, the MCP server (${opts.skillsClaim} tools), session hooks, /learn-eval.\n`);
+    writeFileSync(join(root, "docs", "skills.md"), `Tier 2 skills, the MCP server (${opts.skillsClaim} tools), session hooks, /recall.\n`);
     writeFileSync(join(root, "docs", "memory.md"), `Expert mode exposes all the MCP tools (${opts.memoryClaim} of them, including ci_plan_init).\n`);
     writeFileSync(join(root, "QUICKSTART.md"), `Pick this only if you want the MCP tools (${opts.quickstartClaim} of them, including ci_plan_init), hooks.\n`);
     writeFileSync(join(root, "src", "bin", "mcp-server.mts"), ` * Two modes: beginner (${opts.mcpClaim} tools) and expert (all tools).\n`);

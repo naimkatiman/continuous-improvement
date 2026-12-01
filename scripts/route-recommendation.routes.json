@@ -171,7 +171,7 @@
       "name": "Fan out N agents on isolated worktrees with shared contract",
       "patterns": ["swarm", "worktree.*shared contract", "fan out.*worktree", "provider migration"],
       "preferred": ["superpowers:dispatching-parallel-agents", "ruflo-swarm:swarm-init"],
-      "fallback": "Use the swarm contract: fixed roles + base ref + shared contract test; reconcile results after.",
+      "fallback": "Use the swarm contract: fixed roles + base ref + shared contract test; reconcile results after. Freeze the candidate list and the contract test before the fan-out, halt instead of editing the contract mid-run, name the winner from the measured rubric, and merge nothing.",
       "marker": "ruflo-swarm"
     },
     {
@@ -191,9 +191,9 @@
     {
       "name": "Multi-session retrospective across a sprint",
       "patterns": ["retrospective", "sprint review", "multi.session review", "what worked.*what failed"],
-      "preferred": ["learn-eval"],
+      "preferred": ["continuous-improvement"],
       "fallback": "What worked / what failed / what to do differently / 3 ranked next moves.",
-      "marker": "oh-my-claudecode"
+      "marker": null
     },
     {
       "name": "Long autonomous run with quality gates",
