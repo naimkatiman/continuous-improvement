@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
@@ -10,6 +10,7 @@ import {
   findViolations,
   listCommandFiles,
   parseSlashCommands,
+  rewriteCountClaims,
 } from "../bin/check-command-count.mjs";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
@@ -146,6 +147,7 @@ describe("check-command-count — integration", () => {
         assert.equal(e.status, 1, `expected exit 1, got ${e.status}`);
         assert.match(e.stderr ?? "", /FAIL command-count/);
         assert.match(e.stderr ?? "", /gamma/);
+        assert.match((e.stderr ?? "").trimEnd(), /npm run fix:counts$/, "a failure ends by naming the fix command");
       }
       assert.ok(exited, "CLI should have exited non-zero when a command is unlisted");
     } finally {
@@ -156,5 +158,83 @@ describe("check-command-count — integration", () => {
   it("verifies the live repo lists every shipped command", () => {
     const out = execFileSync("node", [CHECKER, REPO_ROOT], { encoding: "utf8" });
     assert.match(out, /OK command-count:/);
+  });
+});
+
+describe("check-command-count — rewriteCountClaims", () => {
+  it("rewrites both stale count claims in the section to the shipped count", () => {
+    const got = rewriteCountClaims(makeReadme(["alpha", "beta"], 5), 2);
+    assert.equal(got.content, makeReadme(["alpha", "beta"], 2));
+    assert.equal(got.rewritten, 2);
+  });
+
+  it("returns the same text when every count claim is right", () => {
+    const text = makeReadme(["alpha", "beta"], 2);
+    const got = rewriteCountClaims(text, 2);
+    assert.equal(got.content, text);
+    assert.equal(got.rewritten, 0);
+  });
+
+  it("does not touch a number outside the claim, on the same line or outside the section", () => {
+    const stale = makeReadme(["alpha", "beta"], 5)
+      .replace("# Title", "# Title\n\nAll 5 commands are described below, in 5 groups.")
+      .replace("(Beginner gets every one)", "(Beginner gets 5 of them, 12 call an MCP tool)")
+      .replace("Other content.", "All 5 commands were once listed in the README.");
+    const fixed = makeReadme(["alpha", "beta"], 2)
+      .replace("# Title", "# Title\n\nAll 5 commands are described below, in 5 groups.")
+      .replace("(Beginner gets every one)", "(Beginner gets 5 of them, 12 call an MCP tool)")
+      .replace("Other content.", "All 5 commands were once listed in the README.");
+    assert.equal(rewriteCountClaims(stale, 2).content, fixed);
+  });
+
+  it("returns the same text when there is no Slash commands section", () => {
+    const text = "# Title\n\nAll 5 commands.\n";
+    assert.equal(rewriteCountClaims(text, 2).content, text);
+  });
+});
+
+describe("check-command-count — CLI --write", () => {
+  it("rewrites stale count claims, and the plain check then exits 0", () => {
+    const cmds = ["alpha", "beta", "gamma"];
+    const root = setupRepo(cmds, makeReadme(cmds, 7));
+    try {
+      const run = spawnSync("node", [CHECKER, "--write", root], { encoding: "utf8" });
+      assert.equal(run.status, 0, `--write should exit 0, got ${run.status}\n${run.stdout}\n${run.stderr}`);
+      assert.equal(readFileSync(join(root, "docs", "commands.md"), "utf8"), makeReadme(cmds, 3));
+      const check = spawnSync("node", [CHECKER, root], { encoding: "utf8" });
+      assert.equal(check.status, 0, check.stderr);
+      assert.match(check.stdout, /OK command-count:/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("leaves a doc whose counts are right byte-identical", () => {
+    const cmds = ["alpha", "beta", "gamma"];
+    const root = setupRepo(cmds, makeReadme(cmds, 3));
+    try {
+      const before = readFileSync(join(root, "docs", "commands.md")).toString("base64");
+      const run = spawnSync("node", [CHECKER, "--write", root], { encoding: "utf8" });
+      assert.equal(run.status, 0, `--write should exit 0, got ${run.status}\n${run.stdout}\n${run.stderr}`);
+      assert.equal(readFileSync(join(root, "docs", "commands.md")).toString("base64"), before);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("fixes the counts but still fails when a command has no line in the list", () => {
+    const root = setupRepo(["alpha", "beta", "gamma"], makeReadme(["alpha", "beta"], 2));
+    try {
+      const run = spawnSync("node", [CHECKER, "--write", root], { encoding: "utf8" });
+      assert.equal(run.status, 1, "a command with no line in the list is left for a person to write");
+      assert.match(run.stderr, /missing: \/gamma/);
+      assert.equal(
+        readFileSync(join(root, "docs", "commands.md"), "utf8"),
+        makeReadme(["alpha", "beta"], 3),
+        "the counts are rewritten and the list is not",
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
