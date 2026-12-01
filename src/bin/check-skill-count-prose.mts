@@ -29,19 +29,26 @@
  *   - CONTRIBUTING.md            total-skills
  *   - docs/using-this-plugin.md  total-catalog
  *
+ * --write puts the derived numbers back instead of only reporting them: see
+ * fixProseSurfaces below for exactly which text it may rewrite. `npm run
+ * fix:counts` runs it with the same mode of check-skill-count and
+ * check-command-count.
+ *
  * Usage:
- *   node bin/check-skill-count-prose.mjs              # Check the current repo
- *   node bin/check-skill-count-prose.mjs <repo-root>  # Check a specific repo root
+ *   node bin/check-skill-count-prose.mjs                      # Check the current repo
+ *   node bin/check-skill-count-prose.mjs <repo-root>          # Check a specific repo root
+ *   node bin/check-skill-count-prose.mjs --write [repo-root]  # Rewrite the stale claims, then check
  *
  * Exit codes:
  *   0 — every checked surface states the bundle-derived count
  *   1 — at least one surface states a stale count, or a surface file is missing
  */
 
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { argv, cwd, exit } from "node:process";
 
+import { insideHtmlTag, rewritePin, type PinRewrite } from "../lib/count-pins.mjs";
 import { normalizeTier, parseSkillFrontmatter } from "../lib/skill-tiers.mjs";
 import { discoverSkillSources } from "./check-skill-tiers.mjs";
 
@@ -175,10 +182,128 @@ export function checkProseSurfaces(
   return failures;
 }
 
+export interface ProseFix {
+  file: string;
+  check: ProseCheck;
+  from: string;
+  to: string;
+  places: number;
+}
+
+export interface ProseFixResult {
+  fixes: ProseFix[];
+  remaining: ProseFailure[];
+}
+
+// One pattern per claim. Each matches the whole pinned string, never a bare number.
+const BREAKDOWN_CANDIDATES =
+  /(?<!\d)(\d+) core \+ (\d+) featured \+ (\d+) tier-1 \+ (\d+) tier-2 \+ (\d+) always-bundled/g;
+const CATALOG_CANDIDATES = /(?<![\w-])(\d+)-skill catalog/g;
+const TOTAL_CANDIDATES = /(?<![\w.-])\d+ skills\b/g;
+const ORDINAL_CANDIDATES = /(?<![\w.-])\d+(?:st|nd|rd|th) skill\b/g;
+
+/**
+ * The total the surfaces stated before this change, read from the two claims
+ * whose wording cannot be mistaken for anything else: the tier breakdown (its
+ * five terms add up to the total) and the "N-skill catalog" title. Returns null
+ * when no such claim is stale, or when the stale ones disagree.
+ */
+function staleTotal(contents: Map<string, string>, current: number): number | null {
+  const totals = new Set<number>();
+  for (const content of contents.values()) {
+    for (const match of content.matchAll(BREAKDOWN_CANDIDATES)) {
+      totals.add(match.slice(1, 6).reduce((sum, term) => sum + Number(term), 0));
+    }
+    for (const match of content.matchAll(CATALOG_CANDIDATES)) {
+      totals.add(Number(match[1]));
+    }
+  }
+  totals.delete(current);
+  return totals.size === 1 ? [...totals][0] : null;
+}
+
+/**
+ * The --write mode: rewrite each stale claim to the derived count, in the
+ * surfaces the check reads, and nothing else in them.
+ *
+ * The breakdown and the catalog title are rewritten wherever exactly one stale
+ * value is found. "N skills" and "Nth skill" are common words, so they are
+ * rewritten only where N is the stale total (or the stale next ordinal) that a
+ * breakdown or a catalog title states: "9 skills are the minimum set" and "the
+ * 1st skill to read" are never candidates. Neither is a count inside an HTML
+ * tag: the README's alt text for the installer dry run states how many skills
+ * the captured picture lists. A claim that cannot be located this way is left
+ * alone and comes back in `remaining`, as the plain check reports it.
+ */
+export function fixProseSurfaces(
+  repoRoot: string,
+  counts?: SkillCounts,
+  surfaces: ProseSurface[] = PROSE_SURFACES,
+): ProseFixResult {
+  const c = counts ?? deriveCounts(repoRoot);
+  const contents = new Map<string, string>();
+  for (const surface of surfaces) {
+    try {
+      contents.set(surface.file, readFileSync(join(repoRoot, surface.file), "utf8"));
+    } catch {
+      // A missing surface is reported by the check below.
+    }
+  }
+  const was = staleTotal(contents, c.total);
+
+  const fixes: ProseFix[] = [];
+  for (const surface of surfaces) {
+    const original = contents.get(surface.file);
+    if (original === undefined) continue;
+    let content = original;
+    for (const check of surface.checks) {
+      const expected = expectedFor(check, c);
+      if (content.includes(expected)) continue;
+      const text = content;
+      const isNumber = (n: number) => (match: string, index: number) =>
+        Number.parseInt(match, 10) === n && !insideHtmlTag(text, index);
+      let rewritten: PinRewrite;
+      switch (check) {
+        case "breakdown":
+          rewritten = rewritePin(content, expected, BREAKDOWN_CANDIDATES);
+          break;
+        case "total-catalog":
+          rewritten = rewritePin(content, expected, CATALOG_CANDIDATES);
+          break;
+        case "total-skills":
+          if (was === null) continue;
+          rewritten = rewritePin(content, expected, TOTAL_CANDIDATES, isNumber(was));
+          break;
+        case "next-ordinal":
+          if (was === null) continue;
+          rewritten = rewritePin(content, expected, ORDINAL_CANDIDATES, isNumber(was + 1));
+          break;
+      }
+      if (rewritten.from === null) continue;
+      content = rewritten.content;
+      fixes.push({ file: surface.file, check, from: rewritten.from, to: expected, places: rewritten.places });
+    }
+    if (content !== original) writeFileSync(join(repoRoot, surface.file), content);
+  }
+  return { fixes, remaining: checkProseSurfaces(repoRoot, c, surfaces) };
+}
+
 function main(): void {
-  const repoRoot = argv[2] ?? cwd();
+  const args = argv.slice(2);
+  const write = args.includes("--write");
+  const repoRoot = args.find((arg) => arg !== "--write") ?? cwd();
   const counts = deriveCounts(repoRoot);
-  const failures = checkProseSurfaces(repoRoot, counts);
+  let failures: ProseFailure[];
+  if (write) {
+    const result = fixProseSurfaces(repoRoot, counts);
+    failures = result.remaining;
+    for (const fix of result.fixes) {
+      const where = fix.places === 1 ? "" : ` (${fix.places} places)`;
+      console.log(`fixed ${fix.file}: "${fix.from}" -> "${fix.to}"${where}`);
+    }
+  } else {
+    failures = checkProseSurfaces(repoRoot, counts);
+  }
   if (failures.length === 0) {
     console.log(
       `OK skill-count-prose: all ${PROSE_SURFACES.length} doc surface(s) state the derived count (total=${counts.total}: ${expectedFor("breakdown", counts)}).`,
@@ -201,8 +326,9 @@ function main(): void {
   }
   console.error("");
   console.error(
-    "Fix: bump the prose in the named file(s) to the derived count. When a skill is genuinely added or retired, this lint enumerates every human-facing surface that needs the same change.",
+    "Fix: a claim is left for a person when the file lacks it, states two different stale values for it, or no tier breakdown or catalog title states the old total. Write the quoted string into that file by hand.",
   );
+  console.error("Every other line above is rewritten by: npm run fix:counts");
   exit(1);
 }
 

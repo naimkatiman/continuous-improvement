@@ -23,15 +23,21 @@
  * Fail-closed: a missing section, an empty list, or a missing count claim each
  * produce a violation rather than a silent pass.
  *
+ * --write rewrites the stale "All N commands" / "All N ship" counts in that
+ * section to the shipped count, then runs the same check. It does not write the
+ * fenced list, so a command with no line there still fails. `npm run fix:counts`
+ * runs it with the same mode of check-skill-count and check-skill-count-prose.
+ *
  * Usage:
- *   node bin/check-command-count.mjs              # Check the current repo
- *   node bin/check-command-count.mjs <repo-root>  # Check a specific repo root
+ *   node bin/check-command-count.mjs                      # Check the current repo
+ *   node bin/check-command-count.mjs <repo-root>          # Check a specific repo root
+ *   node bin/check-command-count.mjs --write [repo-root]  # Rewrite the stale counts, then check
  *
  * Exit codes:
  *   0 — docs/commands.md lists every shipped command and every count claim matches
  *   1 — at least one command missing/extra, or a count claim is stale/missing
  */
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { argv, cwd, exit } from "node:process";
 const COMMANDS_DIR = "commands";
@@ -42,19 +48,47 @@ export function listCommandFiles(repoRoot) {
         .map((f) => f.slice(0, -3))
         .sort();
 }
-export function parseSlashCommands(content) {
-    // Locate the "## Slash commands" section: from its heading to the next H2 (or EOF).
+// Count claims: "All N commands" / "All N ship".
+const COUNT_CLAIM = /All (\d+) (commands|ship)/g;
+/** Where the "## Slash commands" section sits: from after its heading to the next H2 (or EOF). */
+function sectionBounds(content) {
     const heading = /^##\s+Slash commands\s*$/im.exec(content);
     if (!heading)
+        return null;
+    const start = heading.index + heading[0].length;
+    const nextH2 = /^##\s+/m.exec(content.slice(start));
+    return { start, end: nextH2 ? start + nextH2.index : content.length };
+}
+export function parseSlashCommands(content) {
+    const bounds = sectionBounds(content);
+    if (!bounds)
         return { hasSection: false, listed: [], counts: [] };
-    const rest = content.slice(heading.index + heading[0].length);
-    const nextH2 = /^##\s+/m.exec(rest);
-    const section = nextH2 ? rest.slice(0, nextH2.index) : rest;
+    const section = content.slice(bounds.start, bounds.end);
     // Listed commands: lines that begin with "/<name>" at column 0 (the fenced list).
     const listed = [...section.matchAll(/^\/([a-z][a-z0-9-]*)/gm)].map((m) => m[1]);
-    // Count claims: "All N commands" / "All N ship".
-    const counts = [...section.matchAll(/All (\d+) (?:commands|ship)/g)].map((m) => Number(m[1]));
+    const counts = [...section.matchAll(COUNT_CLAIM)].map((m) => Number(m[1]));
     return { hasSection: true, listed, counts };
+}
+/**
+ * The --write half: set every "All N commands" / "All N ship" claim inside the
+ * "## Slash commands" section to `actual`. The check requires each of those
+ * claims to equal the shipped count, so each one is rewritten. Only the digits
+ * of a claim change. Text outside the section is returned as it was, and so is
+ * a document with no such section. The fenced list is not touched: a command's
+ * line carries a description that a person writes.
+ */
+export function rewriteCountClaims(content, actual) {
+    const bounds = sectionBounds(content);
+    if (!bounds)
+        return { content, rewritten: 0 };
+    let rewritten = 0;
+    const section = content.slice(bounds.start, bounds.end).replace(COUNT_CLAIM, (claim, n, word) => {
+        if (Number(n) === actual)
+            return claim;
+        rewritten++;
+        return `All ${actual} ${word}`;
+    });
+    return { content: content.slice(0, bounds.start) + section + content.slice(bounds.end), rewritten };
 }
 export function findViolations(actualNames, parsed) {
     if (!parsed.hasSection) {
@@ -85,7 +119,9 @@ export function findViolations(actualNames, parsed) {
     return violations;
 }
 function main() {
-    const repoRoot = argv[2] ?? cwd();
+    const args = argv.slice(2);
+    const write = args.includes("--write");
+    const repoRoot = args.find((arg) => arg !== "--write") ?? cwd();
     const actual = listCommandFiles(repoRoot);
     let content;
     try {
@@ -94,6 +130,14 @@ function main() {
     catch {
         console.error(`FAIL command-count: cannot read ${COMMANDS_DOC} at ${repoRoot}.`);
         exit(1);
+    }
+    if (write) {
+        const fixed = rewriteCountClaims(content, actual.length);
+        if (fixed.rewritten > 0) {
+            writeFileSync(join(repoRoot, COMMANDS_DOC), fixed.content);
+            content = fixed.content;
+            console.log(`fixed ${COMMANDS_DOC}: ${fixed.rewritten} count claim(s) in the "Slash commands" section now state ${actual.length}`);
+        }
     }
     const parsed = parseSlashCommands(content);
     const violations = findViolations(actual, parsed);
@@ -106,7 +150,8 @@ function main() {
     for (const v of violations)
         console.error(`  ${v}`);
     console.error("");
-    console.error(`Fix: update the '## Slash commands' fenced list in ${COMMANDS_DOC} and its 'All N commands' / 'All N ship' counts to match commands/*.md.`);
+    console.error(`Fix: a "missing" or "extra" line, a missing section and a missing count claim are edited by hand in ${COMMANDS_DOC}: a command's line in the fenced list carries a description that a person writes.`);
+    console.error("A stale 'All N commands' / 'All N ship' count is rewritten by: npm run fix:counts");
     exit(1);
 }
 const invokedDirectly = argv[1] !== undefined && import.meta.url.endsWith(argv[1].replace(/\\/g, "/"));

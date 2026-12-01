@@ -17,6 +17,24 @@ npm test
 
 `npm test` builds first, then runs every test file. You are set up when the summary line reports `fail 0`.
 
+## The shortest path: change one skill
+
+Changing the text of a skill that already exists takes four steps and touches two files.
+
+1. Edit `skills/<name>.md`. The core skill is the root `SKILL.md`.
+2. Run `npm run build`. It copies your edit to `plugins/continuous-improvement/skills/<name>/SKILL.md`, the copy the plugin ships.
+3. Run `npm run verify:all`. Every line must start with `OK`.
+4. Commit the skill and its generated copy, each by path:
+
+```bash
+git add skills/<name>.md plugins/continuous-improvement/skills/<name>/SKILL.md
+git commit -m "docs(skills): <what changed in <name>>"
+```
+
+If you changed the `description:` line in the frontmatter, the build also rewrites the two catalogues made from it, `plugins/continuous-improvement/skills/README.md` and `docs/skill-catalog.html`. Add them to the same commit. `git diff --stat` lists every file the build changed.
+
+No count changes when you edit a skill, so there is no number to update. Some tests assert on skill text: if you removed or reworded a sentence, run `npm test` as well, and a failure names the file and the string it expected. Adding a skill is the longer path: [Quick path: add a skill](#quick-path-add-a-skill).
+
 ## Ways to Contribute
 
 ### Report Issues
@@ -34,7 +52,7 @@ npm test
 7. Commit with conventional format (`feat:`, `fix:`, `docs:`, etc.)
 8. Open a PR against `main`. See [Pull Request Scope](#pull-request-scope) for the one-concern-per-PR rule
 
-Adding a skill has its own shorter path: [Quick path: add a skill](#quick-path-add-a-skill).
+Adding a skill has its own shorter path: [Quick path: add a skill](#quick-path-add-a-skill). Editing one skill is shorter still: [The shortest path: change one skill](#the-shortest-path-change-one-skill).
 
 ### Pull Request Scope
 
@@ -149,7 +167,7 @@ The `lib/` directory is listed in `package.json` `files`, so they ship with the 
 
 ## Evolution — adding a new skill
 
-A skill is one Markdown file in [`skills/`](skills/). The build copies it into the plugin bundle, and the lints check that the counts and catalogues around it were updated.
+A skill is one Markdown file in [`skills/`](skills/). The build copies it into the plugin bundle, `npm run fix:counts` rewrites the skill counts the repository states, and the lints check that the counts and catalogues agree.
 
 ### Quick path: add a skill
 
@@ -175,15 +193,18 @@ npm run build
 
 Done when `plugins/continuous-improvement/skills/<your-skill>/SKILL.md` exists and matches your source file.
 
-**3. Run the lints and fix what they name.**
+**3. Fix the counts, then run the lints.**
 
 ```bash
+npm run fix:counts
 npm run verify:all
 ```
 
-The chain stops at the first failing lint. With a new skill, expect `verify:skill-count` and then `verify:skill-count-prose` to fail: the repository states its skill count in several files, and each failure line names a file and the exact string it expects (for example `30 bundled skills`, `30 skills` or `31st skill`). Edit the named files. Two of them, `.claude-plugin/marketplace.json` and `plugins/continuous-improvement/.claude-plugin/plugin.json`, are generated: change the count in `src/lib/plugin-metadata.mts` and `package.json` instead, then run `npm run build` again. Done when `npm run verify:all` prints `OK` on every line and ends with a clean typecheck.
+The repository states its skill count in several files. `npm run fix:counts` rewrites each of those numbers to the count on disk, prints one `fixed <file>` line per change, and runs the build again so the generated manifests carry the new number. You do not edit a count by hand. [What `npm run fix:counts` rewrites](#what-npm-run-fixcounts-rewrites) lists the strings.
 
-**4. Add the rows no lint asks for.** Add your skill to the two tables in [docs/skills.md](docs/skills.md) (the short one by tier and the full one), the tier table in [skills/README.md](skills/README.md) and the [Law Coverage Matrix](#law-coverage-matrix) below. Done when a search for your skill name finds it in all four.
+`fix:counts` exits 1 when it cannot tell which number in a file is the count: the phrase is missing from the file, or the file states two different old values. Its output names the file and the exact string it expects. Write that string into the file by hand and run the command again. Done when `npm run verify:all` prints `OK` on every line and ends with a clean typecheck.
+
+**4. Add the rows and sentences no lint asks for.** Add your skill to the two tables in [docs/skills.md](docs/skills.md) (the short one by tier and the full one), the tier table in [skills/README.md](skills/README.md) and the [Law Coverage Matrix](#law-coverage-matrix) below. Then correct the three sentences that state the skill count where no lint reads it: the "Skills and commands" bullet in [docs/using-this-plugin.md](docs/using-this-plugin.md), the sentence about names in the listing in [docs/claude-code.md](docs/claude-code.md) (its total changes too) and the "skills, commands, agents" line in `docs/landing/index.html`. Done when a search for your skill name finds it in all four tables and a search for the old count finds none of the three sentences.
 
 **5. Run the tests.**
 
@@ -193,7 +214,7 @@ npm test
 
 Some tests assert on doc text. A failure names the file and the string it expected. Done when the summary reports `fail 0`.
 
-**6. Commit one concern.** Stage by explicit path: your `skills/<your-skill>.md`, the files the build wrote (the new directory under `plugins/continuous-improvement/skills/`, the bundled `plugins/continuous-improvement/skills/README.md`, the manifests, `docs/skill-catalog.html`) and the files you edited in steps 3 and 4. Then commit:
+**6. Commit one concern.** Stage by explicit path: your `skills/<your-skill>.md`, the files the build wrote (the new directory under `plugins/continuous-improvement/skills/`, the bundled `plugins/continuous-improvement/skills/README.md`, the manifests under `.claude-plugin/` and `plugins/`, both copies of `lib/plugin-metadata.mjs`, `docs/skill-catalog.html`), the files `fix:counts` named in step 3 and the files you edited in step 4. `git diff --stat` lists the changed files. Then commit:
 
 ```bash
 git commit -m "feat(skills): add <your-skill>, guidance for Law N"
@@ -201,7 +222,7 @@ git commit -m "feat(skills): add <your-skill>, guidance for Law N"
 
 Done when `npm run verify:generated` exits 0 and `git status --short` lists no file from this change.
 
-A slash command is optional. If you also add `commands/<your-skill>.md`, `verify:command-count` requires a line for it in the "Slash commands" list of [docs/commands.md](docs/commands.md) and the same number in both `All N` counts there.
+A slash command is optional. If you also add `commands/<your-skill>.md`, write its line into the "Slash commands" list of [docs/commands.md](docs/commands.md) by hand: `verify:command-count` fails and names the command until the line is there. `npm run fix:counts` sets both `All N` counts in that section. The sentences that state the command count in [docs/skills.md](docs/skills.md), [docs/using-this-plugin.md](docs/using-this-plugin.md), [docs/claude-code.md](docs/claude-code.md) and `docs/landing/index.html` are read by no lint, so correct them by hand.
 
 ### Frontmatter rules
 
@@ -217,6 +238,21 @@ A slash command is optional. If you also add `commands/<your-skill>.md`, `verify
 - **Mirrors source → bundle** (`bin/generate-plugin-manifests.mjs`): copies `skills/<name>.md` to `plugins/continuous-improvement/skills/<name>/SKILL.md`
 - **Regenerates plugin manifests** from `package.json` and `src/lib/plugin-metadata.mts`
 - **Re-renders** [`plugins/continuous-improvement/skills/README.md`](plugins/continuous-improvement/skills/README.md) and `docs/skill-catalog.html` from each skill's frontmatter (do not edit either by hand)
+
+### What `npm run fix:counts` rewrites
+
+It runs the `--write` mode of the three lints that pin a count, then the build. Each lint derives its number from the files on disk and rewrites only the strings below. It finds a string by the words around the number, never by the number alone, and it changes the digits (and the ordinal suffix) and nothing else on the line.
+
+- **`N bundled skills`** in `package.json`, `llms.txt`, `.cloudplugin/marketplace.json` and `src/lib/plugin-metadata.mts` (the build writes the plugin manifests from that file), and the "Bundled skills" cell in `docs/landing/index.html`.
+- **`N skills`** in `README.md`, `docs/skills.md`, `docs/skill-use-cases.md` and this file.
+- **`N-skill catalog`** in `docs/skills.md` and `docs/using-this-plugin.md`.
+- **The tier breakdown** (`1 core + 1 featured + A tier-1 + B tier-2 + C always-bundled`) in `README.md`, `docs/skills.md` and `docs/skill-use-cases.md`.
+- **The ordinal of the next skill** (as in "Adding a Nth skill") in `README.md` and `docs/skills.md`.
+- **`All N commands`** and **`All N ship`** in the "Slash commands" section of `docs/commands.md`.
+
+On a tree whose counts are right it changes no file. When the phrase is missing from a file, or the file states two different old values for it, the command leaves that file alone and exits 1 with the same line the lint prints: the file and the string it expects. Write the string in and run the command again. `N skills` and the ordinal are common words, so they are rewritten only where N is the old total that a tier breakdown or a catalog title states, and never inside an HTML tag. A sentence about some other number of skills is left as it is, and so is the alt text of the README's dry-run picture, which describes a capture.
+
+`fix:counts` is not a lint and is not part of `verify:all`.
 
 ### What the lints check on a skill change
 
@@ -245,8 +281,11 @@ A skill fits when it gives the agent guidance for at least one of the 7 Laws, or
 
 - No test checks that a skill changes what an agent does. The lints check that the files, counts and catalogues agree with each other.
 - The [Law Coverage Matrix](#law-coverage-matrix) below is hand-maintained. Add your new skill to the right Law row when you ship it.
-- The skill tables in [docs/skills.md](docs/skills.md) and [skills/README.md](skills/README.md) are hand-maintained. The "29 skills" count in them is checked by `verify:skill-count-prose`; the rows are not.
-- Moving a skill between tiers is a manual edit to the frontmatter `tier:` field, and the maintainer makes that call.
+- The skill tables in [docs/skills.md](docs/skills.md) and [skills/README.md](skills/README.md) are hand-maintained, one row per skill. The count beside them (docs/skills.md says "29 skills") is checked by `verify:skill-count-prose` and rewritten by `npm run fix:counts`; the rows are not.
+- A command's line in the "Slash commands" list of [docs/commands.md](docs/commands.md) is written by hand, because it carries a description. `verify:command-count` names a command that has no line.
+- Four files state a count in a sentence no lint reads, so `fix:counts` does not touch it: the skill and command counts in [docs/using-this-plugin.md](docs/using-this-plugin.md), [docs/claude-code.md](docs/claude-code.md) and `docs/landing/index.html`, and the command count in [docs/skills.md](docs/skills.md).
+- The README's dry-run picture and its alt text state the skill count as it was when the picture was captured. The release steps recapture it.
+- Moving a skill between tiers is a manual edit to the frontmatter `tier:` field, and the maintainer makes that call. Run `npm run build` and `npm run fix:counts` afterwards: the tier breakdown changes.
 
 ## Testing
 
@@ -283,6 +322,7 @@ npm test                            # Build + run all tests
 node --test test/hook.test.mjs      # Run a single test file
 npm run verify:generated            # Confirm source and generated artifacts are in sync
 npm run verify:all                  # The single contributor gate (20 invariants + typecheck)
+npm run fix:counts                  # Rewrite the skill and command counts the lints pin, then build
 ```
 
 Tests must:

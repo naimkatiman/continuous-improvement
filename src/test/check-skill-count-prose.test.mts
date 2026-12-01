@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
@@ -9,9 +9,12 @@ import { fileURLToPath } from "node:url";
 import {
   checkProseSurfaces,
   deriveCounts,
+  fixProseSurfaces,
   ordinal,
+  type ProseSurface,
   type SkillCounts,
 } from "../bin/check-skill-count-prose.mjs";
+import { rewritePin } from "../lib/count-pins.mjs";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const REPO_ROOT = join(__dirname, "..");
@@ -227,8 +230,264 @@ describe("check-skill-count-prose — CLI", () => {
         assert.equal(e.status, 1, `expected exit 1, got ${e.status}`);
         assert.match(e.stderr ?? "", /FAIL skill-count-prose:/);
         assert.match(e.stderr ?? "", /README\.md/);
+        assert.match((e.stderr ?? "").trimEnd(), /npm run fix:counts$/, "a failure ends by naming the fix command");
       }
       assert.ok(exited, "CLI should have exited non-zero on the drifted README");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+function readDocs(root: string, files: string[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const f of files) out[f] = readFileSync(join(root, f), "utf8");
+  return out;
+}
+
+// goodDocs() as it read one skill ago: 25 skills, 14 tier-2, the next is the 26th.
+function staleDocs(): Record<string, string> {
+  const docs = goodDocs();
+  for (const file of Object.keys(docs)) {
+    docs[file] = docs[file]
+      .replaceAll("26 skills", "25 skills")
+      .replaceAll("26-skill catalog", "25-skill catalog")
+      .replaceAll("15 tier-2", "14 tier-2")
+      .replaceAll("27th skill", "26th skill");
+  }
+  return docs;
+}
+
+describe("count-pins — rewritePin", () => {
+  const BUNDLED = /(?<!\d)\d+ bundled skills/g;
+
+  it("rewrites the one stale value, every place it appears", () => {
+    const got = rewritePin("Ships 28 bundled skills. Yes, 28 bundled skills.", "29 bundled skills", BUNDLED);
+    assert.equal(got.content, "Ships 29 bundled skills. Yes, 29 bundled skills.");
+    assert.equal(got.from, "28 bundled skills");
+    assert.equal(got.places, 2);
+  });
+
+  it("changes nothing when two different stale values match", () => {
+    const text = "Was 13 bundled skills, then 20 bundled skills.";
+    const got = rewritePin(text, "29 bundled skills", BUNDLED);
+    assert.equal(got.content, text);
+    assert.equal(got.from, null);
+    assert.equal(got.places, 0);
+  });
+
+  it("changes nothing when no candidate matches", () => {
+    const text = "Ships 28 skills in a bundle.";
+    assert.equal(rewritePin(text, "29 bundled skills", BUNDLED).content, text);
+  });
+
+  it("rewrites only the candidates the filter accepts", () => {
+    const got = rewritePin(
+      "25 skills ship. 9 skills are the minimum set.",
+      "26 skills",
+      /(?<![\w.-])\d+ skills\b/g,
+      (match) => Number.parseInt(match, 10) === 25,
+    );
+    assert.equal(got.content, "26 skills ship. 9 skills are the minimum set.");
+    assert.equal(got.places, 1);
+  });
+});
+
+describe("check-skill-count-prose — fixProseSurfaces", () => {
+  it("rewrites every stale claim to the derived count, and the check then passes", () => {
+    const root = setupDocsRepo(staleDocs());
+    try {
+      const result = fixProseSurfaces(root, COUNTS);
+      assert.deepEqual(result.remaining, []);
+      assert.deepEqual(readDocs(root, Object.keys(goodDocs())), goodDocs());
+      assert.deepEqual(checkProseSurfaces(root, COUNTS), []);
+      assert.ok(
+        result.fixes.some((f) => f.file === "README.md" && f.from === "25 skills" && f.to === "26 skills"),
+        `expected a README.md total-skills fix, got ${JSON.stringify(result.fixes)}`,
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("leaves a tree whose counts are right untouched", () => {
+    const root = setupDocsRepo(goodDocs());
+    try {
+      const result = fixProseSurfaces(root, COUNTS);
+      assert.deepEqual(result.fixes, []);
+      assert.deepEqual(result.remaining, []);
+      assert.deepEqual(readDocs(root, Object.keys(goodDocs())), goodDocs());
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("does not touch an unrelated number on the same line or elsewhere in the file", () => {
+    const stale =
+      "Ships 25 skills across 7 Laws with 30 slash commands: 1 core + 1 featured + 6 tier-1 + 14 tier-2 + 3 always-bundled. " +
+      "These 9 skills are the minimum set, and the 1st skill to read is the core one. Adding a 26th skill takes 6 steps.\n" +
+      "\nInstalls all 25 skills, 12 hooks and 3 skills from a companion.\n";
+    const fixed =
+      "Ships 26 skills across 7 Laws with 30 slash commands: 1 core + 1 featured + 6 tier-1 + 15 tier-2 + 3 always-bundled. " +
+      "These 9 skills are the minimum set, and the 1st skill to read is the core one. Adding a 27th skill takes 6 steps.\n" +
+      "\nInstalls all 26 skills, 12 hooks and 3 skills from a companion.\n";
+    const root = setupDocsRepo({ "README.md": stale });
+    try {
+      const surfaces: ProseSurface[] = [
+        { file: "README.md", checks: ["breakdown", "total-skills", "next-ordinal"] },
+      ];
+      const result = fixProseSurfaces(root, COUNTS, surfaces);
+      assert.equal(readFileSync(join(root, "README.md"), "utf8"), fixed);
+      assert.deepEqual(result.remaining, []);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("does not rewrite a count inside an HTML tag, where it describes a captured picture", () => {
+    const picture = '<p><img src="dry-run.svg" alt="The dry run lists the 25 skills it would write."></p>\n';
+    const stale =
+      picture + "The plugin ships **25 skills**: 1 core + 1 featured + 6 tier-1 + 14 tier-2 + 3 always-bundled.\n";
+    const fixed =
+      picture + "The plugin ships **26 skills**: 1 core + 1 featured + 6 tier-1 + 15 tier-2 + 3 always-bundled.\n";
+    const root = setupDocsRepo({ "README.md": stale });
+    try {
+      const surfaces: ProseSurface[] = [{ file: "README.md", checks: ["breakdown", "total-skills"] }];
+      const result = fixProseSurfaces(root, COUNTS, surfaces);
+      assert.equal(readFileSync(join(root, "README.md"), "utf8"), fixed);
+      assert.deepEqual(result.remaining, []);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("leaves a bare 'N skills' alone when no tier breakdown or catalog title says which number is stale", () => {
+    const text = "A pull request that touches 3 skills is three concerns.\n";
+    const root = setupDocsRepo({ "CONTRIBUTING.md": text });
+    try {
+      const surfaces: ProseSurface[] = [{ file: "CONTRIBUTING.md", checks: ["total-skills"] }];
+      const result = fixProseSurfaces(root, COUNTS, surfaces);
+      assert.equal(readFileSync(join(root, "CONTRIBUTING.md"), "utf8"), text);
+      assert.deepEqual(result.fixes, []);
+      assert.equal(result.remaining.length, 1);
+      assert.equal(result.remaining[0].file, "CONTRIBUTING.md");
+      assert.equal(result.remaining[0].expected, "26 skills");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("uses the stale total another file states to fix a file that only says 'N skills'", () => {
+    const root = setupDocsRepo({
+      "docs/using-this-plugin.md": "the full 25-skill catalog with per-skill descriptions.\n",
+      "CONTRIBUTING.md": 'The "25 skills" count. A pull request that touches 3 skills is three concerns.\n',
+    });
+    try {
+      const surfaces: ProseSurface[] = [
+        { file: "CONTRIBUTING.md", checks: ["total-skills"] },
+        { file: "docs/using-this-plugin.md", checks: ["total-catalog"] },
+      ];
+      const result = fixProseSurfaces(root, COUNTS, surfaces);
+      assert.deepEqual(result.remaining, []);
+      assert.equal(
+        readFileSync(join(root, "CONTRIBUTING.md"), "utf8"),
+        'The "26 skills" count. A pull request that touches 3 skills is three concerns.\n',
+      );
+      assert.equal(
+        readFileSync(join(root, "docs", "using-this-plugin.md"), "utf8"),
+        "the full 26-skill catalog with per-skill descriptions.\n",
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  // The next skill's ordinal, written with the right English suffix.
+  const ORDINALS: Array<{ next: number; stale: string; want: string }> = [
+    { next: 21, stale: "20th", want: "21st" },
+    { next: 22, stale: "21st", want: "22nd" },
+    { next: 23, stale: "22nd", want: "23rd" },
+    { next: 29, stale: "28th", want: "29th" },
+    { next: 30, stale: "29th", want: "30th" },
+    { next: 31, stale: "30th", want: "31st" },
+  ];
+  for (const { next, stale, want } of ORDINALS) {
+    it(`rewrites "${stale} skill" to "${want} skill" when the next skill is number ${next}`, () => {
+      assert.equal(ordinal(next), want);
+      const total = next - 1;
+      const counts: SkillCounts = { ...COUNTS, tier2: total - 11, total, next };
+      const root = setupDocsRepo({
+        "docs/skills.md": `# the full ${total - 1}-skill catalog\nHow to add a ${stale} skill in 6 steps.\n`,
+      });
+      try {
+        const surfaces: ProseSurface[] = [{ file: "docs/skills.md", checks: ["total-catalog", "next-ordinal"] }];
+        const result = fixProseSurfaces(root, counts, surfaces);
+        assert.deepEqual(result.remaining, []);
+        assert.equal(
+          readFileSync(join(root, "docs", "skills.md"), "utf8"),
+          `# the full ${total}-skill catalog\nHow to add a ${want} skill in 6 steps.\n`,
+        );
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
+  }
+});
+
+describe("check-skill-count-prose — CLI --write", () => {
+  // core + featured + 1 tier-1 + 1 tier-2 + 1 companion = 5, next = 6
+  function setupLiveLike(docs: Record<string, string>): string {
+    const root = setupSkillRepo({ feat: "featured", a: "1", b: "2", c: "companion" });
+    for (const [rel, content] of Object.entries(docs)) {
+      mkdirSync(dirname(join(root, rel)), { recursive: true });
+      writeFileSync(join(root, rel), content);
+    }
+    return root;
+  }
+  const RIGHT: Record<string, string> = {
+    "README.md":
+      "ships 5 skills on 3 agents: 1 core + 1 featured + 1 tier-1 + 1 tier-2 + 1 always-bundled. Adding a 6th skill.",
+    "docs/skills.md":
+      "# the full 5-skill catalog\n1 core + 1 featured + 1 tier-1 + 1 tier-2 + 1 always-bundled = 5 skills. how to add a 6th skill.",
+    "docs/skill-use-cases.md":
+      "ships 5 skills (1 core + 1 featured + 1 tier-1 + 1 tier-2 + 1 always-bundled companions).",
+    "CONTRIBUTING.md": 'The "5 skills" count.',
+    "docs/using-this-plugin.md": "the full 5-skill catalog.",
+  };
+  // The same tree one tier-2 skill ago: 4 skills, no tier-2, the next is the 5th.
+  const WRONG: Record<string, string> = Object.fromEntries(
+    Object.entries(RIGHT).map(([file, text]) => [
+      file,
+      text
+        .replaceAll("5 skills", "4 skills")
+        .replaceAll("5-skill catalog", "4-skill catalog")
+        .replaceAll("1 tier-2", "0 tier-2")
+        .replaceAll("6th skill", "5th skill"),
+    ]),
+  );
+
+  it("rewrites a drifted fixture, and the plain check then exits 0", () => {
+    const root = setupLiveLike(WRONG);
+    try {
+      const run = spawnSync("node", [CHECKER, "--write", root], { encoding: "utf8" });
+      assert.equal(run.status, 0, `--write should exit 0, got ${run.status}\n${run.stdout}\n${run.stderr}`);
+      assert.deepEqual(readDocs(root, Object.keys(RIGHT)), RIGHT);
+      const check = spawnSync("node", [CHECKER, root], { encoding: "utf8" });
+      assert.equal(check.status, 0, check.stderr);
+      assert.match(check.stdout, /OK skill-count-prose:/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("leaves a fixture whose counts are right byte-identical", () => {
+    const root = setupLiveLike(RIGHT);
+    try {
+      const before = Object.keys(RIGHT).map((f) => readFileSync(join(root, f)).toString("base64"));
+      const run = spawnSync("node", [CHECKER, "--write", root], { encoding: "utf8" });
+      assert.equal(run.status, 0, `--write should exit 0, got ${run.status}\n${run.stdout}\n${run.stderr}`);
+      const after = Object.keys(RIGHT).map((f) => readFileSync(join(root, f)).toString("base64"));
+      assert.deepEqual(after, before);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
