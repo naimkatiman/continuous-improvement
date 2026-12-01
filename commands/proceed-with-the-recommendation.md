@@ -59,7 +59,6 @@ Full behavior is defined in [`skills/proceed-with-the-recommendation.md`](../ski
 
 | Preferred skill | Used for |
 |---|---|
-| `workspace-surface-audit` | Law 1 pre-flight when the list touches unknown surface area |
 | `superpowers:writing-plans` | Plan breakdown when the list >3 items or >150 LOC |
 | `superpowers:*` | Per-item specialist routing (TDD, debugging, review, verification, parallel) |
 | `ralph` | Long-running PRD-style autonomous execution |

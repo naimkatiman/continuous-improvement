@@ -57,7 +57,6 @@ Five rules the agent should hold while grilling:
 ## Companion / alternative skills
 
 - [`gateguard`](./gateguard.md) — tool-boundary gate; denies an edit of an existing file the session has not read, and every destructive shell command (`CI_GATEGUARD_FILE_GATE=strict` asks for grounding facts first). Fires after `grill-me` has aligned the spec.
-- [`workspace-surface-audit`](./workspace-surface-audit.md) — Law 1 surface audit; inventory of MCP servers, plugins, env, hooks. Use when the missing context is "what is available in this repo" rather than "what should we build."
 - [`superpowers:brainstorming`](https://github.com/obra/superpowers/blob/main/skills/brainstorming/SKILL.md) — Socratic design refinement. Use for open-ended ideation; use `grill-me` once the idea is committed and needs hardening.
 - [`handoff`](./handoff.md) — session-end compaction. Pair with `grill-me`: grill at start, handoff at end.
 

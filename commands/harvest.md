@@ -74,5 +74,4 @@ Both are documented in the WARNING the classifier prints on a thin-schema host.
 ## Pairs with
 
 - **`continuous-improvement`** (core SKILL.md, Law 7, Learn From Every Session): `/harvest` is the Friction Harvest Pipeline described there. Its records go to `instincts.jsonl`, which the session-start block does not load. A record reaches a later session only if you save it as an instinct with the Law 7 steps.
-- **`workspace-surface-audit`**: Phase 1 Environment Grain records whether `jq` is available. See "When the classifier emits zero instincts" above for what a missing observer does to the harvest.
 - **`gateguard`**: `hooks/gateguard.mjs` reads no git state and records no baseline. A `wrong_approach` record comes from a tool's own "file changed since last read" failure.

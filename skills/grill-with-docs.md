@@ -114,7 +114,6 @@ If a repo has no CONTEXT.md and the conversation is exploratory, start with `gri
 
 - [`grill-me`](./grill-me.md) — same interview discipline, no doc artifact.
 - [`handoff`](./handoff.md) — end-of-session compaction; pairs with grill-with-docs (grill to align, handoff to compact).
-- [`workspace-surface-audit`](./workspace-surface-audit.md) — inventory of available tooling; complementary to the domain-language interview.
 - [`gateguard`](./gateguard.md) — tool-boundary gate that fires after alignment is reached.
 
 ## Attribution

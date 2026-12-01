@@ -8,7 +8,6 @@
   ],
   "negative": [
     { "prompt": "write the failing test for the rate limiter before any of the implementation", "owner": "tdd-workflow" },
-    { "prompt": "which plugins and MCP servers should I add to this repo's agent setup?", "owner": "workspace-surface-audit" },
     { "prompt": "the PR merged an hour ago, is the new commit actually live on Railway yet?", "owner": "deploy-receipt" }
   ]
 }

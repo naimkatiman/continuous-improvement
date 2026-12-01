@@ -9,7 +9,7 @@ origin: https://github.com/naimkatiman/continuous-improvement
 
 ## Overview
 
-One reusable skill that ties the continuous-improvement framework to a concrete execution engine. When the user greenlights a list of recommendations, this skill walks them in order under the **7 Laws**, routes each item to the best companion (`workspace-surface-audit`, `superpowers:*`, `ralph`, continuous-improvement helpers), and falls back to explicit inline behavior when a companion is not installed. Never silent no-op, never drive-by, never skip verification.
+One reusable skill that ties the continuous-improvement framework to a concrete execution engine. When the user greenlights a list of recommendations, this skill walks them in order under the **7 Laws**, routes each item to the best companion (`superpowers:*`, `ralph`, continuous-improvement helpers), and falls back to explicit inline behavior when a companion is not installed. Never silent no-op, never drive-by, never skip verification.
 
 Core principle: **execute in order, one concern at a time, verify before advancing, reflect at the end.**
 
@@ -33,7 +33,7 @@ This skill is the orchestrator for the other companions in this repo. It does no
 
 | Phase | Companion invoked | 7 Laws alignment |
 |---|---|---|
-| Pre-flight environment check (optional, first-time or big session) | `workspace-surface-audit` | Law 1: Research Before Executing |
+| Pre-flight check that the files, plugins and MCP servers the list names exist | inline | Law 1: Research Before Executing |
 | Plan restatement + tagging + routing decision | `superpowers:writing-plans` (if plan > 3 items or > 150 LOC) else inline | Law 2: Plan Is Sacred |
 | Per-item specialist routing | `superpowers:*` / `simplify` / `schedule` / `loop` / `security-review` / `documentation-lookup` / `update-config` / `commit-commands:*` (see routing table) | Law 3: One Thing at a Time |
 | Per-item verification | `superpowers:verification-before-completion` or inline smallest-check | Law 4: Verify Before Reporting |
@@ -165,7 +165,7 @@ Phase 6 reflection scores the run against this declared negative prompt — if h
 
 ## Phase 1: Pre-Flight (Law 1 — Research)
 
-**If** the recommendation list references files, plugins, or MCP servers not obviously present in the current repo, **then** call `workspace-surface-audit` for a quick scan. Otherwise skip.
+**If** the recommendation list references files, plugins, or MCP servers not obviously present in the current repo, **then** confirm each one exists before restating the list: read the file, and list the plugins and MCP servers the agent has installed. Otherwise skip.
 
 Restate the recommendation list back in one compact block:
 
@@ -431,7 +431,6 @@ Restart the Claude Code session so the registry picks it up. **No other plugins 
 - `SKILL.md` (core) — the 7 Laws of AI Agent Discipline; this skill is its execution engine
 - `ralph.md` — autonomous multi-iteration loops for PRD-scale work
 - `superpowers.md` — routing table the agent reads to pick a skill for each kind of task
-- `workspace-surface-audit.md` — environment + plugin scan for the Law 1 pre-flight
 
 Install them together for the full continuous-improvement experience, or use this skill alone — it is self-contained.
 

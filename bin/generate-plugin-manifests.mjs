@@ -129,7 +129,6 @@ async function writePluginBundleReadme() {
         "- `proceed-with-the-recommendation` — the orchestrator itself",
         "- `ralph` — autonomous PRD-scale loop",
         "- `tdd-workflow` — one failing test, the smallest code that passes it, then the full suite, one behavior at a time",
-        "- `workspace-surface-audit` — environment + capability audit",
         "- The tier 1 and tier 2 skills, among them `gateguard`, `verification-loop`,",
         "  `goal-monitor` and `wild-risa-balance`.",
         "  `skills/README.md` lists every skill by tier. A skill is text the agent",
