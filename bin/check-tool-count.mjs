@@ -44,10 +44,10 @@ const ASSERTIONS = [
         label: "expert MCP tool count",
     },
     {
-        file: "README.md",
+        file: "docs/memory.md",
         pattern: /MCP tools \((\d+) of them/,
         mode: "expert",
-        label: "expert MCP tool count (README)",
+        label: "expert MCP tool count (docs/memory.md)",
     },
     {
         file: "QUICKSTART.md",

@@ -119,7 +119,9 @@ hooks/session.sh            → Legacy bash scripts from older installs. No curr
                               the plugin's hooks.json and the npm installer call the .mjs files
 ```
 
-Which hook runs on which event, with its default and its switch, is the table under "What turns on, what it costs, how to turn it off" in the [README](README.md).
+Which hook runs on which event, with its default and its switch, is the table under "What turns on, what it costs, how to turn it off" in [docs/discipline.md](docs/discipline.md#what-turns-on-what-it-costs-how-to-turn-it-off).
+
+The images under `assets/readme/`, which the README and the pages under `docs/` show, are drawn by `node bin/render-readme-assets.mjs --write` from real runs captured by `node bin/capture-readme-demos.mjs`, and the pillars image from the loop's own table in `src/lib/loop-stages.mts`. `node bin/check-agent-matrix.mjs --write` writes the agents map, the agent table and the loop table. A test fails when one drifts, and the release steps recapture them.
 
 ### Editing the CLI / MCP server / linter
 
@@ -179,7 +181,7 @@ npm run verify:all
 
 The chain stops at the first failing lint. With a new skill, expect `verify:skill-count` and then `verify:skill-count-prose` to fail: the repository states its skill count in several files, and each failure line names a file and the exact string it expects (for example `30 bundled skills`, `30 skills` or `31st skill`). Edit the named files. Two of them, `.claude-plugin/marketplace.json` and `plugins/continuous-improvement/.claude-plugin/plugin.json`, are generated: change the count in `src/lib/plugin-metadata.mts` and `package.json` instead, then run `npm run build` again. Done when `npm run verify:all` prints `OK` on every line and ends with a clean typecheck.
 
-**4. Add the rows no lint asks for.** Add your skill to the skills table in [README.md](README.md), the table in [docs/skills.md](docs/skills.md), the tier table in [skills/README.md](skills/README.md) and the [Law Coverage Matrix](#law-coverage-matrix) below. Done when a search for your skill name finds it in all four.
+**4. Add the rows no lint asks for.** Add your skill to the two tables in [docs/skills.md](docs/skills.md) (the short one by tier and the full one), the tier table in [skills/README.md](skills/README.md) and the [Law Coverage Matrix](#law-coverage-matrix) below. Done when a search for your skill name finds it in all four.
 
 **5. Run the tests.**
 
@@ -197,7 +199,7 @@ git commit -m "feat(skills): add <your-skill>, guidance for Law N"
 
 Done when `npm run verify:generated` exits 0 and `git status --short` lists no file from this change.
 
-A slash command is optional. If you also add `commands/<your-skill>.md`, `verify:command-count` requires a line for it in the README's "Slash commands" list and the same number in both `All N` counts there.
+A slash command is optional. If you also add `commands/<your-skill>.md`, `verify:command-count` requires a line for it in the "Slash commands" list of [docs/commands.md](docs/commands.md) and the same number in both `All N` counts there.
 
 ### Frontmatter rules
 
@@ -241,7 +243,7 @@ A skill fits when it gives the agent guidance for at least one of the 7 Laws, or
 
 - No test checks that a skill changes what an agent does. The lints check that the files, counts and catalogues agree with each other.
 - The [Law Coverage Matrix](#law-coverage-matrix) below is hand-maintained. Add your new skill to the right Law row when you ship it.
-- The skill tables in [README.md](README.md), [docs/skills.md](docs/skills.md) and [skills/README.md](skills/README.md) are hand-maintained. The "29 skills" count in them is checked by `verify:skill-count-prose`; the rows are not.
+- The skill tables in [docs/skills.md](docs/skills.md) and [skills/README.md](skills/README.md) are hand-maintained. The "29 skills" count in them is checked by `verify:skill-count-prose`; the rows are not.
 - Moving a skill between tiers is a manual edit to the frontmatter `tier:` field, and the maintainer makes that call.
 
 ## Testing

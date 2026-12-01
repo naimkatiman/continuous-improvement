@@ -13,4 +13,4 @@ Brand-aligned alias for [`/continuous-improvement`](continuous-improvement.md). 
 
 Run the workflow defined in [`continuous-improvement.md`](continuous-improvement.md). The `weekly` subcommand works identically.
 
-`/continuous-improvement` remains supported indefinitely for backward compatibility. Prefer `/seven-laws` going forward — it matches the brand and the SKILL.md spec.
+`/continuous-improvement` is the name the docs use, and `/seven-laws` is its alias. Both stay supported, and either one runs the same workflow.

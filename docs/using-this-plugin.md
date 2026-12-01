@@ -6,11 +6,30 @@ A practical guide to the plugin on Claude Code: what to invoke at each point of 
 
 Two pillars for a coding agent. Ambition is the `be-ambitious` skill: guidance for working on the goal behind a task, with a target and a check set first. Discipline is hooks, a local log and the 7 Laws of AI Agent Discipline, run as one loop (research, plan, implement, review, contemplate, relearn and learn, iterate). On the discipline side, three things do the work:
 
-- **Guard hooks.** `hooks/gateguard.mjs` denies an edit of an existing file the session has not read, and every destructive shell command. Other hooks ship switched off or log-only until you set a variable: the README's "What it refuses" table lists each one with its switch.
+- **Guard hooks.** `hooks/gateguard.mjs` denies an edit of an existing file the session has not read, and every destructive shell command. Other hooks ship switched off or log-only until you set a variable: the "What it refuses" table in [discipline.md](discipline.md#what-it-refuses) lists each one with its switch.
 - **A log and lessons.** `bin/observe.mjs` appends one redacted row per tool call to a local log, and `/recall` searches it. `/continuous-improvement` records a correction as a lesson when you run it, and `hooks/session.mjs` prints the lessons at 0.5 confidence and above (at most 10) into the next session's context. Nothing applies a lesson for you: it works because the model reads it.
 - **Skills and commands.** 29 skills and 30 slash commands. They are text the agent reads. No hook checks that the agent followed one.
 
 Only the first two run as code. When this page says a hook "denies", a script does it. When it says a skill "tells the agent to", the agent may or may not comply, and you check the result.
+
+## Is it for you?
+
+These two lists apply on every agent in the [agent table](../README.md#works-with-these-agents), not only on Claude Code.
+
+Use it if you:
+
+- give an agent goals bigger than one ticket and want a target and a check set before it starts
+- run a coding agent unattended or with approvals off, in a repository where a wrong `git reset --hard` or `rm -rf` costs real work, through Bash or PowerShell alike
+- use more than one agent and want the same refusals in each, from one hook file
+- want a searchable record of which tools ran in a repository, kept on your own disk
+- want CI to flag an agent run that edited without looking or finished without running a test
+
+Skip it if you:
+
+- want no added process starts. Every hook is a Node process; on Claude Code a shell command starts four
+- already maintain your own permission deny rules or `PreToolUse` hooks. This is the same mechanism with someone else's rules
+- expect a skill to be enforcement. Skills are text the agent reads, and the lessons are notes. Only hooks refuse
+- need a sandbox. The deny matches command text against a fixed rule list
 
 ## How to read the tables
 
@@ -69,7 +88,7 @@ If you do nothing else, do this. Each step ends in something you can check.
 | Classify friction in the log into typed lessons | `/harvest` | Clone |
 | Write or edit a skill | `superpowers:writing-skills` | Companion: `/plugin install superpowers@continuous-improvement` |
 | Review before merge | `/audit` for recent commits, with each finding confirmed before any fix. `/simplicity-review` for over-engineering in the diff and `/production-readiness-review` for a ranked list across five dimensions: these two report and change nothing | Ships |
-| Score a finished agent run | `ci-lint-transcript <file.jsonl>`, or the GitHub Action in the README. It runs after the session and refuses nothing in it | npm |
+| Score a finished agent run | `ci-lint-transcript <file.jsonl>`, or the GitHub Action in [discipline.md](discipline.md#unattended-runs-and-ci). It runs after the session and refuses nothing in it | npm |
 | Generate a command-line wrapper for a repository | `ci generate <repository-path>`. Known issue: the wrapper it writes prints nothing on Windows ([deferred.md](deferred.md)) | npm |
 
 ## What this plugin does not ship
@@ -79,11 +98,12 @@ So you do not go looking for them here:
 - **A scheduler or remote control.** Nothing in the plugin runs an agent on a timer or accepts work by email. Use your agent's own features for that.
 - **Hand-off to another vendor's coding agent.** `--target <agent> --hooks` installs the guard for other agents ([AGENT-SUPPORT.md](AGENT-SUPPORT.md)), but no command delegates a task from one agent to another.
 - **Media, voice or hardware.** No video generation, no voice input, no terminal or machine setup.
-- **A cross-project memory store.** The log is per repository, and so are the lessons unless you mark one global. Both live under `~/.claude/instincts/`. Claude Code's own auto memory is separate, and the README explains how the two overlap.
-- **A check that a skill was followed.** Only the hooks refuse anything. The full list of limits is the "Limits" section of the [README](../README.md).
+- **A cross-project memory store.** The log is per repository, and so are the lessons unless you mark one global. Both live under `~/.claude/instincts/`. Claude Code's own auto memory is separate, and [claude-code.md](claude-code.md#what-it-costs-on-claude-code) explains how the two overlap.
+- **A check that a skill was followed.** Only the hooks refuse anything. The full list of limits is the "Limits" section of the [README](../README.md#limits).
 
 ## See also
 
 - [skills.md](skills.md): the full 29-skill catalog, with the Law tag and the code behind each skill
 - [skill-use-cases.md](skill-use-cases.md): when to reach for each skill, and how to tell similar-sounding skills apart
-- [README](../README.md): install, every hook with its default and switch, and the limits
+- [README](../README.md): install, the loop and the limits
+- [discipline.md](discipline.md): every hook with its default and switch

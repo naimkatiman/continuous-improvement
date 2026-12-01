@@ -17,8 +17,8 @@ interface RepoOpts {
   beginner: number;
   /** Count claimed by docs/skills.md "MCP server (N tools)". */
   skillsClaim: number;
-  /** Count claimed by README.md "MCP tools (N of them". */
-  readmeClaim: number;
+  /** Count claimed by docs/memory.md "MCP tools (N of them". */
+  memoryClaim: number;
   /** Count claimed by QUICKSTART.md "MCP tools (N of them". */
   quickstartClaim: number;
   /** Count claimed by src/bin/mcp-server.mts "beginner (N tools)". */
@@ -31,7 +31,7 @@ function allCorrect(expert: number, beginner: number): RepoOpts {
     expert,
     beginner,
     skillsClaim: expert,
-    readmeClaim: expert,
+    memoryClaim: expert,
     quickstartClaim: expert,
     mcpClaim: beginner,
   };
@@ -53,8 +53,8 @@ function setupRepo(opts: RepoOpts): string {
     `Tier 2 skills, the MCP server (${opts.skillsClaim} tools), session hooks, /learn-eval.\n`,
   );
   writeFileSync(
-    join(root, "README.md"),
-    `Pick this if you want the MCP tools (${opts.readmeClaim} of them, including ci_plan_init), hooks, packs.\n`,
+    join(root, "docs", "memory.md"),
+    `Expert mode exposes all the MCP tools (${opts.memoryClaim} of them, including ci_plan_init).\n`,
   );
   writeFileSync(
     join(root, "QUICKSTART.md"),
@@ -91,12 +91,12 @@ describe("check-tool-count — integration", () => {
   });
 
   it("CLI exits 1 and names the stale claim when the expert count drifts (skills.md)", () => {
-    // Catalog grew to 19; README/QUICKSTART were bumped but docs/skills.md was missed.
+    // Catalog grew to 19; docs/memory.md and QUICKSTART were bumped but docs/skills.md was missed.
     const root = setupRepo({
       expert: 19,
       beginner: 4,
       skillsClaim: 18,
-      readmeClaim: 19,
+      memoryClaim: 19,
       quickstartClaim: 19,
       mcpClaim: 4,
     });

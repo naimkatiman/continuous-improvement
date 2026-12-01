@@ -15,7 +15,7 @@ function allCorrect(expert, beginner) {
         expert,
         beginner,
         skillsClaim: expert,
-        readmeClaim: expert,
+        memoryClaim: expert,
         quickstartClaim: expert,
         mcpClaim: beginner,
     };
@@ -31,7 +31,7 @@ function setupRepo(opts) {
     writeFileSync(join(root, "plugins", "expert.json"), JSON.stringify(toolsArray(opts.expert)));
     writeFileSync(join(root, "plugins", "beginner.json"), JSON.stringify(toolsArray(opts.beginner)));
     writeFileSync(join(root, "docs", "skills.md"), `Tier 2 skills, the MCP server (${opts.skillsClaim} tools), session hooks, /learn-eval.\n`);
-    writeFileSync(join(root, "README.md"), `Pick this if you want the MCP tools (${opts.readmeClaim} of them, including ci_plan_init), hooks, packs.\n`);
+    writeFileSync(join(root, "docs", "memory.md"), `Expert mode exposes all the MCP tools (${opts.memoryClaim} of them, including ci_plan_init).\n`);
     writeFileSync(join(root, "QUICKSTART.md"), `Pick this only if you want the MCP tools (${opts.quickstartClaim} of them, including ci_plan_init), hooks.\n`);
     writeFileSync(join(root, "src", "bin", "mcp-server.mts"), ` * Two modes: beginner (${opts.mcpClaim} tools) and expert (all tools).\n`);
     return root;
@@ -60,12 +60,12 @@ describe("check-tool-count — integration", () => {
         }
     });
     it("CLI exits 1 and names the stale claim when the expert count drifts (skills.md)", () => {
-        // Catalog grew to 19; README/QUICKSTART were bumped but docs/skills.md was missed.
+        // Catalog grew to 19; docs/memory.md and QUICKSTART were bumped but docs/skills.md was missed.
         const root = setupRepo({
             expert: 19,
             beginner: 4,
             skillsClaim: 18,
-            readmeClaim: 19,
+            memoryClaim: 19,
             quickstartClaim: 19,
             mcpClaim: 4,
         });

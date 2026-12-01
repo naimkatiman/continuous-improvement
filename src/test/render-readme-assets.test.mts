@@ -100,18 +100,28 @@ describe("README images", () => {
   });
 });
 
-describe("the README's use of the images", () => {
-  const readme = readFileSync(join(REPO_ROOT, "README.md"), "utf8");
-  const tags = [...readme.matchAll(/<img\b[^>]*\bsrc="(assets\/readme\/[^"]+)"[^>]*>/g)];
+// The README keeps three of the images. The others moved with their sections
+// to pages under docs/ on 2026-12-01, where the path to an image gains "../".
+const IMAGE_PAGES: readonly string[] = ["README.md", "docs/ambition.md", "docs/discipline.md", "docs/memory.md"];
+
+describe("the README's and the docs pages' use of the images", () => {
+  const pages = IMAGE_PAGES.map((file) => ({ file, text: readFileSync(join(REPO_ROOT, file), "utf8") }));
+  const readme = pages[0]!.text;
+  const tags = pages.flatMap((page) =>
+    [...page.text.matchAll(/<img\b[^>]*\bsrc="((?:\.\.\/)?assets\/readme\/[^"]+)"[^>]*>/g)].map((match) => ({ page: page.file, tag: match[0], src: match[1]! })),
+  );
 
   it("shows every image under assets/readme, each once, through an HTML img with alt text", () => {
     const drawn = [...renderReadmeAssets(committed).map((a) => a.file), AGENT_MAP_SVG].sort();
-    assert.deepEqual(tags.map((t) => t[1]).sort(), drawn);
-    for (const [tag] of tags) {
+    assert.deepEqual(tags.map((t) => t.src.replace(/^\.\.\//, "")).sort(), drawn);
+    for (const { page, tag, src } of tags) {
+      assert.equal(src.startsWith("../"), page.startsWith("docs/"), `${page}: ${src} must resolve from the page's own directory`);
       assert.match(tag, /\balt="[^"]{40,}"/, tag);
       assert.ok(tag.includes(` width="${IMAGE_WIDTH}"`), `${tag} is shown at the width it is drawn at`);
     }
-    assert.doesNotMatch(readme, /!\[[^\]]*\]\(assets\/readme\//, "a Markdown image's alt text is read by the claim scan; use <img>");
+    for (const page of pages) {
+      assert.doesNotMatch(page.text, /!\[[^\]]*\]\((?:\.\.\/)?assets\/readme\//, `${page.file}: a Markdown image's alt text is read by the claim scan; use <img>`);
+    }
   });
 
   // The owner's direction of 2026-11-25: the two pillars and the loop lead, and
@@ -120,15 +130,16 @@ describe("the README's use of the images", () => {
     const first = readme.indexOf("\n## ");
     const hero = readme.indexOf("assets/readme/pillars-loop.svg");
     assert.ok(hero > readme.indexOf("img.shields.io") && hero < first, "the pillars image sits above the first section");
-    assert.equal(tags[0]![1], "assets/readme/pillars-loop.svg", "it is the first image");
+    assert.equal(tags[0]!.src, "assets/readme/pillars-loop.svg", "it is the first image");
   });
 
-  it("shows the six-agent demo under Discipline, never above the first section", () => {
-    const demo = readme.indexOf("assets/readme/demo-force-push.svg");
-    const discipline = readme.indexOf("\n## Discipline\n");
-    const next = readme.indexOf("\n## ", discipline + 1);
-    assert.ok(discipline !== -1 && demo > discipline && demo < next, "the six-agent demo sits in the Discipline section");
-    assert.ok(demo > readme.indexOf("\n## "), "and below the first section heading");
+  it("shows the six-agent demo on the Discipline page under What it refuses, never in the README", () => {
+    const page = pages.find((p) => p.file === "docs/discipline.md")!.text;
+    const demo = page.indexOf("assets/readme/demo-force-push.svg");
+    const refuses = page.indexOf("\n## What it refuses\n");
+    const next = page.indexOf("\n## ", refuses + 1);
+    assert.ok(refuses !== -1 && demo > refuses && demo < next, "the six-agent demo sits under What it refuses");
+    assert.ok(!readme.includes("demo-force-push.svg"), "and the README does not show it");
   });
 });
 
