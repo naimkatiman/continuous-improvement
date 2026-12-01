@@ -52,15 +52,15 @@ function goodDocs() {
     };
 }
 describe("check-skill-count-prose — deriveCounts", () => {
-    it("derives 25 total / 7 tier-1 / 13 tier-2 / next 26 from the live repo", () => {
+    it("derives 24 total / 7 tier-1 / 12 tier-2 / next 25 from the live repo", () => {
         const c = deriveCounts(REPO_ROOT);
-        assert.equal(c.total, 25, `expected total 25, got ${c.total}`);
+        assert.equal(c.total, 24, `expected total 24, got ${c.total}`);
         assert.equal(c.core, 1);
         assert.equal(c.featured, 1);
         assert.equal(c.tier1, 7);
-        assert.equal(c.tier2, 13);
+        assert.equal(c.tier2, 12);
         assert.equal(c.companion, 3);
-        assert.equal(c.next, 26);
+        assert.equal(c.next, 25);
     });
     it("derives the breakdown from frontmatter on a fixture", () => {
         const root = setupSkillRepo({ feat: "featured", a: "1", b: "2", c: "2", d: "companion" });

@@ -9,6 +9,6 @@
   ],
   "negative": [
     { "prompt": "which branch am I on and is anything unpushed before I commit?", "owner": "reconcile" },
-    { "prompt": "check the worktree is the one this session owns before I write to it", "owner": "worktree-safety" }
+    { "prompt": "check the worktree is the one this session owns before I write to it", "owner": "reconcile" }
   ]
 }

@@ -46,7 +46,7 @@ Run the steps in order. Where a step has a Path A bullet and a Path B bullet, fo
      git ls-remote --heads origin "refs/heads/<feature-branch>"
      git worktree add --no-track --lock --reason "owner=<session-id>; purpose=/ship" -b "<feature-branch>" "<worktree-path>" "<base-sha>"
      ```
-     The local command must report no ref. The remote command must complete without a network or authentication error and return no matching ref. If either branch exists, choose another unique name. Use the current harness session ID as `<session-id>`. When there is none, generate a unique run token and reuse it through cleanup. The lock reason is this run's ownership record and a note to other sessions, not a write lock. Then run `worktree-safety` in the new checkout. Without that skill, check by hand: `git rev-parse --show-toplevel` prints `<worktree-path>`, the branch is `<feature-branch>`, HEAD is `<base-sha>`, and `git worktree list --porcelain` shows the lock reason naming the current session.
+     The local command must report no ref. The remote command must complete without a network or authentication error and return no matching ref. If either branch exists, choose another unique name. Use the current harness session ID as `<session-id>`. When there is none, generate a unique run token and reuse it through cleanup. The lock reason is this run's ownership record and a note to other sessions, not a write lock. Then check the new checkout: `git rev-parse --show-toplevel` prints `<worktree-path>`, the branch is `<feature-branch>`, HEAD is `<base-sha>`, and `git worktree list --porcelain` shows the lock reason naming the current session.
    - **Path B**: stay in the current checkout and keep every line the user wrote. Never delete, revert, stash, or rewrite it. If the current branch is `<base>`, `main`, `master` or `release/*`, first create a feature branch in place with `git switch -c "<feature-branch>"`, after the first three name checks above. That keeps commits and uncommitted edits and moves nothing. Otherwise the current branch is `<feature-branch>`. Then show what it contains against the merge-base:
      ```
      git log --oneline "origin/<base>..HEAD"
@@ -55,7 +55,7 @@ Run the steps in order. Where a step has a Path A bullet and a Path B bullet, fo
      ```
      Sort every changed file into one of three groups: part of the fix, unrelated, or unsure. Unrelated uncommitted files stay unstaged and untouched. Ask before going on if any file is unsure, or if commits on the branch hold work that is not this fix.
 
-   **Done when**, on Path A, the four hand checks hold in the new worktree. On Path B, the branch is not protected and the file list is printed with no file left unsure.
+   **Done when**, on Path A, the four checks hold in the new worktree. On Path B, the branch is not protected and the file list is printed with no file left unsure.
 3. **Reproduce (RED)**:
    - **Path A**: before any implementation code, write a test that reproduces the defect, run it, and watch it fail on the assertion about the defect. `tdd-workflow` has the full method. Without it, this bullet is the rule.
    - **Path B**: the fix stays exactly as written. Point to the test that covers it, in the diff or already in the suite, or add one. Show that it fails without the fix by running it against pre-fix code in a throwaway worktree, never by reverting or stashing in the user's checkout:

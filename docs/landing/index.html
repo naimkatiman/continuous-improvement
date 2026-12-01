@@ -668,7 +668,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
             <details class="hc-more">
               <summary>What it is given, and what backs it</summary>
               <dl class="facts">
-                <div><dt>The agent is given</dt><dd>The rule: finish and verify one task before the next. Skills <code>tdd-workflow</code>, <code>ship</code>, <code>worktree-safety</code>.</dd></div>
+                <div><dt>The agent is given</dt><dd>The rule: finish and verify one task before the next. Skills <code>tdd-workflow</code>, <code>ship</code>.</dd></div>
                 <div><dt>A hook</dt><dd><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/hooks/gateguard.mjs"><code>hooks/gateguard.mjs</code></a> denies destructive commands on every matching call, with no switch. With <code>CI_HOOKPACK_GATE=block</code>, <a href="https://github.com/naimkatiman/continuous-improvement/blob/main/hooks/hook-pack.mjs"><code>hooks/hook-pack.mjs</code></a> denies a push to <code>main</code>, <code>master</code> or <code>release/*</code> and a commit staging more than 15 files. No hook checks "one thing at a time" itself.</dd></div>
                 <div><dt>Default</dt><dd>On after install</dd></div>
                 <div><dt>Switch</dt><dd>None</dd></div>
@@ -1210,7 +1210,7 @@ Destructive Bash gates EVERY call — clearance is not cached.
           <h3 style="margin-top:18px">Also in the bundle, not hooks.</h3>
           <ul class="plain">
             <li><b>An MCP server</b>, registered by the plugin and local to your machine: 19 tools for search, lessons, goal checks and planning files.</li>
-            <li><b>25 skills, 30 commands, 3 agents.</b> Prose the model reads on request. Only the hooks, the MCP server and the command-line tools execute.</li>
+            <li><b>24 skills, 30 commands, 3 agents.</b> Prose the model reads on request. Only the hooks, the MCP server and the command-line tools execute.</li>
             <li><b><code>ci-reconcile</code></b>: git ground truth as a command with an exit code (Exhibit G).</li>
             <li><b>A GitHub Action</b>, <code>naimkatiman/<wbr>continuous-improvement@v3</code>: lints an agent transcript in CI and outputs a score from 0 to 100.</li>
           </ul>
@@ -1458,7 +1458,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
         <div class="drawer">
           <ul class="plain">
             <li><b>Session start:</b> nothing when the repository has no lesson at 0.5 or above. Otherwise a header and up to 10 lines, 1,500 characters at most, about 375 tokens (Exhibit F).</li>
-            <li><b>Skill and command listing:</b> 38 names with descriptions. <code class="nb">claude plugin details</code> projected the always-on cost at about 4,500 tokens on Claude Code v2.1.325 for an earlier set of 41 names (before <code>be-ambitious</code> was added and <code>token-budget-advisor</code>, <code>strategic-compact</code>, <code>state-reconciliation</code> and <code>recovery-classification</code> were retired), MCP tools not counted, and counts <code>agents/README.md</code> as a fourth agent.</li>
+            <li><b>Skill and command listing:</b> 37 names with descriptions. <code class="nb">claude plugin details</code> projected the always-on cost at about 4,500 tokens on Claude Code v2.1.325 for an earlier set of 41 names (before <code>be-ambitious</code> was added and <code>token-budget-advisor</code>, <code>strategic-compact</code>, <code>state-reconciliation</code>, <code>recovery-classification</code> and <code>worktree-safety</code> were retired), MCP tools not counted, and counts <code>agents/README.md</code> as a fourth agent.</li>
             <li><b>MCP tool definitions:</b> 19 tools, 8,279 characters (about 2,070 tokens), unless your client defers tool schemas.</li>
             <li><b>Agent listing:</b> 3 agents, 574 characters.</li>
             <li><b>A denied call:</b> the deny reason. About 300 characters for a destructive command, two lines for a blind edit.</li>
@@ -1530,7 +1530,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
         <li><details><summary>The typecheck gate is TypeScript only.</summary><p>It needs <code>tsconfig.json</code> at the project root and a <code>typecheck</code> script or the project's own TypeScript, else it allows silently. It allows the turn after 25 seconds.</p></details></li>
         <li><details><summary>The blind-edit check trusts the log.</summary><p>A listing that prints a file's name counts as a look, and with no log for the project yet every edit is allowed.</p></details></li>
         <li><details><summary>Lessons are notes.</summary><p>Confidence is a number on a file. <code>ci_reinforce</code> raises it by 0.15 or lowers it by 0.1, up to 0.9. No code applies a lesson.</p></details></li>
-        <li><details><summary>The skills are prose.</summary><p>The project's own <a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/audits/2026-11-20-frontier-model-audit.md">audit</a> marked 10 of the 28 skills for retirement, 4 to merge and 14 to slim. Four of the 10 have been retired since: <code>token-budget-advisor</code>, <code>strategic-compact</code>, <code>state-reconciliation</code> and <code>recovery-classification</code>.</p></details></li>
+        <li><details><summary>The skills are prose.</summary><p>The project's own <a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/audits/2026-11-20-frontier-model-audit.md">audit</a> marked 10 of the 28 skills for retirement, 4 to merge and 14 to slim. Five of the 10 have been retired since: <code>token-budget-advisor</code>, <code>strategic-compact</code>, <code>state-reconciliation</code>, <code>recovery-classification</code> and <code>worktree-safety</code>.</p></details></li>
         <li><details><summary>Two commands need a clone.</summary><p><code>/harvest</code> and <code>/companion-preference</code> run <code class="nb">node bin/…</code> from the repository root, which neither install sets up.</p></details></li>
         <li><details><summary>No Node, no hooks.</summary><p>Every registration calls <code>node</code>. Without it on your PATH the registrations fail and no rule runs.</p></details></li>
         <li><details><summary>Not tested on macOS.</summary><p>CI runs Linux. The captures on this page ran on Windows 11. No dated eval compares sessions with and without the plugin, so this page does not say it improves results.</p></details></li>
@@ -1611,7 +1611,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
   <section class="colo" aria-labelledby="h-col">
     <h2 class="vh" id="h-col">Colophon</h2>
     <ul class="colophon">
-      <li><span class="v">25</span><span class="k">Bundled skills</span></li>
+      <li><span class="v">24</span><span class="k">Bundled skills</span></li>
       <li><span class="v">0</span><span class="k">Runtime deps</span></li>
       <li><span class="v">5,125</span><span class="k">Tests in the suite</span></li>
       <li><span class="v">MIT</span><span class="k">License</span></li>
