@@ -1,7 +1,7 @@
 ---
 name: handoff
 tier: "2"
-description: "Has the agent write a one-screen handoff note a fresh agent can pick up tomorrow: the goal, the current state, decisions not recorded elsewhere, open questions, the next step and the skills to load, written to a mktemp path. Use when stopping today with the task not finished, when context is nearly full, or before switching repository or branch. Not for a session that continues with the same agent (use strategic-compact). Ported from mattpocock/skills under MIT. Guidance for Law 5 (Reflect After Every Session)."
+description: "Has the agent write a one-screen handoff note a fresh agent can pick up tomorrow: the goal, the current state, decisions not recorded elsewhere, open questions, the next step and the skills to load, written to a mktemp path. Use when stopping today with the task not finished, when context is nearly full, or before switching repository or branch. Not for a session that continues with the same agent (run /compact at a phase boundary instead). Ported from mattpocock/skills under MIT. Guidance for Law 5 (Reflect After Every Session)."
 argument-hint: "What will the next session be used for?"
 origin: https://github.com/mattpocock/skills
 ---
@@ -23,7 +23,7 @@ If the user passed arguments, treat them as a description of what the next sessi
 ## When to fire it
 
 - End of a working session that did not finish the task — you want the next agent to pick up cold without re-reading the whole transcript.
-- Context budget approaching the ceiling and `/compact` would lose load-bearing state — write a handoff doc first, then compact.
+- Context budget approaching the ceiling and `/compact` would lose load-bearing state — write a handoff doc first, then compact. Compact at a phase boundary (after research, once the plan is written down, after a failed approach, before unrelated work), not in the middle of an implementation. Give `/compact` a one-line focus for the next phase, and re-read the plan file afterwards instead of trusting the summary.
 - Switching from one repo or branch to another mid-session — capture what was decided in the active context before the swap.
 - Before invoking a long-running autonomous loop (`/ralph`, `/loop`) that will run while you are away.
 
@@ -50,7 +50,6 @@ Anything that is already captured elsewhere gets a path or URL pointer, not a du
 
 ## Companion / alternative skills
 
-- [`strategic-compact`](./strategic-compact.md) — compact the current session at a phase boundary instead of writing a handoff doc. Use when the session continues with the same agent.
 - `superpowers:writing-plans` — produce the plan doc the handoff can reference instead of duplicating.
 
 ## Attribution

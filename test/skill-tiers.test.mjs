@@ -127,7 +127,7 @@ describe("renderBundledSkillsReadme", () => {
             },
             { name: "gateguard", tier: "1", description: "Fact gate." },
             { name: "verification-loop", tier: "1" },
-            { name: "strategic-compact", tier: "2", description: "Phase-boundary compaction." },
+            { name: "example-skill", tier: "2", description: "An example tier-2 skill." },
             { name: "ralph", tier: "companion", description: "Autonomous loop." },
         ]);
     }
