@@ -2,7 +2,7 @@
 
 [`docs/skills.md`](skills.md) is the **catalog** (what each skill *is*). This page is the **decision guide** (when to *reach for it*, and how to tell two similar-sounding skills apart).
 
-The plugin ships **28 skills** (1 core + 1 featured + 7 tier-1 + 16 tier-2 + 3 always-bundled companions). Most confusion is not "what does this skill do" — it is "I have four skills that all sound like *stop and check first*; which one is this situation?" The [disambiguation section](#4-disambiguation--this-not-that) is the answer to that.
+The plugin ships **27 skills** (1 core + 1 featured + 7 tier-1 + 15 tier-2 + 3 always-bundled companions). Most confusion is not "what does this skill do" — it is "I have four skills that all sound like *stop and check first*; which one is this situation?" The [disambiguation section](#4-disambiguation--this-not-that) is the answer to that.
 
 ---
 
@@ -38,7 +38,7 @@ The marketplace ships **5 plugins**: 1 native + 4 vendored, pinned-SHA snapshots
 | `ruflo-swarm` (ruvnet, v0.2.0) | Situational | You need multi-agent **swarm** coordination — `swarm_*`/`agent_*` MCP tools, Monitor streams, worktree isolation, `/swarm` + `/watch` |
 | `oh-my-claudecode` (Yeachan-Heo, v5.3.0) | Situational | You want heavy multi-agent orchestration (ultragoal, autopilot, team, trace). **Overlaps** `ralph`/`superpowers` — pick per task, do not run all three at once |
 
-**Where to start:** the `continuous-improvement` plugin alone. It installs all 28 skills, the hooks and the MCP server, and no companion is required. "Beginner" and "expert" are modes of the npm installer and of the MCP server, not sets of skills or plugins: [`docs/skills.md`](skills.md#what-beginner-and-expert-mean) has the detail. Add a companion only when its specialty (workflow skills, swarm, SDLC depth, multi-agent ops) is the actual task.
+**Where to start:** the `continuous-improvement` plugin alone. It installs all 27 skills, the hooks and the MCP server, and no companion is required. "Beginner" and "expert" are modes of the npm installer and of the MCP server, not sets of skills or plugins: [`docs/skills.md`](skills.md#what-beginner-and-expert-mean) has the detail. Add a companion only when its specialty (workflow skills, swarm, SDLC depth, multi-agent ops) is the actual task.
 
 ---
 
@@ -99,8 +99,7 @@ Bounded blast radius is not a separate skill: set `CI_GATEGUARD_TARGET_LOCK=bloc
 
 | Skill | Reach for it when… | Not for… |
 |---|---|---|
-| `strategic-compact` | Mid-task at a phase boundary (research→plan, plan→implement, debug→next) and context is filling | End of session (use `handoff`) |
-| `handoff` | End of session — compact everything into a portable brief a fresh agent can pick up cold | Mid-task trimming (use `strategic-compact`) |
+| `handoff` | End of session — compact everything into a portable brief a fresh agent can pick up cold | Mid-task trimming (run `/compact` yourself at a phase boundary) |
 | `skill-distillation` | A tool sequence has worked 3+ times and you want it captured as a reusable draft instinct | A one-off; there is nothing to distill |
 
 ### Routers / activators
@@ -162,10 +161,10 @@ The skills that get confused, separated by the one word that distinguishes them.
 - `recall` — **reads** the past (search before deriving). Law 1.
 - `skill-distillation` — **writes** the past (capture a repeated success). Law 7.
 
-### The two "context window" skills
+### The "context window" skill and `/compact`
 
-- `strategic-compact` — compact **mid-task** at a phase boundary.
 - `handoff` — compact **at end-of-session** into a portable brief.
+- `/compact` is Claude Code's own command, not a skill in this plugin. Run it **mid-task** at a phase boundary, when the same agent continues.
 
 ### The two "router" skills
 
@@ -196,7 +195,7 @@ The skills that get confused, separated by the one word that distinguishes them.
 | My change works, but is it over-engineered? | `simplicity-review` (review mode reports, apply mode trims) |
 | I want this done the way the best in the field would do it | `be-ambitious` |
 | Am I drifting off the goal? | `goal-monitor` |
-| Running low on context, mid-task | `strategic-compact` |
+| Running low on context, mid-task | `handoff` (write the doc first, then run `/compact` at a phase boundary) |
 | Wrapping up for the next session | `handoff` |
 | A big PRD to grind through | `ralph` |
 | This sequence has worked 3× — stop re-deriving it | `skill-distillation` |

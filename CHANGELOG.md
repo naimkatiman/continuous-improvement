@@ -9,6 +9,7 @@ All notable changes to this skill are documented here.
 ### Changed
 
 - **`token-budget-advisor` retired**: the 2026-11-20 audit marked the skill to retire, and the 2026-06-10 audit before it found that default instruction-following on depth and output styles already cover it. The skill was prose only, with no command, hook or script, so nothing that runs changed. The agent no longer offers the four-level depth menu before answering. The bundle is now 28 skills and 30 commands.
+- **`strategic-compact` retired**: the 2026-11-20 audit marked the skill to retire, and the 2026-06-10 audit before it found that Claude Code's own `/compact` and automatic compaction already cover it. The skill was prose only, with no command, hook or script, so nothing that runs changed. One rule from it moved into `handoff`: compact at a phase boundary and not in the middle of an implementation, and give `/compact` a one-line focus for the next phase. The bundle is now 27 skills and 30 commands.
 
 ### Tests
 

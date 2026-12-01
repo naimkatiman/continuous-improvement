@@ -8,7 +8,7 @@
   ],
   "negative": [
     { "prompt": "write the note for the next agent, I have to stop and the task is half done", "owner": "handoff" },
-    { "prompt": "context is almost full, is now a good moment to compact?", "owner": "strategic-compact" },
+    { "prompt": "context is almost full, is now a good moment to compact?", "owner": "handoff" },
     { "prompt": "the goal is vague, turn it into acceptance criteria we can check off", "owner": "intent-driven-development" }
   ]
 }
