@@ -7,7 +7,7 @@ origin: https://github.com/mattpocock/skills
 
 # /grill-me — Interrogate the plan before executing it
 
-Ported verbatim in behavior from [mattpocock/skills `productivity/grill-me`](https://github.com/mattpocock/skills/blob/main/skills/productivity/grill-me/SKILL.md) (MIT, © 2026 Matt Pocock). Cold-storage snapshot at [`third-party/mattpocock-skills/skills/productivity/grill-me/SKILL.md`](../third-party/mattpocock-skills/skills/productivity/grill-me/SKILL.md); SHA pin in [`third-party/MANIFEST.md`](../third-party/MANIFEST.md).
+Ported from [mattpocock/skills `productivity/grill-me`](https://github.com/mattpocock/skills/blob/9fecab929abb904c68ce3366a1781df31ab22832/skills/productivity/grill-me/SKILL.md) (MIT, © 2026 Matt Pocock) as it stood at commit `9fecab9`. That file is kept unchanged at [`third-party/mattpocock-skills/skills/productivity/grill-me/SKILL.md`](../third-party/mattpocock-skills/skills/productivity/grill-me/SKILL.md), snapshot date 2026-05-11, with the full SHA in [`third-party/MANIFEST.md`](../third-party/MANIFEST.md). "What this skill does" below restates its three paragraphs, and the other sections were written for this repository. The snapshot is frozen at that commit and cannot show later upstream changes, so [upstream `main`](https://github.com/mattpocock/skills/blob/main/skills/productivity/grill-me/SKILL.md) may differ from this port, including in how many questions it asks per turn.
 
 ## What this skill does
 

@@ -33,8 +33,8 @@ Stress-test the current plan or design by interviewing the user one question at 
 
 ## Skill file
 
-Full behavior is defined in [`skills/grill-me.md`](../skills/grill-me.md). The verbatim upstream cold-storage copy lives at [`third-party/mattpocock-skills/skills/productivity/grill-me/SKILL.md`](../third-party/mattpocock-skills/skills/productivity/grill-me/SKILL.md); SHA pin in [`third-party/MANIFEST.md`](../third-party/MANIFEST.md).
+Full behavior is defined in [`skills/grill-me.md`](../skills/grill-me.md). The upstream file it was ported from is kept unchanged at [`third-party/mattpocock-skills/skills/productivity/grill-me/SKILL.md`](../third-party/mattpocock-skills/skills/productivity/grill-me/SKILL.md): the copy at commit `9fecab9`, snapshot date 2026-05-11, with the full SHA in [`third-party/MANIFEST.md`](../third-party/MANIFEST.md). The snapshot cannot show later upstream changes, so [upstream `main`](https://github.com/mattpocock/skills/blob/main/skills/productivity/grill-me/SKILL.md) may differ from this command, including in how many questions it asks per turn.
 
 ## Attribution
 
-Ported from [mattpocock/skills `productivity/grill-me`](https://github.com/mattpocock/skills/blob/main/skills/productivity/grill-me/SKILL.md) (MIT, © 2026 Matt Pocock).
+Ported from [mattpocock/skills `productivity/grill-me`](https://github.com/mattpocock/skills/blob/9fecab929abb904c68ce3366a1781df31ab22832/skills/productivity/grill-me/SKILL.md) (MIT, © 2026 Matt Pocock) as it stood at commit `9fecab9`.
