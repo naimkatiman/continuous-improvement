@@ -1,11 +1,11 @@
 ---
 name: swarm
-description: "Fan out N parallel sub-agents on isolated worktrees with a shared contract test, produce a comparison report. Driven by report.html horizon item 'Parallel Provider-Migration Agents' — pick winners from real evidence instead of discovering tier limits in production."
+description: "Fan out N parallel sub-agents on isolated worktrees against one shared contract test, then produce a comparison report, so a winner is picked from measured evidence before anything reaches production. Merges nothing."
 ---
 
 # /swarm
 
-Parallel-agent fan-out for evidence-based decision-making. Driven by the user's session report: provider-swap epics (Trading Economics → Forex Factory, ETF → CFD, Finnhub → R StocksTrader, Stooq removal) each took multiple sessions and hit fallback bugs in production because alternatives were not vetted upfront.
+Parallel-agent fan-out for choosing between candidates on evidence. Use it to vet the alternatives up front, each against the same contract test, instead of adopting one and finding its limits in production.
 
 This command does not replace the `superpowers:dispatching-parallel-agents` skill — it builds on top of it with a contract-pinned, worktree-isolated, comparison-report shape.
 
@@ -13,7 +13,7 @@ This command does not replace the `superpowers:dispatching-parallel-agents` skil
 
 The right trigger is "I need to pick between N options and I have a contract test that defines what 'works' means." Examples:
 
-- Evaluating N candidate providers behind a shared interface (the report's recurring need)
+- Evaluating N candidate providers behind a shared interface
 - Trying N candidate refactors against the same test suite
 - Prototyping N candidate library upgrades and measuring which breaks the fewest tests
 - Generating N candidate UI designs that all pass the same accessibility + performance budget
@@ -42,7 +42,7 @@ Do NOT use this command for:
 
 ## Topology
 
-The default topology is **flat fan-out** — all agents run in parallel, no inter-agent communication. This matches the report's actual gap (provider migrations were each independent prototypes).
+The default topology is **flat fan-out**: all agents run in parallel, with no inter-agent communication. It fits candidates that are independent prototypes.
 
 When `ruflo-swarm` is installed (`/plugin install ruflo-swarm@continuous-improvement`), an alternate topology becomes available: `hierarchical-mesh` with a coordinator role brokering stage hand-off. Activate via `/swarm --topology hierarchical-mesh`.
 
@@ -73,7 +73,7 @@ Long swarm runs feel opaque. When `ruflo-swarm:monitor-stream` is installed, thi
 
 ## Composition
 
-This command activates the unified `/superpowers` dispatcher and routes through:
+This command follows the `/superpowers` routing table and uses, where installed:
 
 - `superpowers:dispatching-parallel-agents` for the fan-out shape
 - `ruflo-swarm:swarm-init` (when installed) for contract-pinned bootstrap
@@ -93,9 +93,9 @@ This command activates the unified `/superpowers` dispatcher and routes through:
 ```
 /swarm "Pick the next market data provider"
 
-Candidates: Swissquote, R StocksTrader, Twelve Data, Finnhub
+Candidates: provider-a, provider-b, provider-c, provider-d
 Contract: tests/contracts/provider-contract.test.ts
-Rubric: PASS/FAIL per contract test, p50/p99 latency, symbol coverage for 50 tracked instruments, free-tier limits, monthly cost at expected volume
+Rubric: PASS/FAIL per contract test, p50/p99 latency, symbol coverage for the tracked instruments, free-tier limits, monthly cost at expected volume
 ```
 
-The orchestrator opens four worktrees, runs four agents in parallel, produces `reports/market-data-provider/{swissquote,rstockstrader,twelve-data,finnhub}.md`, and a `decision-matrix.md` with the recommended winner cited from the rubric.
+The agent opens four worktrees, runs four sub-agents in parallel, produces `reports/market-data-provider/{provider-a,provider-b,provider-c,provider-d}.md`, and a `decision-matrix.md` with the recommended winner cited from the rubric.

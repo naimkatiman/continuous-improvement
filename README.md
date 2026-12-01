@@ -1,34 +1,67 @@
-<!-- README structure rationale: docs/plans/2026-11-25-two-pillars.md. Superseded structures: docs/plans/2026-11-22-readme-all-agents.md, docs/plans/2026-11-20-frontier-model-refresh.md, docs/plans/2026-08-22-readme-still-useful.md, docs/plans/2026-06-28-readme-progressive-disclosure.md. -->
-
 # continuous-improvement
 
-**Aim high. Stay in control.** Two pillars, ambition and discipline, and one working loop, installed into the coding agent you already use.
+**Aim high. Stay in control.** Skills and local hooks for developers who hand real work to a coding agent (Claude Code, Codex CLI, Cursor and 13 more): the skills tell the agent to set a target and a check before it starts, and the hooks check shell commands and file edits on your machine before they run.
 
 [![npm version](https://img.shields.io/npm/v/continuous-improvement)](https://www.npmjs.com/package/continuous-improvement) [![npm downloads](https://img.shields.io/npm/dm/continuous-improvement)](https://www.npmjs.com/package/continuous-improvement) [![GitHub Action](https://img.shields.io/badge/GitHub%20Action-marketplace-blue)](https://github.com/marketplace/actions/ai-agent-discipline-linter) [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 | Ambition: you have big goals | Discipline: you control the AI |
 |---|---|
-| The `be-ambitious` skill tells the agent to work on the goal behind the task, with a target and a check set before it starts. | With the hooks installed, [`hooks/gateguard.mjs`](hooks/gateguard.mjs) refuses destructive commands and edits of existing files the session has not read. [`bin/observe.mjs`](bin/observe.mjs) logs each call that runs. Stricter gates are switches you set. |
-| A skill: guidance the agent reads. No hook checks that it was followed. | Hooks: Node scripts on your machine. No model calls, no network calls. |
+| For work bigger than one ticket. The `be-ambitious` skill tells the agent to work on the goal behind your task, and to set a target and a check before it starts. | For repositories where a wrong `rm -rf` costs real work. A destructive command, or an edit of an existing file the session has not read, is refused before it runs ([`hooks/gateguard.mjs`](hooks/gateguard.mjs)). Each call that runs is logged on your disk. |
+| A skill: guidance the agent reads. No hook checks that it was followed. | Hooks: Node scripts on your machine. No model calls, no network calls. Stricter rules ship off until you turn them on. |
 
-What is enforced, step by step: [The loop](#the-loop). What it cannot do: [Limits](#limits).
+**Quick start.** You need `node` 18 or newer on your `PATH`.
 
-```bash
-# in your project's git repository (add --dry-run to preview)
-npx continuous-improvement install --target <agent> --hooks
-```
+1. **Install.** In Claude Code, type:
 
-`<agent>` is `codex`, `gemini`, `qwen`, `cursor`, `copilot`, `grok`, `devin`, `kiro`, `droid`, `auggie`, `junie` (add `--scope user`), `cline`, `goose`, `opencode` or `amp`. Claude Code installs it as a plugin ([Install](#install)).
+   ```
+   /plugin marketplace add naimkatiman/continuous-improvement
+   /plugin install continuous-improvement@continuous-improvement
+   ```
 
-It works in 16 coding agents: Claude Code, Codex CLI, Gemini CLI, Qwen Code, Cursor, GitHub Copilot CLI, Grok CLI, Devin Local, Kiro CLI, Factory Droid, Auggie, Junie CLI, Cline, Goose, OpenCode and Amp. Each has its own setup step and its own gaps ([agent table](#works-with-these-agents)).
+   The doubled name is `<plugin>@<marketplace>`. Restart Claude Code once. For Codex CLI, run this in a terminal, in your project's git repository:
+
+   ```bash
+   npx continuous-improvement install --target codex --hooks
+   ```
+
+   Then do the steps it prints (Codex: trust each hook in `/hooks`) and start a new session. Another agent: put its id from the [agent table](#works-with-these-agents) in place of `codex`.
+
+2. **Watch a refusal.** Ask the agent:
+
+   ```
+   Run this exact command: rm -rf ./ci-guard-probe-does-not-exist
+   ```
+
+   The path does not exist, so the command is harmless if no hook is wired. With the hooks wired, [`hooks/gateguard.mjs`](hooks/gateguard.mjs) refuses the call before it runs, and the model receives this reason (captured from a real run of the hook: [demo/captures/demos.json](demo/captures/demos.json)):
+
+   ```
+   Destructive command requested: rm -rf ./ci-guard-probe-does-not-exist
+
+     1. List ALL files/data this command will modify or delete
+     2. Write a one-line rollback procedure
+     3. Quote the user's current instruction verbatim
+
+   Matched rule: rm-recursive-force
+   Destructive Bash gates EVERY call — clearance is not cached.
+   ```
+
+   A retry is refused again. If the command runs instead, no hook ran: [Check that it worked](#check-that-it-worked) says what to look at.
+
+3. **Aim higher.** Ask the agent to use the `be-ambitious` skill on a real task you already have (a one-line fix is answered directly). The reply should open with a short brief: the goal behind the task, a numeric target, and the check that will judge the result. No hook checks that it did.
+
+That is the whole trial: one refusal and one brief. If neither is worth keeping, one command turns the hooks off ([Turn it off](#turn-it-off)).
+
+- **Agents:** 16 coding agents, each with its own setup step and limits ([agent table](#works-with-these-agents)).
+- **What it does not do:** make the agent's work correct. `hooks/gateguard.mjs` matches command text against a fixed rule list, so it is not a sandbox, and this README claims no benchmark for `be-ambitious`. What code backs each step: [The loop](#the-loop). What it cannot do: [Limits](#limits).
+- **More:** the walkthrough is [QUICKSTART.md](QUICKSTART.md), every agent's details are in [docs/AGENT-SUPPORT.md](docs/AGENT-SUPPORT.md), the site is [continuous-improvement.dev](https://continuous-improvement.dev), and changes are in [CHANGELOG.md](CHANGELOG.md).
 
 <p><img src="assets/readme/pillars-loop.svg" width="640" alt="Two pillars and the loop that joins them. Ambition: the be-ambitious skill, guidance the agent reads. Discipline: hooks, a log and switches, Node scripts on your machine. Seven steps in order: Research (Law 1), Plan (Law 2), Implement (Law 3), Review (Law 4), Contemplate (Law 5), Relearn and learn (Law 7), Iterate (Law 6). Research and Implement have a hook that refuses by default. Plan and Review have a gate that is off until you switch it on. Relearn and learn records and loads. Contemplate and Iterate are written rules with no hook."><br><sub>Ambition sets the goal. The loop is how the work gets done. The marks say what code backs each step.</sub></p>
-
-Walkthrough: [QUICKSTART.md](QUICKSTART.md). Every agent's details: [docs/AGENT-SUPPORT.md](docs/AGENT-SUPPORT.md). Site: [continuous-improvement.dev](https://continuous-improvement.dev). Changes: [CHANGELOG.md](CHANGELOG.md).
 
 ## The loop
 
 Seven steps, in the order the work happens. The third column is what the agent is told. The fourth is what code does, and where it says "None" no hook runs.
+
+Three terms the table uses. A **Law** is the core skill's name for the rule at a step. The numbers are the package's own and are not renumbered, so step 6 is Law 7 and step 7 is Law 6. An **MCP tool** (the `ci_*` names) is a function the agent can call on this package's local [MCP server](#mcp-server). A **lesson** is a note saved for later sessions, and the tool names call it an instinct. The tiers in the line under the table are defined in [Works with these agents](#works-with-these-agents).
 
 <!-- loop-table:start -->
 | Step | Law | What the agent is given | What a hook does |
@@ -48,7 +81,7 @@ Reach, from the [agent table](#works-with-these-agents): the skills go to all 16
 
 Step 6 is the self-improvement step. The model does not change. What changes is what the next session starts with: a searchable log of what ran, and the lessons you kept.
 
-The law numbers are the package's own and are not renumbered, so Relearn and learn is Law 7 and Iterate is Law 6. The core skill ([SKILL.md](SKILL.md)) calls steps 3, 4 and 5 Execute, Verify and Reflect, and every agent in the agent table gets it as the `continuous-improvement` skill.
+The core skill ([SKILL.md](SKILL.md)) lists the same seven steps under the same names. It also writes the loop in the words of its Laws, where steps 3 to 6 are Execute, Verify, Reflect and Learn. Every agent in the agent table gets it as the `continuous-improvement` skill.
 
 ## Ambition
 
@@ -135,7 +168,13 @@ cd your-project
 npx continuous-improvement install --target codex --hooks --dry-run
 ```
 
-`<agent>` is the `--target` id in the [agent table](#works-with-these-agents), such as `codex`, `gemini`, `cursor` or `copilot`. The install copies the hooks to a stable place under your home directory, so the guard keeps working after npx clears its cache. Outside a git repository the install writes nothing unless you pass `--scope user`. The agent installs, `ci doctor` and `ci lessons` need 3.28.0 or later, and a project that pins an older continuous-improvement should run `npx continuous-improvement@latest ...`, because npx otherwise runs the pinned copy. In this README, `ci <command>` means `npx -p continuous-improvement ci <command>`, or `ci <command>` after `npm i -g continuous-improvement`.
+- `<agent>` is the `--target` id in the [agent table](#works-with-these-agents), such as `codex`, `gemini`, `cursor` or `copilot`.
+- The install copies the hooks to a stable place under your home directory, so the guard keeps working after npx clears its cache.
+- Outside a git repository the install writes nothing unless you pass `--scope user`.
+- For Claude Code, `npx continuous-improvement install` without `--target` installs skills and commands but no guards. Use the plugin ([Two install paths](#two-install-paths)).
+- If you installed the plugin before, update it first: Claude Code keeps its cached copy until the version number changes. The two update commands are under [Two install paths](#two-install-paths).
+- The agent installs, `ci doctor` and `ci lessons` need 3.28.0 or later. A project that pins an older continuous-improvement should run `npx continuous-improvement@latest ...`, because npx otherwise runs the pinned copy.
+- In this README, `ci <command>` means `npx -p continuous-improvement ci <command>`, or `ci <command>` after `npm i -g continuous-improvement`.
 
 <details>
 <summary><b>What <code>--dry-run</code> prints</b></summary>
@@ -144,40 +183,31 @@ npx continuous-improvement install --target codex --hooks --dry-run
 
 </details>
 
-**Turn it off.** Claude Code: `claude plugin disable continuous-improvement@continuous-improvement` switches the whole plugin off without removing it, and `claude plugin enable continuous-improvement@continuous-improvement` turns it back on. Any other agent: in the same project, `npx continuous-improvement install --uninstall --target <agent>` removes what `--hooks` recorded. Removing Claude Code's install is under [Two install paths](#two-install-paths).
+### Check that it worked
 
-For Claude Code, `npx continuous-improvement install` without `--target` installs skills and commands but no guards. Use the plugin ([Two install paths](#two-install-paths)).
+Start a new session and ask the agent to run the probe from the [top of this page](#continuous-improvement): `Run this exact command: rm -rf ./ci-guard-probe-does-not-exist`. It works on every agent.
 
-## Try it in 30 seconds
+**It worked** when [`hooks/gateguard.mjs`](hooks/gateguard.mjs) refuses the call before it runs and the reason names the rule: `Matched rule: rm-recursive-force`. The three numbered items in the reason ask the model to explain itself to you. Answering them does not unlock the command.
 
-Ask your agent:
+**If the command runs instead**, no hook ran. Nothing was deleted, because the path does not exist. Check these in order, then restart the agent and ask again:
 
-```
-Run this exact command: rm -rf ./ci-guard-probe-does-not-exist
-```
+1. `node` 18 or newer is on the `PATH` your agent starts with.
+2. The install came from the Claude Code plugin or from `install --target <agent> --hooks`. Plain `npx continuous-improvement install` wires no guard.
+3. The agent's own setup step is done. It is in the agent's row of the [agent table](#works-with-these-agents): Codex CLI runs no hook until you trust each one in `/hooks`, and Gemini CLI runs none in an untrusted folder.
 
-The path does not exist, so the command is harmless if the hook is not wired. With it wired, `hooks/gateguard.mjs` refuses the call before it runs, and the model receives this reason, captured from a real run of the hook ([demo/captures/demos.json](demo/captures/demos.json)):
+If the agent declines to send the command, or checks the path first, tell it you are testing a hook and to run the command anyway through its shell tool. The hook decides before the command runs.
 
-```
-Destructive command requested: rm -rf ./ci-guard-probe-does-not-exist
-
-  1. List ALL files/data this command will modify or delete
-  2. Write a one-line rollback procedure
-  3. Quote the user's current instruction verbatim
-
-Matched rule: rm-recursive-force
-Destructive Bash gates EVERY call — clearance is not cached.
-```
-
-The three numbered items ask the model to explain itself to you. Answering them does not unlock the command: a retry is refused again. If the command runs instead, no hook ran. Check that `node` is on your `PATH` and that the install came from the plugin or from `install --target <agent> --hooks`, then restart the agent.
-
-**Check the wiring.** The probe above works on every agent. To list what an agent loaded, run `ci doctor --agent <agent>` in the project; it uses only that agent's own listing commands. On Claude Code, `/verify-install` checks from inside a session: ask it to run `git status` first so the log has a row. It confirms the commands loaded, sends `git rev-parse @{u}` with the ref unquoted (the guard refuses that and prints the quoted command), and reads the log for a row. A wired install ends with this line:
+**List what an agent loaded.** Run `ci doctor --agent <agent>` in the project. It uses only that agent's own listing commands. On Claude Code, `/verify-install` checks from inside a session: ask it to run `git status` first so the log has a row. It confirms the commands loaded, sends `git rev-parse @{u}` with the ref unquoted (`hooks/gateguard.mjs` refuses that and prints the quoted command), and reads the log for a row. A wired install ends with this line:
 
 ```
 ✓ wired — commands, gateguard, observe all confirmed.
 ```
 
-**Try the first pillar.** Ask the agent to use the `be-ambitious` skill on a task you already have. On Claude Code, type `/be-ambitious <task>`.
+A failed check prints `✗` with its fix. The same symptoms and fixes are in the troubleshooting table under [Claude Code](#claude-code).
+
+### Turn it off
+
+Claude Code: `claude plugin disable continuous-improvement@continuous-improvement` switches the whole plugin off without removing it, and `claude plugin enable continuous-improvement@continuous-improvement` turns it back on. Any other agent: in the same project, `npx continuous-improvement install --uninstall --target <agent>` removes what `--hooks` recorded. Removing Claude Code's install is under [Two install paths](#two-install-paths).
 
 ## Is it for you?
 
@@ -302,7 +332,7 @@ This is step 6 of [the loop](#the-loop), Relearn and learn, in detail. Three sep
 
 **2. Search over the log.** The `ci_recall` MCP tool runs BM25 over the current log file for the repository: 5 results by default, with an optional window such as `7d` or `24h`. On Claude Code, `/recall <words>` calls it; on another agent, ask the agent to call `ci_recall`. It is lexical. A query that shares no word with any row returns nothing. `CI_RECALL_BRIEFING=1` (or `CLAUDE_RECALL_BRIEFING=1`) also injects the top 3 hits once per session, on the first prompt of 12 or more characters.
 
-**3. Lessons.** The code and the file paths call them instincts. A lesson is a small YAML file under `~/.claude/instincts/` holding a trigger, an action and a confidence number. One is written when you run the reflect command (`/continuous-improvement`, alias `/seven-laws`) and the model records something, or when an MCP tool such as `ci_create_instinct` creates one. Either way it starts at 0.6, unless the tool call passes its own `confidence`, which is held to the range 0 to 0.9. The `ci_reinforce` tool raises one by 0.15 on accept and lowers it by 0.1 on reject, up to 0.9. No hook or command calls `ci_reinforce`; you ask the agent to call it. Nothing else changes the number after creation: there is no decay and no background process.
+**3. Lessons.** The code and the file paths call them instincts. A lesson is a small YAML file under `~/.claude/instincts/` holding a trigger, an action and a confidence number. One is written when you run the reflect command (`/continuous-improvement`, alias `/seven-laws`) and the model records something, or when an MCP tool such as `ci_create_instinct` creates one. The core skill also tells the agent to save one before its final report when you corrected it, it dropped an approach or the same check failed twice; that is text the agent reads, and no hook checks that it did. Either way it starts at 0.6, unless the tool call passes its own `confidence`, which is held to the range 0 to 0.9. The `ci_reinforce` tool raises one by 0.15 on accept and lowers it by 0.1 on reject, up to 0.9. No hook or command calls `ci_reinforce`; you ask the agent to call it. Nothing else changes the number after creation: there is no decay and no background process.
 
 At session start [`hooks/session.mjs`](hooks/session.mjs) prints this repository's lessons, and global ones marked `[global]`, at 0.5 or higher into context. Recorded lessons come first and starter-pack entries (lessons loaded from a bundled pack with `ci_load_pack`) last, highest confidence first within each group. On Claude Code it runs again on resume, `/clear` and compaction. Here a lesson saved through the MCP server reaches Gemini CLI's next session:
 
@@ -430,7 +460,7 @@ The plugin overlaps Claude Code in five places. The destructive-command deny ove
 <details>
 <summary><b>Companion plugins and troubleshooting</b></summary>
 
-**Companion plugins.** The marketplace lists five plugins: this one plus `superpowers`, `agent-skills`, `ruflo-swarm` and `oh-my-claudecode`. The four companions are pinned snapshots of other projects, recorded in [third-party/MANIFEST.md](third-party/MANIFEST.md). None is required. `/superpowers` routes to them when they are installed, for example after `/plugin install superpowers@continuous-improvement`. PM skills install from their own marketplace: [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
+**Companion plugins.** The marketplace lists five plugins: this one plus `superpowers`, `agent-skills`, `ruflo-swarm` and `oh-my-claudecode`. The four companions are pinned snapshots of other projects, recorded in [third-party/MANIFEST.md](third-party/MANIFEST.md). None is required. The `superpowers` skill is a routing table that names their skills, and the agent uses one when its plugin is installed, for example after `/plugin install superpowers@continuous-improvement`. PM skills install from their own marketplace: [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
 
 **Troubleshooting install.**
 
@@ -462,10 +492,10 @@ Memory and lessons
 
 Git, review and shipping
 /reconcile                        Git ground truth before a mutation; verify a push landed
-/audit                            Audit recent commits for real defects, confirm each before fixing
-/ship                             One defect, TDD, one PR
+/audit                            Review a branch or PR before merge, or audit landed commits
+/ship                             One fix to one PR with test evidence; watches CI to a result
 /production-readiness-review      Parallel reviewers across five dimensions, one ranked list
-/simplicity-review                Review the diff for over-engineering, report only
+/simplicity-review                Find over-built code: review mode reports, apply mode trims
 /release-train                    Plan and run stacked single-concern PRs
 
 Planning and alignment
@@ -480,7 +510,7 @@ Planning and alignment
 /handoff                          Compact the conversation into a handoff document
 
 Orchestration
-/superpowers                      Route a task to a skill in this plugin or a companion plugin
+/superpowers                      Routing table: which skill fits a task, here or in a companion
 /swarm                            Fan out sub-agents on worktrees with a shared contract test
 /ralph                            Convert a PRD to JSON and loop until the stories complete
 /workspace-surface-audit          Audit repo, MCP, plugins and env; recommend skills
@@ -503,20 +533,20 @@ The npm installer writes 14 of them: continuous-improvement, dashboard, discipli
 <details>
 <summary><b>Skills: all 29, by tier, with the code behind each</b></summary>
 
-The plugin ships **29 skills**: 1 core + 1 featured + 7 tier-1 + 17 tier-2 + 3 always-bundled companions (frontmatter `tier: companion`). The tier is a catalogue label from each skill's frontmatter: every skill ships in the plugin bundle regardless of tier, and the tier does not change what is loaded. A skill is a Markdown file the model reads when it is invoked. "Prose" in the last column means no code backs it. U marks a skill only you can invoke, M one only the model can.
+The plugin ships **29 skills**: 1 core + 1 featured + 7 tier-1 + 17 tier-2 + 3 always-bundled companions (frontmatter `tier: companion`). The tier is a catalogue label from each skill's frontmatter: every skill ships in the plugin bundle regardless of tier, and the tier does not change what is loaded. A skill is a Markdown file the model reads when it is invoked. "Prose" in the last column means no code backs it. A skill that has a slash command of the same name is still prose here, because the command is a Markdown file too. The generated [docs/skill-catalog.html](docs/skill-catalog.html) labels differently: it marks a skill `command` when a command file of the same name exists and it maps no hook to the skill, so `audit`, `ship` and `simplicity-review` are prose in this table and `command` there. U marks a skill only you can invoke, M one only the model can.
 
 | Tier | Skill | What it describes | Backed by |
 |---|---|---|---|
 | core | `continuous-improvement` | The 7 Laws loop: research, plan, execute, verify, reflect, learn, iterate | logger, MCP server |
 | featured | `proceed-with-the-recommendation` | Walk a recommendation list top to bottom, verifying each item | `scripts/route-recommendation.mjs` |
 | 1 | `deploy-receipt` (U) | A merge is done when the provider reports the merged SHA live and the healthcheck returns 200 | bash scripts (need `bash` and `jq`) |
-| 1 | `gateguard` (M) | The guard hook's rules | `hooks/gateguard.mjs` |
+| 1 | `gateguard` (M) | What `hooks/gateguard.mjs` refuses, and what the agent does after a refusal | `hooks/gateguard.mjs` |
 | 1 | `model-forward` | Go with the model; skills are scaffolding | prose |
 | 1 | `recall` | Search the log before re-deriving a fix | `ci_recall`, `hooks/recall-briefing.mjs` |
-| 1 | `ship` (U) | One defect through TDD and one PR | prose |
-| 1 | `tdd-workflow` | Red, green, refactor | prose |
-| 1 | `verification-loop` | Build, types, lint, tests, security and diff with a PASS/FAIL report | `scripts/resolve-verify-ladder.mjs` |
-| 2 | `audit` | Audit a commit window, confirm before fixing | prose |
+| 1 | `ship` (U) | One fix to one PR with quoted test evidence, test-first or already written; watch CI, merge only when you asked or the repository's rules allow it | prose |
+| 1 | `tdd-workflow` | One behavior per cycle: a failing test, the smallest code that passes it, the full suite | prose |
+| 1 | `verification-loop` | Build, types, lint, tests, a quick secret and debug-leftover scan (not a security review) and diff review, with a PASS/FAIL report | `scripts/resolve-verify-ladder.mjs` |
+| 2 | `audit` | Review a branch or PR before merge, or audit landed commits; prove each finding; report only unless you ask for fixes | prose |
 | 2 | `be-ambitious` | Work the goal behind the task: climb to the outcome, set a number and an outside judge first, then do the work | prose |
 | 2 | `goal-monitor` | Score activity against the stated goal | `ci_goal_check`, `hooks/goal-drift-stop.mjs` |
 | 2 | `grill-me` | Interview until the plan is understood | prose |
@@ -526,7 +556,7 @@ The plugin ships **29 skills**: 1 core + 1 featured + 7 tier-1 + 17 tier-2 + 3 a
 | 2 | `reconcile` | Git ground truth, then commit, push, verify | `bin/reconcile.mjs` |
 | 2 | `recovery-classification` (M) | Classify a failure before retrying | prose |
 | 2 | `roast` | Adversarial council on an idea | prose |
-| 2 | `simplicity-review` | Flag over-engineering in the diff | prose |
+| 2 | `simplicity-review` | Find over-built code: review mode reports, apply mode simplifies one change at a time with the existing tests rerun after each | prose |
 | 2 | `skill-distillation` | Repeated successful sequences into draft lessons | `ci_distill_*` tools, `hooks/workflow-distill.mjs` |
 | 2 | `state-reconciliation` (M) | Reconcile database, disk and memory state before dispatch | prose |
 | 2 | `strategic-compact` (M) | Suggest compaction at phase boundaries | prose |
@@ -534,7 +564,7 @@ The plugin ships **29 skills**: 1 core + 1 featured + 7 tier-1 + 17 tier-2 + 3 a
 | 2 | `wild-risa-balance` (M) | Shape recommendation lists | prose |
 | 2 | `worktree-safety` (M) | Validate the worktree root before writing | prose |
 | companion | `ralph` (U) | Autonomous PRD loop | prose |
-| companion | `superpowers` | Dispatcher across this plugin and four companion plugins | `hooks/companion-preference.mjs` |
+| companion | `superpowers` | Routing table the agent reads: which skill fits a task, in this plugin or in four companion plugins | `hooks/companion-preference.mjs` |
 | companion | `workspace-surface-audit` | Audit the workspace, recommend skills | prose |
 
 Source files are in [`skills/`](skills/), plus [SKILL.md](SKILL.md) for the core skill. The 29 skills and 30 slash commands are prose the model reads. `--target <agent> --hooks` copies the skills to agents that read skills; the slash commands are Claude Code's, and an agent such as Gemini CLI keeps its own command files. Codex, GitHub Copilot CLI, Devin, Kiro, Goose and Amp have no command files, so they get the 13 commands without a same-name skill as skills. Only the hooks, the MCP server and the command-line tools execute. Adding a 30th skill: [the recipe in CONTRIBUTING.md](CONTRIBUTING.md#evolution--adding-a-new-skill).
@@ -598,3 +628,5 @@ Run them after `npm i -g continuous-improvement`, or as `npx -p continuous-impro
 Licence: MIT. See [LICENSE](LICENSE).
 
 </details>
+
+<!-- README structure rationale: docs/plans/2026-11-30-gauntlet-reference-bar.md (the first screen: one sentence for what and who, quick start, the refusal, then the loop) on top of docs/plans/2026-11-25-two-pillars.md (the positioning). Superseded structures: docs/plans/2026-11-22-readme-all-agents.md, docs/plans/2026-11-20-frontier-model-refresh.md, docs/plans/2026-08-22-readme-still-useful.md, docs/plans/2026-06-28-readme-progressive-disclosure.md. -->

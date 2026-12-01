@@ -3,21 +3,28 @@
 /**
  * Skill Law-Tag Check
  *
- * Verifies that every source skill in skills/<name>.md announces — in its
- * YAML frontmatter `description:` — which of the 7 Laws of AI Agent
- * Discipline it enforces. The brand-alignment audit (PR #43) made the Law
- * tag the first clause of every skill description so the discipline shows
- * up every time the skill is loaded; this lint guards against silent
- * regression of that work.
+ * Verifies that every source skill in skills/<name>.md names, in its YAML
+ * frontmatter `description:`, the Law of the 7 Laws of AI Agent Discipline
+ * it is guidance for. A skill is text the agent reads and enforces nothing,
+ * so the tag says which Law the skill belongs to, not what it enforces. The
+ * tag lets every skill be placed in a row of the Law Coverage Matrix in
+ * CONTRIBUTING.md.
+ *
+ * The tag may sit anywhere in the description. CONTRIBUTING.md asks a
+ * description to lead with what the skill has the agent do, then when to
+ * use it, then what it is not for, and to phrase the tag as
+ * "Guidance for Law 4 (Verify Before Reporting)". This lint checks only
+ * that a tag is present. It does not check the position, the wording
+ * around it, or that the Law named is the right one.
  *
  * Recognized Law tags (case-insensitive):
  *   "Law 1" through "Law 7"
  *   "all 7 Laws"          (used by the orchestrator skill)
  *   "Law activator"       (used by skills that route to other Law-aligned skills)
  *
- * The core skill (root SKILL.md, `tier: core`) is exempt — it IS the 7 Laws
- * spec, not a Law-aligned skill that enforces one. Every other skill must
- * carry a tag.
+ * The core skill (root SKILL.md, `tier: core`) is exempt: it is the 7 Laws
+ * text itself, not guidance for one of them. Every other skill must carry
+ * a tag.
  *
  * Usage:
  *   node bin/check-skill-law-tag.mjs              # Check the current repo
@@ -135,10 +142,11 @@ function main(): void {
     console.error(`      description: ${p.description.slice(0, 160)}${p.description.length > 160 ? "..." : ""}`);
   }
   console.error(
-    "\nFix: edit the skill's YAML frontmatter `description:` so it announces which of the 7 Laws it enforces.\n" +
+    "\nFix: edit the skill's YAML frontmatter `description:` so it names the Law the skill is guidance for.\n" +
       "Recognized tags (case-insensitive): \"Law 1\"–\"Law 7\", \"all 7 Laws\" (orchestrator), \"Law activator\" (dispatcher).\n" +
-      "Lead with the tag in the first clause — the brand should fire every time the skill is loaded.\n" +
-      "Example: \"Enforces Law 4 (Verify Before Reporting) of the 7 Laws of AI Agent Discipline. <existing description>\"",
+      "The tag may sit anywhere. Lead the description with what the skill has the agent do, then when to use it, then what it is not for.\n" +
+      "A skill is text the agent reads, so do not write \"Enforces\" for it.\n" +
+      "Example: \"<What the skill has the agent do>. Use when <situation>. Not for <nearby case>. Guidance for Law 4 (Verify Before Reporting).\"",
   );
   exit(1);
 }

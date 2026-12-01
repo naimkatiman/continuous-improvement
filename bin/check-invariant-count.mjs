@@ -4,8 +4,9 @@
  *
  * `CLAUDE.md` and `AGENTS.md` tell an agent, as a hard instruction, to run
  * `npm run verify:all` and state how many invariants that is plus the full
- * ordered list. `docs/RELEASING.md` states the count in its release checklist.
- * All three are hand-maintained prose, and all three drifted: on 2026-09-06
+ * ordered list. `docs/RELEASING.md` states the count in its release checklist,
+ * and `CONTRIBUTING.md` states it beside the contributor gate (short form, twice).
+ * All four are hand-maintained prose. The first three drifted: on 2026-09-06
  * CLAUDE.md and RELEASING.md said 16 against an actual 17, and AGENTS.md — the
  * file Codex reads as its contract — said **12** and listed an incomplete set,
  * having missed skill-count-prose, command-count, landing-version and
@@ -48,7 +49,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { argv, cwd, exit } from "node:process";
 /** Files that carry a verify:all claim. Explicit, so dropping one is deliberate. */
-export const CLAIM_FILES = ["CLAUDE.md", "AGENTS.md", join("docs", "RELEASING.md")];
+export const CLAIM_FILES = [
+    "CLAUDE.md",
+    "AGENTS.md",
+    join("docs", "RELEASING.md"),
+    "CONTRIBUTING.md",
+];
 /**
  * `verify:*` scripts that are allowed to live outside `verify:all`.
  * `verify:all` is the chain itself. `verify:generated` is the CI

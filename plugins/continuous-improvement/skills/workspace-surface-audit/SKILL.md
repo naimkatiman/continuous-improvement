@@ -1,7 +1,7 @@
 ---
 name: workspace-surface-audit
 tier: companion
-description: "Enforces Law 1 (Research Before Executing) of the 7 Laws of AI Agent Discipline. Audits the active repo, MCP servers, plugins, connectors, env surfaces, and harness setup, then recommends the highest-value continuous-improvement-native skills, hooks, agents, and operator workflows. Use when the user wants help setting up Claude Code or understanding what capabilities are actually available in their environment."
+description: "Read-only audit of what the workspace can do now: the repo, MCP servers, plugins, connectors, env key names (never their values) and agent settings, followed by three to five skills, hooks or integrations worth adding next. Use when the user asks to set up their coding agent, asks which plugins or MCP servers to use, or asks what is missing. Not for changing files or installing anything unless the user then asks. Guidance for Law 1 (Research Before Executing)."
 origin: continuous-improvement
 ---
 
@@ -65,7 +65,7 @@ If a surface exists only as a primitive, call that out. Example:
 
 #### Environment Grain
 
-Before any tool-class advice, capture the per-host facts that make commands either run or fail. The 28-day usage report's recurring "command failed / wrong approach" friction class roots almost entirely in this grain being unrecorded at session start — the agent reaches for `jq`, finds it missing, retries; reaches for bash chaining, hits PowerShell parser errors, retries; trusts a stale `pwd` after `tsc`, runs verification from the wrong directory, retries.
+Before any tool-class advice, capture the per-host facts that make commands either run or fail. When they are not recorded at session start, the same failures repeat: the agent reaches for `jq`, finds it missing and retries; uses bash chaining and hits PowerShell parser errors; trusts a stale `pwd` after `tsc` and runs verification from the wrong directory.
 
 Probe and record (no destructive commands; quote results inline):
 
@@ -74,7 +74,7 @@ Probe and record (no destructive commands; quote results inline):
 - **jq availability.** `command -v jq` (or `Get-Command jq`). When jq is missing, observation-pipeline hooks fall back to a thin schema and curl/JSON one-liners need a node/python rewrite.
 - **Case-sensitive filesystem.** Test by creating two paths differing only in case in a tempdir. NTFS (Windows) and APFS (macOS default) are case-insensitive; Linux ext4 and case-sensitive APFS are case-sensitive. Affects `CLAUDE.md` vs `claude.md` resolution and import paths.
 - **CWD baseline.** `pwd` (or `Get-Location`) recorded at session start. `tsc`, build scripts, and some test runners change CWD as a side effect; subsequent commands run from the wrong directory return "deps not installed" or "config not found" misreads.
-- **Parallel-actor expectation.** Document whether a second Claude / Codex / Maulana session may operate on the same working tree. If yes, the `gateguard` Parallel-Actor Gate runs `bash "${CLAUDE_PLUGIN_ROOT}/scripts/git-state-snapshot.sh"` (source: `scripts/git-state-snapshot.sh`) to produce a single JSON envelope (`{head, upstream, dirty, root, branch}`) for the baseline and the divergence check. This skill records whether parallel-actor is expected; gateguard owns the runtime mechanics, so the audit doesn't restate the git-command triple.
+- **Parallel-actor expectation.** Record whether a second agent session or an unattended loop may write to the same working tree. If yes, run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/git-state-snapshot.sh"` (source: `scripts/git-state-snapshot.sh`) to get one JSON envelope (`{head, upstream, dirty, root, branch}`) as the baseline. No hook compares it later: `hooks/gateguard.mjs` reads no git state. Comparing the baseline before each commit or push is the agent's step, and the `reconcile` skill ("Detect a Concurrent Writer") has the procedure.
 
 Output the recorded grain as a single fenced block so it survives context compaction and any later phase can reference it without re-probing:
 
@@ -83,11 +83,11 @@ shell-flavor:    pwsh
 os:              windows-11 / autocrlf=true
 jq:              missing
 case-sensitive:  false
-cwd-baseline:    D:/Ai/continuous-improvement
+cwd-baseline:    C:/work/my-app
 parallel-actor:  yes
 ```
 
-The fenced block is the contract surface — keep the field names stable so downstream skills (`gateguard`, `verification-loop`, future autonomous-release-train) can parse it without per-host special-casing.
+Keep the field names stable so a later phase can read the block without probing again.
 
 ### Phase 2: Benchmark Against Official and Installed Surfaces
 

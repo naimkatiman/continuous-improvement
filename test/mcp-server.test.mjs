@@ -258,6 +258,11 @@ describe("MCP server — beginner mode", () => {
         assert.match(text, /Level:/, "Should include level");
         assert.match(text, /Observations:/, "Should include observation count");
         assert.match(text, /beginner/, "Should show beginner mode");
+        // A fresh store reads CAPTURE. The hint under it must not promise an
+        // analysis that starts by itself: no code starts one.
+        assert.match(text, /Level:\*\* CAPTURE/);
+        assert.doesNotMatch(text, /Analysis begins/);
+        assert.match(text, /No code starts an analysis: it runs when you ask for one/);
     });
     it("ci_instincts returns empty message when no instincts", async () => {
         const response = await client.send({
@@ -279,6 +284,14 @@ describe("MCP server — beginner mode", () => {
         assert.match(text, /Fixed a login bug/);
         assert.match(text, /What worked/);
         assert.match(text, /What failed/);
+        // The tool stores nothing, so the template must not say the rule becomes
+        // an instinct. It carries the Saved as line and names the tool that saves.
+        assert.doesNotMatch(text, /becomes an instinct/);
+        assert.match(text, /This tool stores nothing/);
+        assert.match(text, /- \*\*Rule to add:\*\* When <situation>, <action>\. Evidence:/);
+        assert.match(text, /- \*\*Saved as:\*\* <instinct id, as ci_instincts or the file shows it> \| not saved: <reason> \| nothing to save/);
+        assert.match(text, /call `ci_create_instinct` with `id`/);
+        assert.match(text, /Iteration — Next best recommendations \(ranked, top 3\)/);
     });
     it("rejects expert tools in beginner mode", async () => {
         const response = await client.send({

@@ -501,7 +501,9 @@ function handleTool(name, params) {
                 `  - Auto-apply (0.7+): ${byConfidence.autoApply}`,
                 "",
                 `**Mode:** ${MODE}`,
-                level === "CAPTURE" ? "\n_Keep working — hooks are capturing. Analysis begins at 20 observations._" : "",
+                level === "CAPTURE"
+                    ? "\n_CAPTURE: fewer than 20 observations and no saved instinct. The level reads ANALYZE at 20 observations. No code starts an analysis: it runs when you ask for one._"
+                    : "",
             ].join("\n"));
         }
         case "ci_instincts": {
@@ -530,16 +532,20 @@ function handleTool(name, params) {
                 "",
                 `**Session summary:** ${summary}`,
                 "",
-                "Use this template to reflect:",
+                "Use this template to reflect. This tool stores nothing: the rule reaches the next session only if you save it.",
                 "- **What worked:**",
                 "- **What failed:**",
                 "- **What I'd do differently:**",
-                "- **Rule to add:** (becomes an instinct at 0.6 confidence)",
+                "- **Rule to add:** When <situation>, <action>. Evidence: <what happened, with a log time or file path>. (or `None` if no rule would have caught the problem)",
+                "- **Saved as:** <instinct id, as ci_instincts or the file shows it> | not saved: <reason> | nothing to save",
                 "- **Iteration — Next best recommendations (ranked, top 3):**",
                 "  1. <primary — strongest next core-development move>",
                 "  2. <alternative — different angle>",
                 "  3. <alternative — smaller or larger scope>",
                 "  (or just `1. None — goal met, stop.` if the original goal is fully resolved)",
+                "",
+                "To save the rule: call `ci_instincts` and check that no instinct already states it, then call `ci_create_instinct` with `id` (kebab-case), `trigger` (the situation) and `body` (the action, then the evidence). It starts at 0.6 confidence unless you pass another value. Call `ci_instincts` again and write the id it lists in **Saved as**.",
+                "`ci_create_instinct` needs expert mode. If it is absent or refuses, write the instinct file by hand as Law 7 of the continuous-improvement skill describes, or write `not saved: <reason>` and put the rule in your final report so the user can save it.",
             ].join("\n");
             return text(reflection);
         }

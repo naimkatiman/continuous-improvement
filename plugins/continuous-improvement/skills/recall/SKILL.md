@@ -1,7 +1,7 @@
 ---
 name: recall
 tier: "1"
-description: Enforces Law 1 (Research Before Executing) of the 7 Laws of AI Agent Discipline. Makes past sessions first-class research material by searching the observation log with BM25 ranking, so 'have I hit this before?' is answerable before re-deriving a fix or repeating a mistake.
+description: "Searches the project's log of past tool calls (BM25 over observations.jsonl, with the ci_recall tool or /recall) and returns the closest past calls with redacted snippets, scores and timestamps. Use when an error or task looks familiar, before a risky operation, or before re-reading large files an earlier session covered. Not a semantic search: it matches words that appeared in the log, and knows only what the hooks recorded. An optional hook, hooks/recall-briefing.mjs, runs one search on a session's first prompt when CLAUDE_RECALL_BRIEFING=1. Guidance for Law 1 (Research Before Executing)."
 origin: continuous-improvement
 user-invocable: true
 ---
@@ -45,6 +45,6 @@ Exposed as the `ci_recall` MCP tool (expert mode; the plugin install registers t
 
 ## Pairs With
 
-- **`gateguard`** (Law 1) — before clearing a high-risk action, recall whether a past attempt at the same thing failed.
+- **`gateguard`** (Law 1): after `hooks/gateguard.mjs` refuses a destructive command, recall whether a past attempt at the same thing failed, and put what you find in the message to the user. A refused command has no clearance: only the user can run it. The one thing that can be cleared is a file edit.
 - **`continuous-improvement`** (core SKILL.md, Law 7 — Learn From Every Session) — recall is the retrieval side of the same observation log the instinct engine learns from.
 - **`workspace-surface-audit`** — recall confirms whether the environment facts the audit records have bitten this project before.

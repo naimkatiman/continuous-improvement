@@ -1,7 +1,7 @@
 ---
 name: strategic-compact
 tier: "2"
-description: Enforces Law 5 (Reflect After Every Session) of the 7 Laws of AI Agent Discipline at phase boundaries. Suggests manual context compaction at logical intervals to preserve context through task phases rather than arbitrary auto-compaction.
+description: "Helps decide when to compact a long session: name the current phase, write down the plan, findings or handoff note that must survive, then run /compact at a phase boundary such as research to planning or after a failed approach, and not in the middle of an implementation. Use when a session nears its context limit, moves between phases or switches to unrelated work. Not a hook or a threshold script: nothing compacts for you. Guidance for Law 5 (Reflect After Every Session)."
 origin: continuous-improvement
 user-invocable: false
 ---
@@ -81,5 +81,5 @@ Understanding what persists helps you compact with confidence:
 ## Related
 
 - [The Longform Guide](https://x.com/affaanmustafa/status/2014040193557471352) — Token optimization section
-- Memory persistence hooks — For state that survives compaction
-- `continuous-learning` skill — Extracts patterns before session ends
+- [`handoff`](./handoff.md): write a handoff document when the work moves to a fresh agent instead of continuing after a compact
+- The core `continuous-improvement` skill, Laws 5 and 7: reflect and save the session's rule as an instinct before compacting, so it survives

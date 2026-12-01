@@ -15,7 +15,7 @@ Reads `~/.claude/instincts/<project-hash>/observations.jsonl` produced by the Mu
 |---|---|
 | `env_issue` | jq missing, command not found, not recognized as cmdlet |
 | `permission_block` | sandbox / harness blocked, Permission denied |
-| `wrong_approach` | file changed since last read (parallel-actor stale) |
+| `wrong_approach` | file changed since last read (another writer, or a stale read) |
 | `buggy_code` | file not read first, old_string ambiguous, file too large |
 
 ## How to invoke
@@ -27,6 +27,8 @@ node bin/harvest-friction.mjs --list
 ```
 
 `--list` shows new classifications without writing to `instincts.jsonl` — useful for dry-run before committing the harvest output.
+
+The plugin bundle does not include this script. Run it from a clone or an npm checkout of the package, where `bin/harvest-friction.mjs` exists.
 
 ## Idempotency
 
@@ -71,6 +73,6 @@ Both are documented in the WARNING the classifier prints on a thin-schema host.
 
 ## Pairs with
 
-- **`continuous-improvement`** (core SKILL.md, Law 7 — Learn From Every Session) — the harvest pipeline is the concrete mechanism behind Law 7's "capture patterns as instincts" contract.
-- **`workspace-surface-audit`** — Phase 1 Environment Grain confirms whether jq + Node observer are available; if not, the harvest will run inert until that gap closes.
-- **`gateguard`** — observation rows include the Parallel-Actor Gate's HEAD/upstream baselines when divergence-halts fire; the classifier surfaces those as `wrong_approach` instincts.
+- **`continuous-improvement`** (core SKILL.md, Law 7, Learn From Every Session): `/harvest` is the Friction Harvest Pipeline described there. Its records go to `instincts.jsonl`, which the session-start block does not load. A record reaches a later session only if you save it as an instinct with the Law 7 steps.
+- **`workspace-surface-audit`**: Phase 1 Environment Grain records whether `jq` is available. See "When the classifier emits zero instincts" above for what a missing observer does to the harvest.
+- **`gateguard`**: `hooks/gateguard.mjs` reads no git state and records no baseline. A `wrong_approach` record comes from a tool's own "file changed since last read" failure.

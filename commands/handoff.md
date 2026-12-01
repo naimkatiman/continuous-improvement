@@ -39,4 +39,4 @@ Full behavior is defined in [`skills/handoff.md`](../skills/handoff.md). The ver
 
 ## Attribution
 
-Ported from [mattpocock/skills `in-progress/handoff`](https://github.com/mattpocock/skills/blob/main/skills/in-progress/handoff/SKILL.md) (MIT, © 2026 Matt Pocock).
+Ported from [mattpocock/skills `productivity/handoff`](https://github.com/mattpocock/skills/blob/main/skills/productivity/handoff/SKILL.md) (MIT, © 2026 Matt Pocock). Upstream moved the file out of `in-progress/` after the local snapshot was taken, so the snapshot path above keeps the old directory.

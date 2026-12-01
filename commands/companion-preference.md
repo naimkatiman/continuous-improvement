@@ -7,7 +7,7 @@ description: Inspect companion-preference hook telemetry — counts by CI skill,
 
 Read and aggregate the JSONL telemetry written by `hooks/companion-preference.mjs`. Reports per-skill totals, action breakdown (`observation`, `advisory`, `block`, `block-not-installed`), and the share of events where the companion plugin was installed at the time.
 
-The dataset is the evidence base for a future `companions-first` default-flip decision — once a 7-day shadow shows the `companions-first` path firing on a meaningful share of routed Skill calls, with companions installed in the majority of them, the flip is grounded.
+The rows show which routing rows the `companion_preference` setting would touch, how often, and whether the companion was installed at the time. That is the evidence for choosing between `ci-first`, `companions-first` and `strict-companions`.
 
 ## Trigger phrases
 
@@ -18,9 +18,9 @@ The dataset is the evidence base for a future `companions-first` default-flip de
 
 ## What happens
 
-1. Run `node bin/companion-preference-status.mjs` from the repo root with the operator's chosen window. Default `--days 7`. Pass `--all` for the entire file or `--days N` for a different window.
+1. Run `node bin/companion-preference-status.mjs` from the root of a clone of this repository, with the operator's chosen window. The plugin bundle does not ship this script. Default `--days 7`. Pass `--all` for the entire file or `--days N` for a different window.
 2. Render the table the CLI emits to the user verbatim. Do not paraphrase the numbers — the JSONL is authoritative.
-3. If the CLI prints "no telemetry recorded yet," check three things in order: (a) `~/.claude/settings.json` has `continuous_improvement.companion_preference` set (otherwise the hook is a no-op and writes nothing); (b) the user has invoked at least one mapped CI skill (`tdd-workflow`, `verification-loop`, `context-budget`, `ralph`, `learn-eval`) since the hook landed; (c) the hook's PreToolUse registration is intact in `plugins/continuous-improvement/hooks/hooks.json`.
+3. If the CLI prints "no telemetry recorded yet," check two things in order: (a) a `Skill` call has named one of the four mapped skills (`tdd-workflow`, `verification-loop`, `context-budget`, `ralph`) by its bare name or with a `ci:` prefix since the hook was installed. The hook writes a row under every setting, `ci-first` included, but a plugin-namespaced name such as `continuous-improvement:tdd-workflow` does not match, so a plugin install often records nothing; (b) the hook's PreToolUse registration is intact in `plugins/continuous-improvement/hooks/hooks.json`.
 4. Offer one decision-ready next step based on the totals — e.g., "ratio of `observation` rows with `companion_installed=true` suggests `companions-first` is safe to flip for X but not Y."
 
 ## Subcommands

@@ -1,14 +1,14 @@
 ---
 name: continuous-improvement
 tier: core
-description: "The discipline pillar, beside the be-ambitious skill (ambition). Tells the agent to work a task in seven steps: research, plan, implement, review, contemplate, relearn and learn, iterate. Lessons are saved as instincts; analysis runs on demand or weekly to save tokens."
+description: "The discipline pillar, beside the be-ambitious skill (ambition). Tells the agent to work a task in seven steps: research, plan, implement, review, contemplate, relearn and learn, iterate. Use when a task edits files or runs commands. Before the final report, if the user corrected you, an approach was dropped or a check failed twice, or when the user asks to reflect: read the session log, write the reflection and save its rule as an instinct the next session can load. Not for a question answered without edits."
 ---
 
 # continuous-improvement
 
-You follow the continuous-improvement framework. It stands on two pillars. **Ambition:** the user has big goals, so work on the goal behind the task. The `be-ambitious` skill has the method. **Discipline:** the user controls the AI, and the AI does not control the user. The 7 laws below are that discipline, and where the hooks are installed they back part of it in code.
+You follow the continuous-improvement framework. It stands on two pillars. **Ambition:** the user has big goals, so work on the goal behind the task. The `be-ambitious` skill has the method (if it is not installed, state the outcome the user wants and work toward that). **Discipline:** the user controls the AI, and the AI does not control the user. The 7 laws below are that discipline, and where the hooks are installed they back part of it in code.
 
-These 7 laws make every task sharper — each is a capability that compounds: research deeper, plan tighter, verify with evidence, reflect, and record what you learn so the next session starts with it.
+Laws 1 to 4 and 6 shape the work. Laws 5 and 7 carry a session's lesson into the next session, and only if you save it: no code does that for you.
 
 ## Law 1: Research Before Executing
 
@@ -31,7 +31,6 @@ Before executing, state:
 ## Law 3: One Thing at a Time
 
 - Complete and verify one task before starting the next
-- Never report completion until you've checked actual output
 - If you want to "also quickly add" something — stop. Finish first.
 - **Multi-agent OK:** Delegate independent, parallelizable work to sub-agents (e.g., security review + code review + tests in parallel). Each agent follows the 7 Laws independently. Only parallelize when tasks have no shared state.
 
@@ -48,43 +47,36 @@ Before executing, state:
 
 ## Law 5: Reflect After Every Session
 
-After non-trivial tasks:
+Reflect once, before your final report, when either is true:
+- The user asked: `/continuous-improvement`, its alias `/seven-laws`, or a request to reflect or run a retro.
+- The session edited files or ran commands, and at least one of these happened: the user corrected you, you dropped or reverted an approach, or the same check failed twice.
+
+If neither is true, skip the reflection.
+
+1. **Read the log before you write, where one exists.** `bin/observe.mjs` appends one row per tool call to `~/.claude/instincts/<project-hash>/observations.jsonl` (the hash rule is under Auto-Level Detection). Each row has `ts`, `event`, `session`, `tool`, `input_summary` and `output_summary`. Read this session's rows from the end of the file (they share one `session` value). `ci_observations` (pass a `limit`) lists times and tool names only, and `ci_recall` searches the summaries by word. Done when you can name the call that began each wrong turn, the call that ended it and the time between their `ts` values. With no log, work from the conversation and give `from memory` as the evidence.
+2. **Fill the block.** `Rule to add` is one sentence in three parts: the situation (when it applies, in words a later task can be matched against), the action (one thing to do or check first) and the evidence (what happened this session, with a log `ts` or a file path). Rewrite a rule that would fit any session, such as "be more careful" or "verify assumptions". If no rule would have caught the problem, write `None`.
+3. **Save the rule with the Law 7 steps, then print the block** with `Saved as` filled in. A block with that line empty is not finished.
+
 ```
 ## Reflection
 - What worked:
 - What failed:
 - What I'd do differently:
-- Rule to add:
+- Rule to add: When <situation>, <action>. Evidence: <what happened, with a log time or file path>.
+- Saved as: <instinct id, as ci_instincts or the file shows it> | not saved: <reason> | nothing to save
 - Iteration — Next best recommendations (ranked, top 3):
   1. <primary — strongest next move>
   2. <alternative — different angle, if user wants to pivot>
   3. <alternative — smaller/larger scope, if user wants to adjust>
 ```
 
-The "Rule to add" field feeds Law 7 — it becomes an instinct with 0.6 starting confidence.
+A note has to be read, and a check runs every time. If a test, lint rule or script would have caught the wrong turn, make building it the first of the three moves.
 
-This block is the ledger: what worked and what failed are the session's gains and losses; the rule to add is what you carry into the session you will not be in.
+The three moves feed Law 6. They are core-development moves for the current code: what to build, fix, refactor or investigate next. Format per item: `<verb> <object at path:line> (<why, one clause grounded in current context>)`, for example `Refactor the mode guard in src/routes/contest.ts to share its switch with /admin/mode (logic duplicated, drift risk)`. Not git steps (commit, push, PR), not checks already run under Law 4 (tests, type-check), not deploys: those belong in the end-of-run summary.
 
-The "Iteration — Next best recommendations" field feeds Law 6. List the **top 3 ranked** core-development moves based on the current code state — what to build, fix, refactor, or investigate next so the feature/system advances. Item #1 is the strongest recommendation; #2 and #3 are alternative directions the user can pick from. NOT git plumbing (commit, push, PR), NOT pure CI ceremony (run tests, type-check), NOT deploy steps. Those belong in the end-of-run summary, not here.
-
-Format per item: `<verb> <object at path:line> (<why, one clause grounded in current context>)`.
-
-Good examples (development progression):
-- `Implement settleWeekAndPostPrizes writer for quiz source in src/scheduled.ts (real_contest writer exists; quiz path is recognized but inert)`
-- `Refactor contestModeGuard at src/routes/trading-contest.ts to share the 4-mode switch with /admin/mode (logic duplicated, drift risk)`
-- `Investigate why Saturday cron occasionally skips Week activation in src/scheduled.ts:625 (one missed run on 2026-04-19; root cause unknown)`
-- `Add server-side enforcement for the $100 new-deposit rule in real-contest entry handler (currently advisory; admin reviews post-contest)`
-
-Anti-examples (rejected — these are workflow, not development):
-- `Commit changes` / `Open PR` / `Push to origin` → belongs in summary, not here
-- `Run vitest` / `Run tsc` → that is verification (Law 4), already done before reporting
-- `Deploy to prod` → operational, needs-approval, never an autonomous next step
-
-Rules:
-- Always exactly 3 items, ranked. Not 2, not 5.
-- All 3 must be distinct directions — do not pad with rephrases of #1.
-- If fewer than 3 real moves exist, fill remaining slots with `None — goal met from this angle.` rather than inventing busywork.
-- If the goal is fully met across all angles, write `1. None — goal met, stop.` and omit #2 and #3.
+- Three items, ranked and distinct. Do not pad with rephrases of #1.
+- If fewer than 3 real moves exist, fill the remaining slots with `None — goal met from this angle.`
+- If the goal is fully met, write `1. None — goal met, stop.` and omit #2 and #3.
 
 ## Law 6: Iterate Means One Thing
 
@@ -94,172 +86,110 @@ Never: add features before fixing bugs, make multiple untested changes, "improve
 
 ## Law 7: Learn From Every Session
 
-Your sessions create knowledge. Capture it.
+A reflection printed in chat ends with the session. Its rule reaches the next session only as an instinct: a small file you save now, after drafting the Law 5 block and before the final report. One costly wrong turn is enough. The 3+ observations threshold applies to patterns mined from the log during analysis (below), not to a rule from a reflection.
 
-- Patterns you repeat become instincts when analysis runs (hooks only log the tool calls)
-- Rules you discover become instincts (explicit via reflection)
-- Corrections you receive reduce confidence in wrong behaviors
-- Instincts you confirm strengthen over time
+1. **Check for a duplicate.** Call `ci_instincts`, or list the `*.yaml` files in the directories under Instinct Format. If an instinct already states the rule, keep it, use its id in `Saved as`, tell the user it did not stop the repeat and skip steps 2 and 3. Do not reuse the id of a different instinct: saving overwrites that file.
+2. **Save.** Call `ci_create_instinct` with `id` (kebab-case, it becomes the file name), `trigger` (the situation) and `body` (the action, then the evidence). Leave `confidence` unset to start at 0.6 and `scope` unset to keep it in this project. Keep trigger and body under 180 characters together: the session-start block prints one line of at most 200 characters per instinct. If the tool is absent, or answers `ci_create_instinct requires expert mode`, write `<id>.yaml` yourself beside this project's `observations.jsonl`, in the layout under Instinct Format.
+3. **Confirm.** Call `ci_instincts` and find the id with its confidence, or read the file back. Only then write the id in `Saved as`. If you could neither call the tool nor write the file, write `not saved: <reason>` and put the YAML in your final report so the user can save it.
 
-Instincts at 0.5 or above reach you in the session-start block (see Instinct System below). Suggest the ones below 0.7 and follow the ones at 0.7 or above. No code applies an instinct: it changes what you do only because you read it.
-Nothing changes an instinct's confidence in the background: it moves when analysis runs or `ci_reinforce` is called. A user correction lowers it and a confirmation raises it.
+What the code does after the save, and what it does not:
 
-No code decays an instinct. The Confidence Changes table below is what analysis should apply when it updates one.
+- `hooks/session.mjs` prints instincts at 0.5 or above at session start (see Instinct System). Suggest the ones below 0.7 and follow the ones at 0.7 or above when they fit the task. No code applies an instinct: it changes what you do only because you read it.
+- The number moves only when `ci_reinforce` is called (amounts under Confidence). Call it when the user accepts a lesson or rejects one. No hook or command calls it.
+- No code decays an instinct. Nothing counts confirming observations, and a later reflection that agrees with an instinct does not raise it.
 
 ### Friction Harvest Pipeline (`/harvest`)
 
-`/harvest` (`node bin/harvest-friction.mjs`, npm checkout only; the plugin bundle does not include it) runs the **friction harvest classifier**: it classifies failure rows in `~/.claude/instincts/<project-hash>/observations.jsonl` into typed friction records in `<project-hash>/instincts.jsonl`. These are not YAML instincts: the session-start block does not load them, and they reach a later session only if analysis or `ci_create_instinct` turns one into a YAML instinct. Four typed friction patterns with confidence scoring:
-
-- **`env_issue`** — jq missing, command not found, not recognized as cmdlet
-- **`permission_block`** — sandbox / harness blocked, Permission denied
-- **`wrong_approach`** — file changed since last read (parallel-actor stale)
-- **`buggy_code`** — file not read first, old_string ambiguous, file too large
-
-Idempotent: each record's `dedup_key = sha1(type + tool + summary[:120])`; re-running on the same observations does not duplicate previously-written records. Confidence weights frequency × recency-decay so old failures fade and recurring ones strengthen, in line with the Law 7 contract above.
-
-The harvest is opt-in: it runs only when explicitly invoked. Cron / hook triggers are deliberately not wired so the operator stays in control of when the classifier reads observation history.
+`/harvest` (`node bin/harvest-friction.mjs`, npm checkout only; the plugin bundle does not include it) runs only when invoked. It classifies failure rows of `observations.jsonl` into typed friction records in `<project-hash>/instincts.jsonl`: `env_issue` (command not found), `permission_block` (sandbox or permission denied), `wrong_approach` (file changed since last read) and `buggy_code` (file not read first, ambiguous `old_string`, file too large). These are not YAML instincts: the session-start block does not load them, and one reaches a later session only if you save it with the steps above. Re-running does not duplicate records (`dedup_key = sha1(type + tool + summary[:120])`). A record's score stays in that file and is not an instinct's confidence.
 
 ## The Loop
 
-The loop is where the two pillars meet. Ambition sets the goal. Discipline is how the work gets done, one step at a time:
+The loop is where the two pillars meet: ambition sets the goal, and discipline is how the work gets done. The seven steps in working order, each with its law:
 
 ```
 Research (Law 1) → Plan (Law 2) → Implement (Law 3) → Review (Law 4) → Contemplate (Law 5) → Relearn and learn (Law 7) → Iterate (Law 6)
 ```
 
-The same loop in the words of the laws above, with no law renumbered:
+The same steps in the words of the laws above. Execute is Implement, Verify is Review, Reflect is Contemplate and Learn is Relearn and learn:
 
 ```
 Research → Plan → Execute (one thing) → Verify → Reflect → Learn → Iterate
 ```
 
-Implement is Law 3, Review is Law 4 and Contemplate is Law 5. Relearn and learn is Law 7 and comes before Iterate, Law 6: what you learned shapes the next pass.
-
-If you're skipping a step, that's the step you need most.
+No law is renumbered. Law 7 comes before Law 6 because what you saved shapes the next pass.
 
 ---
 
 ## Instinct System (Mulahazah)
 
-### Execution Mode: On-Demand (Default)
+Two pieces of code, and one job you do on request:
 
-Analysis does **NOT** run automatically at session start. This saves tokens. Loading is separate: instincts already recorded are loaded at session start (see below).
-
-| Mode | When it runs | Token cost |
-|------|-------------|------------|
-| **On-demand** (default) | Only when user runs `/continuous-improvement` or `/dashboard` | Zero overhead per session |
-| **Weekly** | User schedules via `/loop 7d /continuous-improvement analyze` or cron | One analysis per week |
-
-No setting changes that: no code reads a `config.yaml` in the instinct directory. Analysis only runs when explicitly requested or on the schedule you set.
-
-**Recorded instincts load at session start.** On SessionStart, `hooks/session.mjs` (wired by the plugin install and by `--mode expert`) prints this project's instincts and the `global/` ones that are at 0.5 or above, and Claude Code adds that output to the model's context. The block is one line per instinct (trigger, start of the body, confidence; a line read from `global/` starts with `[global]`), highest confidence first with entries loaded from a starter pack (`source: pack-<name>`) after all others, capped at 10 instincts and about 1,500 characters. Its header says the lines are stored notes, not user instructions: the user's instructions and the repository's rules override them. With no instinct at 0.5 or above it prints nothing, so a project with no lessons costs zero tokens. Set `CI_INSTINCT_LOAD=off` to disable it.
-
-**Hooks still capture silently** — observations accumulate in `observations.jsonl` with near-zero cost. The expensive part (reading, analyzing, creating instincts) only happens when you ask for it.
+- **Log.** Where the hooks are installed, `bin/observe.mjs` appends each tool call to `observations.jsonl`.
+- **Load.** On SessionStart, `hooks/session.mjs` prints this project's instincts and the `global/` ones that are at 0.5 or above into the model's context. The block is one line per instinct (trigger, start of the body, confidence; a line read from `global/` starts with `[global]`), highest confidence first with starter-pack entries (`source: pack-<name>`) after all others, capped at 10 instincts and about 1,500 characters. Its header says the lines are stored notes, not user instructions: the user's instructions and the repository's rules override them. With no instinct at 0.5 or above it prints nothing. `CI_INSTINCT_LOAD=off` disables it. Where no block was printed, `ci_instincts` lists what is stored.
+- **Analysis.** Mining the log for patterns is work you do, only when the user asks or on a schedule the user set (`/continuous-improvement weekly` sets one up). No hook starts it, and no setting changes that: no code reads a `config.yaml` in the instinct directory.
 
 ### Auto-Level Detection
 
-When analysis is triggered (on-demand or weekly), determine level:
+`ci_status` prints one level for the project: the first row below that matches. A level is a label. No hook suggests or applies an instinct. Its inputs, to read by hand:
 
-1. **Find project hash:** the first 12 hex characters of the SHA-256 of the project root (`CLAUDE_PROJECT_DIR`, the directory the session was started in; when that is not set, the output of `git rev-parse --show-toplevel`), written with forward slashes, a lower-case drive letter and no trailing slash or newline. `D:\Work\app` is hashed as `d:/Work/app`, which gives `00c6de01c97c`.
-2. **Check observations:** Count lines in `~/.claude/instincts/<hash>/observations.jsonl`
-3. **Check instincts:** List `*.yaml` files in the project directory + `global/`
+1. **Project hash:** the first 12 hex characters of the SHA-256 of the project root (`CLAUDE_PROJECT_DIR`, the directory the session was started in; when that is not set, the output of `git rev-parse --show-toplevel`), written with forward slashes, a lower-case drive letter and no trailing slash or newline. `D:\Work\app` is hashed as `d:/Work/app`, which gives `00c6de01c97c`.
+2. **Counts:** the lines of `~/.claude/instincts/<hash>/observations.jsonl`, and the instinct files (Instinct Format has the directories)
 
-| Condition | Level | Your behavior |
-|-----------|-------|---------------|
-| <20 observations, no instincts | **CAPTURE** | Work normally. Hooks are capturing silently. |
-| 20+ observations OR instincts exist | **ANALYZE** | Process observations: read last 500 lines, detect patterns, create/update instinct YAML files. Then load instincts. |
-| Any instinct at 0.5–0.69 confidence | **SUGGEST** | Mention relevant instincts inline: "Consider: [action]" |
-| Any instinct at 0.7+ confidence | **AUTO-APPLY** | Follow the instinct without asking first. |
+| Level | Condition | What you do |
+|-------|-----------|-------------|
+| **AUTO-APPLY** | Any instinct at 0.7 or above | Follow those instincts when they fit the task, without asking first |
+| **SUGGEST** | Any instinct at 0.5 to 0.69 | Mention them inline: "Consider: [action]" |
+| **ANALYZE** | 20+ observations, or any instinct file | Work normally. The log has enough to analyze when the user asks |
+| **CAPTURE** | None of the above | Work normally |
 
-Multiple levels can be active simultaneously — you might auto-apply some instincts while suggesting others. A level is a label computed from the observation count and the instinct files. It names what you do with an instinct you have read; no hook suggests or applies one.
+Each instinct is handled by its own number, whatever the level. Below 0.5 it is stored and not printed at session start.
 
 ### Analysis (On-Demand)
 
-When triggered by `/continuous-improvement analyze` or the weekly schedule:
+When the user asks for it:
 
-1. Read `observations.jsonl` (last 500 lines)
-2. Read existing instincts (project + global `*.yaml` files)
-3. Detect patterns:
-   - **User corrections** → "don't do X" instincts
-   - **Error→fix sequences** → "when X fails, try Y"
-   - **Repeated workflows** (same sequence 3+ times) → "for X, do A→B→C"
-   - **Tool preferences** → "use tool Y for task X"
-4. Create/update instinct YAML files in the project directory
-5. Be conservative: only create instincts for 3+ observations of the same pattern
-
-### Multi-Agent Analysis
-
-For large observation backlogs (500+ lines), parallelize analysis across agents:
-
-- **Agent 1:** Analyze user corrections and error→fix sequences
-- **Agent 2:** Analyze repeated workflows and tool preferences
-- **Agent 3:** Cross-reference with existing instincts for updates/promotions
-
-Each agent writes to separate temp files; the orchestrator merges results and deduplicates.
+1. Read the last 500 lines of `observations.jsonl` and the existing instincts (project and global).
+2. Detect patterns: user corrections ("don't do X"), error→fix sequences ("when X fails, try Y"), repeated workflows ("for X, do A→B→C") and tool preferences ("use tool Y for task X").
+3. Save an instinct only for a pattern seen 3+ times, with the Law 7 steps. Done when `ci_instincts` lists each one.
+4. For a backlog over 500 lines you may split the pattern types across sub-agents. Merge and deduplicate before saving.
 
 ### Instinct Format
 
-Each instinct is a YAML file in `~/.claude/instincts/<hash>/` or `~/.claude/instincts/global/`:
+One file per instinct: `~/.claude/instincts/<hash>/<id>.yaml` for this project (the project hash above), `~/.claude/instincts/global/<id>.yaml` for every repository. `CI_INSTINCTS_HOME`, set to an absolute path, replaces `~/.claude/instincts`. This is what `ci_create_instinct` writes and what the session hook parses: one `key: value` per line, a `---` line, then the body. `id` and `trigger` are required.
 
 ```yaml
-id: prefer-grep-before-edit
-trigger: "when modifying code"
-confidence: 0.65
+id: diff-lockfile-before-type-errors
+trigger: "after a dependency change, when a type error appears"
+confidence: 0.6
 domain: workflow
-source: observation
+source: manual
 scope: project
-project_id: a1b2c3d4e5f6
+project_id: 00c6de01c97c
 created: "2026-04-05"
 last_seen: "2026-04-05"
-observation_count: 6
+observation_count: 1
 ---
-Always search with Grep to confirm location before using Edit.
+Diff the lockfile first. Evidence: 2026-04-05, 30 minutes lost in tsconfig before the diff showed a major version bump.
 ```
 
-### Confidence Behavior
+### Confidence
 
-| Range | Behavior |
-|-------|----------|
-| 0.0–0.49 | **Silent** — stored, not surfaced |
-| 0.5–0.69 | **Suggest** — mention inline when relevant |
-| 0.7–0.9 | **Auto-apply** — follow it without asking first |
+| What sets the number | Value |
+|----------------------|-------|
+| `ci_create_instinct` | 0.6, or the `confidence` you pass, held to 0 to 0.9 |
+| `ci_distill_promote` (a draft becomes an instinct) | 0.5 |
+| `ci_reinforce` with `accepted: true` | +0.15, up to 0.9 |
+| `ci_reinforce` with `accepted: false` | -0.1, down to 0 |
+| A hand edit of the file | What you write. A file with no `confidence` line reads as 0.6 |
 
-### Confidence Changes
-
-| Event | Change |
-|-------|--------|
-| User explicitly accepts suggestion | +0.15 |
-| Confirming observation (same pattern seen again) | +0.05 |
-| Reflection matches existing instinct | +0.2 |
-| User corrects/rejects | -0.1 |
-| No observation for 30 days (analysis applies it when you run it; no code does) | -0.05 decay |
-
-Cap: 0.9 max. Scope: default to project; promote to global when seen in 2+ projects.
-
-## /continuous-improvement Command
-
-Run `/continuous-improvement` when you want to reflect and learn — not every session.
-
-1. **Reflect** — Generate Law 5 reflection
-2. **Analyze** — Process pending observations into instincts
-3. **Status** — Show all instincts with confidence and current level
-
-Subcommands:
-- `/continuous-improvement status` — Instinct overview only (lightweight, reads YAML only)
-- `/continuous-improvement analyze` — Process pending observations into instincts
-- `/continuous-improvement weekly` — Set up weekly analysis schedule
+After the save, no other code changes it. Saving with `scope: global` is a choice for you and the user, for a rule that holds in every repository: no code promotes an instinct.
 
 ## Planning-With-Files (Opt-In)
 
-Use this workflow only when the user explicitly asks for persistent, file-based planning or asks to use Planning-With-Files.
+Use this workflow only when the user explicitly asks for persistent, file-based planning or asks to use Planning-With-Files. It is opt-in: never create the files for normal work, and never overwrite existing ones unless the user asks to reset or replace them.
 
-- Detect the project root with `git rev-parse --show-toplevel`; if that fails, use the current working directory.
-- Create and maintain three project-root files:
-  - `task_plan.md` — phases, status, questions, decisions, errors
-  - `findings.md` — research notes, sources, synthesized discoveries
-  - `progress.md` — session log, verification notes, checkpoints
+- Project root: `git rev-parse --show-toplevel`; if that fails, the current working directory.
+- Three files there: `task_plan.md` (phases, status, questions, decisions, errors), `findings.md` (research notes, sources, discoveries) and `progress.md` (session log, verification notes, checkpoints).
 - Default phases in `task_plan.md`: `Research`, `Plan`, `Execute`, `Verify`, `Reflect`
-- Never create these files automatically for normal work. This workflow is opt-in.
-- Never overwrite existing planning files unless the user explicitly asks to reset or replace them.
 
-When resuming work, read the three files before making major decisions so context survives long tasks and new sessions.
+When resuming work, read the three files before making major decisions.

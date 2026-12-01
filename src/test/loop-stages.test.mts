@@ -249,20 +249,32 @@ describe("the README loop table", () => {
   });
 });
 
-// The first screen is the positioning: the headline, the two pillars, the
-// install command and the agents, in that order, with the guard nowhere above
-// the pillars.
+// The first screen is the positioning and the trial
+// (docs/plans/2026-11-30-gauntlet-reference-bar.md): the headline with one
+// sentence for who it is for and what it is, the two pillars, a quick start
+// whose commands paste as they are, the refusal the hook returns, and one line
+// each for the agents, the limits and the walkthrough. The guard is nowhere
+// above the pillars.
 describe("the README first screen", () => {
   const readme = read("README.md");
   const top = readme.slice(0, readme.indexOf("\n## "));
+  const prose = top.replace(/<img\b[^>]*>/g, "");
   const facts = loopFacts();
+  const names = working.map((row) => row.names[0]!);
 
-  it("leads with the headline and the two pillars, then the install command", () => {
-    assert.ok(top.includes(`**${HEADLINE}**`), "the headline");
+  it("opens with the title, then the headline with who it is for and what it is, then the two pillars and the install commands", () => {
+    assert.ok(readme.startsWith("# continuous-improvement\n"), "the title is line 1");
+    assert.match(readme.trimEnd(), /<!-- README structure rationale: [^>]*2026-11-30-gauntlet-reference-bar\.md[^>]*-->$/, "the structure note closes the file");
+    const lead = top.split("\n").find((line) => line.startsWith(`**${HEADLINE}**`));
+    assert.ok(lead, "the headline opens its own paragraph");
+    assert.match(lead, /for developers who /, "the reader");
+    assert.match(lead, /skills\b.*\bhooks\b/i, "the artifact");
+    assert.ok(lead.includes(`(Claude Code, Codex CLI, Cursor and ${names.length - 3} more)`), "three agents by name, the rest as a count from the support table");
     const at = PILLARS.map((pillar) => top.indexOf(`${pillar.name}: ${pillar.claim}`));
     assert.ok(at[0]! > top.indexOf(HEADLINE) && at[1]! > at[0]!, "Ambition, then Discipline, in the owner's words");
-    const command = top.indexOf("npx continuous-improvement install --target <agent> --hooks");
-    assert.ok(command > at[1]!, "the install command follows the pillars");
+    const plugin = top.indexOf("/plugin install continuous-improvement@continuous-improvement\n");
+    const command = top.indexOf("npx continuous-improvement install --target codex --hooks\n");
+    assert.ok(plugin > at[1]! && command > plugin, "the install commands follow the pillars, Claude Code's first");
     assert.ok(top.indexOf("hooks/gateguard.mjs") > at[1]!, "the guard is named under Discipline, not before it");
     assert.doesNotMatch(top.slice(0, at[0]!), /refus|den(y|ies)|block|guard/i, "nothing above the pillars is about the guard");
   });
@@ -272,24 +284,46 @@ describe("the README first screen", () => {
     assert.match(top, /Hooks: Node scripts on your machine\. No model calls, no network calls\./);
     assert.match(top, /\[The loop\]\(#the-loop\)/);
     assert.match(top, /\[Limits\]\(#limits\)/);
+    assert.match(top, /it is not a sandbox, and this README claims no benchmark for `be-ambitious`/);
   });
 
-  it("lists the --target ids and the agents from the support table, in its order", () => {
-    // An id whose own install command takes another flag (Junie, whose project
-    // config the agent does not read) carries it, as the agent table does.
-    const ids = facts.targetIds.map((id) => {
-      const flags = installFlags(AGENT_SUPPORT.find((row) => row.id === id)!);
-      return `\`${id}\`${flags === "" ? "" : ` (add \`${flags}\`)`}`;
-    });
-    assert.ok(ids.includes("`junie` (add `--scope user`)"));
-    assert.ok(top.includes(`\`<agent>\` is ${ids.slice(0, -1).join(", ")} or ${ids[ids.length - 1]}.`), "the --target ids");
-    const names = working.map((row) => row.names[0]!);
-    assert.ok(top.includes(`It works in ${names.length} coding agents: ${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}.`), "the agents");
+  // A reader pastes what the first screen shows. The Claude Code commands and
+  // one --target id are whole, the other ids are one link away, and the reason
+  // under the probe is the one the capture holds for it.
+  it("gives commands that paste as they are, the refusal the capture holds, then the first pillar and the way out", () => {
+    assert.ok(top.includes("   /plugin marketplace add naimkatiman/continuous-improvement\n   /plugin install continuous-improvement@continuous-improvement\n"));
+    assert.match(top, /Restart Claude Code once\./);
+    assert.ok(facts.targetIds.includes("codex"));
+    assert.doesNotMatch(top, /--target <agent>/, "no placeholder in the first screen's command");
+    assert.ok(top.includes("its id from the [agent table](#works-with-these-agents) in place of `codex`"), "the other ids are one link away");
+
+    const capture = JSON.parse(read("demo/captures/demos.json")) as { demos: Array<{ id: string; steps: Array<{ run: string; stdin?: string; stdout: string }> }> };
+    const step = capture.demos.find((demo) => demo.id === "rm-probe")!.steps[0]!;
+    const probe = (JSON.parse(step.stdin!) as { tool_input: { command: string } }).tool_input.command;
+    const reason = (JSON.parse(step.stdout) as { hookSpecificOutput: { permissionDecisionReason: string } }).hookSpecificOutput.permissionDecisionReason;
+    assert.ok(step.run.includes("hooks/gateguard.mjs"), "the capture ran the hook file the sentence names");
+    assert.ok(top.includes(`   Run this exact command: ${probe}\n`), "the probe prompt");
+    const shown = reason.split("\n").map((line) => (line === "" ? "" : `   ${line}`)).join("\n");
+    const refusal = top.indexOf(`   \`\`\`\n${shown}\n   \`\`\`\n`);
+    assert.ok(refusal > top.indexOf("[`hooks/gateguard.mjs`](hooks/gateguard.mjs) refuses the call before it runs"), "the captured reason, line for line, under the sentence that names the hook file");
+    assert.equal(readme.split(reason.split("\n")[0]!).length - 1, 1, "the reason is printed once in the README");
+
+    const ambition = top.indexOf("use the `be-ambitious` skill on a real task", refusal);
+    assert.ok(ambition > refusal, "the first pillar is tried after the refusal");
+    assert.match(top.slice(ambition), /No hook checks that it did\./);
+    assert.ok(top.indexOf("([Turn it off](#turn-it-off))") > ambition && top.includes("[Check that it worked](#check-that-it-worked)"));
+    assert.ok(prose.includes(`${names.length} coding agents, each with its own setup step and limits ([agent table](#works-with-these-agents))`), "the agents: a count and a link");
+    assert.deepEqual(names.filter((name) => prose.includes(name)), ["Claude Code", "Codex CLI", "Cursor"], "no other agent is named above the first section");
   });
 
-  it("stays short: the per-step caveats live in the loop table, not in a paragraph above it", () => {
-    assert.doesNotMatch(top.replace(/<img\b[^>]*>/g, ""), /off until you switch it on|refuses by default|written rules?/i);
-    assert.ok(top.split("\n").filter((line) => line.trim() !== "").length <= 20, "at most 20 lines above the first section");
+  it("stays one screen, leaves the per-step caveats and the law numbers to the loop section, and keeps the wiring check under Install", () => {
+    assert.doesNotMatch(prose, /off until you switch it on|refuses by default|written rules?/i);
+    assert.doesNotMatch(prose, /\bLaw \d/, "no law number above the loop section");
+    assert.ok(top.split("\n").length <= 60, "at most 60 lines above the first section");
+    const install = readme.slice(readme.indexOf("\n## Install\n"), readme.indexOf("\n## ", readme.indexOf("\n## Install\n") + 1));
+    for (const kept of ["\n### Check that it worked\n", "Matched rule: rm-recursive-force", "**If the command runs instead**", "ci doctor --agent <agent>", "/verify-install", "✓ wired", "\n### Turn it off\n"]) {
+      assert.ok(install.includes(kept), `Install keeps ${JSON.stringify(kept)}`);
+    }
   });
 });
 

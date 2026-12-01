@@ -1,7 +1,7 @@
 ---
 name: proceed-with-the-recommendation
 tier: featured
-description: "Orchestrator for all 7 Laws of AI Agent Discipline. Walks an agent-emitted recommendation list top-to-bottom under the 7 Laws — restate, route per item, verify before advancing, reflect at the end, close with the mandatory three-section block. Standalone with inline fallbacks; trigger phrases are matched by the companion hook, not enumerated here."
+description: "Walks the recommendation list the agent gave in its previous turn, in the original order: restate and tag each item, route it to a skill or an inline fallback, verify it before the next one, reflect at the end, and close with three sections (done, next, recommendation). Use when the user approves that list, for example proceed with your recommendation, do all of it, or yes do it. Not when the previous turn held no list, and not for a destructive item the user has not named: it stops and asks. Standalone, with inline fallbacks. Guidance for all 7 Laws."
 origin: https://github.com/naimkatiman/continuous-improvement
 ---
 
@@ -73,7 +73,7 @@ Invoke `--once` only when ALL of the following hold:
 ### Trigger phrases for `--once`
 
 - `/proceed-with-the-recommendation --once`
-- `/proceed --once`
+- `/proceed --once` (a phrase this skill reads in a message; the plugin ships no `/proceed` command)
 - "proceed once with that"
 - "just do that one"
 - Any standard trigger phrase plus the literal `--once` suffix anywhere in the user message
@@ -213,7 +213,7 @@ Rows whose **Preferred skill** is not bundled with the `continuous-improvement` 
 | Fix bug / investigate failure | `superpowers:systematic-debugging` | Hypothesis → add logs/tests → reproduce → smallest fix → verify with the failing repro. (Reference behavior — does not require `superpowers:systematic-debugging`.) |
 | Write tests / add coverage | `superpowers:test-driven-development` or `tdd-workflow` | RED (failing test) → GREEN (minimal code) → REFACTOR; one test, one behavior |
 | Refactor / dead code cleanup | `simplify` | Find dupes/unused exports, delete in place, re-run type check and smallest test. (Reference behavior — does not require `simplify`.) |
-| Over-engineering check on a diff | `simplicity-review` (bundled) | Walk the reuse ladder (existing file, stdlib, native feature, one line) over the current diff and report GO/TRIM without editing; apply trims, then re-run the smallest check. Never flags input validation, data-loss handling, security, or accessibility. |
+| Over-engineering check on a diff | `simplicity-review` (bundled), in apply mode | Walk the reuse ladder (existing file, stdlib, native feature, installed dependency, one line) over the current diff, make one simplification at a time, rerun the existing tests unmodified after each one and undo any change that fails. Never flags input validation, data-loss handling, security, or accessibility. |
 | Security review / auth audit | `security-review` | Scan for hardcoded secrets, unsanitized input, missing authz, SQL string concat, open CORS. (Reference behavior — does not require `security-review`.) |
 | Code review before merge | `superpowers:requesting-code-review` or `code-review` | Read diff top-to-bottom, flag CRITICAL / HIGH / MEDIUM. (Reference behavior — does not require `code-review`.) |
 | Verify before shipping | `superpowers:verification-before-completion` | Smallest check that proves correctness: typecheck + one test + one curl. (Reference behavior — does not require `superpowers:verification-before-completion`.) |
@@ -273,12 +273,15 @@ At end-of-run, emit a Reflection block:
 - What worked: <concrete behaviors that saved time or caught bugs>
 - What failed: <concrete slips, skipped verifications, missed approvals>
 - What I'd do differently: <specific change for next time>
-- Rule to add: <one-line instinct candidate>
+- Rule to add: When <situation>, <action>. Evidence: <what happened, with a log time or file path>.
+- Saved as: <instinct id, as ci_instincts or the file shows it> | not saved: <reason> | nothing to save
 - Iteration — Next best recommendations (ranked, top 3):
   1. <primary — strongest next core-development move>
   2. <alternative — different angle>
   3. <alternative — smaller/larger scope>
 ```
+
+Save the rule before you print the block, with the Law 7 steps of the core `continuous-improvement` skill: check `ci_instincts` for a duplicate, call `ci_create_instinct` (or write `<id>.yaml` in the project's instinct directory), then confirm the id and write it in `Saved as`. A block with that line empty is not finished. If no rule would have caught the problem, write `None` and `nothing to save`.
 
 The "Iteration — Next best recommendations" field is the Law 6 handoff. List the **top 3 ranked** core-development moves that advance the system based on what is now true in the codebase — what to build, fix, refactor, or investigate next. Item #1 is the strongest recommendation; #2 and #3 give the user alternative directions to pick from. NOT git steps (commit, push, PR), NOT verification re-runs (tests, type-check), NOT deploy actions — those belong in the Phase 7 end-of-run summary.
 
@@ -427,7 +430,7 @@ Restart the Claude Code session so the registry picks it up. **No other plugins 
 
 - `SKILL.md` (core) — the 7 Laws of AI Agent Discipline; this skill is its execution engine
 - `ralph.md` — autonomous multi-iteration loops for PRD-scale work
-- `superpowers.md` — mandatory-workflow skill framework that routes most specialist calls
+- `superpowers.md` — routing table the agent reads to pick a skill for each kind of task
 - `workspace-surface-audit.md` — environment + plugin scan for the Law 1 pre-flight
 
 Install them together for the full continuous-improvement experience, or use this skill alone — it is self-contained.
@@ -479,7 +482,8 @@ Extract `paginate()`, update callsites. Run `npx tsc --noEmit` → ❌ fails: `l
 - What worked: stopping at item 2 instead of guessing on the destructive op.
 - What failed: missed the signature mismatch in plan — should have grepped both callsites first.
 - What I'd do differently: pre-check signature compatibility before extracting shared helpers.
-- Rule to add: when extracting a helper used in 2+ places, diff the signatures first.
+- Rule to add: When extracting a helper used in 2+ places, diff the signatures first. Evidence: this session's failed `tsc` on item 3 (`lib/api.ts` vs `lib/db.ts`).
+- Saved as: diff-signatures-before-extracting-helper
 - Iteration — Next 3:
   1. Add a smoke test for the new paginate helper covering both callsite shapes (regression guard).
   2. Audit other duplicated helpers in `lib/` for the same signature-drift pattern.

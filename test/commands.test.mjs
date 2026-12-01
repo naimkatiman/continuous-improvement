@@ -112,8 +112,9 @@ describe("skills/ship.md", () => {
             assert.equal(fenceIndents[index + 1], fenceIndents[index], `ship skill fence pair ${index / 2 + 1} should use matching indentation`);
         }
     });
-    it("isolates an unrelated dirty checkout in a clean worktree", () => {
+    it("isolates an unrelated dirty checkout in a clean worktree and keeps a fix that is already written", () => {
         const isolation = content.slice(content.indexOf("2. **Select a safe checkout**"), content.indexOf("3. **Reproduce (RED)**"));
+        const reproduce = content.slice(content.indexOf("3. **Reproduce (RED)**"), content.indexOf("4. **Fix (GREEN)**"));
         const remoteCollisionIndex = isolation.indexOf('git ls-remote --heads origin "refs/heads/<feature-branch>"');
         const worktreeAddIndex = isolation.indexOf("git worktree add --no-track");
         assert.match(isolation, /do not stash, switch, reset, clean, or copy/i);
@@ -127,6 +128,15 @@ describe("skills/ship.md", () => {
         assert.match(isolation, /pinned.*<base-sha>/is);
         assert.match(isolation, /worktree-safety.*lock reason.*current session/is);
         assert.match(isolation, /current harness session ID.*unique.*run token/is);
+        // A fix the user already wrote is shipped as written. The skill must not
+        // tell the agent to delete it and redo it test-first, and the failing run
+        // is shown in a throwaway worktree, not by reverting the user's checkout.
+        assert.doesNotMatch(content, /Delete any pre-test implementation code/);
+        assert.match(isolation, /Never delete, revert, stash, or rewrite it/);
+        assert.match(reproduce, /never by reverting or stashing in the user's checkout/);
+        assert.match(reproduce, /git worktree add --detach "<probe-path>" "<base-sha>"/);
+        assert.match(reproduce, /No regression test demonstrates this fix, because <reason>/);
+        assert.match(content, /never delete, revert or rewrite code the user already wrote/);
     });
     it("refreshes and detects the remote default branch without assuming main", () => {
         const fetchIndex = content.indexOf("git fetch --prune origin");
@@ -139,7 +149,7 @@ describe("skills/ship.md", () => {
         assert.match(content, /zero or multiple.*halt/is);
     });
     it("pushes the feature branch explicitly", () => {
-        const pushSection = content.slice(content.indexOf("7. **Push and open the PR**"), content.indexOf("8. **Return before stopping**"));
+        const pushSection = content.slice(content.indexOf("7. **Push and open the PR**"), content.indexOf("8. **Watch CI, then merge or stop**"));
         const collisionIndex = pushSection.indexOf('git ls-remote --heads origin "refs/heads/<feature-branch>"');
         const pushIndex = pushSection.indexOf('git push -u origin "<feature-branch>"');
         assert.ok(collisionIndex >= 0 && collisionIndex < pushIndex, "remote branch should be rechecked immediately before push");
@@ -149,22 +159,23 @@ describe("skills/ship.md", () => {
         assert.match(pushSection, /gh pr view "<pr-number-or-url>" --json baseRefName,headRefName,headRefOid/);
         assert.match(pushSection, /baseRefName.*headRefName.*headRefOid.*local HEAD/is);
     });
-    it("returns only a clean checkout to the detected default branch", () => {
-        const returnSection = content.slice(content.indexOf("8. **Return before stopping**"), content.indexOf("9. **Clean up after the PR merges**"));
-        const finalDecisionIndex = returnSection.indexOf("Freeze the final decision");
-        const receiptIndex = returnSection.indexOf("Persist a local cleanup receipt");
-        assert.ok(finalDecisionIndex >= 0 && finalDecisionIndex < receiptIndex, "return authorization should be finalized before the receipt is written");
-        assert.match(returnSection, /return_allowed=true.*clean.*owned by the current session.*not reserved by another task[\s\S]*git fetch --prune origin[\s\S]*git branch -f "<base>" "origin\/<base>"[\s\S]*git switch "<base>"/i);
-        assert.match(content, /authoritative.*lease.*equivalent.*ledger/is);
-        assert.match(returnSection, /git branch --track "<base>" "origin\/<base>"[\s\S]*git switch "<base>"/);
-        assert.doesNotMatch(returnSection, /git switch "<base>"[\s\S]*git pull/);
-        assert.match(returnSection, /ship-receipts\/<pr-number>\.json/);
-        assert.match(returnSection, /PR URL.*base.*base SHA.*feature branch.*feature tip.*worktree path.*owner token.*initiating checkout.*return_allowed/is);
-        assert.match(returnSection, /atomic.*read.*back/is);
-        assert.match(returnSection, /later drift.*atomically downgrade.*return_allowed=false/is);
-        assert.match(returnSection, /after every authorized review-fix commit and push.*remote feature tip.*local HEAD.*same PR.*headRefOid.*atomically replace.*receipt.*feature tip/is);
-        assert.match(returnSection, /return_allowed.*false.*leave.*branch.*unchanged/is);
-        assert.match(returnSection, /dirty initiating checkout.*leave.*exactly as found/is);
+    it("quotes evidence, watches CI to a result, and merges only with authority", () => {
+        const evidence = content.slice(content.indexOf("5. **Verify with evidence**"), content.indexOf("6. **Commit**"));
+        assert.match(evidence, /exact command line, the exit code, and for tests the counts/);
+        assert.match(evidence, /exits 0 after running zero tests is a failure/);
+        const step8 = content.slice(content.indexOf("8. **Watch CI, then merge or stop**"), content.indexOf("9. **Clean up after the PR merges**"));
+        const watchIndex = step8.indexOf('gh pr checks "<pr-number-or-url>" --watch');
+        const mergeIndex = step8.indexOf('gh pr merge "<pr-number-or-url>" --squash --match-head-commit "<head-sha>"');
+        assert.ok(watchIndex >= 0 && watchIndex < mergeIndex, "the CI watch should precede the merge command");
+        assert.match(step8, /green CI is not permission to merge/);
+        assert.match(step8, /Merge only when.*user asked for a merge in this request.*repository's own rules file/is);
+        assert.match(step8, /the word "ship" alone does not/);
+        assert.match(step8, /Never add `--admin`/);
+        assert.match(step8, /stop with the PR open and say exactly what is left/);
+        assert.match(step8, /Every review fix repeats steps 5 to 7/);
+        assert.match(content, /does not authorise[^.]*or a merge\./);
+        // The receipt and ledger ceremony is gone: the PR itself carries the state.
+        assert.doesNotMatch(content, /ship-receipts|return_allowed/);
     });
     it("freshly verifies the merge and removes only the named clean worktree", () => {
         const cleanup = content.slice(content.indexOf("9. **Clean up after the PR merges**"), content.indexOf("10. **Deploy receipt"));
@@ -176,14 +187,19 @@ describe("skills/ship.md", () => {
         assert.ok(fetchIndex >= 0 && fetchIndex < verifyIndex, "post-merge fetch should precede merge verification");
         assert.ok(ownerGateIndex >= 0 && verifyIndex < ownerGateIndex && ownerGateIndex < unlockIndex, "owner or handoff validation should precede unlock");
         assert.ok(verifyIndex < unlockIndex && unlockIndex < removeIndex, "verification and unlock should precede removal");
-        assert.match(cleanup, /isolated worktree is clean.*HEAD equals.*receipt.*feature tip.*headRefOid/is);
+        assert.match(cleanup, /isolated worktree is clean.*HEAD equals.*headRefOid/is);
         assert.match(cleanup, /original owner.*explicit operator-confirmed handoff/is);
-        assert.match(cleanup, /read.*ship-receipts\/<pr-number>\.json.*compare/is);
         assert.match(cleanup, /missing remote feature ref.*expected.*deleted.*branch/is);
-        assert.match(cleanup, /if that ref still exists.*tip.*receipt.*feature tip/is);
+        assert.match(cleanup, /if that ref still exists.*tip.*headRefOid/is);
         assert.match(cleanup, /never.*foreign lock.*stale/is);
         assert.doesNotMatch(cleanup, /git worktree prune/);
         assert.match(content, /never use `git worktree remove --force`/);
+        // The checkout the user started in is returned to the base only when clean,
+        // and never with a network step after the switch.
+        assert.match(cleanup, /initiating checkout keeps its branch and its files exactly as found/);
+        assert.match(cleanup, /git switch "<base>"`, then `git merge --ff-only "origin\/<base>"/);
+        assert.doesNotMatch(cleanup, /git switch "<base>"[\s\S]*git pull/);
+        assert.match(cleanup, /dirty, or the merge is not a fast-forward, leave it where it is/);
     });
 });
 describe("commands/ship.md", () => {
@@ -194,6 +210,9 @@ describe("commands/ship.md", () => {
         assert.match(content, /native `ship` skill/);
         assert.match(content, /\$ARGUMENTS/);
         assert.doesNotMatch(content, /git worktree add|git switch <base>|git push/);
+        // The command passes a written fix through and grants no merge.
+        assert.match(content, /do not discard or rewrite code that is already in the checkout/);
+        assert.match(content, /This command is not permission to merge/);
     });
     it("refuses to fall through to a project-defined ship skill", () => {
         const content = readFileSync(path, "utf8");
