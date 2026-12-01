@@ -63,7 +63,6 @@ Default: 10 iterations. Stops early if all stories complete.
 Ralph works best with:
 - **Superpowers** — for structured development stages
 - **continuous-improvement** — for reflection and learning between iterations
-- **workspace-surface-audit** — to verify capabilities before starting
 
 ## Critical Concepts
 

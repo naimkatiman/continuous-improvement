@@ -18,7 +18,7 @@ The plugin install bundles every skill on this page, and each one loads when you
 
 | Skill | What it tells the agent to do | Source |
 |-------|-------------------------------|--------|
-| **`proceed-with-the-recommendation`** ⭐ | Walk a recommendation list top to bottom: route each item to a specialist skill (`superpowers:*`, `ralph`, `workspace-surface-audit`, `simplify`, `security-review`, `schedule`, `loop`), follow the inline fallback written in the skill when that specialist is not installed, verify each item before the next, and stop at an item marked `needs-approval` | continuous-improvement |
+| **`proceed-with-the-recommendation`** ⭐ | Walk a recommendation list top to bottom: route each item to a specialist skill (`superpowers:*`, `ralph`, `simplify`, `security-review`, `schedule`, `loop`), follow the inline fallback written in the skill when that specialist is not installed, verify each item before the next, and stop at an item marked `needs-approval` | continuous-improvement |
 
 ## Tier 1
 
@@ -61,7 +61,6 @@ Frontmatter `tier: companion`. They ship in the same plugin bundle as everything
 |-------|-------------------------------|--------|
 | `ralph` | Convert a PRD to JSON and work it story by story, running quality checks between iterations. You invoke it | [snarktank/ralph](https://github.com/snarktank/ralph) |
 | `superpowers` | A routing table the agent reads, not a peer skill and not a program. It names, for each kind of task, which skill to use in this plugin or in one of four optional companion plugins (brainstorming and writing-plans for Law 2, TDD for Laws 3 and 4, verification-before-completion for Law 4). When a companion is not installed, the skill tells the agent to use the next skill in the route, and after that an inline section of its own text. No skill starts by itself and no hook checks that a route was followed | continuous-improvement. The largest companion it routes to is [obra/superpowers](https://github.com/obra/superpowers) |
-| `workspace-surface-audit` | Audit the repository, MCP servers, plugins and environment, then recommend skills and workflows | continuous-improvement |
 
 ## Ported skills and their upstream
 

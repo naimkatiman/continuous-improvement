@@ -7,7 +7,7 @@ The four blocks below originate from the 28-day Claude Code usage report (`usage
 - **Think Before Acting** — sessions where edits started before grounding was complete
 - **Git & Deploy Workflow** — merge declared "done" while the deploy provider was still on a stale commit
 
-The discipline behavior is already encoded as continuous-improvement skills (`gateguard`, `workspace-surface-audit`, `verification-loop`, `deploy-receipt`). These blocks are the *project-local* CLAUDE.md text — the per-repo reminder that lives where developers actually look when they read `CLAUDE.md`. Skills enforce; CLAUDE.md communicates.
+The discipline behavior is already encoded as continuous-improvement skills (`gateguard`, `verification-loop`, `deploy-receipt`). These blocks are the *project-local* CLAUDE.md text — the per-repo reminder that lives where developers actually look when they read `CLAUDE.md`. Skills enforce; CLAUDE.md communicates.
 
 ## How to use this file
 
@@ -79,12 +79,12 @@ If your project deploys somewhere other than Railway or Cloudflare, swap those n
 
 ## Companion skills (already installed if you have continuous-improvement)
 
-Each block has a corresponding skill that enforces the rule when an agent is in the loop. Pasting the block tells humans the rule; installing the skill makes the agent obey it.
+Each block except Environment Notes has a corresponding skill that enforces the rule when an agent is in the loop. Pasting the block tells humans the rule; installing the skill makes the agent obey it.
 
 | Block | Companion skill |
 |---|---|
 | Verification Discipline | `verification-loop` (per-project ladder via `.claude/verify-ladder.json`) |
-| Environment Notes | `workspace-surface-audit` (records environment grain at session start) |
+| Environment Notes | No skill. The pasted block is the record |
 | Think Before Acting | `gateguard` (denies an edit of an existing file the session has not read and destructive Bash; `CI_GATEGUARD_FILE_GATE=strict` asks for grounding first) |
 | Git & Deploy Workflow | `deploy-receipt` (verifies deployed SHA + healthcheck before declaring done) |
 

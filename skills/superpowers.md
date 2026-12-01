@@ -84,7 +84,6 @@ Find the row that matches the task and use the first skill in its chain that is 
 | Pre-review checklist before requesting review | 4 | `superpowers:requesting-code-review` → `agent-skills:code-review-and-quality` |
 | Respond to reviewer feedback | 4 | `superpowers:receiving-code-review` |
 | Verify deployed SHA matches merge SHA | 4 | `ci:deploy-receipt` (only source) |
-| Audit repo / MCP / env at session start | 1 | `ci:workspace-surface-audit` (only source) |
 | Run autonomous PRD loop | 6 | `ci:ralph` → `oh-my-claudecode:ralph` (heavy overlap; prefer CI) |
 | Audit-then-execute production fix sweep | all | `ci:proceed-with-the-recommendation` (only source) |
 | Spec-first contract before implementation | 2 | `agent-skills:spec-driven-development` (only source) |
@@ -129,7 +128,7 @@ Valid values:
 | Value | Behavior |
 |---|---|
 | `"ci-first"` (default) | Unchanged from the routing tables above. For the four rows listed below, use the bundled skill. |
-| `"companions-first"` | For the four rows listed below, use the companion first, and the bundled skill only if the companion plugin is not installed. The hook prints a one-line advisory naming the companion and allows the call. CI-only rows (`ci:gateguard`, `ci:deploy-receipt`, `ci:workspace-surface-audit`, `ci:proceed-with-the-recommendation`) are unaffected because no companion exists. |
+| `"companions-first"` | For the four rows listed below, use the companion first, and the bundled skill only if the companion plugin is not installed. The hook prints a one-line advisory naming the companion and allows the call. CI-only rows (`ci:gateguard`, `ci:deploy-receipt`, `ci:proceed-with-the-recommendation`) are unaffected because no companion exists. |
 | `"strict-companions"` | Same rows, and the bundled route is refused: `hooks/companion-preference.mjs` denies a `Skill` call to the bundled skill. The deny reason names the companion when its plugin is installed, or the install line when it is not. Then use the companion, install it, or change the flag. The hook refuses the bundled call. It does not check that the companion ran. See "Runtime enforcement" for the calls it cannot see. |
 
 ### Which rows the override affects

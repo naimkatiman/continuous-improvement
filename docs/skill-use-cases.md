@@ -2,7 +2,7 @@
 
 [`docs/skills.md`](skills.md) is the **catalog** (what each skill *is*). This page is the **decision guide** (when to *reach for it*, and how to tell two similar-sounding skills apart).
 
-The plugin ships **24 skills** (1 core + 1 featured + 7 tier-1 + 12 tier-2 + 3 always-bundled companions). Most confusion is not "what does this skill do" — it is "I have two skills that both sound like *stop and check first*; which one is this situation?" The [disambiguation section](#4-disambiguation--this-not-that) is the answer to that.
+The plugin ships **23 skills** (1 core + 1 featured + 7 tier-1 + 12 tier-2 + 2 always-bundled companions). Most confusion is not "what does this skill do" — it is "I have two skills that both sound like *stop and check first*; which one is this situation?" The [disambiguation section](#4-disambiguation--this-not-that) is the answer to that.
 
 ---
 
@@ -38,7 +38,7 @@ The marketplace ships **5 plugins**: 1 native + 4 vendored, pinned-SHA snapshots
 | `ruflo-swarm` (ruvnet, v0.2.0) | Situational | You need multi-agent **swarm** coordination — `swarm_*`/`agent_*` MCP tools, Monitor streams, worktree isolation, `/swarm` + `/watch` |
 | `oh-my-claudecode` (Yeachan-Heo, v5.3.0) | Situational | You want heavy multi-agent orchestration (ultragoal, autopilot, team, trace). **Overlaps** `ralph`/`superpowers` — pick per task, do not run all three at once |
 
-**Where to start:** the `continuous-improvement` plugin alone. It installs all 24 skills, the hooks and the MCP server, and no companion is required. "Beginner" and "expert" are modes of the npm installer and of the MCP server, not sets of skills or plugins: [`docs/skills.md`](skills.md#what-beginner-and-expert-mean) has the detail. Add a companion only when its specialty (workflow skills, swarm, SDLC depth, multi-agent ops) is the actual task.
+**Where to start:** the `continuous-improvement` plugin alone. It installs all 23 skills, the hooks and the MCP server, and no companion is required. "Beginner" and "expert" are modes of the npm installer and of the MCP server, not sets of skills or plugins: [`docs/skills.md`](skills.md#what-beginner-and-expert-mean) has the detail. Add a companion only when its specialty (workflow skills, swarm, SDLC depth, multi-agent ops) is the actual task.
 
 ---
 
@@ -54,7 +54,6 @@ Grouped by the job, not the tier. Each skill gets the **trigger** that is unique
 | `recall` | A problem feels familiar and you want past sessions as evidence before deriving | Searching the *codebase* — that is Grep/Glob. `recall` searches your *history* |
 | `grill-me` | The request is fuzzy and you need to interview the user to a shippable spec | A clear spec — skip straight to planning |
 | `grill-with-docs` | Same as `grill-me`, **and** the domain glossary/decisions should persist to `CONTEXT.md` + ADRs | A throwaway task where nothing needs to outlive the session (use plain `grill-me`) |
-| `workspace-surface-audit` | You do not yet know what this repo + MCP + env can actually do, or you are setting up Claude Code | You already know the surface; this is a discovery pass |
 | `reconcile` | Before any mutation, to establish git ground truth (branch, status, ahead/behind) and to confirm a push *landed* | Merging the PR, a force push or a deploy (those stay your call) |
 | `roast` | About to sink real time or money into an idea — convene a 5-persona adversarial council (Contrarian, Expansionist, Logician, Researcher, Buyer) → one GO / RESHAPE / KILL verdict + the cheapest 48h test | Hardening an already-validated *plan* (use `grill-me`); roast attacks the *idea* itself |
 
@@ -176,7 +175,6 @@ The skills that get confused, separated by the one word that distinguishes them.
 | A tool call came back refused, or I'm about to run a command that deletes data | `gateguard` |
 | This bug feels familiar | `recall` |
 | The request is vague | `grill-me` (→ `grill-with-docs` if it should persist) |
-| I don't know what this environment can do | `workspace-surface-audit` |
 | New feature or bug fix, built test-first | `tdd-workflow` |
 | A test is failing or flaky and the fix has to merge | `ship` (step 3 covers a failure that shows on only some runs) |
 | I think I'm done | `verification-loop` |

@@ -47,4 +47,3 @@ Exposed as the `ci_recall` MCP tool (expert mode; the plugin install registers t
 
 - **`gateguard`** (Law 1): after `hooks/gateguard.mjs` refuses a destructive command, recall whether a past attempt at the same thing failed, and put what you find in the message to the user. A refused command has no clearance: only the user can run it. The one thing that can be cleared is a file edit.
 - **`continuous-improvement`** (core SKILL.md, Law 7 — Learn From Every Session) — recall is the retrieval side of the same observation log the instinct engine learns from.
-- **`workspace-surface-audit`** — recall confirms whether the environment facts the audit records have bitten this project before.

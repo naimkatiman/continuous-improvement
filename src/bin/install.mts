@@ -105,8 +105,12 @@ const COMMAND_FILES = [
   "superpowers.md",
   "swarm.md",
   "verify-install.md",
-  "workspace-surface-audit.md",
 ] as const;
+// Commands an earlier version copied into ~/.claude/commands and this version
+// no longer ships. Install and --uninstall both remove them by name, because
+// nothing else would: a name that leaves COMMAND_FILES is otherwise never
+// rewritten or deleted. Add a name here in the commit that retires the command.
+const RETIRED_COMMAND_FILES = ["workspace-surface-audit.md"] as const;
 // The lib modules each installed hook imports as ../lib/<file>. A hook resolves
 // ../lib from the REAL path of where it is installed, not from the package and
 // not from the path written to settings.json, so both hooks sit one level inside
@@ -475,6 +479,13 @@ function setupMulahazah(): void {
       console.log(`  ✓ /${commandFile.replace(".md", "")} command → ${commandDest}`);
     }
   }
+  for (const retiredFile of RETIRED_COMMAND_FILES) {
+    const retiredDest = join(commandsDir, retiredFile);
+    if (existsSync(retiredDest)) {
+      rmSync(retiredDest, { force: true });
+      console.log(`  ✓ Removed retired /${retiredFile.replace(".md", "")} command`);
+    }
+  }
 
   patchClaudeSettings(observerJsDest, sessionDest);
 
@@ -692,7 +703,7 @@ function uninstallAll(): boolean {
     }
   }
 
-  for (const commandName of COMMAND_FILES) {
+  for (const commandName of [...COMMAND_FILES, ...RETIRED_COMMAND_FILES]) {
     const commandFile = join(home, ".claude", "commands", commandName);
     if (!existsSync(commandFile)) {
       continue;
