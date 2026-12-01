@@ -177,7 +177,7 @@ export const LOOP_STAGES: readonly LoopStage[] = [
     ],
     defaultMode: "on",
     switch: "",
-    given: "The rule: finish and verify one task before the next. Skills `tdd-workflow`, `ship`, `worktree-safety`",
+    given: "The rule: finish and verify one task before the next. Skills `tdd-workflow`, `ship`",
     does: () => `${link("hooks/gateguard.mjs")} denies destructive commands on every matching call, with no switch. With \`CI_HOOKPACK_GATE=block\`, ${link("hooks/hook-pack.mjs")} denies a push to \`main\`, \`master\` or \`release/*\` and a commit staging more than ${COMMIT_FILE_LIMIT} files. No hook checks "one thing at a time" itself`,
     covers: "destructive commands",
   },

@@ -126,7 +126,8 @@ describe("skills/ship.md", () => {
         assert.match(isolation, /\[a-z0-9\/_-\]\+/);
         assert.match(isolation, /git worktree add --no-track --lock --reason "owner=<session-id>; purpose=\/ship" -b "<feature-branch>" "<worktree-path>" "<base-sha>"/);
         assert.match(isolation, /pinned.*<base-sha>/is);
-        assert.match(isolation, /worktree-safety.*lock reason.*current session/is);
+        assert.match(isolation, /check the new checkout.*git rev-parse --show-toplevel.*lock reason naming the current session/is);
+        assert.doesNotMatch(content, /worktree-safety/);
         assert.match(isolation, /current harness session ID.*unique.*run token/is);
         // A fix the user already wrote is shipped as written. The skill must not
         // tell the agent to delete it and redo it test-first, and the failing run

@@ -18,7 +18,6 @@
 #
 # Cited by:
 #   - skills/gateguard.md            (Parallel-Actor Gate baseline + divergence)
-#   - skills/worktree-safety.md      (Root + branch alignment)
 #   - skills/workspace-surface-audit.md (Environment Grain — parallel-actor row)
 
 set -u
