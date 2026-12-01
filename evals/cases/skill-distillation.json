@@ -1,0 +1,14 @@
+{
+  "skill": "skill-distillation",
+  "positive": [
+    { "prompt": "I keep doing the same read, edit, test dance for every migration. Can we turn that into something reusable?" },
+    { "prompt": "that release went smoothly for the third time running, same steps each time. Save it as a pattern." },
+    { "prompt": "look back through past sessions and find the workflows that keep working" },
+    { "prompt": "anything worth distilling from the last few weeks of sessions?" }
+  ],
+  "negative": [
+    { "prompt": "have we hit this ECONNRESET error before? search the past sessions", "owner": "recall" },
+    { "prompt": "you got corrected twice today, write the reflection and save a rule for next time", "owner": "continuous-improvement" },
+    { "prompt": "do we still need this custom hook or does the agent do it natively now?", "owner": "model-forward" }
+  ]
+}

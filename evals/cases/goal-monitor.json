@@ -1,0 +1,14 @@
+{
+  "skill": "goal-monitor",
+  "positive": [
+    { "prompt": "we've been editing for an hour, are we still working on what the plan says?" },
+    { "prompt": "run a goal check before I hand this off" },
+    { "prompt": "I think this session wandered off into unrelated files, can you check for drift?" },
+    { "prompt": "the stop hook printed a drift warning, what does that mean and what should I do?" }
+  ],
+  "negative": [
+    { "prompt": "write the note for the next agent, I have to stop and the task is half done", "owner": "handoff" },
+    { "prompt": "context is almost full, is now a good moment to compact?", "owner": "strategic-compact" },
+    { "prompt": "the goal is vague, turn it into acceptance criteria we can check off", "owner": "intent-driven-development" }
+  ]
+}

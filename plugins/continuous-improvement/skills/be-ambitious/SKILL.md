@@ -1,7 +1,7 @@
 ---
 name: be-ambitious
 tier: "2"
-description: Takes one task and works it at three kinds of ambition (Altitude, the goal behind the task; Depth, the way the best person in the field would do it; Range, other fields doing their real work), fixes a numeric target and an outside judge before the work starts, then does the work. It tells the agent to deliver the literal ask and to wait for a yes on anything hard to reverse. Method from Felix Rieseberg's "How to be more ambitious", restated. Guidance for Law 2 (Plan Is Sacred).
+description: Takes one task and works it at three kinds of ambition (Altitude, the goal behind the task; Depth, the way a top expert in the field would do it; Range, other fields doing their real work), fixes a numeric target and an outside judge before the work starts, then does the work. Use when the user says go big or a plan looks timid. It still has the agent deliver the literal ask and wait for a yes on anything hard to reverse. Method from Felix Rieseberg's "How to be more ambitious", restated. Guidance for Law 2 (Plan Is Sacred).
 origin: continuous-improvement
 user-invocable: true
 argument-hint: "[task] | rewrite [prompt] | audit"

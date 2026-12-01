@@ -1,0 +1,14 @@
+{
+  "skill": "continuous-improvement",
+  "positive": [
+    { "prompt": "let's do a quick retro on this session before you write the final summary" },
+    { "prompt": "you had to back out that approach twice, write down what went wrong so it doesn't happen again" },
+    { "prompt": "what instincts do you have stored for this project, and which ones are you following?" },
+    { "prompt": "refactor the billing module, and do it properly this time: look first, plan, one change, then check it" }
+  ],
+  "negative": [
+    { "prompt": "have we hit this ECONNRESET error before? search the earlier sessions for it", "owner": "recall" },
+    { "prompt": "that release flow went the same way three sessions running, draft it as a reusable workflow", "owner": "skill-distillation" },
+    { "prompt": "I'm nearly out of context and the task isn't finished, write up where we are for a fresh agent", "owner": "handoff" }
+  ]
+}

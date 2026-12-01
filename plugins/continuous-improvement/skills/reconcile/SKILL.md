@@ -1,7 +1,7 @@
 ---
 name: reconcile
 tier: "2"
-description: "Has the agent read the repository's git state before changing it (branch, upstream, ahead and behind counts, real content drift, stashes, worktrees, a merge or rebase in progress), stop at protected or destructive operations, then stage by filename, commit one concern, push a feature branch, confirm the push landed and open one PR. Use when another session may be writing to the same checkout, when the tree is not what you expect, or when finished work needs to land. Not for merging the PR, force pushes or deploys. Guidance for Law 1 (Research Before Executing)."
+description: "Has the agent read the repository's git state before changing it (branch, upstream, ahead and behind counts, real content drift, stashes, worktrees, an operation in progress), stop at protected or destructive operations, then stage by filename, commit one concern, push a feature branch, confirm the push landed and open one PR. Use when another session may be writing to the same checkout, when the tree is not what you expect, or when finished work needs to land. Not for merging (use ship), force pushes or deploys. Guidance for Law 1 (Research Before Executing)."
 origin: continuous-improvement
 user-invocable: true
 ---

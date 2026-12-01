@@ -1,0 +1,14 @@
+{
+  "skill": "deploy-receipt",
+  "positive": [
+    { "prompt": "PR merged to main twenty minutes ago, is it actually live on Railway?" },
+    { "prompt": "the site still shows the old footer after we merged, did the deploy go out?" },
+    { "prompt": "confirm what's running in prod is the commit we just merged" },
+    { "prompt": "Vercel says ready but I don't trust it, check the live version matches main" }
+  ],
+  "negative": [
+    { "prompt": "this hotfix is approved, get it merged as soon as the checks go green", "owner": "ship" },
+    { "prompt": "run the build and tests locally and tell me whether this is ready for review", "owner": "verification-loop" },
+    { "prompt": "push my branch and make sure the remote really has the commit", "owner": "reconcile" }
+  ]
+}

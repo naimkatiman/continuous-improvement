@@ -1,7 +1,7 @@
 ---
 name: simplicity-review
 tier: "2"
-description: "Finds code that is more complicated than the job needs and, in apply mode, simplifies it one change at a time, rerunning the existing tests unmodified after each change and undoing any change that fails. Review mode reports TRIM findings or GO and edits nothing. Use when a feature works and its tests pass but the implementation is heavier than it should be, or a diff is larger than the task. Not for failing tests, behaviour changes, performance tuning, or code about to be replaced. Guidance for Law 4 (Verify Before Reporting)."
+description: "Finds over-engineered or bloated code (a wrapper a standard library covers) and, in apply mode, tidies it one change at a time, rerunning the existing tests unmodified after each change and undoing any change that fails. Review mode reports TRIM findings or GO and edits nothing. Use when a feature works and its tests pass but the code is heavier than it should be, or a diff is larger than the task. Not for failing tests, behaviour changes, performance tuning, or code about to be replaced. Guidance for Law 4 (Verify Before Reporting)."
 origin: continuous-improvement
 user-invocable: true
 argument-hint: "[review | apply] [commit range or file list]"

@@ -1,7 +1,7 @@
 ---
 name: recall
 tier: "1"
-description: "Searches the project's log of past tool calls (BM25 over observations.jsonl, with the ci_recall tool or /recall) and returns the closest past calls with redacted snippets, scores and timestamps. Use when an error or task looks familiar, before a risky operation, or before re-reading large files an earlier session covered. Not a semantic search: it matches words that appeared in the log, and knows only what the hooks recorded. An optional hook, hooks/recall-briefing.mjs, runs one search on a session's first prompt when CLAUDE_RECALL_BRIEFING=1. Guidance for Law 1 (Research Before Executing)."
+description: "Searches the project's log of past tool calls and commands (BM25 over observations.jsonl, with the ci_recall tool or /recall) and returns the closest, with redacted snippets, scores and timestamps. Use when you want to find a fix or command from days or weeks ago, when an error or task looks familiar, before a risky operation to learn how the last try went, or before re-reading large files an earlier session covered. Not a semantic search: it matches words in the log, and knows only what the hooks recorded. An optional hook, hooks/recall-briefing.mjs, runs one search on a session's first prompt when CLAUDE_RECALL_BRIEFING=1. Guidance for Law 1 (Research Before Executing)."
 origin: continuous-improvement
 user-invocable: true
 ---

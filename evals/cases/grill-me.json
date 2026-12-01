@@ -1,0 +1,14 @@
+{
+  "skill": "grill-me",
+  "positive": [
+    { "prompt": "grill me on this caching redesign before I write it up" },
+    { "prompt": "I want to add team accounts but I haven't nailed down the details. Ask me whatever you need before we start." },
+    { "prompt": "poke holes in my plan for moving auth to the new service" },
+    { "prompt": "we said 'speed up the API' and nothing else. What decisions do I still owe you?" }
+  ],
+  "negative": [
+    { "prompt": "is a paid Slack bot for standup notes even worth building? tear the idea apart", "owner": "roast" },
+    { "prompt": "interview me about the refund flow and record the terms we settle in CONTEXT.md", "owner": "grill-with-docs" },
+    { "prompt": "write acceptance criteria for the CSV import change so another agent can build it", "owner": "intent-driven-development" }
+  ]
+}

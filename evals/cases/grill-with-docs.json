@@ -1,0 +1,14 @@
+{
+  "skill": "grill-with-docs",
+  "positive": [
+    { "prompt": "we keep using 'account' to mean two different things. Question me on the billing model and fix the glossary as we go" },
+    { "prompt": "quiz me about the order cancellation redesign and write an ADR for anything we can't easily undo" },
+    { "prompt": "I want the decisions from this design discussion written down somewhere permanent, not lost in chat. Start asking." },
+    { "prompt": "our domain language is a mess. Walk me through the fulfilment flow and update CONTEXT.md when we agree on a term" }
+  ],
+  "negative": [
+    { "prompt": "challenge my rollout plan with questions, I don't need any notes kept", "owner": "grill-me" },
+    { "prompt": "I'm out of time, write up where we got to so tomorrow's session can pick it up", "owner": "handoff" },
+    { "prompt": "turn this vague ticket into a checkable list of requirements for the upload feature", "owner": "intent-driven-development" }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "skill": "superpowers",
+  "positive": [
+    { "prompt": "I don't know which of these skills applies to what I'm doing, point me at one" },
+    { "prompt": "do you have a skill that covers root cause debugging, or do I need another plugin for that?" },
+    { "prompt": "I installed obra's superpowers plugin as well, so which TDD skill gets used now, yours or theirs?" },
+    { "prompt": "why did the Skill call to tdd-workflow get denied after I set strict-companions?" }
+  ],
+  "negative": [
+    { "prompt": "write the failing test for the rate limiter before any of the implementation", "owner": "tdd-workflow" },
+    { "prompt": "which plugins and MCP servers should I add to this repo's agent setup?", "owner": "workspace-surface-audit" },
+    { "prompt": "the PR merged an hour ago, is the new commit actually live on Railway yet?", "owner": "deploy-receipt" }
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "about": "Written by `node bin/capture-readme-demos.mjs` from real runs of this checkout's hooks and tools. bin/render-readme-assets.mjs draws the README images from it. Do not edit by hand.",
   "version": "3.28.0",
-  "unreleased": false,
+  "unreleased": true,
   "demos": [
     {
       "id": "force-push",

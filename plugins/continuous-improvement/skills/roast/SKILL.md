@@ -1,7 +1,7 @@
 ---
 name: roast
 tier: "2"
-description: "Runs five subagents in parallel as adversarial personas (Contrarian, Expansionist, Logician, Researcher, Buyer) against one idea, then has the agent judge their findings into a single GO, RESHAPE or KILL verdict with the cheapest 48-hour test of the riskiest assumption. Use when deciding whether to build a product, feature or bet, before any plan or code exists, or when the user says roast this or pressure-test this idea. Not for hardening a plan already chosen (use grill-me) and not for reviewing code. Guidance for Law 1 (Research Before Executing)."
+description: "Runs five subagents in parallel as adversarial personas (Contrarian, Expansionist, Logician, Researcher, Buyer) against one idea (is the market real, will it fail), then has the agent judge their findings into a single GO, RESHAPE or KILL verdict with the cheapest 48-hour test of the riskiest assumption. Use when deciding whether to spend months building a product, feature or bet, before any plan or code exists, or when the user says roast this, pressure-test this idea or wants a blunt second opinion. Not for hardening a plan already chosen (use grill-me) and not for reviewing code. Guidance for Law 1 (Research Before Executing)."
 origin: continuous-improvement
 user-invocable: true
 argument-hint: "[the idea to roast]"

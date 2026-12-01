@@ -1,7 +1,7 @@
 ---
 name: strategic-compact
 tier: "2"
-description: "Helps decide when to compact a long session: name the current phase, write down the plan, findings or handoff note that must survive, then run /compact at a phase boundary such as research to planning or after a failed approach, and not in the middle of an implementation. Use when a session nears its context limit, moves between phases or switches to unrelated work. Not a hook or a threshold script: nothing compacts for you. Guidance for Law 5 (Reflect After Every Session)."
+description: "Helps decide when to compact a long session: name the current phase, write down the plan and findings that must survive, then run /compact at a phase boundary such as research to planning or after a failed or dead-end approach, and not in the middle of an implementation. Use when a session nears its context limit (responses slow down, it forgets details), moves between phases or switches to unrelated work. Not a hook or a threshold script: nothing compacts for you. Guidance for Law 5 (Reflect After Every Session)."
 origin: continuous-improvement
 user-invocable: false
 ---

@@ -1,7 +1,7 @@
 ---
 name: workspace-surface-audit
 tier: companion
-description: "Read-only audit of what the workspace can do now: the repo, MCP servers, plugins, connectors, env key names (never their values) and agent settings, followed by three to five skills, hooks or integrations worth adding next. Use when the user asks to set up their coding agent, asks which plugins or MCP servers to use, or asks what is missing. Not for changing files or installing anything unless the user then asks. Guidance for Law 1 (Research Before Executing)."
+description: "Read-only audit of what the workspace can do now: the repo, the machine's shell and tools, MCP servers, plugins, connectors, env key names (never their values) and agent settings, followed by three to five skills, hooks or integrations worth adding next. Use when setting up a coding agent, choosing plugins or MCP servers, or asking what is missing. Not for changing files or installing anything unless the user then asks. Guidance for Law 1 (Research Before Executing)."
 origin: continuous-improvement
 ---
 

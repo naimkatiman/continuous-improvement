@@ -1,0 +1,14 @@
+{
+  "skill": "recovery-classification",
+  "positive": [
+    { "prompt": "the API call timed out again, do I back off or give up?" },
+    { "prompt": "typecheck just blew up in the verify run, what kind of failure is this before I rerun it?" },
+    { "prompt": "the tool rejected my input for a missing required field and I'm about to send it again" },
+    { "prompt": "the loop has retried the same failing step six times and burned the budget, why?" }
+  ],
+  "negative": [
+    { "prompt": "the hook blocked my rm -rf on node_modules, how do I get it to run?", "owner": "gateguard" },
+    { "prompt": "the checkout total is wrong, reproduce the bug with a test and then fix it", "owner": "tdd-workflow" },
+    { "prompt": "have we hit this exact error in an earlier session? search the log", "owner": "recall" }
+  ]
+}

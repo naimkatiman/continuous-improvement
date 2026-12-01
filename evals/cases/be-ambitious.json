@@ -1,0 +1,14 @@
+{
+  "skill": "be-ambitious",
+  "positive": [
+    { "prompt": "go big on this one: don't just patch the flaky deploy, make it impossible to regress" },
+    { "prompt": "I asked for a summary table, but what would a top analyst actually do with this data?" },
+    { "prompt": "/be-ambitious rewrite my prompt for the churn analysis so it aims higher" },
+    { "prompt": "this plan is too timid. what's the real outcome we want, and how would we know we hit it?" }
+  ],
+  "negative": [
+    { "prompt": "roast this idea: a paid tier for the CLI. should we even build it?", "owner": "roast" },
+    { "prompt": "give me your recommendations with a couple of bold bets kept apart from the safe items", "owner": "wild-risa-balance" },
+    { "prompt": "grill me on this migration plan until there are no open questions left", "owner": "grill-me" }
+  ]
+}

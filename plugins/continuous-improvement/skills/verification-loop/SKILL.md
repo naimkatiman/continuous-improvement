@@ -1,7 +1,7 @@
 ---
 name: verification-loop
 tier: "1"
-description: "Has the agent resolve the project's own build, typecheck, lint and test commands, run them, scan the diff for leaked secrets and debug leftovers, review the diff, confirm the stated goal landed, then print a PASS/FAIL report. Use when a feature, fix or refactor is finished and before opening a PR. Not for a security review. Guidance for Law 4 (Verify Before Reporting): the agent runs it because it read it. The one hook behind it is hooks/typecheck-stop.mjs, off by default."
+description: "Has the agent resolve the project's own build, typecheck, lint and test commands, run them, scan the diff for leaked secrets (API keys) and debug leftovers, review the diff, prove the stated goal landed, then print a PASS/FAIL report. Use when a feature, fix or refactor is finished and before opening a PR. Not for a security review. Guidance for Law 4 (Verify Before Reporting): the agent runs it because it read it. The one hook behind it is hooks/typecheck-stop.mjs, off by default."
 origin: continuous-improvement
 ---
 

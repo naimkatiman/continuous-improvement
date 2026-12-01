@@ -1,0 +1,15 @@
+{
+  "skill": "tdd-workflow",
+  "positive": [
+    { "prompt": "write a failing test first, then make it pass" },
+    { "prompt": "add the discount rule with TDD" },
+    { "prompt": "there's a bug in the date parser, reproduce it with a test before you touch the code" },
+    { "prompt": "I want a test for each new behavior before any implementation" }
+  ],
+  "negative": [
+    { "prompt": "the feature is done, run build, lint and the tests before I open the PR", "owner": "verification-loop" },
+    { "prompt": "take the failing login test fix through a PR and merge it once CI is green", "owner": "ship" },
+    { "prompt": "work through the PRD story by story and commit after each one passes", "owner": "ralph" },
+    { "prompt": "this function works but it's way too complicated, trim it down", "owner": "simplicity-review" }
+  ]
+}
