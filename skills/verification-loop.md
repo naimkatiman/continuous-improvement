@@ -17,6 +17,8 @@ Invoke this skill:
 - When you need evidence that the build, types, lint and tests pass
 - After refactoring
 
+**When the project keeps the same state in more than one place** (a database row, a file on disk, in-memory loop state) and the session is resuming after a crash, a pause or a compaction, name which copy is the authority for each piece of state and compare the copies before Phase 0. Report a copy that is STALE, DIVERGED or MISSING under "Issues to Fix" and stop there: a ladder run against state that disagrees with itself reports green on the wrong inputs. Do not repair a difference silently, and do not count an absent copy as a match.
+
 ## Verification Phases
 
 ### Phase 0: Resolve the Ladder

@@ -3,8 +3,7 @@
   "positive": [
     { "prompt": "sounds good, go ahead with everything you suggested, in that order" },
     { "prompt": "approved. work through your suggestions one by one and check each before moving on" },
-    { "prompt": "green light on the plan above, but hold the deploy step until I say so" },
-    { "prompt": "yes to all seven, start with number one" }
+    { "prompt": "green light on the plan above, but hold the deploy step until I say so" }
   ],
   "negative": [
     { "prompt": "what do you recommend next? split the risky ideas from the safe ones", "owner": "wild-risa-balance" },

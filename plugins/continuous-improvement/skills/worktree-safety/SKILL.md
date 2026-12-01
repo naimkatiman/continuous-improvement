@@ -62,6 +62,5 @@ The check is done when the block is printed with a value on all five lines. If a
 Each of these is optional. This skill's five checks and its stop rule work without them.
 
 - [verification-loop](verification-loop.md) — run this check before its Phase 0; print the resolved-safety block before the resolved-ladder block.
-- [state-reconciliation](state-reconciliation.md) — both run before a unit of work starts; safety runs first because reconciliation depends on a valid worktree root.
 - [recovery-classification](recovery-classification.md) — any non-`CLEAR` line goes here as class `worktree`. Without it, stop and report the line.
 - [gateguard](gateguard.md) — gateguard is backed by a hook (`hooks/gateguard.mjs`) that can refuse a tool call. This skill has no hook: it is the check the agent runs itself before it makes the call.

@@ -2,7 +2,7 @@
 
 [`docs/skills.md`](skills.md) is the **catalog** (what each skill *is*). This page is the **decision guide** (when to *reach for it*, and how to tell two similar-sounding skills apart).
 
-The plugin ships **27 skills** (1 core + 1 featured + 7 tier-1 + 15 tier-2 + 3 always-bundled companions). Most confusion is not "what does this skill do" — it is "I have four skills that all sound like *stop and check first*; which one is this situation?" The [disambiguation section](#4-disambiguation--this-not-that) is the answer to that.
+The plugin ships **26 skills** (1 core + 1 featured + 7 tier-1 + 14 tier-2 + 3 always-bundled companions). Most confusion is not "what does this skill do" — it is "I have three skills that all sound like *stop and check first*; which one is this situation?" The [disambiguation section](#4-disambiguation--this-not-that) is the answer to that.
 
 ---
 
@@ -12,7 +12,7 @@ These **9 skills are the minimum set**: the repo's tier-1, the featured orchestr
 
 | Skill | Tier | Law | The one job it does | You reach for it when… |
 |---|---|---|---|---|
-| `continuous-improvement` (core) | core | all 7 | The seven-step loop: research, plan, implement, review, contemplate, relearn and learn, iterate. Before the final report it has the agent reflect and save one rule as a lesson, when you corrected it, an approach was dropped or a check failed twice | Loads when a task edits files or runs commands. The other 28 are each tagged with the Law they serve. |
+| `continuous-improvement` (core) | core | all 7 | The seven-step loop: research, plan, implement, review, contemplate, relearn and learn, iterate. Before the final report it has the agent reflect and save one rule as a lesson, when you corrected it, an approach was dropped or a check failed twice | Loads when a task edits files or runs commands. The other 25 are each tagged with the Law they serve. |
 | `proceed-with-the-recommendation` ⭐ | featured | all 7 | Execution arm — walks any numbered recommendation list top-to-bottom, one concern at a time, verifying per item | Any agent (or you) emits a list of next steps and you want them *done*, not just listed |
 | `gateguard` | 1 | 1 | Describes the hook `hooks/gateguard.mjs`, which refuses a destructive shell command that matches its rule list, and an edit of an existing file when the session's log shows no read of it. The four-fact list applies only under `CI_GATEGUARD_FILE_GATE=strict` | You do not invoke it. Where the hooks are installed, the hook runs before each tool call. After a blind-edit refusal the agent reads the file and retries. After a destructive-command refusal nothing the agent does clears it: it stops, shows you the command and waits |
 | `recall` | 1 | 1 | BM25 search over past sessions — "have I hit this before?" | The start of a task that smells familiar, *before* re-deriving a fix or repeating a mistake |
@@ -38,7 +38,7 @@ The marketplace ships **5 plugins**: 1 native + 4 vendored, pinned-SHA snapshots
 | `ruflo-swarm` (ruvnet, v0.2.0) | Situational | You need multi-agent **swarm** coordination — `swarm_*`/`agent_*` MCP tools, Monitor streams, worktree isolation, `/swarm` + `/watch` |
 | `oh-my-claudecode` (Yeachan-Heo, v5.3.0) | Situational | You want heavy multi-agent orchestration (ultragoal, autopilot, team, trace). **Overlaps** `ralph`/`superpowers` — pick per task, do not run all three at once |
 
-**Where to start:** the `continuous-improvement` plugin alone. It installs all 27 skills, the hooks and the MCP server, and no companion is required. "Beginner" and "expert" are modes of the npm installer and of the MCP server, not sets of skills or plugins: [`docs/skills.md`](skills.md#what-beginner-and-expert-mean) has the detail. Add a companion only when its specialty (workflow skills, swarm, SDLC depth, multi-agent ops) is the actual task.
+**Where to start:** the `continuous-improvement` plugin alone. It installs all 26 skills, the hooks and the MCP server, and no companion is required. "Beginner" and "expert" are modes of the npm installer and of the MCP server, not sets of skills or plugins: [`docs/skills.md`](skills.md#what-beginner-and-expert-mean) has the detail. Add a companion only when its specialty (workflow skills, swarm, SDLC depth, multi-agent ops) is the actual task.
 
 ---
 
@@ -85,7 +85,6 @@ Bounded blast radius is not a separate skill: set `CI_GATEGUARD_TARGET_LOCK=bloc
 | `audit` | Reviewing a *branch or pull request before it merges*, or auditing a *window of commits that already landed*. Each finding is proven against the code, and the result is a report unless you ask for fixes | Checking your own change as you write it (that is `verification-loop`), or style and over-building (that is `simplicity-review`) |
 | `simplicity-review` | The change works, its tests pass, and you want to know if it is *over-built*: could it reuse an existing file, a stdlib or native feature, or fewer lines. Review mode reports TRIM findings or GO and edits nothing. Apply mode simplifies one change at a time and reruns the existing tests unmodified after each | Verifying *correctness* (use `verification-loop`), finding defects in a branch or in landed commits (use `audit`), or code whose tests fail; this judges minimality |
 | `recovery-classification` | A verification-ladder or auto-loop step **just failed** and you need to classify *why* (provider / tool-schema / policy / git / worktree / runtime) before retrying | A first attempt — this is the retry-decision layer |
-| `state-reconciliation` | Before dispatching a unit of work, to reconcile DB-vs-disk-vs-memory so a stale flag never re-runs completed work | Single-shot edits with no dispatch/queue |
 | `worktree-safety` | Before a source-writing call **inside a git worktree** — validates the worktree root, leases, ownership | Plain single-checkout repos (use `reconcile` for general git truth) |
 | `ship` | One fix has to reach a pull request with test evidence, without disturbing unrelated local work: written test-first in a separate worktree, or already on the branch and shipped as it is | Multi-PR coordination (use `release-train`), a review-only pass (use `audit`), a push to a protected branch, or a deploy |
 
@@ -113,7 +112,7 @@ Bounded blast radius is not a separate skill: set `CI_GATEGUARD_TARGET_LOCK=bloc
 
 | Skill | Reach for it when… | Not for… |
 |---|---|---|
-| `model-forward` | Never invoked per task — it is the background posture: go *with* the model, treat skills as scaffolding that fades as the model internalizes them | A concrete action; it frames *how* you use the other 28, it does not do work itself |
+| `model-forward` | Never invoked per task — it is the background posture: go *with* the model, treat skills as scaffolding that fades as the model internalizes them | A concrete action; it frames *how* you use the other 25, it does not do work itself |
 
 ---
 
@@ -121,18 +120,17 @@ Bounded blast radius is not a separate skill: set `CI_GATEGUARD_TARGET_LOCK=bloc
 
 The skills that get confused, separated by the one word that distinguishes them.
 
-### The four "stop and check first" skills
+### The three "stop and check first" skills
 
-> All four are about a check before you proceed. Only `gateguard` has a hook that refuses a call. The other three are checks the agent runs because it read the skill. They guard **different things**:
+> All three are about a check before you proceed. Only `gateguard` has a hook that refuses a call. The other two are checks the agent runs because it read the skill. They guard **different things**:
 
 | Skill | Guards… | Fires… |
 |---|---|---|
 | `gateguard` | your **understanding** and your **data**: no edit of an existing file the session has not read, no destructive command from the hook's rule list | by hook, before each tool call, where the hooks are installed (the four-fact list on the first edit of every file only under `CI_GATEGUARD_FILE_GATE=strict`) |
 | `reconcile` | **git truth** — right branch, push actually landed | when you ask, before a mutation |
 | `worktree-safety` | the **worktree** — valid root, no stale lease, no foreign owner | before a write inside a multi-worktree setup |
-| `state-reconciliation` | the **work-queue** — DB/disk/memory agree before dispatch | before re-dispatching a unit of work |
 
-*One line:* **gateguard** guards what you know and what you can break · **reconcile** guards where git is · **worktree-safety** guards where you are writing · **state-reconciliation** guards what already ran.
+*One line:* **gateguard** guards what you know and what you can break · **reconcile** guards where git is · **worktree-safety** guards where you are writing.
 
 ### The four "verify" skills
 
@@ -201,7 +199,6 @@ The skills that get confused, separated by the one word that distinguishes them.
 | This sequence has worked 3× — stop re-deriving it | `skill-distillation` |
 | Before any git mutation | `reconcile` |
 | Bold options keep losing to safe ones in a recommendation list | `wild-risa-balance` |
-| Reconcile DB/disk/memory before dispatching a unit of work | `state-reconciliation` |
 | Before writing source inside a git worktree | `worktree-safety` |
 | The background posture for every task | `model-forward` |
 

@@ -69,6 +69,5 @@ Retry budgets are **per-class**, not global. A failed class that resolves on ret
 ## Pairs With
 
 - [verification-loop](verification-loop.md) — every Phase 1–6 failure routes through here before any retry.
-- [state-reconciliation](state-reconciliation.md) — runs before the next loop iteration when class is `git` or `runtime`, since those classes often leave drift behind.
 - [worktree-safety](worktree-safety.md) — class `worktree` is exactly worktree-safety's failure surface; the two are co-defined.
 - [gateguard](gateguard.md) — class `deterministic-policy` is gateguard's surface; recovery-classification names what gateguard already blocked.

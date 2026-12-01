@@ -130,7 +130,7 @@ npx continuous-improvement install --target codex --hooks --dry-run
 <details>
 <summary><b>What <code>--dry-run</code> prints</b></summary>
 
-<p><img src="assets/readme/demo-install-dry-run.svg" width="640" alt="The installer dry run for Gemini CLI, run through npx, lists the runtime copy, the settings.json, the GEMINI.md file and the 27 skills it would write, notes that Gemini CLI runs no hooks in an untrusted folder and copies no commands, and ends with nothing written."></p>
+<p><img src="assets/readme/demo-install-dry-run.svg" width="640" alt="The installer dry run for Gemini CLI, run through npx, lists the runtime copy, the settings.json, the GEMINI.md file and the 26 skills it would write, notes that Gemini CLI runs no hooks in an untrusted folder and copies no commands, and ends with nothing written."></p>
 
 </details>
 
@@ -230,7 +230,7 @@ Nobody reads a debug log in an unattended run, so set the rules you want to `blo
 - **Discipline.** What is refused and logged, every hook with its default, switch and cost, every environment variable: [docs/discipline.md](docs/discipline.md)
 - **Memory and the MCP server.** The log, the search, lessons and every MCP tool: [docs/memory.md](docs/memory.md)
 - **Claude Code.** Two install paths, update, uninstall, cost, what Claude Code already does, companions, troubleshooting: [docs/claude-code.md](docs/claude-code.md)
-- **Skills.** The plugin ships **27 skills**: 1 core + 1 featured + 7 tier-1 + 15 tier-2 + 3 always-bundled companions. Each with the code behind it: [docs/skills.md](docs/skills.md). When to use each: [docs/skill-use-cases.md](docs/skill-use-cases.md). Adding a 28th skill: [the recipe in CONTRIBUTING.md](CONTRIBUTING.md#evolution--adding-a-new-skill)
+- **Skills.** The plugin ships **26 skills**: 1 core + 1 featured + 7 tier-1 + 14 tier-2 + 3 always-bundled companions. Each with the code behind it: [docs/skills.md](docs/skills.md). When to use each: [docs/skill-use-cases.md](docs/skill-use-cases.md). Adding a 27th skill: [the recipe in CONTRIBUTING.md](CONTRIBUTING.md#evolution--adding-a-new-skill)
 - **Commands.** Every slash command and command-line tool: [docs/commands.md](docs/commands.md)
 - **Contributing, releases, security.** [CONTRIBUTING.md](CONTRIBUTING.md) covers architecture, tests and adding a skill. Releases follow [docs/RELEASING.md](docs/RELEASING.md), and the `@v3` tag policy is in [CONTRIBUTING.md § Release](CONTRIBUTING.md#release). Background on the 7 Laws is in [docs/philosophy.md](docs/philosophy.md). Reporting a vulnerability: [SECURITY.md](SECURITY.md). To report a bug, [open an issue](https://github.com/naimkatiman/continuous-improvement/issues) with the one-line output of `/verify-install` or `ci doctor`.
 
