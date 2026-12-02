@@ -354,7 +354,7 @@ The user-facing version of this table is the loop table in the [README](README.m
 | **Law 4, Verify Before Reporting** | `verification-loop`, `tdd-workflow`, `ship`, `deploy-receipt`, `audit`, `simplicity-review` | `hooks/typecheck-stop.mjs` holds a turn open on a failing typecheck, only with `CI_TYPECHECK_GATE=block` and only for TypeScript. No hook runs tests, lint or a build |
 | **Law 5, Reflect After Every Session** | `handoff`, `/continuous-improvement`, `/seven-laws`, `/dashboard` | None |
 | **Law 6, Iterate Means One Thing** | The Law 6 section of the core skill, [SKILL.md](SKILL.md). No other skill carries a Law 6 tag since `ralph` was retired | None |
-| **Law 7, Learn From Every Session** | `skill-distillation`, `grill-with-docs`, `/learn-eval`, `/distill`, `/harvest`, `/continuous-improvement` | `bin/observe.mjs` logs each tool call that runs. `hooks/session.mjs` prints up to 10 saved lessons at session start. Neither can refuse a call, and nothing saves or applies a lesson for you |
+| **Law 7, Learn From Every Session** | `skill-distillation`, `grill-with-docs`, `/distill`, `/harvest`, `/continuous-improvement` | `bin/observe.mjs` logs each tool call that runs. `hooks/session.mjs` prints up to 10 saved lessons at session start. Neither can refuse a call, and nothing saves or applies a lesson for you |
 | **All 7** | `proceed-with-the-recommendation` (orchestrator), `model-forward` (stance) | None |
 | **Activator (routes to Law-aligned skills)** | `superpowers` | `hooks/companion-preference.mjs` logs a `Skill` call that names one of four skills, two of which (`context-budget` and `ralph`) this plugin does not ship. It denies only when the settings key `continuous_improvement.companion_preference` is `strict-companions` |
 

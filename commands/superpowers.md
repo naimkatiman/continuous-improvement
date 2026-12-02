@@ -35,7 +35,7 @@ If both Obra `superpowers` and continuous-improvement are loaded, you can call e
 When the user runs `/superpowers` for a task, follow these six rules over any looser convention. They are text the agent reads. No hook checks them.
 
 1. **Subagent-driven development is the default for non-trivial tasks.** Two-stage spec + quality review per [obra/superpowers § subagent-driven-development](https://github.com/obra/superpowers).
-2. **Parallel fan-out goes through `superpowers:dispatching-parallel-agents`** (or `/swarm`), not hand-rolled `Task` calls.
+2. **Parallel fan-out goes through `superpowers:dispatching-parallel-agents`** (or the `/swarm` command of `ruflo-swarm`, when that companion is installed), not hand-rolled `Task` calls.
 3. **TDD runs RED → GREEN → REFACTOR.** Code the agent wrote in this session before its test is **deleted** and written again test-first. Code the user wrote, or code that was there before the session, is kept: write the test around it and show the test can fail without the change. Routes to `tdd-workflow` (CI) or `superpowers:test-driven-development` (Obra). Pick one by depth, never both for the same task.
 4. **Branch isolation is `using-git-worktrees`** by default for any task that touches more than one file.
 5. **`finishing-a-development-branch` runs before any push.** No bypass via `--no-verify`, `--force`, or direct push to `main`.
@@ -52,7 +52,7 @@ When the user runs `/superpowers` for a task, follow these six rules over any lo
 | Verify before reporting "done" | `verification-loop` | CI |
 | Refactor, multi-file | `superpowers:using-git-worktrees` → `:writing-plans` → `tdd-workflow` → `:finishing-a-development-branch` | Obra → Obra → CI → Obra |
 | Long autonomous PRD execution | `oh-my-claudecode:ralph` or `oh-my-claudecode:ultragoal`; with neither installed, the story loop in `proceed-with-the-recommendation`'s routing table | oh-my-claudecode / CI |
-| Parallel sub-agent fan-out | `superpowers:dispatching-parallel-agents` or `/swarm` | Obra / ruflo-swarm |
+| Parallel sub-agent fan-out | `superpowers:dispatching-parallel-agents` or the `/swarm` command of `ruflo-swarm` | Obra / ruflo-swarm |
 | Spec-first, contract-first feature | `spec-driven-development` | addy-agent-skills |
 | Frontend / UI generation | `frontend-design` (external plugin) | external |
 | Diff walk + severity tagging | `code-review` (external plugin) or `superpowers:requesting-code-review` | external / Obra |

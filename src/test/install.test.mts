@@ -52,7 +52,7 @@ const ALL_COMMAND_FILES = [
   "proceed-with-the-recommendation.md",
   "discipline.md",
   "dashboard.md",
-  "learn-eval.md",
+  "harvest.md",
 ] as const;
 
 describe("installer", () => {
@@ -948,7 +948,7 @@ describe("installer - migrates the pre-move session hook location", () => {
 describe("installer - retired commands", () => {
   // One entry per command a release has retired. Add the file name here in the
   // commit that retires the command.
-  const RETIRED_COMMANDS = ["workspace-surface-audit.md", "ralph.md"] as const;
+  const RETIRED_COMMANDS = ["workspace-surface-audit.md", "ralph.md", "swarm.md", "learn-eval.md"] as const;
   const OWN_COMMAND = "my-own-command.md";
 
   function seedOlderInstall(tempHome: string, retiredFile: string): { retired: string; own: string } {

@@ -51,8 +51,6 @@ The plugin install bundles every skill on this page, and each one loads when you
 
 Write safety for autonomous runs is not a tier-2 skill. It is a switch on the tier-1 guard hook: `CI_GATEGUARD_TARGET_LOCK=block` has [`hooks/gateguard.mjs`](../hooks/gateguard.mjs) deny a file-tool write whose absolute path is outside the session's repository. Relative paths and shell commands pass. That switch replaced the `safety-guard` skill, retired on 2026-08-07.
 
-The `/learn-eval` slash command ships with the plugin, and `npx continuous-improvement install` copies it in either mode: extract a session pattern, run a checklist quality gate, and decide global-vs-project save location before writing any skill file.
-
 ## Always-bundled companions
 
 Frontmatter `tier: companion`. One skill carries it, and it ships in the same plugin bundle as everything above.
