@@ -765,51 +765,56 @@ describe("installer - migrates the pre-move session hook location", () => {
 // an earlier install. Nothing rewrites it now, so both the install and the
 // uninstall have to remove it by name, and leave the user's own commands alone.
 describe("installer - retired commands", () => {
-    const RETIRED_COMMAND = "workspace-surface-audit.md";
+    // One entry per command a release has retired. Add the file name here in the
+    // commit that retires the command.
+    const RETIRED_COMMANDS = ["workspace-surface-audit.md", "ralph.md"];
     const OWN_COMMAND = "my-own-command.md";
-    function seedOlderInstall(tempHome) {
+    function seedOlderInstall(tempHome, retiredFile) {
         const commandsDir = join(tempHome, ".claude", "commands");
         mkdirSync(commandsDir, { recursive: true });
-        const retired = join(commandsDir, RETIRED_COMMAND);
+        const retired = join(commandsDir, retiredFile);
         const own = join(commandsDir, OWN_COMMAND);
-        writeFileSync(retired, "---\nname: workspace-surface-audit\n---\n");
+        writeFileSync(retired, `---\nname: ${retiredFile.replace(".md", "")}\n---\n`);
         writeFileSync(own, "# mine\n");
         return { retired, own };
     }
-    it("install removes a retired command an earlier install left, and keeps the user's own", () => {
-        const tempHome = join(tmpdir(), `ci-test-retired-install-${process.pid}-${Date.now()}`);
-        try {
-            const { retired, own } = seedOlderInstall(tempHome);
-            const output = execFileSync("node", [INSTALL_SCRIPT, "install"], {
-                env: { ...process.env, HOME: tempHome, USERPROFILE: tempHome, CLAUDE_CI_UPDATE_CHECK: "off" },
-                encoding: "utf8",
-            });
-            assert.equal(existsSync(retired), false, "the retired command should be removed");
-            assert.match(output, /Removed retired \/workspace-surface-audit command/);
-            assert.equal(readFileSync(own, "utf8"), "# mine\n");
-            assert.ok(existsSync(join(tempHome, ".claude", "commands", "continuous-improvement.md")));
-            assert.equal(existsSync(join(__dirname, "..", "commands", RETIRED_COMMAND)), false, "a retired command is not shipped");
-        }
-        finally {
-            rmSync(tempHome, { recursive: true, force: true });
-        }
-    });
-    it("uninstall removes a retired command without a reinstall first, and keeps the user's own", () => {
-        const tempHome = join(tmpdir(), `ci-test-retired-uninstall-${process.pid}-${Date.now()}`);
-        try {
-            const { retired, own } = seedOlderInstall(tempHome);
-            const output = execFileSync("node", [INSTALL_SCRIPT, "--uninstall"], {
-                env: { ...process.env, HOME: tempHome, USERPROFILE: tempHome, CLAUDE_CI_UPDATE_CHECK: "off" },
-                encoding: "utf8",
-            });
-            assert.equal(existsSync(retired), false, "the retired command should be removed");
-            assert.match(output, /Removed \/workspace-surface-audit command/);
-            assert.equal(readFileSync(own, "utf8"), "# mine\n");
-        }
-        finally {
-            rmSync(tempHome, { recursive: true, force: true });
-        }
-    });
+    for (const retiredFile of RETIRED_COMMANDS) {
+        const commandName = retiredFile.replace(".md", "");
+        it(`install removes the retired /${commandName} an earlier install left, and keeps the user's own`, () => {
+            const tempHome = join(tmpdir(), `ci-test-retired-install-${commandName}-${process.pid}-${Date.now()}`);
+            try {
+                const { retired, own } = seedOlderInstall(tempHome, retiredFile);
+                const output = execFileSync("node", [INSTALL_SCRIPT, "install"], {
+                    env: { ...process.env, HOME: tempHome, USERPROFILE: tempHome, CLAUDE_CI_UPDATE_CHECK: "off" },
+                    encoding: "utf8",
+                });
+                assert.equal(existsSync(retired), false, "the retired command should be removed");
+                assert.ok(output.includes(`Removed retired /${commandName} command`), output);
+                assert.equal(readFileSync(own, "utf8"), "# mine\n");
+                assert.ok(existsSync(join(tempHome, ".claude", "commands", "continuous-improvement.md")));
+                assert.equal(existsSync(join(__dirname, "..", "commands", retiredFile)), false, "a retired command is not shipped");
+            }
+            finally {
+                rmSync(tempHome, { recursive: true, force: true });
+            }
+        });
+        it(`uninstall removes the retired /${commandName} without a reinstall first, and keeps the user's own`, () => {
+            const tempHome = join(tmpdir(), `ci-test-retired-uninstall-${commandName}-${process.pid}-${Date.now()}`);
+            try {
+                const { retired, own } = seedOlderInstall(tempHome, retiredFile);
+                const output = execFileSync("node", [INSTALL_SCRIPT, "--uninstall"], {
+                    env: { ...process.env, HOME: tempHome, USERPROFILE: tempHome, CLAUDE_CI_UPDATE_CHECK: "off" },
+                    encoding: "utf8",
+                });
+                assert.equal(existsSync(retired), false, "the retired command should be removed");
+                assert.ok(output.includes(`Removed /${commandName} command`), output);
+                assert.equal(readFileSync(own, "utf8"), "# mine\n");
+            }
+            finally {
+                rmSync(tempHome, { recursive: true, force: true });
+            }
+        });
+    }
 });
 describe("installer - lifecycle mode transitions", () => {
     it("migrates legacy expert hooks through beginner reinstalls and uninstalls cleanly", () => {

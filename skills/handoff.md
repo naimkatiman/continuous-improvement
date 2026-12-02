@@ -25,7 +25,7 @@ If the user passed arguments, treat them as a description of what the next sessi
 - End of a working session that did not finish the task — you want the next agent to pick up cold without re-reading the whole transcript.
 - Context budget approaching the ceiling and `/compact` would lose load-bearing state — write a handoff doc first, then compact. Compact at a phase boundary (after research, once the plan is written down, after a failed approach, before unrelated work), not in the middle of an implementation. Give `/compact` a one-line focus for the next phase, and re-read the plan file afterwards instead of trusting the summary.
 - Switching from one repo or branch to another mid-session — capture what was decided in the active context before the swap.
-- Before invoking a long-running autonomous loop (`/ralph`, `/loop`) that will run while you are away.
+- Before invoking a long-running autonomous loop (`/loop`, or a loop from a companion plugin) that will run while you are away.
 
 ## What goes in the doc
 

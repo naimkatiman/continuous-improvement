@@ -61,7 +61,7 @@ Full behavior is defined in [`skills/proceed-with-the-recommendation.md`](../ski
 |---|---|
 | `superpowers:writing-plans` | Plan breakdown when the list >3 items or >150 LOC |
 | `superpowers:*` | Per-item specialist routing (TDD, debugging, review, verification, parallel) |
-| `ralph` | Long-running PRD-style autonomous execution |
+| `oh-my-claudecode:ralph` | Long-running PRD-style autonomous execution. Without it, the story loop written in the first row of the skill's routing table |
 | `simplify`, `security-review`, `documentation-lookup`, `schedule`, `loop`, `update-config`, `commit-commands:*` | Host built-ins and other plugins, used when present. None of them ships in this plugin |
 
 If none of those are installed, the skill still works — every routing row has an inline fallback and every item still gets a verification step.
