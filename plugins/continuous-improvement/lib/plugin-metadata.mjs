@@ -2,6 +2,13 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 export const PACKAGE_NAME = "continuous-improvement";
+export const CORE_BUNDLE = {
+    name: PACKAGE_NAME,
+    pluginRoot: `plugins/${PACKAGE_NAME}`,
+    sourceRoot: ".",
+    coreSkill: "SKILL.md",
+};
+export const BUNDLES = [CORE_BUNDLE];
 // package.json sits beside lib/ in the repository and in the npm package. The
 // plugin bundle ships no package.json, so there the version comes from the
 // generated .claude-plugin/plugin.json, which carries the same value.

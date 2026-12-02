@@ -2,13 +2,13 @@
 import { copyFile, mkdir, readdir, readFile, rm, writeFile, } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PACKAGE_NAME, PLUGIN_MODES, getPluginHooksConfig, getClaudePluginManifest, getClaudePluginMarketplaceManifest, getClaudeRepoMarketplaceManifest, getPluginManifest, getPluginMcpConfig, VERSION, } from "../lib/plugin-metadata.mjs";
+import { CORE_BUNDLE, PLUGIN_MODES, getPluginHooksConfig, getClaudePluginManifest, getClaudePluginMarketplaceManifest, getClaudeRepoMarketplaceManifest, getPluginManifest, getPluginMcpConfig, VERSION, } from "../lib/plugin-metadata.mjs";
 import { renderCloudplugin } from "../lib/agent-support.mjs";
 import { normalizeTier, parseSkillFrontmatter, renderBundledSkillsReadme, } from "../lib/skill-tiers.mjs";
 import { enforcementOf, lawOf, renderSkillCatalogHtml, } from "../lib/skill-catalog.mjs";
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PLUGINS_DIR = join(REPO_ROOT, "plugins");
-const PLUGIN_BUNDLE_DIR = join(PLUGINS_DIR, PACKAGE_NAME);
+const PLUGIN_BUNDLE_DIR = join(REPO_ROOT, CORE_BUNDLE.pluginRoot);
 const CLAUDE_REPO_MARKETPLACE_PATH = join(REPO_ROOT, ".claude-plugin", "marketplace.json");
 // .cloudplugin/marketplace.json: its description and skill list are hand-maintained;
 // version and compatibleWith come from package.json and lib/agent-support.mjs.
@@ -36,27 +36,35 @@ async function copyDirectory(sourceDir, targetDir) {
         }
     }
 }
-async function writeBundledSkills() {
-    const sourceSkillsDir = join(REPO_ROOT, "skills");
-    const targetSkillsDir = join(PLUGIN_BUNDLE_DIR, "skills");
+/**
+ * Write one bundle's `skills/` tree from its source root: `skills/<name>.md`
+ * becomes `skills/<name>/SKILL.md`, the core skill (when the bundle has one)
+ * goes under the bundle's own name, and `skills/README.md` lists them by tier.
+ * Returns what it wrote, in README order.
+ */
+async function writeBundledSkills(bundle) {
+    const sourceRoot = join(REPO_ROOT, bundle.sourceRoot);
+    const sourceSkillsDir = join(sourceRoot, "skills");
+    const targetSkillsDir = join(REPO_ROOT, bundle.pluginRoot, "skills");
     const companionSkills = (await readdir(sourceSkillsDir))
         .filter((file) => file.endsWith(".md") && file !== "README.md")
         .sort();
     await mkdir(targetSkillsDir, { recursive: true });
-    await copyFileTo(join(REPO_ROOT, "SKILL.md"), join(targetSkillsDir, PACKAGE_NAME, "SKILL.md"));
     // Build the SkillMeta list as we copy each source skill into the bundle.
     // The core continuous-improvement skill is treated as tier "core" — it's
     // the 7 Laws spec itself, not a companion — so it leads the bundled README
     // in its own section, separate from the featured companion.
-    const coreSkillContent = await readFile(join(REPO_ROOT, "SKILL.md"), "utf8");
-    const coreFrontmatter = parseSkillFrontmatter(coreSkillContent);
-    const skillsForReadme = [
-        {
-            name: PACKAGE_NAME,
+    const skillsForReadme = [];
+    if (bundle.coreSkill !== null) {
+        const coreSkillPath = join(sourceRoot, bundle.coreSkill);
+        await copyFileTo(coreSkillPath, join(targetSkillsDir, bundle.name, "SKILL.md"));
+        const coreFrontmatter = parseSkillFrontmatter(await readFile(coreSkillPath, "utf8"));
+        skillsForReadme.push({
+            name: bundle.name,
             tier: "core",
             description: coreFrontmatter.description,
-        },
-    ];
+        });
+    }
     for (const file of companionSkills) {
         const skillName = basename(file, ".md");
         const skillDir = join(targetSkillsDir, skillName);
@@ -72,7 +80,7 @@ async function writeBundledSkills() {
         });
     }
     await writeFile(join(targetSkillsDir, "README.md"), renderBundledSkillsReadme(skillsForReadme));
-    await writeSkillCatalogHtml(skillsForReadme);
+    return skillsForReadme;
 }
 /**
  * Generate `docs/skill-catalog.html` from the same frontmatter that feeds the
@@ -212,7 +220,8 @@ async function writePluginBundle() {
     ]);
     await writeJson(join(PLUGIN_BUNDLE_DIR, "hooks", "hooks.json"), getPluginHooksConfig());
     await writeJson(join(PLUGIN_BUNDLE_DIR, ".mcp.json"), getPluginMcpConfig());
-    await writeBundledSkills();
+    // docs/skill-catalog.html lists the default plugin's skills.
+    await writeSkillCatalogHtml(await writeBundledSkills(CORE_BUNDLE));
     // PM plugins are no longer surfaced in the repo-level marketplace as the project
     // refocuses on the 7 Laws of AI Agent Discipline. Source plugin directories under
     // plugins/pm-* remain on disk pending follow-up removal. The discoverPm... helper

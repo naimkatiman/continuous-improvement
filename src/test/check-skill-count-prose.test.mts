@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import {
   checkProseSurfaces,
   deriveCounts,
+  expectedFor,
   fixProseSurfaces,
   ordinal,
   type ProseSurface,
@@ -432,6 +433,163 @@ describe("check-skill-count-prose — fixProseSurfaces", () => {
       }
     });
   }
+});
+
+describe("check-skill-count-prose — a tier with no skills", () => {
+  // No featured skill and no companion skill: 1 + 6 + 11 = 18.
+  const THREE_TIERS: SkillCounts = {
+    core: 1,
+    featured: 0,
+    tier1: 6,
+    tier2: 11,
+    companion: 0,
+    unknown: 0,
+    total: 18,
+    next: 19,
+  };
+  const BREAKDOWN_ONLY: ProseSurface[] = [{ file: "README.md", checks: ["breakdown"] }];
+  const README_CHECKS: ProseSurface[] = [
+    { file: "README.md", checks: ["breakdown", "total-skills", "next-ordinal"] },
+  ];
+
+  it("leaves a term whose count is zero out of the breakdown", () => {
+    assert.equal(expectedFor("breakdown", THREE_TIERS), "1 core + 6 tier-1 + 11 tier-2");
+  });
+
+  it("keeps all five terms when no count is zero", () => {
+    assert.equal(
+      expectedFor("breakdown", COUNTS),
+      "1 core + 1 featured + 6 tier-1 + 15 tier-2 + 3 always-bundled",
+    );
+  });
+
+  it("never expects an empty string, which every file contains", () => {
+    const none: SkillCounts = { core: 0, featured: 0, tier1: 0, tier2: 0, companion: 0, unknown: 0, total: 0, next: 1 };
+    assert.equal(expectedFor("breakdown", none), "0 core");
+  });
+
+  it("passes a surface that states the shorter breakdown", () => {
+    const root = setupDocsRepo({
+      "README.md": "The plugin ships **18 skills**: 1 core + 6 tier-1 + 11 tier-2. Adding a 19th skill.\n",
+    });
+    try {
+      assert.deepEqual(checkProseSurfaces(root, THREE_TIERS, README_CHECKS), []);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("flags a breakdown that still carries a term for a tier that has emptied", () => {
+    // The expected string is the start of the stale one, so a substring test passes it.
+    const root = setupDocsRepo({
+      "README.md": "ships 18 skills: 1 core + 6 tier-1 + 11 tier-2 + 1 always-bundled companion.\n",
+    });
+    try {
+      const failures = checkProseSurfaces(root, THREE_TIERS, BREAKDOWN_ONLY);
+      assert.equal(failures.length, 1, `expected a breakdown failure, got ${JSON.stringify(failures)}`);
+      assert.equal(failures[0].check, "breakdown");
+      assert.equal(failures[0].expected, "1 core + 6 tier-1 + 11 tier-2");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("flags a breakdown that still writes the zero terms out", () => {
+    const root = setupDocsRepo({
+      "README.md": "ships 18 skills: 1 core + 0 featured + 6 tier-1 + 11 tier-2 + 0 always-bundled.\n",
+    });
+    try {
+      assert.equal(checkProseSurfaces(root, THREE_TIERS, BREAKDOWN_ONLY).length, 1);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("--write drops the term of a tier that emptied, and takes the old total from the longer breakdown", () => {
+    const stale =
+      "The plugin ships **19 skills**: 1 core + 6 tier-1 + 11 tier-2 + 1 always-bundled companion. Adding a 20th skill.\n";
+    const fixed = "The plugin ships **18 skills**: 1 core + 6 tier-1 + 11 tier-2 companion. Adding a 19th skill.\n";
+    const root = setupDocsRepo({ "README.md": stale });
+    try {
+      const result = fixProseSurfaces(root, THREE_TIERS, README_CHECKS);
+      assert.equal(readFileSync(join(root, "README.md"), "utf8"), fixed);
+      assert.deepEqual(result.remaining, []);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("--write rewrites the five-term form, zeros written out, to the shorter one", () => {
+    const stale = "ships 18 skills: 1 core + 0 featured + 6 tier-1 + 11 tier-2 + 0 always-bundled.\n";
+    const fixed = "ships 18 skills: 1 core + 6 tier-1 + 11 tier-2.\n";
+    const root = setupDocsRepo({ "README.md": stale });
+    try {
+      const result = fixProseSurfaces(root, THREE_TIERS, BREAKDOWN_ONLY);
+      assert.equal(readFileSync(join(root, "README.md"), "utf8"), fixed);
+      assert.deepEqual(result.remaining, []);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("--write adds the term back when a tier gets its first skill", () => {
+    const stale = "The plugin ships **18 skills**: 1 core + 6 tier-1 + 11 tier-2. Adding a 19th skill.\n";
+    const fixed = "The plugin ships **19 skills**: 1 core + 1 featured + 6 tier-1 + 11 tier-2. Adding a 20th skill.\n";
+    const root = setupDocsRepo({ "README.md": stale });
+    try {
+      const counts: SkillCounts = { ...THREE_TIERS, featured: 1, total: 19, next: 20 };
+      const result = fixProseSurfaces(root, counts, README_CHECKS);
+      assert.equal(readFileSync(join(root, "README.md"), "utf8"), fixed);
+      assert.deepEqual(result.remaining, []);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("--write does not read a breakdown written with letters as a stale count", () => {
+    // CONTRIBUTING.md describes the claim as a template. Its first two terms
+    // are numbers, and read as a count they would add a second "old total" (2)
+    // beside the real one (25), so no "N skills" would be rewritten.
+    const template = "The tier breakdown (`1 core + 1 featured + A tier-1 + B tier-2 + C always-bundled`).\n";
+    const root = setupDocsRepo({
+      "docs/using-this-plugin.md": "the full 25-skill catalog with per-skill descriptions.\n",
+      "CONTRIBUTING.md": `The "25 skills" count. ${template}`,
+    });
+    try {
+      const surfaces: ProseSurface[] = [
+        { file: "CONTRIBUTING.md", checks: ["total-skills"] },
+        { file: "docs/using-this-plugin.md", checks: ["total-catalog"] },
+      ];
+      const result = fixProseSurfaces(root, COUNTS, surfaces);
+      assert.deepEqual(result.remaining, []);
+      assert.equal(readFileSync(join(root, "CONTRIBUTING.md"), "utf8"), `The "26 skills" count. ${template}`);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("CLI derives the shorter breakdown from a tree with no featured and no companion skill", () => {
+    // core + 1 tier-1 + 2 tier-2 = 4, next = 5
+    const root = setupSkillRepo({ a: "1", b: "2", c: "2" });
+    const docs: Record<string, string> = {
+      "README.md": "ships 4 skills: 1 core + 1 tier-1 + 2 tier-2. Adding a 5th skill.",
+      "docs/skills.md": "# the full 4-skill catalog\n1 core + 1 tier-1 + 2 tier-2 = 4 skills. how to add a 5th skill.",
+      "docs/skill-use-cases.md": "ships 4 skills (1 core + 1 tier-1 + 2 tier-2).",
+      "CONTRIBUTING.md": 'The "4 skills" count.',
+      "docs/using-this-plugin.md": "the full 4-skill catalog.",
+    };
+    for (const [rel, content] of Object.entries(docs)) {
+      mkdirSync(dirname(join(root, rel)), { recursive: true });
+      writeFileSync(join(root, rel), content);
+    }
+    try {
+      const run = spawnSync("node", [CHECKER, root], { encoding: "utf8" });
+      assert.equal(run.status, 0, `expected exit 0, got ${run.status}\n${run.stdout}\n${run.stderr}`);
+      assert.match(run.stdout, /total=4: 1 core \+ 1 tier-1 \+ 2 tier-2\)/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("check-skill-count-prose — CLI --write", () => {

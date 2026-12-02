@@ -11,8 +11,9 @@
  *
  * Source of truth for a vendored example is the snapshot directory
  * `third-party/<name>/skills/<skill>/`. Source of truth for a bundled example
- * is `skills/<skill>.md`. Slash commands and MCP wildcards (`/swarm`, `swarm_*`)
- * are not skills and are ignored.
+ * is `skills/<skill>.md` under the source root of any bundle listed in BUNDLES
+ * (src/lib/plugin-metadata.mts). Slash commands and MCP wildcards (`/swarm`,
+ * `swarm_*`) are not skills and are ignored.
  *
  * Usage:
  *   node bin/check-superpowers-companion-table.mjs              # current repo
@@ -25,6 +26,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { argv, cwd, exit } from "node:process";
+import { BUNDLES } from "../lib/plugin-metadata.mjs";
 export const COMMAND_PATH = "commands/superpowers.md";
 export const SECTION_HEADER = "## Routing surface (four sources)";
 const SNAPSHOT_RE = /third-party\/([a-z0-9-]+)\//;
@@ -99,12 +101,16 @@ export function extractCompanionTableRows(markdown) {
     }
     return rows;
 }
-function expectedPath(row, skill) {
-    if (row.kind === "bundled")
-        return join("skills", `${skill}.md`);
+// A bundled example is the skill source of whichever bundle ships it. When no
+// bundle does, the first bundle's path is the one reported missing.
+function expectedPath(repoRoot, bundles, row, skill) {
+    if (row.kind === "bundled") {
+        const candidates = bundles.map((bundle) => join(bundle.sourceRoot, "skills", `${skill}.md`));
+        return candidates.find((rel) => existsSync(join(repoRoot, rel))) ?? candidates[0];
+    }
     return join("third-party", row.snapshotDir ?? "unknown", "skills", skill);
 }
-export function checkSuperpowersCompanionTable(repoRoot) {
+export function checkSuperpowersCompanionTable(repoRoot, bundles = BUNDLES) {
     const markdown = readFileSync(join(repoRoot, COMMAND_PATH), "utf8");
     const rows = extractCompanionTableRows(markdown);
     const refs = [];
@@ -121,7 +127,7 @@ export function checkSuperpowersCompanionTable(repoRoot) {
             continue;
         }
         for (const skill of row.skills) {
-            const rel = expectedPath(row, skill);
+            const rel = expectedPath(repoRoot, bundles, row, skill);
             const ref = {
                 skill,
                 source: row.source,

@@ -19,7 +19,10 @@
  * `skills/*.md` + the root `SKILL.md` frontmatter via the same primitives the
  * tier lint uses (`discoverSkillSources`, `parseSkillFrontmatter`,
  * `normalizeTier`). Nothing is hardcoded — add or retire a skill and this lint
- * recomputes the expected numbers, then names every doc that disagrees.
+ * recomputes the expected numbers, then names every doc that disagrees. A tier
+ * with no skill is left out of the breakdown ("1 core + 6 tier-1 + 11 tier-2"),
+ * and a doc that still writes its term, as "+ 0 featured" or with the old
+ * count, is stale.
  *
  * Checked surfaces (file → which derived claims it must contain):
  *   - README.md                  breakdown, total-skills, next-ordinal
@@ -94,11 +97,51 @@ export function ordinal(n) {
             return `${n}th`;
     }
 }
-/** The exact substring a surface must contain for the given check kind. */
+// The tiers of the breakdown, in the order the docs write them. A tier with no
+// skill is left out of the claim: "1 core + 6 tier-1 + 11 tier-2", never
+// "+ 0 featured".
+const BREAKDOWN_TERMS = [
+    ["core", (c) => c.core],
+    ["featured", (c) => c.featured],
+    ["tier-1", (c) => c.tier1],
+    ["tier-2", (c) => c.tier2],
+    ["always-bundled", (c) => c.companion],
+];
+// A breakdown as a doc states it: "N <tier>" terms joined by " + ", read to
+// both ends. A run with a further " + " on either side is not a count
+// ("1 core + 1 featured + A tier-1" in CONTRIBUTING.md is a template).
+const TIER_TERM = `\\d+ (?:${BREAKDOWN_TERMS.map(([label]) => label).join("|")})`;
+const BREAKDOWN_CLAIMS = new RegExp(`(?<!\\d|\\+ )${TIER_TERM}(?: \\+ ${TIER_TERM})*(?! \\+ )`, "g");
+// What --write may rewrite: the same, with two terms or more. One term alone
+// ("the 12 tier-2 skills") is ordinary prose.
+const BREAKDOWN_CANDIDATES = new RegExp(`(?<!\\d|\\+ )${TIER_TERM}(?: \\+ ${TIER_TERM})+(?! \\+ )`, "g");
+/**
+ * True when the surface states the claim. The breakdown is compared with each
+ * whole run of terms, not searched for as a substring: with a zero term left
+ * out, "1 core + 6 tier-1" is the start of the stale "1 core + 6 tier-1 + 2
+ * always-bundled".
+ */
+function statesClaim(content, check, expected) {
+    if (check !== "breakdown")
+        return content.includes(expected);
+    for (const match of content.matchAll(BREAKDOWN_CLAIMS)) {
+        if (match[0] === expected)
+            return true;
+    }
+    return false;
+}
+/** The exact string a surface must state for the given check kind. */
 export function expectedFor(check, c) {
     switch (check) {
-        case "breakdown":
-            return `${c.core} core + ${c.featured} featured + ${c.tier1} tier-1 + ${c.tier2} tier-2 + ${c.companion} always-bundled`;
+        case "breakdown": {
+            const terms = BREAKDOWN_TERMS.map(([label, count]) => ({ label, n: count(c) }));
+            const stated = terms.filter((term) => term.n > 0);
+            // With no skill at all the claim is "0 core", never the empty string,
+            // which every file contains.
+            return (stated.length > 0 ? stated : terms.slice(0, 1))
+                .map((term) => `${term.n} ${term.label}`)
+                .join(" + ");
+        }
         case "total-skills":
             return `${c.total} skills`;
         case "total-catalog":
@@ -139,29 +182,30 @@ export function checkProseSurfaces(repoRoot, counts, surfaces = PROSE_SURFACES) 
                 failures.push({ file: surface.file, check, expected, reason: "target-missing" });
                 continue;
             }
-            if (!content.includes(expected)) {
+            if (!statesClaim(content, check, expected)) {
                 failures.push({ file: surface.file, check, expected, reason: "stale" });
             }
         }
     }
     return failures;
 }
-// One pattern per claim. Each matches the whole pinned string, never a bare number.
-const BREAKDOWN_CANDIDATES = /(?<!\d)(\d+) core \+ (\d+) featured \+ (\d+) tier-1 \+ (\d+) tier-2 \+ (\d+) always-bundled/g;
+// One pattern per claim. Each matches the whole pinned string, never a bare
+// number. BREAKDOWN_CANDIDATES is defined with the breakdown above.
 const CATALOG_CANDIDATES = /(?<![\w-])(\d+)-skill catalog/g;
 const TOTAL_CANDIDATES = /(?<![\w.-])\d+ skills\b/g;
 const ORDINAL_CANDIDATES = /(?<![\w.-])\d+(?:st|nd|rd|th) skill\b/g;
 /**
  * The total the surfaces stated before this change, read from the two claims
  * whose wording cannot be mistaken for anything else: the tier breakdown (its
- * five terms add up to the total) and the "N-skill catalog" title. Returns null
+ * terms add up to the total) and the "N-skill catalog" title. Returns null
  * when no such claim is stale, or when the stale ones disagree.
  */
 function staleTotal(contents, current) {
     const totals = new Set();
     for (const content of contents.values()) {
         for (const match of content.matchAll(BREAKDOWN_CANDIDATES)) {
-            totals.add(match.slice(1, 6).reduce((sum, term) => sum + Number(term), 0));
+            // Each term is "N <tier>", so parseInt reads its count.
+            totals.add(match[0].split(" + ").reduce((sum, term) => sum + Number.parseInt(term, 10), 0));
         }
         for (const match of content.matchAll(CATALOG_CANDIDATES)) {
             totals.add(Number(match[1]));
@@ -203,7 +247,7 @@ export function fixProseSurfaces(repoRoot, counts, surfaces = PROSE_SURFACES) {
         let content = original;
         for (const check of surface.checks) {
             const expected = expectedFor(check, c);
-            if (content.includes(expected))
+            if (statesClaim(content, check, expected))
                 continue;
             const text = content;
             const isNumber = (n) => (match, index) => Number.parseInt(match, 10) === n && !insideHtmlTag(text, index);

@@ -16,20 +16,28 @@
  * generated bundle README.md and skills/README.md, hooks/hooks.json, and the
  * generated .mcp.json (the plugin's MCP server registration).
  *
+ * The bundles come from BUNDLES in src/lib/plugin-metadata.mts. A bundle whose
+ * sources are not at the repo root is compared with the file under its own
+ * source root first and with the repo root second, because compiled files
+ * (hooks/, lib/) and the LICENSE have one copy, at the repo root, for every
+ * bundle. A bundle with no mirrored file at all fails the check: a tree the
+ * build did not write has no drift to report, and would otherwise pass.
+ *
  * Usage:
  *   node bin/check-everything-mirror.mjs              # Check the current repo
  *   node bin/check-everything-mirror.mjs <repo-root>  # Check a specific repo root
  *
  * Exit codes:
  *   0 — every mirrored file matches its flat-tree sibling
- *   1 — at least one drift detected (missing flat sibling or content mismatch)
+ *   1 — at least one drift detected (missing flat sibling or content mismatch),
+ *       or a configured bundle has no mirrored file
  */
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { argv, cwd, exit } from "node:process";
-const PLUGIN_ROOT_REL = "plugins/continuous-improvement";
-// Paths under PLUGIN_ROOT_REL that are intentionally plugin-only (no flat
-// sibling expected) or are covered by another lint. Stored with forward
+import { BUNDLES } from "../lib/plugin-metadata.mjs";
+// Paths under a bundle's plugin root that are intentionally plugin-only (no
+// flat sibling expected) or are covered by another lint. Stored with forward
 // slashes; matched against the file's relative-to-plugin-root path normalized
 // the same way.
 const EXCLUDE_FILES = new Set([
@@ -40,14 +48,34 @@ const EXCLUDE_FILES = new Set([
     "hooks/hooks.json",
     "skills/README.md",
 ]);
-// Whole directories under PLUGIN_ROOT_REL that this lint never walks into.
+// Whole directories under a bundle's plugin root that this lint never walks into.
 const EXCLUDE_DIRS = new Set(["skills", ".claude-plugin"]);
 function toForward(p) {
     return p.split(sep).join("/");
 }
-export function discoverMirrorPairs(repoRoot) {
-    const pluginRoot = join(repoRoot, PLUGIN_ROOT_REL);
+// The flat sibling of a bundled file: under the bundle's source root when a
+// copy is there, else at the repo root. With neither, the source root's path
+// is the one reported missing.
+function flatSibling(repoRoot, bundle, relPath) {
+    const own = join(repoRoot, bundle.sourceRoot, relPath);
+    if (existsSync(own))
+        return own;
+    const shared = join(repoRoot, relPath);
+    return existsSync(shared) ? shared : own;
+}
+export function discoverMirrorPairs(repoRoot, bundles = BUNDLES) {
     const out = [];
+    for (const bundle of bundles) {
+        walkBundle(repoRoot, bundle, out);
+    }
+    return out.sort((a, b) => a.relPath.localeCompare(b.relPath));
+}
+/** The bundles in the list that have no mirrored file: not built, or misconfigured. */
+export function emptyBundles(repoRoot, bundles = BUNDLES) {
+    return bundles.filter((bundle) => discoverMirrorPairs(repoRoot, [bundle]).length === 0);
+}
+function walkBundle(repoRoot, bundle, out) {
+    const pluginRoot = join(repoRoot, bundle.pluginRoot);
     function walk(dir) {
         let entries;
         try {
@@ -79,15 +107,14 @@ export function discoverMirrorPairs(repoRoot) {
             out.push({
                 relPath: relFromPlugin,
                 pluginPath: full,
-                flatPath: join(repoRoot, relFromPlugin),
+                flatPath: flatSibling(repoRoot, bundle, relFromPlugin),
             });
         }
     }
     walk(pluginRoot);
-    return out.sort((a, b) => a.relPath.localeCompare(b.relPath));
 }
-export function checkMirrorPairs(repoRoot) {
-    const pairs = discoverMirrorPairs(repoRoot);
+export function checkMirrorPairs(repoRoot, bundles = BUNDLES) {
+    const pairs = discoverMirrorPairs(repoRoot, bundles);
     const drifts = [];
     for (const pair of pairs) {
         let flatContent;
@@ -119,6 +146,15 @@ export function checkMirrorPairs(repoRoot) {
 }
 function main() {
     const repoRoot = argv[2] ?? cwd();
+    const empty = emptyBundles(repoRoot);
+    if (empty.length > 0) {
+        console.error(`FAIL everything-mirror: no mirrored file found in ${empty.length} configured bundle(s).\n`);
+        for (const bundle of empty) {
+            console.error(`  - ${bundle.name}: nothing to compare under ${bundle.pluginRoot}`);
+        }
+        console.error("\nFix: run 'npm run build' to write the bundle. If it is still empty, its entry in BUNDLES (src/lib/plugin-metadata.mts) names the wrong directory.");
+        exit(1);
+    }
     const pairs = discoverMirrorPairs(repoRoot);
     const drifts = checkMirrorPairs(repoRoot);
     if (drifts.length === 0) {

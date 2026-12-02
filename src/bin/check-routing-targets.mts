@@ -6,7 +6,8 @@
  * Verifies that every routing target named in the orchestrator skill at
  * skills/proceed-with-the-recommendation.md § "Routing Table (with Inline
  * Fallbacks)" either:
- *   (a) ships bundled at plugins/continuous-improvement/skills/<name>/SKILL.md, or
+ *   (a) ships bundled at plugins/<bundle>/skills/<name>/SKILL.md, in any bundle
+ *       listed in BUNDLES (src/lib/plugin-metadata.mts), or
  *   (b) is declared in the root-level optional-companions.json file.
  *
  * And, for the prefixes we vendor (oh-my-claudecode, superpowers, agent-skills,
@@ -36,9 +37,10 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { argv, cwd, exit } from "node:process";
 
+import { BUNDLES, type BundleSpec } from "../lib/plugin-metadata.mjs";
+
 const ORCHESTRATOR_SKILL_PATH = "skills/proceed-with-the-recommendation.md";
 const OPTIONAL_COMPANIONS_PATH = "optional-companions.json";
-const PLUGIN_SKILLS_DIR = "plugins/continuous-improvement/skills";
 const SECTION_HEADER = "### Routing Table (with Inline Fallbacks)";
 
 export interface RoutingTarget {
@@ -106,22 +108,27 @@ export function findMissingVendoredTargets(
   return missing;
 }
 
-export function discoverBundledSkills(repoRoot: string): Set<string> {
-  const dir = join(repoRoot, PLUGIN_SKILLS_DIR);
-  let entries: string[];
-  try {
-    entries = readdirSync(dir);
-  } catch {
-    return new Set();
-  }
+export function discoverBundledSkills(
+  repoRoot: string,
+  bundles: readonly BundleSpec[] = BUNDLES,
+): Set<string> {
   const names = new Set<string>();
-  for (const name of entries) {
-    const skillFile = join(dir, name, "SKILL.md");
+  for (const bundle of bundles) {
+    const dir = join(repoRoot, bundle.pluginRoot, "skills");
+    let entries: string[];
     try {
-      const stat = statSync(skillFile);
-      if (stat.isFile()) names.add(name);
+      entries = readdirSync(dir);
     } catch {
-      /* not a skill dir */
+      continue;
+    }
+    for (const name of entries) {
+      const skillFile = join(dir, name, "SKILL.md");
+      try {
+        const stat = statSync(skillFile);
+        if (stat.isFile()) names.add(name);
+      } catch {
+        /* not a skill dir */
+      }
     }
   }
   return names;
@@ -186,11 +193,14 @@ export function extractRoutingTargets(
   return targets;
 }
 
-export function checkRoutingTargets(repoRoot: string): CheckResult {
+export function checkRoutingTargets(
+  repoRoot: string,
+  bundles: readonly BundleSpec[] = BUNDLES,
+): CheckResult {
   const orchestratorPath = join(repoRoot, ORCHESTRATOR_SKILL_PATH);
   const orchestratorContent = readFileSync(orchestratorPath, "utf8");
   const targets = extractRoutingTargets(orchestratorContent);
-  const bundled = discoverBundledSkills(repoRoot);
+  const bundled = discoverBundledSkills(repoRoot, bundles);
   const optional = loadOptionalCompanions(repoRoot);
   const drifts: RoutingTarget[] = [];
   for (const t of targets) {
@@ -249,9 +259,11 @@ function main(): void {
     console.error(
       `  - "${d.target}" — referenced by row "${d.recommendationType}"`,
     );
-    console.error(
-      `      Not bundled at ${PLUGIN_SKILLS_DIR}/${d.target}/SKILL.md`,
-    );
+    for (const bundle of BUNDLES) {
+      console.error(
+        `      Not bundled at ${bundle.pluginRoot}/skills/${d.target}/SKILL.md`,
+      );
+    }
     console.error(`      Not declared in ${OPTIONAL_COMPANIONS_PATH}`);
   }
   console.error(

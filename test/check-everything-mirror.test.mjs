@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { checkMirrorPairs, discoverMirrorPairs, } from "../bin/check-everything-mirror.mjs";
+import { checkMirrorPairs, discoverMirrorPairs, emptyBundles, } from "../bin/check-everything-mirror.mjs";
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const REPO_ROOT = join(__dirname, "..");
 const CHECKER = join(REPO_ROOT, "bin", "check-everything-mirror.mjs");
@@ -114,6 +114,122 @@ describe("check-everything-mirror — unit", () => {
             assert.equal(pairs.length, 0);
             const drifts = checkMirrorPairs(root);
             assert.equal(drifts.length, 0);
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+});
+// The default bundle, and a second one whose own sources are under extras/.
+const TWO_BUNDLES = [
+    {
+        name: "continuous-improvement",
+        pluginRoot: PLUGIN_ROOT_REL,
+        sourceRoot: ".",
+        coreSkill: "SKILL.md",
+    },
+    { name: "side", pluginRoot: "plugins/side", sourceRoot: "extras", coreSkill: null },
+];
+function writeAt(root, rel, content) {
+    const full = join(root, rel);
+    mkdirSync(join(full, ".."), { recursive: true });
+    writeFileSync(full, content);
+}
+function suffixOf(root, path) {
+    return path.replace(/\\/g, "/").slice(root.replace(/\\/g, "/").length);
+}
+describe("check-everything-mirror — bundle list", () => {
+    it("finds a second bundle's file under its source root, then at the repository root", () => {
+        const root = setupRepo();
+        try {
+            writePair(root, "commands/foo.md", "foo body\n", "foo body\n");
+            writeAt(root, "plugins/side/commands/bar.md", "bar body\n");
+            writeAt(root, "extras/commands/bar.md", "bar body\n");
+            // A compiled hook has one copy, at the repository root, for every bundle.
+            writeAt(root, "plugins/side/hooks/h.mjs", "export const h = 1;\n");
+            writeAt(root, "hooks/h.mjs", "export const h = 1;\n");
+            const side = discoverMirrorPairs(root, TWO_BUNDLES).filter((p) => suffixOf(root, p.pluginPath).startsWith("/plugins/side/"));
+            assert.deepEqual(side.map((p) => [p.relPath, suffixOf(root, p.flatPath)]), [
+                ["commands/bar.md", "/extras/commands/bar.md"],
+                ["hooks/h.mjs", "/hooks/h.mjs"],
+            ]);
+            assert.deepEqual(checkMirrorPairs(root, TWO_BUNDLES), []);
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+    it("compares with the copy under the bundle's source root when the repository root has one too", () => {
+        const root = setupRepo();
+        try {
+            writePair(root, "scripts/README.md", "default scripts\n", "default scripts\n");
+            writeAt(root, "plugins/side/scripts/README.md", "side scripts\n");
+            writeAt(root, "extras/scripts/README.md", "side scripts\n");
+            assert.deepEqual(checkMirrorPairs(root, TWO_BUNDLES), []);
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+    it("detects byte drift in a second bundle", () => {
+        const root = setupRepo();
+        try {
+            writePair(root, "commands/foo.md", "foo body\n", "foo body\n");
+            writeAt(root, "plugins/side/commands/bar.md", "bar body v2\n");
+            writeAt(root, "extras/commands/bar.md", "bar body v1\n");
+            const drifts = checkMirrorPairs(root, TWO_BUNDLES);
+            assert.equal(drifts.length, 1);
+            assert.equal(drifts[0].relPath, "commands/bar.md");
+            assert.equal(drifts[0].reason, "content-drift");
+            assert.equal(suffixOf(root, drifts[0].pluginPath), "/plugins/side/commands/bar.md");
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+    it("reports a second bundle's file with no source as missing under its source root", () => {
+        const root = setupRepo();
+        try {
+            writeAt(root, "plugins/side/commands/bar.md", "bar body\n");
+            const drifts = checkMirrorPairs(root, TWO_BUNDLES);
+            assert.equal(drifts.length, 1);
+            assert.equal(drifts[0].reason, "missing-flat");
+            assert.equal(suffixOf(root, drifts[0].flatPath), "/extras/commands/bar.md");
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+    it("names every configured bundle that yields no pair", () => {
+        const root = setupRepo();
+        try {
+            writePair(root, "commands/foo.md", "foo body\n", "foo body\n");
+            assert.deepEqual(emptyBundles(root, TWO_BUNDLES).map((b) => b.name), ["side"]);
+            writeAt(root, "plugins/side/commands/bar.md", "bar body\n");
+            writeAt(root, "extras/commands/bar.md", "bar body\n");
+            assert.deepEqual(emptyBundles(root, TWO_BUNDLES), []);
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+    it("CLI exits 1 when a configured bundle yields no pair", () => {
+        // No plugins/ tree at all: before this guard the CLI printed
+        // "OK everything-mirror: all 0 mirrored file(s) match".
+        const root = mkdtempSync(join(tmpdir(), "everything-mirror-nobundle-"));
+        try {
+            let exited = false;
+            try {
+                execFileSync("node", [CHECKER, root], { encoding: "utf8", stdio: "pipe" });
+            }
+            catch (err) {
+                exited = true;
+                const e = err;
+                assert.equal(e.status, 1, `expected exit 1, got ${e.status}`);
+                assert.match(e.stderr ?? "", /FAIL everything-mirror: no mirrored file found/);
+                assert.match(e.stderr ?? "", /plugins\/continuous-improvement/);
+            }
+            assert.ok(exited, "CLI should have exited non-zero when the bundle is empty");
         }
         finally {
             rmSync(root, { recursive: true, force: true });

@@ -4,6 +4,36 @@ import { fileURLToPath } from "node:url";
 
 export const PACKAGE_NAME = "continuous-improvement";
 
+// One entry per plugin tree the build writes under plugins/. The generator
+// writes a bundle's skills from this entry, and check-skill-mirror,
+// check-everything-mirror, check-routing-targets and
+// check-superpowers-companion-table read the same list, so a bundle that is
+// added here is built and checked without a second list to keep in step.
+export interface BundleSpec {
+  /** The plugin's name. Its core skill, when it has one, is bundled under this name. */
+  name: string;
+  /** The generated tree, relative to the repository root. */
+  pluginRoot: string;
+  /**
+   * Where the bundle's hand-kept sources are, relative to the repository root:
+   * `skills/<name>.md` and `commands/`. A bundled file with no copy under this
+   * root is looked up at the repository root, where `hooks/`, `lib/` and
+   * `LICENSE` live for every bundle.
+   */
+  sourceRoot: string;
+  /** The file under sourceRoot bundled as `skills/<name>/SKILL.md`, or null for a bundle with no core skill. */
+  coreSkill: string | null;
+}
+
+export const CORE_BUNDLE: BundleSpec = {
+  name: PACKAGE_NAME,
+  pluginRoot: `plugins/${PACKAGE_NAME}`,
+  sourceRoot: ".",
+  coreSkill: "SKILL.md",
+};
+
+export const BUNDLES: readonly BundleSpec[] = [CORE_BUNDLE];
+
 // package.json sits beside lib/ in the repository and in the npm package. The
 // plugin bundle ships no package.json, so there the version comes from the
 // generated .claude-plugin/plugin.json, which carries the same value.

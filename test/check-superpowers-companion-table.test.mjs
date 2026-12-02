@@ -150,6 +150,51 @@ describe("check-superpowers-companion-table — invariant", () => {
         }
     });
 });
+describe("check-superpowers-companion-table — bundle list", () => {
+    // The default bundle, and a second one whose skill sources are under extras/.
+    const TWO_BUNDLES = [
+        {
+            name: "continuous-improvement",
+            pluginRoot: "plugins/continuous-improvement",
+            sourceRoot: ".",
+            coreSkill: "SKILL.md",
+        },
+        { name: "side", pluginRoot: "plugins/side", sourceRoot: "extras", coreSkill: null },
+    ];
+    it("finds a bundled example in any bundle's skill sources", () => {
+        const root = setupRepo();
+        try {
+            writeBundledSkill(root, "gateguard");
+            mkdirSync(join(root, "extras", "skills"), { recursive: true });
+            writeFileSync(join(root, "extras", "skills", "wild-risa-balance.md"), "# wild-risa-balance\n");
+            writeCommand(root, [
+                "| `continuous-improvement` | bundled — always present | `gateguard`, `wild-risa-balance` |",
+            ]);
+            const result = checkSuperpowersCompanionTable(root, TWO_BUNDLES);
+            assert.deepEqual(result.missing, []);
+            const paths = result.refs.map((r) => r.expectedPath.replace(/\\/g, "/"));
+            assert.deepEqual(paths, ["skills/gateguard.md", "extras/skills/wild-risa-balance.md"]);
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+    it("flags a bundled example that no bundle's skill sources ship", () => {
+        const root = setupRepo();
+        try {
+            writeBundledSkill(root, "gateguard");
+            mkdirSync(join(root, "extras", "skills"), { recursive: true });
+            writeCommand(root, [
+                "| `continuous-improvement` | bundled — always present | `gateguard`, `safety-guard` |",
+            ]);
+            const result = checkSuperpowersCompanionTable(root, TWO_BUNDLES);
+            assert.deepEqual(result.missing.map((m) => m.skill), ["safety-guard"]);
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+});
 describe("check-superpowers-companion-table — CLI", () => {
     it("exits 0 on a table whose named skills all exist", () => {
         const root = setupRepo();

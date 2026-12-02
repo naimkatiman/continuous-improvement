@@ -255,7 +255,7 @@ It runs the `--write` mode of the three lints that pin a count, then the build. 
 - **`N bundled skills`** in `package.json`, `llms.txt`, `.cloudplugin/marketplace.json` and `src/lib/plugin-metadata.mts` (the build writes the plugin manifests from that file), and the "Bundled skills" cell in `docs/landing/index.html`.
 - **`N skills`** in `README.md`, `docs/skills.md`, `docs/skill-use-cases.md` and this file.
 - **`N-skill catalog`** in `docs/skills.md` and `docs/using-this-plugin.md`.
-- **The tier breakdown** (`1 core + 1 featured + A tier-1 + B tier-2 + C always-bundled`) in `README.md`, `docs/skills.md` and `docs/skill-use-cases.md`.
+- **The tier breakdown** (`1 core + 1 featured + A tier-1 + B tier-2 + C always-bundled`) in `README.md`, `docs/skills.md` and `docs/skill-use-cases.md`. A tier with no skill is left out, so the rewrite removes that term and puts it back when the tier has a skill again.
 - **The ordinal of the next skill** (as in "Adding a Nth skill") in `README.md` and `docs/skills.md`.
 - **`All N commands`** and **`All N ship`** in the "Slash commands" section of `docs/commands.md`.
 

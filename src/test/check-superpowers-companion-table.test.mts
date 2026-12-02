@@ -12,6 +12,7 @@ import {
   extractSkillRefs,
   checkSuperpowersCompanionTable,
 } from "../bin/check-superpowers-companion-table.mjs";
+import type { BundleSpec } from "../lib/plugin-metadata.mjs";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const REPO_ROOT = join(__dirname, "..");
@@ -170,6 +171,52 @@ describe("check-superpowers-companion-table — invariant", () => {
       const result = checkSuperpowersCompanionTable(root);
       assert.ok(result.missing.length >= 1);
       assert.match(result.missing[0].skill, /no snapshot skills/i);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("check-superpowers-companion-table — bundle list", () => {
+  // The default bundle, and a second one whose skill sources are under extras/.
+  const TWO_BUNDLES: BundleSpec[] = [
+    {
+      name: "continuous-improvement",
+      pluginRoot: "plugins/continuous-improvement",
+      sourceRoot: ".",
+      coreSkill: "SKILL.md",
+    },
+    { name: "side", pluginRoot: "plugins/side", sourceRoot: "extras", coreSkill: null },
+  ];
+
+  it("finds a bundled example in any bundle's skill sources", () => {
+    const root = setupRepo();
+    try {
+      writeBundledSkill(root, "gateguard");
+      mkdirSync(join(root, "extras", "skills"), { recursive: true });
+      writeFileSync(join(root, "extras", "skills", "wild-risa-balance.md"), "# wild-risa-balance\n");
+      writeCommand(root, [
+        "| `continuous-improvement` | bundled — always present | `gateguard`, `wild-risa-balance` |",
+      ]);
+      const result = checkSuperpowersCompanionTable(root, TWO_BUNDLES);
+      assert.deepEqual(result.missing, []);
+      const paths = result.refs.map((r) => r.expectedPath.replace(/\\/g, "/"));
+      assert.deepEqual(paths, ["skills/gateguard.md", "extras/skills/wild-risa-balance.md"]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("flags a bundled example that no bundle's skill sources ship", () => {
+    const root = setupRepo();
+    try {
+      writeBundledSkill(root, "gateguard");
+      mkdirSync(join(root, "extras", "skills"), { recursive: true });
+      writeCommand(root, [
+        "| `continuous-improvement` | bundled — always present | `gateguard`, `safety-guard` |",
+      ]);
+      const result = checkSuperpowersCompanionTable(root, TWO_BUNDLES);
+      assert.deepEqual(result.missing.map((m) => m.skill), ["safety-guard"]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

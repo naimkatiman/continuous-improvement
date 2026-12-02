@@ -170,6 +170,66 @@ describe("check-routing-targets — invariant", () => {
         }
     });
 });
+describe("check-routing-targets — bundle list", () => {
+    // The default bundle, and a second one whose skills are bundled elsewhere.
+    const TWO_BUNDLES = [
+        {
+            name: "continuous-improvement",
+            pluginRoot: "plugins/continuous-improvement",
+            sourceRoot: ".",
+            coreSkill: "SKILL.md",
+        },
+        { name: "side", pluginRoot: "plugins/side", sourceRoot: "extras", coreSkill: null },
+    ];
+    function writeSideBundled(root, name) {
+        const dir = join(root, "plugins", "side", "skills", name);
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(join(dir, "SKILL.md"), `# ${name}\n`);
+    }
+    it("discoverBundledSkills unions the skills of every bundle in the list", () => {
+        const root = setupRepo();
+        try {
+            writeBundled(root, "alpha");
+            writeSideBundled(root, "beta");
+            assert.deepEqual([...discoverBundledSkills(root, TWO_BUNDLES)].sort(), ["alpha", "beta"]);
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+    it("accounts for a routing target that only a second bundle ships", () => {
+        const root = setupRepo();
+        try {
+            writeBundled(root, "alpha");
+            writeSideBundled(root, "beta");
+            writeOrchestrator(root, [
+                "| Default bundle row | `alpha` | inline |",
+                "| Second bundle row | `beta` | inline |",
+            ]);
+            writeOptionalCompanions(root, []);
+            const result = checkRoutingTargets(root, TWO_BUNDLES);
+            assert.deepEqual(result.drifts, []);
+            assert.equal(result.bundledCount, 2);
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+    it("still flags that target when its bundle is not in the list", () => {
+        const root = setupRepo();
+        try {
+            writeBundled(root, "alpha");
+            writeSideBundled(root, "beta");
+            writeOrchestrator(root, ["| Second bundle row | `beta` | inline |"]);
+            writeOptionalCompanions(root, []);
+            const result = checkRoutingTargets(root, TWO_BUNDLES.slice(0, 1));
+            assert.deepEqual(result.drifts.map((d) => d.target), ["beta"]);
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+});
 describe("check-routing-targets — CLI", () => {
     it("exits 0 with OK message on a clean synthetic repo", () => {
         const root = setupRepo();

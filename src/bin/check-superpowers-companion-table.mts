@@ -12,8 +12,9 @@
  *
  * Source of truth for a vendored example is the snapshot directory
  * `third-party/<name>/skills/<skill>/`. Source of truth for a bundled example
- * is `skills/<skill>.md`. Slash commands and MCP wildcards (`/swarm`, `swarm_*`)
- * are not skills and are ignored.
+ * is `skills/<skill>.md` under the source root of any bundle listed in BUNDLES
+ * (src/lib/plugin-metadata.mts). Slash commands and MCP wildcards (`/swarm`,
+ * `swarm_*`) are not skills and are ignored.
  *
  * Usage:
  *   node bin/check-superpowers-companion-table.mjs              # current repo
@@ -27,6 +28,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { argv, cwd, exit } from "node:process";
+
+import { BUNDLES, type BundleSpec } from "../lib/plugin-metadata.mjs";
 
 export const COMMAND_PATH = "commands/superpowers.md";
 export const SECTION_HEADER = "## Routing surface (four sources)";
@@ -130,12 +133,25 @@ export function extractCompanionTableRows(markdown: string): CompanionTableRow[]
   return rows;
 }
 
-function expectedPath(row: CompanionTableRow, skill: string): string {
-  if (row.kind === "bundled") return join("skills", `${skill}.md`);
+// A bundled example is the skill source of whichever bundle ships it. When no
+// bundle does, the first bundle's path is the one reported missing.
+function expectedPath(
+  repoRoot: string,
+  bundles: readonly BundleSpec[],
+  row: CompanionTableRow,
+  skill: string,
+): string {
+  if (row.kind === "bundled") {
+    const candidates = bundles.map((bundle) => join(bundle.sourceRoot, "skills", `${skill}.md`));
+    return candidates.find((rel) => existsSync(join(repoRoot, rel))) ?? candidates[0];
+  }
   return join("third-party", row.snapshotDir ?? "unknown", "skills", skill);
 }
 
-export function checkSuperpowersCompanionTable(repoRoot: string): CheckResult {
+export function checkSuperpowersCompanionTable(
+  repoRoot: string,
+  bundles: readonly BundleSpec[] = BUNDLES,
+): CheckResult {
   const markdown = readFileSync(join(repoRoot, COMMAND_PATH), "utf8");
   const rows = extractCompanionTableRows(markdown);
   const refs: CompanionSkillRef[] = [];
@@ -152,7 +168,7 @@ export function checkSuperpowersCompanionTable(repoRoot: string): CheckResult {
       continue;
     }
     for (const skill of row.skills) {
-      const rel = expectedPath(row, skill);
+      const rel = expectedPath(repoRoot, bundles, row, skill);
       const ref: CompanionSkillRef = {
         skill,
         source: row.source,

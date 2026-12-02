@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { checkPairs, discoverPairs } from "../bin/check-skill-mirror.mjs";
+import { checkPairs, discoverPairs, emptyBundles } from "../bin/check-skill-mirror.mjs";
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const REPO_ROOT = join(__dirname, "..");
 const CHECKER = join(REPO_ROOT, "bin", "check-skill-mirror.mjs");
@@ -105,6 +105,118 @@ describe("check-skill-mirror — unit", () => {
             assert.equal(pairs.length, 0);
             const drifts = checkPairs(root);
             assert.equal(drifts.length, 0);
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+});
+// The default bundle, and a second one whose skill sources are under extras/.
+const TWO_BUNDLES = [
+    {
+        name: "continuous-improvement",
+        pluginRoot: "plugins/continuous-improvement",
+        sourceRoot: ".",
+        coreSkill: "SKILL.md",
+    },
+    { name: "side", pluginRoot: "plugins/side", sourceRoot: "extras", coreSkill: null },
+];
+function writeAt(root, rel, content) {
+    const full = join(root, rel);
+    mkdirSync(join(full, ".."), { recursive: true });
+    writeFileSync(full, content);
+}
+function suffixOf(root, path) {
+    return path.replace(/\\/g, "/").slice(root.replace(/\\/g, "/").length);
+}
+describe("check-skill-mirror — bundle list", () => {
+    it("pairs a second bundle's skill with the copy under that bundle's source root", () => {
+        const root = setupRepo();
+        try {
+            writePair(root, "alpha", "alpha body\n", "alpha body\n");
+            writeAt(root, "plugins/side/skills/beta/SKILL.md", "beta body\n");
+            writeAt(root, "extras/skills/beta.md", "beta body\n");
+            const pairs = discoverPairs(root, TWO_BUNDLES);
+            assert.deepEqual(pairs.map((p) => p.name), ["alpha", "beta"]);
+            assert.equal(suffixOf(root, pairs[1].standalonePath), "/extras/skills/beta.md");
+            assert.deepEqual(checkPairs(root, TWO_BUNDLES), []);
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+    it("detects content drift in a second bundle", () => {
+        const root = setupRepo();
+        try {
+            writePair(root, "alpha", "alpha body\n", "alpha body\n");
+            writeAt(root, "plugins/side/skills/beta/SKILL.md", "beta body v2\n");
+            writeAt(root, "extras/skills/beta.md", "beta body v1\n");
+            const drifts = checkPairs(root, TWO_BUNDLES);
+            assert.equal(drifts.length, 1);
+            assert.equal(drifts[0].name, "beta");
+            assert.equal(drifts[0].reason, "content-drift");
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+    it("does not take the repository root's skills/ as the source of a second bundle's skill", () => {
+        const root = setupRepo();
+        try {
+            writeAt(root, "plugins/side/skills/beta/SKILL.md", "beta body\n");
+            writeAt(root, "skills/beta.md", "beta body\n");
+            const drifts = checkPairs(root, TWO_BUNDLES);
+            assert.equal(drifts.length, 1);
+            assert.equal(drifts[0].reason, "missing-standalone");
+            assert.equal(suffixOf(root, drifts[0].standalonePath), "/extras/skills/beta.md");
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+    it("maps a skill named after a bundle that has no core skill to skills/<name>.md", () => {
+        const root = setupRepo();
+        try {
+            writeAt(root, "plugins/side/skills/side/SKILL.md", "side body\n");
+            writeAt(root, "extras/skills/side.md", "side body\n");
+            const pairs = discoverPairs(root, TWO_BUNDLES);
+            assert.equal(pairs.length, 1);
+            assert.equal(suffixOf(root, pairs[0].standalonePath), "/extras/skills/side.md");
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+    it("names every configured bundle that yields no pair", () => {
+        const root = setupRepo();
+        try {
+            writePair(root, "alpha", "alpha body\n", "alpha body\n");
+            assert.deepEqual(emptyBundles(root, TWO_BUNDLES).map((b) => b.name), ["side"]);
+            writeAt(root, "plugins/side/skills/beta/SKILL.md", "beta body\n");
+            writeAt(root, "extras/skills/beta.md", "beta body\n");
+            assert.deepEqual(emptyBundles(root, TWO_BUNDLES), []);
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+    it("CLI exits 1 when a configured bundle yields no pair", () => {
+        // No plugins/ tree at all: before this guard the CLI printed
+        // "OK skill-mirror: all 0 skill pair(s) match".
+        const root = mkdtempSync(join(tmpdir(), "skill-mirror-nobundle-"));
+        try {
+            let exited = false;
+            try {
+                execFileSync("node", [CHECKER, root], { encoding: "utf8", stdio: "pipe" });
+            }
+            catch (err) {
+                exited = true;
+                const e = err;
+                assert.equal(e.status, 1, `expected exit 1, got ${e.status}`);
+                assert.match(e.stderr ?? "", /FAIL skill-mirror: no skill found/);
+                assert.match(e.stderr ?? "", /plugins\/continuous-improvement\/skills/);
+            }
+            assert.ok(exited, "CLI should have exited non-zero when the bundle has no skills");
         }
         finally {
             rmSync(root, { recursive: true, force: true });
