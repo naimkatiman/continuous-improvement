@@ -2,6 +2,9 @@
 name: simplicity-review
 description: Find code that is more complicated than the job needs. Review mode reports TRIM findings or GO and edits nothing. Apply mode simplifies one change at a time, rerunning the existing tests unmodified after each change and undoing any change that fails. Guidance for Law 4 (Verify Before Reporting).
 argument-hint: "[review | apply] [commit range or file list]"
+summary: >-
+  Find over-built code: review mode reports, apply mode trims
+group: git
 ---
 
 # /simplicity-review: Make Working Code Smaller Without Changing What It Does

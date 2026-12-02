@@ -1,6 +1,10 @@
 ---
 name: seven-laws
 description: "Brand-aligned alias for /continuous-improvement. Reflect on the current session, analyze observations for patterns, and show instinct status under the 7 Laws of AI Agent Discipline."
+summary: >-
+  Alias for /continuous-improvement
+group: memory
+law: "5"
 ---
 
 # /seven-laws

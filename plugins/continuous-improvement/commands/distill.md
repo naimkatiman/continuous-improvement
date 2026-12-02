@@ -1,6 +1,10 @@
 ---
 name: distill
 description: Distill repeated successful tool sequences from the observation log into reusable draft instincts, with an explicit propose-edit-promote ladder. Guidance for Law 7 (Learn From Every Session).
+summary: >-
+  Turn repeated successful tool sequences into draft lessons
+group: memory
+needs: mcp
 ---
 
 # /distill — Trajectory Distillation

@@ -2,6 +2,9 @@
 name: be-ambitious
 description: Work a task at the goal behind it. Climb to the outcome, use the method the best in the field would use, bring in other fields, fix a numeric target and an outside judge first, then do the work. Guidance for Law 2 (Plan Is Sacred).
 argument-hint: "[task] | rewrite [prompt] | audit"
+summary: >-
+  Work the goal behind a task: target and outside judge first
+group: planning
 ---
 
 # /be-ambitious — Work the Goal Behind the Task

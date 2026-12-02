@@ -1,6 +1,10 @@
 ---
 name: companion-preference
 description: Inspect companion-preference hook telemetry — counts by CI skill, action breakdown, and companion-installed%.
+summary: >-
+  Summarize companion-preference hook telemetry
+group: reference
+needs: clone
 ---
 
 # /companion-preference

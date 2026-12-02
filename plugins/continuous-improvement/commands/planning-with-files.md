@@ -1,6 +1,10 @@
 ---
 name: planning-with-files
 description: Create and maintain task_plan.md, findings.md, and progress.md for persistent file-based planning
+summary: >-
+  Create and maintain task_plan.md, findings.md, progress.md
+group: planning
+law: "2"
 ---
 
 # /planning-with-files

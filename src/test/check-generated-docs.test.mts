@@ -18,8 +18,14 @@ const CHECKER = join(REPO_ROOT, "bin", "check-generated-docs.mjs");
  */
 const LIVE_SKILL_COUNT =
   readdirSync(join(REPO_ROOT, "skills")).filter((file) => file.endsWith(".md") && file !== "README.md").length + 1;
+/** The command files of the live repo, counted the same way: every commands/<name>.md except the README. */
+const LIVE_COMMAND_COUNT = readdirSync(join(REPO_ROOT, "commands")).filter(
+  (file) => file.endsWith(".md") && file !== "README.md",
+).length;
 const SKILLS_DOC = "docs/skills.md";
 const TIERS_DOC = "skills/README.md";
+const COMMANDS_DOC = "docs/commands.md";
+const MATRIX_DOC = "CONTRIBUTING.md";
 
 /** The marker lines, written out here so a reworded marker in the code fails a test. */
 const MARKER_NOTE =
@@ -31,15 +37,17 @@ const endOf = (id: string): string => `<!-- generated:${id}:end -->`;
 const BLOCK_IDS: Record<string, string[]> = {
   [SKILLS_DOC]: ["skills-by-tier", "skills-full"],
   [TIERS_DOC]: ["tier-featured", "tier-1", "tier-2", "tier-companion"],
+  [COMMANDS_DOC]: ["command-list"],
+  [MATRIX_DOC]: ["law-matrix"],
 };
 
 /** The start markers in the live docs, counted here without the code under test. */
 const LIVE_BLOCK_COUNT = Object.keys(BLOCK_IDS)
   .map((doc) => readFileSync(join(REPO_ROOT, doc), "utf8").match(/^<!-- generated:[a-z0-9-]+:start /gm)?.length ?? 0)
   .reduce((sum, n) => sum + n, 0);
-const okLine = (skills: number, blocks: number): string =>
-  `OK generated-docs: ${skills} skills carry the text their table rows print, and the ${blocks} generated blocks in ${SKILLS_DOC} and ${TIERS_DOC} match them.\n`;
-const LIVE_OK_LINE = okLine(LIVE_SKILL_COUNT, LIVE_BLOCK_COUNT);
+const okLine = (skills: number, commands: number, blocks: number): string =>
+  `OK generated-docs: ${skills} skills and ${commands} commands carry the text their rows print, and the ${blocks} generated blocks in ${SKILLS_DOC}, ${TIERS_DOC}, ${COMMANDS_DOC} and ${MATRIX_DOC} match them.\n`;
+const LIVE_OK_LINE = okLine(LIVE_SKILL_COUNT, LIVE_COMMAND_COUNT, LIVE_BLOCK_COUNT);
 
 const DESCRIPTION =
   "Has the agent do one thing. Use when the thing needs doing. Guidance for Law 4 (Verify Before Reporting).";
@@ -68,17 +76,39 @@ function emptyDoc(doc: string): string {
   return lines.join("\n");
 }
 
+function commandText(name: string, keys: string[]): string {
+  return [
+    "---",
+    `name: ${name}`,
+    'description: "Prints one thing on request."',
+    ...keys,
+    "---",
+    "",
+    `# /${name}`,
+    "",
+    "Print the thing.",
+    "",
+  ].join("\n");
+}
+
+const COMMAND_SUMMARY = ["summary: >-", "  Print one thing"];
+const COMMAND_GROUP = ["group: reference"];
+const VALID_COMMAND_KEYS = [...COMMAND_SUMMARY, ...COMMAND_GROUP];
+
 /**
- * A repo with a valid core skill and one skill, alpha, built from the keys
- * given, and the two docs with their marker pairs. The blocks are written
- * when every key is there; otherwise they stay empty.
+ * A repo with a valid core skill, one skill, alpha, built from the keys
+ * given, one command, beta, built from the command keys given, and the four
+ * docs with their marker pairs. The blocks are written when every key is
+ * there; otherwise they stay empty.
  */
-function setupRepo(alphaKeys: string[]): string {
+function setupRepo(alphaKeys: string[], betaKeys: string[] = VALID_COMMAND_KEYS): string {
   const root = mkdtempSync(join(tmpdir(), "generated-docs-"));
   mkdirSync(join(root, "skills"), { recursive: true });
+  mkdirSync(join(root, "commands"), { recursive: true });
   mkdirSync(join(root, "docs"), { recursive: true });
   writeFileSync(join(root, "SKILL.md"), skillText("continuous-improvement", "core", [...SUMMARY, ...DOES]));
   writeFileSync(join(root, "skills", "alpha.md"), skillText("alpha", '"2"', alphaKeys));
+  writeFileSync(join(root, "commands", "beta.md"), commandText("beta", betaKeys));
   for (const doc of Object.keys(BLOCK_IDS)) writeFileSync(join(root, doc), emptyDoc(doc));
   writeGeneratedDocs(root);
   return root;
@@ -163,7 +193,7 @@ describe("check-generated-docs: CLI", () => {
       const result = run([root]);
       assert.equal(result.status, 0, result.stderr);
       assert.match(result.stdout, /^OK generated-docs: 2 skills/);
-      assert.equal(result.stdout, okLine(2, 6));
+      assert.equal(result.stdout, okLine(2, 1, 8));
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -196,7 +226,57 @@ describe("check-generated-docs: the generated blocks", () => {
         assert.equal(text.split(endOf(id)).length - 1, 1, `${doc}: ${endOf(id)}`);
       }
     }
-    assert.equal(LIVE_BLOCK_COUNT, 6);
+    assert.equal(LIVE_BLOCK_COUNT, 8);
+  });
+
+  it("writes the fixture's command into the command list and the matrix, and leaves the text around them", () => {
+    const root = setupRepo(VALID_KEYS);
+    try {
+      const commandsDoc = readDoc(root, COMMANDS_DOC);
+      assert.ok(
+        commandsDoc.includes(
+          `${startOf("command-list")}\n\`\`\`\nReference and setup\n/beta  Print one thing\n\`\`\`\n${endOf("command-list")}\n`,
+        ),
+        commandsDoc,
+      );
+      const matrixDoc = readDoc(root, MATRIX_DOC);
+      assert.ok(
+        matrixDoc.includes(`${startOf("law-matrix")}\n| Law | Guidance the agent reads (skills, \`/commands\`) | Code that runs |\n`),
+        matrixDoc,
+      );
+      assert.ok(matrixDoc.includes("| **Law 4, Verify Before Reporting** | `continuous-improvement`, `alpha` | "), matrixDoc);
+      assert.ok(matrixDoc.includes(`no row lists it: \`/beta\`.\n${endOf("law-matrix")}\n`), matrixDoc);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("a command line edited by hand fails the check, which names the file and the block", () => {
+    const root = setupRepo(VALID_KEYS);
+    try {
+      editDoc(root, COMMANDS_DOC, (text) => text.replace("/beta  Print one thing", "/beta  Print two things"));
+      const problems = checkGeneratedDocs(root);
+      assert.equal(problems.length, 1, JSON.stringify(problems));
+      assert.ok(problems[0]!.startsWith(`${COMMANDS_DOC}: the `), problems[0]);
+      assert.ok(problems[0]!.includes("differs from the command files"), problems[0]);
+      assert.ok(problems[0]!.includes("generated:command-list"), problems[0]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("a matrix row edited by hand fails the check, which names the file and the block", () => {
+    const root = setupRepo(VALID_KEYS);
+    try {
+      editDoc(root, MATRIX_DOC, (text) => text.replace("`continuous-improvement`, `alpha`", "`alpha`"));
+      const problems = checkGeneratedDocs(root);
+      assert.equal(problems.length, 1, JSON.stringify(problems));
+      assert.ok(problems[0]!.startsWith(`${MATRIX_DOC}: the `), problems[0]);
+      assert.ok(problems[0]!.includes("differs from the skill and command files"), problems[0]);
+      assert.ok(problems[0]!.includes("generated:law-matrix"), problems[0]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it("writes the rows of the fixture's skills into the blocks, and leaves the text around them", () => {
@@ -338,7 +418,7 @@ describe("check-generated-docs: --write", () => {
 
       const result = run(["--write", root]);
       assert.equal(result.status, 0, result.stderr);
-      assert.equal(result.stdout, `wrote ${SKILLS_DOC}\n${okLine(2, 6)}`);
+      assert.equal(result.stdout, `wrote ${SKILLS_DOC}\n${okLine(2, 1, 8)}`);
       assert.equal(readDoc(root, SKILLS_DOC), good);
       assert.equal(readDoc(root, TIERS_DOC), tiersBefore);
       assert.equal(run([root]).status, 0);
@@ -356,7 +436,7 @@ describe("check-generated-docs: --write", () => {
 
       const second = run([root, "--write"]);
       assert.equal(second.status, 0, second.stderr);
-      assert.equal(second.stdout, okLine(2, 6));
+      assert.equal(second.stdout, okLine(2, 1, 8));
       assert.deepEqual(Object.keys(BLOCK_IDS).map((doc) => readDoc(root, doc)), after);
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -374,6 +454,64 @@ describe("check-generated-docs: --write", () => {
       assert.equal(result.stdout, "");
       const problemLine = result.stderr.split("\n").find((line) => line.includes("skills/alpha.md"));
       assert.ok(problemLine?.includes("`does`"), result.stderr);
+      assert.deepEqual(Object.keys(BLOCK_IDS).map((doc) => readDoc(root, doc)), before);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("a new command appears in the list and the matrix after --write, and the check fails until then", () => {
+    const root = setupRepo(VALID_KEYS);
+    try {
+      writeFileSync(
+        join(root, "commands", "gamma.md"),
+        commandText("gamma", ["summary: >-", "  Search the log for one thing", "group: memory", "needs: mcp", 'law: "7"']).replace(
+          "Print the thing.",
+          "Call the `ci_gamma` tool and print its text.",
+        ),
+      );
+      const problems = checkGeneratedDocs(root);
+      assert.deepEqual(
+        problems.map((line) => line.slice(0, line.indexOf(": "))),
+        [COMMANDS_DOC, MATRIX_DOC],
+        JSON.stringify(problems),
+      );
+      assert.equal(run([root]).status, 1);
+
+      const result = run(["--write", root]);
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.stdout, `wrote ${COMMANDS_DOC}\nwrote ${MATRIX_DOC}\n${okLine(2, 2, 8)}`);
+      const commandsDoc = readDoc(root, COMMANDS_DOC);
+      assert.ok(
+        commandsDoc.includes(
+          `\`\`\`\nMemory and lessons\n/gamma  Search the log for one thing${" ".repeat(36)}[MCP]\n\nReference and setup\n/beta   Print one thing\n\`\`\`\n`,
+        ),
+        commandsDoc,
+      );
+      assert.ok(readDoc(root, MATRIX_DOC).includes("| **Law 7, Learn From Every Session** | `/gamma` | "));
+      assert.deepEqual(checkGeneratedDocs(root), []);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("writes nothing and exits 1 when a command lacks summary, and names the file and the key", () => {
+    const root = setupRepo(VALID_KEYS, COMMAND_GROUP);
+    try {
+      const before = Object.keys(BLOCK_IDS).map((doc) => readDoc(root, doc));
+      assert.deepEqual(before, Object.keys(BLOCK_IDS).map(emptyDoc), "setup wrote no block");
+      assert.deepEqual(checkGeneratedDocs(root).length, 1);
+      assert.ok(checkGeneratedDocs(root)[0]!.startsWith("commands/beta.md: "));
+      assert.ok(checkGeneratedDocs(root)[0]!.includes("`summary`"));
+
+      const result = run(["--write", root]);
+      assert.equal(result.status, 1);
+      assert.equal(result.stdout, "");
+      assert.match(result.stderr, /^FAIL generated-docs: 1 problem/);
+      const problemLine = result.stderr.split("\n").find((line) => line.includes("commands/beta.md"));
+      assert.ok(problemLine?.includes("`summary`"), result.stderr);
+      const lines = result.stderr.trimEnd().split("\n");
+      assert.ok(lines[lines.length - 1]!.endsWith("npm run fix:counts"), lines[lines.length - 1]);
       assert.deepEqual(Object.keys(BLOCK_IDS).map((doc) => readDoc(root, doc)), before);
     } finally {
       rmSync(root, { recursive: true, force: true });

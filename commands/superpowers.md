@@ -1,6 +1,9 @@
 ---
 name: superpowers
 description: "Pick the skill that fits the task from a routing table that covers this plugin and four optional companion plugins (Obra superpowers, addy-agent-skills, ruflo-swarm, oh-my-claudecode). It names the route and does none of the work. Law activator for the 7 Laws: guidance only."
+summary: >-
+  Routing table: which skill fits a task, here or in a companion
+group: orchestration
 ---
 
 # /superpowers

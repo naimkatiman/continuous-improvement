@@ -1,6 +1,9 @@
 ---
 name: grill-me
 description: "Interview the user relentlessly about a plan or design until shared understanding is reached. Ported from mattpocock/skills under MIT."
+summary: >-
+  Interview the user about a plan, one question at a time
+group: planning
 ---
 
 # /grill-me

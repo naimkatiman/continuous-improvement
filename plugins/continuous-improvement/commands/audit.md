@@ -2,6 +2,9 @@
 name: audit
 description: "Review a branch or PR before it merges, or audit a window of landed commits: pin the diff, account for every changed file, run one find pass per defect class, confirm each finding against the code, then report confirmed, dismissed and nothing-to-change with evidence. Reports only, unless you ask for fixes. Guidance for Law 4 (Verify Before Reporting)."
 argument-hint: "[branch | PR number | commit range]"
+summary: >-
+  Review a branch or PR before merge, or audit landed commits
+group: git
 ---
 
 # /audit: Review a Change and Prove Every Finding

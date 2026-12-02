@@ -1,6 +1,9 @@
 ---
 name: discipline
 description: Quick reference card for the 7 Laws of AI Agent Discipline
+summary: >-
+  Reference card of the 7 Laws
+group: reference
 ---
 
 # The 7 Laws — Quick Reference

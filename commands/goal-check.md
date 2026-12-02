@@ -1,6 +1,10 @@
 ---
 name: goal-check
 description: Check whether recent tool activity still relates to the stated goal in task_plan.md, reporting a drift score and the top off-goal tool calls. Guidance for Law 2 (Plan Is Sacred).
+summary: >-
+  Score recent activity against the task_plan.md goal
+group: planning
+needs: mcp
 ---
 
 # /goal-check — Goal Drift Check

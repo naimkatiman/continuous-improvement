@@ -1,6 +1,9 @@
 ---
 name: proceed-with-the-recommendation
 description: "Execute the agent's prior recommendation list under the 7 Laws — walk in order, route per item, verify, reflect. Standalone companion skill with inline fallbacks when other skills are not installed."
+summary: >-
+  Walk a prior recommendation list in order, verifying each item
+group: planning
 ---
 
 # /proceed-with-the-recommendation

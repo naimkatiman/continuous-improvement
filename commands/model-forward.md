@@ -1,6 +1,9 @@
 ---
 name: model-forward
 description: Restate the model-forward stance — go with Claude, not against it; skills are scaffolding; the durable core is goal-driven execution plus guardrails.
+summary: >-
+  Restate the model-forward stance
+group: reference
 ---
 
 # /model-forward

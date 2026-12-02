@@ -1,6 +1,9 @@
 ---
 name: production-readiness-review
 description: "Parallel multi-agent readiness gate — fan blind reviewers across performance, security, UI/UX, test coverage, and simplicity, each grounding findings in real code/logs/live data, then reconcile into one deduplicated, severity-ranked punch-list. Reports only; never fixes, merges, or deploys."
+summary: >-
+  Parallel reviewers across five dimensions, one ranked list
+group: git
 ---
 
 # /production-readiness-review

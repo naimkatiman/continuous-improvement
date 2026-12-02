@@ -1,6 +1,9 @@
 ---
 name: reconcile
 description: Read the repository's git state before changing it (branch, upstream, ahead and behind, stashes, worktrees, an operation in progress), stop at protected or destructive operations, then carry the known state through a single-concern commit, a push, one open PR and, after the PR merges, a fast-forward of the default branch. Guidance for Law 1 (Research Before Executing).
+summary: >-
+  Git ground truth before a mutation; verify a push landed
+group: git
 ---
 
 # /reconcile — Ground Truth, Then Commit, Push, and Open the PR

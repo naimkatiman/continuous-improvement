@@ -2,6 +2,9 @@
 name: handoff
 description: "Compact the current conversation into a handoff document for another agent to pick up. Ported from mattpocock/skills under MIT."
 argument-hint: "What will the next session be used for?"
+summary: >-
+  Compact the conversation into a handoff document
+group: planning
 ---
 
 # /handoff

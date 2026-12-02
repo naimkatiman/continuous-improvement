@@ -1,6 +1,9 @@
 ---
 name: verify-install
 description: Walk the post-install verification in one shot — confirm slash commands loaded, the gateguard runtime hook fires, and observation capture is recording — then print a single ✓ wired / ✗ missing line.
+summary: >-
+  Three-check post-install probe: commands, guard hook, log
+group: reference
 ---
 
 # /verify-install

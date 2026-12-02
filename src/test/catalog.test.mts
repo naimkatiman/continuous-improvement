@@ -7,10 +7,15 @@ import { fileURLToPath } from "node:url";
 
 import { discoverSkillSources } from "../bin/check-skill-tiers.mjs";
 import {
+  COMMAND_GROUP_IDS,
+  COMMAND_SUMMARY_MAX_CHARS,
   SUMMARY_MAX_CHARS,
+  loadCommands,
   loadSkills,
   useWhenOf,
+  validateCommands,
   validateSkills,
+  type CommandEntry,
   type SkillEntry,
 } from "../lib/catalog.mjs";
 
@@ -86,11 +91,11 @@ function problemsFor(overrides: Record<string, string[] | null>): string[] {
   }
 }
 
-/** Exactly one problem, on skills/alpha.md, naming the key in backticks. */
-function assertOneProblem(problems: string[], key: string, about: RegExp): void {
+/** Exactly one problem, on skills/alpha.md unless another file is given, naming the key in backticks. */
+function assertOneProblem(problems: string[], key: string, about: RegExp, file = "skills/alpha.md"): void {
   assert.equal(problems.length, 1, `expected one problem, got: ${JSON.stringify(problems)}`);
   const line = problems[0]!;
-  assert.ok(line.startsWith("skills/alpha.md: "), `the line does not name the file: ${line}`);
+  assert.ok(line.startsWith(`${file}: `), `the line does not name the file: ${line}`);
   assert.ok(line.includes(`\`${key}\``), `the line does not name the key ${key}: ${line}`);
   assert.match(line, about);
 }
@@ -357,6 +362,273 @@ describe("catalog: validateSkills on a fixture", () => {
       assert.equal(problems.filter((line) => line.startsWith("skills/alpha.md: ")).length, 4, JSON.stringify(problems));
       assert.equal(problems.filter((line) => line.startsWith("skills/beta.md: ")).length, 1, JSON.stringify(problems));
       assert.equal(problems.length, 5);
+      assert.ok(problems.every((line) => !line.includes("\n")));
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+/**
+ * The command files of the live repo, listed here without the code under
+ * test: every commands/<name>.md except the README. A test that counts or
+ * names commands compares with this list, so adding a command changes no test.
+ */
+const LIVE_COMMAND_NAMES = readdirSync(join(REPO_ROOT, "commands"))
+  .filter((file) => file.endsWith(".md") && file !== "README.md")
+  .map((file) => file.slice(0, -".md".length))
+  .sort();
+
+/** Names of the live commands whose raw frontmatter holds a line the pattern matches, sorted. */
+function liveCommandsWithLine(line: RegExp): string[] {
+  return LIVE_COMMAND_NAMES.filter((name) => {
+    const text = readFileSync(join(REPO_ROOT, "commands", `${name}.md`), "utf8");
+    return line.test(LIVE_FRONTMATTER_RE.exec(text)?.[1] ?? "");
+  });
+}
+
+const GOOD_COMMAND_DESCRIPTION = "Does one thing on request. Guidance for Law 4 (Verify Before Reporting).";
+
+/** Frontmatter lines of a command that breaks no rule. A test replaces or drops lines by key. */
+function goodCommandFrontmatter(name: string): Record<string, string[]> {
+  return {
+    name: [`name: ${name}`],
+    description: [`description: "${GOOD_COMMAND_DESCRIPTION}"`],
+    summary: ["summary: >-", "  Do one thing and print the result"],
+    group: ["group: planning"],
+  };
+}
+
+const PLAIN_BODY = "Do the thing and print what happened.";
+
+function commandText(name: string, overrides: Record<string, string[] | null> = {}, body = PLAIN_BODY): string {
+  const front: Record<string, string[] | null> = { ...goodCommandFrontmatter(name), ...overrides };
+  const lines = Object.values(front).flatMap((value) => value ?? []);
+  return ["---", ...lines, "---", "", `# /${name}`, "", body, ""].join("\n");
+}
+
+/** A repo with the command files given, and a plugin bundle that ships the bin scripts named. */
+function setupCommandRepo(commands: Record<string, string>, bundledScripts: string[] = []): string {
+  const root = mkdtempSync(join(tmpdir(), "catalog-commands-"));
+  mkdirSync(join(root, "commands"), { recursive: true });
+  mkdirSync(join(root, "plugins", "continuous-improvement", "bin"), { recursive: true });
+  for (const script of bundledScripts) {
+    writeFileSync(join(root, "plugins", "continuous-improvement", "bin", script), "// script\n");
+  }
+  for (const [name, text] of Object.entries(commands)) {
+    writeFileSync(join(root, "commands", `${name}.md`), text);
+  }
+  return root;
+}
+
+/** The problems validateCommands reports for one command named alpha. */
+function commandProblemsFor(
+  overrides: Record<string, string[] | null>,
+  body = PLAIN_BODY,
+  bundledScripts: string[] = [],
+): string[] {
+  const root = setupCommandRepo({ alpha: commandText("alpha", overrides, body) }, bundledScripts);
+  try {
+    return validateCommands(loadCommands(root), root);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+const COMMAND_FILE = "commands/alpha.md";
+
+describe("catalog: loadCommands on the live repo", () => {
+  const entries = loadCommands(REPO_ROOT);
+  const byName = new Map<string, CommandEntry>(entries.map((entry) => [entry.name, entry]));
+
+  it("returns one entry per command file on disk, sorted by name, and none for the README", () => {
+    assert.ok(LIVE_COMMAND_NAMES.length > 1, "the listing found no file under commands/");
+    assert.deepEqual(entries.map((entry) => entry.name), LIVE_COMMAND_NAMES);
+    for (const entry of entries) assert.equal(entry.file, `commands/${entry.name}.md`);
+    assert.equal(byName.get("README"), undefined);
+  });
+
+  it("gives every entry a summary, a known group and a description", () => {
+    assert.deepEqual([...COMMAND_GROUP_IDS], ["memory", "git", "planning", "orchestration", "reference"]);
+    for (const entry of entries) {
+      assert.ok(entry.summary.length > 0, `${entry.file} has no summary`);
+      assert.ok((COMMAND_GROUP_IDS as readonly string[]).includes(entry.group), `${entry.file} has group "${entry.group}"`);
+      assert.ok(entry.description.length > 0, `${entry.file} has no description`);
+    }
+  });
+
+  it("finds no rule broken", () => {
+    assert.deepEqual(validateCommands(entries, REPO_ROOT), []);
+  });
+
+  it("reads needs from the frontmatter, and leaves it undefined when the key is absent", () => {
+    const withNeeds = (value: string): string[] =>
+      entries.filter((entry) => entry.needs === value).map((entry) => entry.name);
+    // Compared with the key lines of the files, read by a regex and not by the parser under test.
+    assert.deepEqual(withNeeds("mcp"), liveCommandsWithLine(/^needs:[ \t]*mcp[ \t]*$/m));
+    assert.deepEqual(withNeeds("clone"), liveCommandsWithLine(/^needs:[ \t]*clone[ \t]*$/m));
+    assert.deepEqual(
+      entries.filter((entry) => entry.needs === undefined).map((entry) => entry.name),
+      LIVE_COMMAND_NAMES.filter((name) => !liveCommandsWithLine(/^needs:/m).includes(name)),
+    );
+    assert.equal(byName.get("recall")?.needs, "mcp");
+    assert.equal(byName.get("harvest")?.needs, "clone");
+    assert.equal(byName.get("audit")?.needs, undefined);
+  });
+
+  it("takes the Laws from the law key when there is one, and from the description otherwise", () => {
+    assert.deepEqual(byName.get("continuous-improvement")?.laws, ["5", "7"]);
+    assert.deepEqual(byName.get("seven-laws")?.laws, ["5"]);
+    assert.deepEqual(byName.get("planning-with-files")?.laws, ["2"]);
+    assert.deepEqual(byName.get("distill")?.laws, ["7"]);
+    assert.deepEqual(byName.get("goal-check")?.laws, ["2"]);
+    assert.deepEqual(byName.get("superpowers")?.laws, ["activator"]);
+    assert.deepEqual(byName.get("verify-install")?.laws, []);
+  });
+
+  it("keeps the text below the frontmatter as the body", () => {
+    const harvest = byName.get("harvest");
+    assert.ok(harvest, "no entry for commands/harvest.md");
+    assert.ok(harvest.body.includes("node bin/harvest-friction.mjs"));
+    assert.ok(!harvest.body.includes("summary: >-"), "the body holds frontmatter");
+  });
+});
+
+describe("catalog: loadCommands on a fixture", () => {
+  it("splits the law key on ' + ', and reads the description when there is no law key", () => {
+    const root = setupCommandRepo({
+      alpha: commandText("alpha", { law: ['law: "5 + 7"'] }),
+      beta: commandText("beta"),
+      gamma: commandText("gamma", { description: ['description: "Does one thing on request."'], law: ['law: "2"'] }),
+      delta: commandText("delta", { description: ['description: "Does one thing on request."'], needs: ["needs: mcp"] }),
+    });
+    try {
+      writeFileSync(join(root, "commands", "README.md"), "# Commands\n");
+      const entries = loadCommands(root);
+      assert.deepEqual(entries.map((entry) => entry.name), ["alpha", "beta", "delta", "gamma"]);
+      assert.deepEqual(entries.map((entry) => entry.laws), [["5", "7"], ["4"], [], ["2"]]);
+      assert.deepEqual(entries.map((entry) => entry.needs), [undefined, undefined, "mcp", undefined]);
+      assert.equal(entries[0]!.summary, "Do one thing and print the result");
+      assert.equal(entries[0]!.group, "planning");
+      assert.equal(entries[0]!.description, GOOD_COMMAND_DESCRIPTION);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("returns no entry for a repo with no commands folder", () => {
+    const root = mkdtempSync(join(tmpdir(), "catalog-no-commands-"));
+    try {
+      assert.deepEqual(loadCommands(root), []);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("catalog: validateCommands on a fixture", () => {
+  it("passes a command that breaks no rule", () => {
+    assert.deepEqual(commandProblemsFor({}), []);
+    assert.deepEqual(commandProblemsFor({ law: ['law: "5"'] }), []);
+    assert.deepEqual(commandProblemsFor({ law: ['law: "5 + 7"'] }), []);
+  });
+
+  it("reports a missing summary, and a summary key with no text", () => {
+    assertOneProblem(commandProblemsFor({ summary: null }), "summary", /missing/, COMMAND_FILE);
+    assertOneProblem(commandProblemsFor({ summary: ["summary: >-"] }), "summary", /missing/, COMMAND_FILE);
+  });
+
+  it("reports a summary that is not written as a >- block", () => {
+    assertOneProblem(commandProblemsFor({ summary: ['summary: "Do one thing"'] }), "summary", />-/, COMMAND_FILE);
+    assertOneProblem(commandProblemsFor({ summary: ["summary: >", "  Do one thing"] }), "summary", />-/, COMMAND_FILE);
+  });
+
+  it("reports a summary longer than the limit, and accepts one at the limit", () => {
+    assert.equal(COMMAND_SUMMARY_MAX_CHARS, 62);
+    assertOneProblem(
+      commandProblemsFor({ summary: ["summary: >-", `  ${"a".repeat(COMMAND_SUMMARY_MAX_CHARS + 1)}`] }),
+      "summary",
+      /63 characters/,
+      COMMAND_FILE,
+    );
+    assert.deepEqual(commandProblemsFor({ summary: ["summary: >-", `  ${"a".repeat(COMMAND_SUMMARY_MAX_CHARS)}`] }), []);
+  });
+
+  it("reports a pipe character and second person in a summary", () => {
+    assertOneProblem(commandProblemsFor({ summary: ["summary: >-", "  Do one thing | print it"] }), "summary", /\|/, COMMAND_FILE);
+    assertOneProblem(
+      commandProblemsFor({ summary: ["summary: >-", "  Interview you about a plan"] }),
+      "summary",
+      /the user/,
+      COMMAND_FILE,
+    );
+    assertOneProblem(
+      commandProblemsFor({ summary: ["summary: >-", "  Read Your plan aloud"] }),
+      "summary",
+      /the user/,
+      COMMAND_FILE,
+    );
+  });
+
+  it("reports a missing group and a group that is not one of the five", () => {
+    assertOneProblem(commandProblemsFor({ group: null }), "group", /missing/, COMMAND_FILE);
+    const problems = commandProblemsFor({ group: ["group: misc"] });
+    assertOneProblem(problems, "group", /misc/, COMMAND_FILE);
+    for (const id of COMMAND_GROUP_IDS) assert.ok(problems[0]!.includes(id), `the line does not offer ${id}: ${problems[0]}`);
+    for (const id of COMMAND_GROUP_IDS) assert.deepEqual(commandProblemsFor({ group: [`group: ${id}`] }), [], id);
+  });
+
+  it("reports a needs value that is neither mcp nor clone", () => {
+    assertOneProblem(commandProblemsFor({ needs: ["needs: npm"] }), "needs", /npm/, COMMAND_FILE);
+  });
+
+  it("asks for needs: clone when the body runs a bin script the plugin bundle does not ship", () => {
+    const body = "Run it:\n\n```bash\nnode bin/alpha-report.mjs --all\n```";
+    assert.deepEqual(commandProblemsFor({ needs: ["needs: clone"] }, body), []);
+    const problems = commandProblemsFor({}, body);
+    assertOneProblem(problems, "needs", /clone/, COMMAND_FILE);
+    assert.ok(problems[0]!.includes("bin/alpha-report.mjs"), problems[0]);
+    // A path that ends in bin/<script>.mjs counts too.
+    assertOneProblem(
+      commandProblemsFor({}, 'Run `node "${CLAUDE_PLUGIN_ROOT}/bin/alpha-report.mjs"` first.'),
+      "needs",
+      /clone/,
+      COMMAND_FILE,
+    );
+  });
+
+  it("refuses needs: clone when the body runs no bin script, or only one the bundle ships", () => {
+    assertOneProblem(commandProblemsFor({ needs: ["needs: clone"] }), "needs", /clone/, COMMAND_FILE);
+    const body = 'Run `node "${CLAUDE_PLUGIN_ROOT}/bin/alpha-report.mjs"` first.';
+    assert.deepEqual(commandProblemsFor({}, body, ["alpha-report.mjs"]), []);
+    assertOneProblem(commandProblemsFor({ needs: ["needs: clone"] }, body, ["alpha-report.mjs"]), "needs", /clone/, COMMAND_FILE);
+    // A script the body names without running it asks for nothing.
+    assert.deepEqual(commandProblemsFor({}, "The logger bin/observe.mjs writes each call."), []);
+  });
+
+  it("refuses needs: mcp when the body names no ci_ tool", () => {
+    assertOneProblem(commandProblemsFor({ needs: ["needs: mcp"] }), "needs", /ci_/, COMMAND_FILE);
+    assert.deepEqual(commandProblemsFor({ needs: ["needs: mcp"] }, "Call the `ci_alpha` tool and print its text."), []);
+    // A command may name a tool without being marked: the flag is a person's call.
+    assert.deepEqual(commandProblemsFor({}, "If the `ci_alpha` tool is there, call it."), []);
+  });
+
+  it("reports a law key that is not one digit from 1 to 7, or several joined by ' + '", () => {
+    for (const law of ["8", "5+7", "5 + 8", "all", "5, 7"]) {
+      assertOneProblem(commandProblemsFor({ law: [`law: "${law}"`] }), "law", /1 to 7/, COMMAND_FILE);
+    }
+  });
+
+  it("reports every problem of every command, each on its own line", () => {
+    const root = setupCommandRepo({
+      alpha: commandText("alpha", { summary: null, group: ["group: misc"] }),
+      beta: commandText("beta", { needs: ["needs: mcp"] }),
+    });
+    try {
+      const problems = validateCommands(loadCommands(root), root);
+      assert.equal(problems.filter((line) => line.startsWith("commands/alpha.md: ")).length, 2, JSON.stringify(problems));
+      assert.equal(problems.filter((line) => line.startsWith("commands/beta.md: ")).length, 1, JSON.stringify(problems));
+      assert.equal(problems.length, 3);
       assert.ok(problems.every((line) => !line.includes("\n")));
     } finally {
       rmSync(root, { recursive: true, force: true });

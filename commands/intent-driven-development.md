@@ -2,6 +2,9 @@
 name: intent-driven-development
 description: "Turn an ambiguous or high-impact change into scoped, verifiable acceptance criteria (observable AC-NNN, explicit scope, named verification methods, and a [revised] mark in place of silently dropping a criterion) before or alongside implementation. Guidance for Law 2 (Plan Is Sacred)."
 argument-hint: "[the change to scope into acceptance criteria]"
+summary: >-
+  Turn an ambiguous change into acceptance criteria
+group: planning
 ---
 
 # /intent-driven-development

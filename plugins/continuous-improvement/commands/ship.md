@@ -2,6 +2,9 @@
 name: ship
 description: "Compatibility entry point for the native ship skill. Passes one ship request through unchanged: a defect to fix, or a fix already on the current branch."
 argument-hint: "[one defect to fix, or the fix already on this branch]"
+summary: >-
+  One fix to one PR with test evidence; watches CI to a result
+group: git
 ---
 
 # /ship

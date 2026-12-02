@@ -1,6 +1,10 @@
 ---
 name: recall
 description: Search past tool-call observations with BM25 ranking to answer "have I seen this before?" before re-deriving a fix or repeating a mistake. Guidance for Law 1 (Research Before Executing).
+summary: >-
+  BM25 search over the tool-call log
+group: memory
+needs: mcp
 ---
 
 # /recall — Episodic Search Over Past Sessions

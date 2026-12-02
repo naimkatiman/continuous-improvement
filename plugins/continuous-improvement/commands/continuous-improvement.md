@@ -1,6 +1,10 @@
 ---
 name: continuous-improvement
 description: "Reflect on the current session, analyze observations for patterns, and show instinct status. Runs on-demand to save tokens."
+summary: >-
+  Reflect on the session, analyze the log, show lesson status
+group: memory
+law: "5 + 7"
 ---
 
 # /continuous-improvement

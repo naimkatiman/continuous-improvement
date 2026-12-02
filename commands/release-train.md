@@ -1,6 +1,9 @@
 ---
 name: release-train
 description: "Long-running multi-PR release train: take an approved plan of stacked single-concern PRs, open each on its own branch, wait for CI, rebase on conflicts, and merge in dependency order only when green and approved. Halts at branch protection and at any check it cannot resolve."
+summary: >-
+  Plan and run stacked single-concern PRs
+group: git
 ---
 
 # /release-train

@@ -1,6 +1,10 @@
 ---
 name: dashboard
 description: Visual dashboard showing instinct health, observation stats, and learning progress
+summary: >-
+  Lesson and log counts as a text dashboard
+group: memory
+law: "5"
 ---
 
 # Instinct Dashboard

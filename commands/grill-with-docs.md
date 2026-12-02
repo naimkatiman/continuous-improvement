@@ -1,6 +1,9 @@
 ---
 name: grill-with-docs
 description: "Grilling session that challenges your plan against the existing domain model, sharpens terminology, and updates CONTEXT.md + ADRs inline as decisions crystallise. Ported from mattpocock/skills under MIT."
+summary: >-
+  The same interview, updating CONTEXT.md and ADRs
+group: planning
 ---
 
 # /grill-with-docs

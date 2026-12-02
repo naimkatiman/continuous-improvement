@@ -2,13 +2,15 @@
 /**
  * Command Count Check
  *
- * The "## Slash commands" section of docs/commands.md is hand-maintained (it
- * lived in the README until 2026-12-01): a fenced list of
- * `/command  description` lines plus "All N commands" / "All N ship" count
- * claims. The skill count is guarded (check-skill-count, check-skill-count-prose)
- * but the command count was not — it silently drifted to "18" while 28 commands
- * shipped (reconciled by hand in PR #263). This lint locks the list and
- * its count claims to the actual shipped command set so the drift cannot recur.
+ * The "## Slash commands" section of docs/commands.md (it lived in the README
+ * until 2026-12-01) holds a fenced list of `/command  summary` lines plus
+ * "All N commands" / "All N ship" count claims. The list is generated:
+ * `node bin/check-generated-docs.mjs --write` writes it from the `summary:`,
+ * `group:` and `needs:` keys of each commands/<name>.md. The skill count is
+ * guarded (check-skill-count, check-skill-count-prose) but the command count
+ * was not: it silently drifted to "18" while 28 commands shipped (reconciled
+ * by hand in PR #263). This lint locks the list and its count claims to the
+ * actual shipped command set so the drift cannot recur.
  *
  * Source of truth: `commands/*.md` (flat source, excluding README.md) — the set
  * a contributor edits when adding a command. `npm run build` mirrors it into the
@@ -26,7 +28,8 @@
  * --write rewrites the stale "All N commands" / "All N ship" counts in that
  * section to the shipped count, then runs the same check. It does not write the
  * fenced list, so a command with no line there still fails. `npm run fix:counts`
- * runs it with the same mode of check-skill-count and check-skill-count-prose.
+ * runs it with the same mode of check-skill-count and check-skill-count-prose,
+ * after check-generated-docs --write has written the list.
  *
  * Usage:
  *   node bin/check-command-count.mjs                      # Check the current repo
@@ -74,8 +77,8 @@ export function parseSlashCommands(content) {
  * "## Slash commands" section to `actual`. The check requires each of those
  * claims to equal the shipped count, so each one is rewritten. Only the digits
  * of a claim change. Text outside the section is returned as it was, and so is
- * a document with no such section. The fenced list is not touched: a command's
- * line carries a description that a person writes.
+ * a document with no such section. The fenced list is not touched:
+ * bin/check-generated-docs.mjs writes it from the command files.
  */
 export function rewriteCountClaims(content, actual) {
     const bounds = sectionBounds(content);
@@ -150,7 +153,7 @@ function main() {
     for (const v of violations)
         console.error(`  ${v}`);
     console.error("");
-    console.error(`Fix: a "missing" or "extra" line, a missing section and a missing count claim are edited by hand in ${COMMANDS_DOC}: a command's line in the fenced list carries a description that a person writes.`);
+    console.error(`Fix: the fenced list is written from the command files. For a "missing" command, give ${COMMANDS_DIR}/<name>.md a \`summary:\` and a \`group:\` key and run npm run fix:counts. For an "extra" line, run the same command: it drops the line of a command whose file is gone. A missing section and a missing count claim are edited by hand in ${COMMANDS_DOC}.`);
     console.error("A stale 'All N commands' / 'All N ship' count is rewritten by: npm run fix:counts");
     exit(1);
 }

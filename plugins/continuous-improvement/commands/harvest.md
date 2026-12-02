@@ -1,6 +1,11 @@
 ---
 name: harvest
 description: Harvest friction events from observation logs into typed instincts (env_issue, permission_block, wrong_approach, buggy_code) with confidence scoring.
+summary: >-
+  Classify friction in the log into typed lessons
+group: memory
+needs: clone
+law: "7"
 ---
 
 # /harvest — Friction Harvest
