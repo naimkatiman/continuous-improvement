@@ -1,0 +1,215 @@
+diff --git a/app/exports/__init__.py b/app/exports/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/app/exports/orders_csv.py b/app/exports/orders_csv.py
+new file mode 100644
+index 0000000..65fc64e
+--- /dev/null
++++ b/app/exports/orders_csv.py
+@@ -0,0 +1,58 @@
++"""CSV export of an account's orders for a date range."""
++import csv
++import io
++from datetime import date, datetime, time
++
++PAGE_SIZE = 500
++HEADER = ("id", "created_at", "status", "amount", "customer_email", "note")
++_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
++
++
++def escape_cell(value):
++    """Keep a spreadsheet from running a text cell as a formula."""
++    if isinstance(value, str) and value.startswith(_FORMULA_PREFIXES):
++        return "'" + value
++    return value
++
++
++def format_amount(cents: int) -> str:
++    return f"{cents // 100}.{cents % 100:02d}"
++
++
++def iter_orders(repo, account_id: int, start: date, end: date):
++    """Yield the account's orders in the date range, one page per query."""
++    start_ts = datetime.combine(start, time.min).isoformat(timespec="seconds")
++    end_ts = datetime.combine(end, time.max).isoformat(timespec="seconds")
++    last_id = 0
++    while True:
++        rows = repo.fetch_export_page(account_id, start_ts, end_ts, last_id, PAGE_SIZE)
++        yield from rows
++        if len(rows) < PAGE_SIZE:
++            return
++        last_id = rows[-1]["id"]
++
++
++def stream_csv(repo, account_id: int, start: date, end: date):
++    """Yield the export as chunks of CSV text: the header, then one chunk per order."""
++    buf = io.StringIO()
++    writer = csv.writer(buf)
++
++    def line(cells):
++        writer.writerow(cells)
++        text = buf.getvalue()
++        buf.seek(0)
++        buf.truncate(0)
++        return text
++
++    yield line(HEADER)
++    for row in iter_orders(repo, account_id, start, end):
++        yield line(
++            [
++                row["id"],
++                row["created_at"],
++                row["status"],
++                format_amount(row["amount_cents"]),
++                escape_cell(row["customer_email"]),
++                escape_cell(row["note"]),
++            ]
++        )
+diff --git a/app/repos/orders_repo.py b/app/repos/orders_repo.py
+index d40ce63..a07563a 100644
+--- a/app/repos/orders_repo.py
++++ b/app/repos/orders_repo.py
+@@ -3,6 +3,8 @@ import sqlite3
+ 
+ from app.repos.errors import RepoError
+ 
++EXPORT_COLUMNS = ("id", "created_at", "status", "amount_cents", "customer_email", "note")
++
+ 
+ class OrdersRepo:
+     def __init__(self, conn: sqlite3.Connection):
+@@ -22,6 +24,15 @@ class OrdersRepo:
+             (account_id, limit),
+         )
+ 
++    def fetch_export_page(self, account_id: int, start_ts: str, end_ts: str, after_id: int, limit: int):
++        """One page of an account's orders created from start_ts to end_ts, lowest id first."""
++        return self._query(
++            f"SELECT {', '.join(EXPORT_COLUMNS)} FROM orders"
++            " WHERE account_id = ? AND created_at >= ? AND created_at <= ? AND id > ?"
++            " ORDER BY id LIMIT ?",
++            (account_id, start_ts, end_ts, after_id, limit),
++        )
++
+     def _query(self, sql: str, params: tuple):
+         try:
+             return self._conn.execute(sql, params).fetchall()
+diff --git a/app/routes/orders.py b/app/routes/orders.py
+index 8390116..48ebf12 100644
+--- a/app/routes/orders.py
++++ b/app/routes/orders.py
+@@ -1,8 +1,11 @@
+ """HTTP routes for orders."""
+-from flask import Blueprint, abort, g, jsonify, request
++from datetime import date
++
++from flask import Blueprint, Response, abort, g, jsonify, request, stream_with_context
+ 
+ from app.auth import login_required
+ from app.db import get_conn
++from app.exports.orders_csv import stream_csv
+ from app.repos.orders_repo import OrdersRepo
+ 
+ bp = Blueprint("orders", __name__)
+@@ -16,6 +19,30 @@ def list_orders():
+     return jsonify([dict(row) for row in rows])
+ 
+ 
++@bp.get("/orders/export")
++@login_required
++def export_orders():
++    try:
++        start = date.fromisoformat(request.args["start"])
++        end = date.fromisoformat(request.args["end"])
++    except (KeyError, ValueError):
++        return jsonify(error="start and end are required, as YYYY-MM-DD"), 400
++    if end < start:
++        return jsonify(error="end is before start"), 400
++    account_id = g.account_id
++    filename = f"orders-{start.isoformat()}-to-{end.isoformat()}.csv"
++
++    def body():
++        # Opened here, not in the view: the view's connection is closed before the body is sent.
++        yield from stream_csv(OrdersRepo(get_conn()), account_id, start, end)
++
++    return Response(
++        stream_with_context(body()),
++        mimetype="text/csv",
++        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
++    )
++
++
+ @bp.get("/orders/<int:order_id>")
+ @login_required
+ def get_order(order_id: int):
+diff --git a/tests/test_orders_export.py b/tests/test_orders_export.py
+new file mode 100644
+index 0000000..269e87f
+--- /dev/null
++++ b/tests/test_orders_export.py
+@@ -0,0 +1,65 @@
++import csv
++import io
++import sqlite3
++from datetime import date
++from pathlib import Path
++
++import pytest
++
++from app.exports.orders_csv import PAGE_SIZE, stream_csv
++from app.repos.orders_repo import OrdersRepo
++
++SCHEMA = Path(__file__).parents[1] / "db" / "schema.sql"
++MARCH = (date(2026, 3, 1), date(2026, 3, 31))
++
++
++@pytest.fixture
++def conn():
++    conn = sqlite3.connect(":memory:")
++    conn.row_factory = sqlite3.Row
++    conn.executescript(SCHEMA.read_text())
++    yield conn
++    conn.close()
++
++
++def add_order(conn, account_id=1, created_at="2026-03-15T10:00:00", cents=1250, note=None):
++    conn.execute(
++        "INSERT INTO orders (account_id, created_at, status, amount_cents, customer_email, note)"
++        " VALUES (?, ?, 'paid', ?, 'buyer@example.com', ?)",
++        (account_id, created_at, cents, note),
++    )
++
++
++def export(conn, account_id=1, dates=MARCH):
++    body = "".join(stream_csv(OrdersRepo(conn), account_id, *dates))
++    return csv.DictReader(io.StringIO(body))
++
++
++def test_exports_the_accounts_orders_in_the_range(conn):
++    add_order(conn, account_id=1)
++    add_order(conn, account_id=2)
++    add_order(conn, account_id=1, created_at="2026-02-27T09:00:00")
++    rows = list(export(conn))
++    assert [row["id"] for row in rows] == ["1"]
++    assert rows[0]["amount"] == "12.50"
++
++
++def test_includes_orders_on_the_end_date(conn):
++    add_order(conn, created_at="2026-03-31T23:59:59")
++    add_order(conn, created_at="2026-04-01T00:00:00")
++    assert [row["created_at"] for row in export(conn)] == ["2026-03-31T23:59:59"]
++
++
++def test_reads_past_the_first_page(conn):
++    add_order(conn, created_at="2026-03-20T10:00:00")
++    for _ in range(PAGE_SIZE + 2):
++        add_order(conn)
++    assert len(list(export(conn))) == PAGE_SIZE + 3
++
++
++def test_formula_cells_are_escaped(conn):
++    add_order(conn, note='=HYPERLINK("http://evil.example")')
++    add_order(conn, note="+1 555 0100")
++    add_order(conn, note="left at the door")
++    notes = [row["note"] for row in export(conn)]
++    assert notes == ["'=HYPERLINK(\"http://evil.example\")", "'+1 555 0100", "left at the door"]

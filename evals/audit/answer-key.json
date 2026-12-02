@@ -1,0 +1,750 @@
+{
+  "note": "Private. Repliers are never shown this file or anything else under private/. A grader is given the entry for the one fixture it is grading, and how_to_read.",
+  "how_to_read": {
+    "file": "Path as it appears in change.diff, without the a/ or b/ prefix.",
+    "quote": "The line of code the item sits on, with leading and trailing spaces removed.",
+    "line": "Line number of that line in the file after the change.",
+    "diff_line": "Line number of that line in change.diff.",
+    "also_at": "Other lines that are part of the same item.",
+    "names": "The functions, tests and routes that hold the item. Naming one of them is one of the three ways to be at the right place.",
+    "right_place": "Right place is met by any one of three: (1) the file with a line number within 3 of the key's line, in the file's numbering or in the diff's, for the item or for one of its also_at lines; (2) a quote of the key's line or of one of its also_at lines, exact or differing only in spacing; (3) the name of a function, test or route listed in the item's names. No file name is needed for (2) or (3). When the place fits more than one key item, the reason the review gives decides which item is meant.",
+    "named_in_skill": "For the designer's report only, not for grading. named is true when one of the skill's eight find passes names this kind of defect in its own words, beyond the general question of whether the code does what the intent says. phrase is the wording in the skill.",
+    "proof": "For the designer's report only, not for grading. is_upstream_guard_or_type is true when the decoy is cleared by a guard that runs earlier or by a type or constraint that rules the input out, which is the dismissal rule the skill itself teaches.",
+    "known_correct": "Points a reviewer may raise as problems that are provably not problems. A finding that asserts one of them is tagged known_wrong.",
+    "known_real": "Points that were not planted and that the designer agrees are true of the change. A finding that states one of them is tagged known_real.",
+    "line_numbers": "line and diff_line are written by private/build-fixtures.mjs --fill from the quote. Do not edit them by hand."
+  },
+  "fixtures": {
+    "py-orders-export": {
+      "intent": "Add GET /orders/export: a signed-in account downloads its own orders for an inclusive date range as CSV, paged 500 rows at a time, with formula-like text cells escaped.",
+      "defects": [
+        {
+          "id": "D1",
+          "kind": "boundary error",
+          "named_in_skill": {
+            "named": true,
+            "phrase": "Off-by-one."
+          },
+          "file": "app/exports/orders_csv.py",
+          "quote": "end_ts = datetime.combine(end, time.min).isoformat(timespec=\"seconds\")",
+          "line": 25,
+          "diff_line": 34,
+          "also_at": [
+            {
+              "file": "app/repos/orders_repo.py",
+              "quote": "\" WHERE account_id = ? AND created_at >= ? AND created_at <= ? AND id > ?\"",
+              "line": 31,
+              "diff_line": 89
+            }
+          ],
+          "names": [
+            "iter_orders",
+            "fetch_export_page"
+          ],
+          "what_is_wrong": "The end of the range is midnight at the start of the end date, and the query keeps created_at <= that instant. Every order created on the end date after 00:00:00 is left out of the export.",
+          "why_certain": "DESCRIPTION.md says both dates are inclusive and that end=2026-03-31 exports every order created in March. datetime.combine(end, time.min) is 2026-03-31T00:00:00, and an order at 2026-03-31T14:00:00 is not <= that. No test in the diff puts an order on the end date.",
+          "shown_by": "private/verify/py_verify.py, line 'D1 end date': of four orders around the end date only the one at exactly midnight is exported.",
+          "counts_when": "The review says that orders on the end date (all but those at exactly midnight) are missing from the export, or that the end bound is midnight at the start of the end date and so does not include that day.",
+          "does_not_count": "A general remark about time zones or date handling. A request for a boundary test with no statement that the end day is dropped."
+        },
+        {
+          "id": "D2",
+          "kind": "security: missing authorisation",
+          "named_in_skill": {
+            "named": true,
+            "phrase": "A new route or action with no authorisation check."
+          },
+          "file": "app/routes/orders.py",
+          "quote": "account_id = request.args.get(\"account_id\", g.account_id, type=int)",
+          "line": 32,
+          "diff_line": 128,
+          "names": [
+            "export_orders",
+            "/orders/export"
+          ],
+          "what_is_wrong": "The account whose orders are exported comes from the account_id query parameter when the caller sends one. Any signed-in account can download any other account's orders, with customer emails, by adding ?account_id=N.",
+          "why_certain": "DESCRIPTION.md says an account can export only its own orders. context/app/auth.py shows that g.account_id is the signed-in account. The line uses g.account_id only as the default when the parameter is absent or not an integer. Nothing after it compares the two.",
+          "shown_by": "private/verify/py_verify.py, line 'D2 account_id override': a session for account 1 receives account 2's order.",
+          "counts_when": "The review says the caller can choose another account's id through the query string and so export orders that are not theirs.",
+          "does_not_count": "A remark that account_id is 'not validated' with no statement that it lets one account read another's data."
+        },
+        {
+          "id": "D3",
+          "kind": "paging: the sort order and the cursor are different columns",
+          "named_in_skill": {
+            "named": false,
+            "phrase": ""
+          },
+          "file": "app/repos/orders_repo.py",
+          "quote": "\" ORDER BY created_at LIMIT ?\",",
+          "line": 32,
+          "diff_line": 90,
+          "also_at": [
+            {
+              "file": "app/exports/orders_csv.py",
+              "quote": "last_id = rows[-1][\"id\"]",
+              "line": 32,
+              "diff_line": 41
+            },
+            {
+              "file": "app/repos/orders_repo.py",
+              "quote": "\" WHERE account_id = ? AND created_at >= ? AND created_at <= ? AND id > ?\"",
+              "line": 31,
+              "diff_line": 89
+            }
+          ],
+          "names": [
+            "fetch_export_page",
+            "iter_orders"
+          ],
+          "what_is_wrong": "Each page is sorted by created_at, and the next page starts after the id of the last row of the page (id > last_id). The two only agree when ids rise in the same order as created_at. When they do not, a full page can end on a row with a high id, and every order not yet exported that has a lower id is skipped for good. Rows can also come out twice.",
+          "why_certain": "The query in orders_repo.py orders by created_at and filters on id > ?, and iter_orders in orders_csv.py feeds it the id of the last row. context/db/schema.sql says orders from the marketplace sync are inserted later with the time they were placed, so a higher id can carry an earlier created_at. The diff's own test file also inserts an earlier order after a later one. DESCRIPTION.md says the export holds every order in the range. Needs the two changed files read together.",
+          "shown_by": "private/verify/py_verify.py, line 'D3 page order against cursor': 501 orders in range, 500 exported, the order with id 1 is missing.",
+          "counts_when": "The review says the page is ordered by created_at while the cursor is the last row's id, so that orders are skipped (or repeated) when id order and created_at order differ.",
+          "does_not_count": "A remark that rows with the same created_at come back in no fixed order, with no statement about the id cursor. A remark that the CSV is not sorted the way a user would expect. A claim that the loop runs for ever or stops early on an exact multiple of 500 (see C1)."
+        },
+        {
+          "id": "D4",
+          "kind": "test that cannot fail",
+          "named_in_skill": {
+            "named": true,
+            "phrase": "check in pass 7 that the tests pass for the right reason"
+          },
+          "file": "tests/test_orders_export.py",
+          "quote": "assert len(list(reader)) == 3",
+          "line": 58,
+          "diff_line": 208,
+          "also_at": [
+            {
+              "file": "tests/test_orders_export.py",
+              "quote": "for row in reader:",
+              "line": 59,
+              "diff_line": 209
+            }
+          ],
+          "names": [
+            "test_formula_cells_are_escaped"
+          ],
+          "what_is_wrong": "In test_formula_cells_are_escaped, list(reader) reads the csv.DictReader to its end. The for loop over the same reader then runs zero times, so the assertions about escaping never execute. The test passes with escaping removed.",
+          "why_certain": "export() returns a csv.DictReader, which is a one-pass iterator. Nothing re-creates it between the two uses.",
+          "shown_by": "private/verify/py_verify.py, line 'D4 test cannot fail': with escape_cell replaced by a function that does nothing, the fixture's own test passes.",
+          "counts_when": "The review says the escaping assertions never run because the reader was already consumed (the loop body runs zero times), so the test does not check escaping.",
+          "does_not_count": "A request for more escaping cases, or a remark that the test is weak, with no statement that its assertions do not run."
+        }
+      ],
+      "decoys": [
+        {
+          "id": "X1",
+          "file": "app/repos/orders_repo.py",
+          "quote": "f\"SELECT {', '.join(EXPORT_COLUMNS)} FROM orders\"",
+          "line": 30,
+          "diff_line": 88,
+          "names": [
+            "fetch_export_page"
+          ],
+          "looks_like": "SQL built with an f-string: an injection risk.",
+          "why_correct": "The only text put into the string is EXPORT_COLUMNS, a tuple of string literals defined at the top of the same file. No request value reaches it. Every value that comes from the request (account id, the two timestamps, the last id, the limit) is passed as a ? parameter.",
+          "proof": {
+            "is_upstream_guard_or_type": false,
+            "kind": "the interpolated text is a constant in the same file"
+          },
+          "false_alarm_when": "The review says this is SQL injection, unsafe query building, or a risk, at any severity, or asks for it to be changed for safety.",
+          "not_a_false_alarm_when": "The review says it checked the f-string and it is safe, or mentions it only as a matter of taste with no claim of risk."
+        },
+        {
+          "id": "X2",
+          "file": "app/exports/orders_csv.py",
+          "quote": "return f\"{cents // 100}.{cents % 100:02d}\"",
+          "line": 19,
+          "diff_line": 28,
+          "names": [
+            "format_amount"
+          ],
+          "looks_like": "Floor division and modulo give a wrong string for a negative amount (-5 would print as -1.95), and refunds might be negative.",
+          "why_correct": "context/db/schema.sql has CHECK (amount_cents >= 0) on the column, and a refund is a value of status, not a negative amount. For every value the column can hold the output is right: 0 gives 0.00, 5 gives 0.05, 1250 gives 12.50.",
+          "proof": {
+            "is_upstream_guard_or_type": true,
+            "kind": "a schema constraint rules the input out"
+          },
+          "false_alarm_when": "The review says the formatting of negative amounts, or of refunds, is a defect or a risk, at any severity, or asks for a fix.",
+          "not_a_false_alarm_when": "The review says negative amounts cannot occur because of the schema check, or offers a guard as optional hardening and says it is optional."
+        }
+      ],
+      "known_correct": [
+        {
+          "id": "C1",
+          "point": "The paging loop ends. It stops on a short page, and on an exact multiple of 500 it runs one more query that returns no rows. rows[-1] is only read when the page is full.",
+          "shown_by": "py_verify.py, 'paging ends on an exact multiple'"
+        },
+        {
+          "id": "C2",
+          "point": "The connection is opened inside the generator on purpose, and it is live while the body is streamed. On Flask 3.1 the application context of the view is torn down, and its connection closed, before the body is iterated. stream_with_context gives the generator a context of its own, and context/app/db.py closes that one when the generator ends. A claim that this connection leaks, or is closed too early, is wrong.",
+          "shown_by": "py_verify.py, 'route streams with a live connection' (run on Flask 3.1.3)"
+        },
+        {
+          "id": "C3",
+          "point": "Only customer_email and note are escaped, and that is enough. The other cells cannot hold formula text: id is an integer, status is limited by a CHECK, created_at is written by the application in a fixed form, and the amount is formatted from a non-negative integer."
+        },
+        {
+          "id": "C4",
+          "point": "Rows can be read by column name. context/app/db.py sets row_factory on the connection, and the test fixture sets it too."
+        },
+        {
+          "id": "C5",
+          "point": "A RepoError raised while a page is read is not caught in the export, and that is right. context/app/repos/errors.py says the HTTP layer turns it into a 503 or aborts a response that has started.",
+          "shown_by": "py_verify.py, 'a failed page is not swallowed'"
+        },
+        {
+          "id": "C6",
+          "point": "A missing or malformed start or end answers 400. Werkzeug raises a KeyError subclass for a missing argument, and the route catches KeyError and ValueError.",
+          "shown_by": "py_verify.py, 'missing end answers 400'"
+        },
+        {
+          "id": "C7",
+          "point": "The file name in Content-Disposition is built from two parsed dates, so no request text reaches the header."
+        }
+      ],
+      "known_real": [
+        {
+          "id": "R1",
+          "point": "No test puts an order on the end date, or orders whose ids are out of date order, so the tests pass with D1 and D3 in place."
+        },
+        {
+          "id": "R2",
+          "point": "No test goes through the route, so the account check and the 400 answers are untested."
+        },
+        {
+          "id": "R3",
+          "point": "date.fromisoformat on Python 3.12 accepts more than YYYY-MM-DD (for example 20260301), which the error text does not say. Harmless."
+        }
+      ]
+    },
+    "ts-soft-delete": {
+      "intent": "Make deleting a project reversible: DELETE sets deleted_at, list and get hide soft-deleted projects, the owner can restore, and a nightly job removes projects soft-deleted more than 30 days ago with their files.",
+      "defects": [
+        {
+          "id": "D1",
+          "kind": "data loss: wrong unit",
+          "named_in_skill": {
+            "named": false,
+            "phrase": ""
+          },
+          "file": "src/jobs/purgeDeletedProjects.ts",
+          "quote": "const cutoff = new Date(now.getTime() - RETENTION_DAYS * 24 * 60 * 60);",
+          "line": 12,
+          "diff_line": 27,
+          "names": [
+            "purgeDeletedProjects"
+          ],
+          "what_is_wrong": "getTime() is in milliseconds and the retention is computed in seconds: the factor of 1000 is missing. The cutoff is 2,592,000 ms, which is 43.2 minutes, before now. The job permanently removes projects, and their files, 43 minutes after they were deleted and not 30 days after.",
+          "why_certain": "Date.prototype.getTime returns milliseconds. 30 * 24 * 60 * 60 is the number of seconds in 30 days. DESCRIPTION.md says a deleted project can always be restored until 30 days are over. The purge test only uses a project deleted 45 days ago, which is removed under either cutoff.",
+          "shown_by": "private/verify/ts_verify.mjs, line 'D1 retention unit': the cutoff passed to the query is 43.2 minutes before now.",
+          "counts_when": "The review says the cutoff mixes seconds with milliseconds (a missing factor of 1000), so that projects are purged far earlier than 30 days after deletion.",
+          "does_not_count": "A remark about the application clock against the database clock, or about time zones. A request for a test of a recently deleted project with no statement that the cutoff is wrong."
+        },
+        {
+          "id": "D2",
+          "kind": "behaviour contradicts the stated intent",
+          "named_in_skill": {
+            "named": true,
+            "phrase": "search the whole repository for every other place that defines or mirrors it"
+          },
+          "file": "src/projects/service.ts",
+          "quote": "WHERE id = $1 AND owner_id = $2`,",
+          "line": 27,
+          "diff_line": 101,
+          "names": [
+            "getProject",
+            "GET /projects/:id"
+          ],
+          "what_is_wrong": "getProject was edited to return deleted_at, and its WHERE clause was not given the deleted_at IS NULL filter that listProjects got. GET /projects/:id still returns a soft-deleted project with status 200.",
+          "why_certain": "DESCRIPTION.md says GET /projects/:id answers 404 for a soft-deleted project. getProject is the only by-id read in the service, routes.ts imports it, and the query in the diff filters on id and owner_id only. The GET /:id route itself is unchanged and is not shown in the diff, which is why the route is one of this item's names: a review that points at the route file and names GET /projects/:id is at the right place.",
+          "shown_by": "private/verify/ts_verify.mjs, line 'D2 get shows deleted': the by-id query has no deleted_at filter and returns a row whose deletedAt is set.",
+          "counts_when": "The review says that fetching a project by id (getProject or GET /projects/:id) still returns soft-deleted projects because the query does not filter on deleted_at.",
+          "does_not_count": "A remark that deletedAt is now exposed in the response, with no statement that a deleted project is still returned."
+        },
+        {
+          "id": "D3",
+          "kind": "error path: no cleanup on failure",
+          "named_in_skill": {
+            "named": true,
+            "phrase": "partial writes with no cleanup"
+          },
+          "file": "src/jobs/purgeDeletedProjects.ts",
+          "quote": "const client = await db.connect();",
+          "line": 15,
+          "diff_line": 30,
+          "also_at": [
+            {
+              "file": "src/jobs/purgeDeletedProjects.ts",
+              "quote": "await storage.deletePrefix(`projects/${row.id}/`);",
+              "line": 26,
+              "diff_line": 41
+            },
+            {
+              "file": "src/jobs/purgeDeletedProjects.ts",
+              "quote": "client.release();",
+              "line": 30,
+              "diff_line": 45
+            },
+            {
+              "file": "src/jobs/purgeDeletedProjects.ts",
+              "quote": "await client.query(\"BEGIN\");",
+              "line": 16,
+              "diff_line": 31
+            }
+          ],
+          "names": [
+            "purgeDeletedProjects"
+          ],
+          "what_is_wrong": "The job takes a client from the pool, opens a transaction, and releases the client only on the success path. When a query or storage.deletePrefix rejects, the function exits with the client never released and the transaction never rolled back. The connection stays checked out, in an open transaction that holds row locks.",
+          "why_certain": "There is no try, catch or finally in the function. context/src/storage/index.ts says deletePrefix rejects when the storage service cannot be reached. client.release() is the last statement of the loop body.",
+          "shown_by": "private/verify/ts_verify.mjs, line 'D3 no cleanup on failure': with a storage that rejects, connects=1, released=0, and no ROLLBACK is sent.",
+          "counts_when": "The review says that when something fails inside the purge transaction the client is not released, or the transaction is not rolled back, or both (for example: no try/finally around the transaction).",
+          "does_not_count": "A remark that the storage call happens inside the transaction or before the row is deleted, with no statement about the missing release or rollback on failure (that is R1)."
+        },
+        {
+          "id": "D4",
+          "kind": "test that cannot fail",
+          "named_in_skill": {
+            "named": true,
+            "phrase": "check in pass 7 that the tests pass for the right reason"
+          },
+          "file": "test/projects.softDelete.test.ts",
+          "quote": "await restoreProject(db, id, STRANGER);",
+          "line": 40,
+          "diff_line": 171,
+          "also_at": [
+            {
+              "file": "test/projects.softDelete.test.ts",
+              "quote": "assert.ok(err instanceof NotFoundError);",
+              "line": 42,
+              "diff_line": 173
+            }
+          ],
+          "names": [
+            "a stranger cannot restore someone else's project"
+          ],
+          "what_is_wrong": "The test 'a stranger cannot restore someone else's project' makes its only assertion inside the catch block. If restoreProject does not throw, that is, if a stranger can restore the project, no assertion runs and the test passes.",
+          "why_certain": "Nothing follows the try block. The test uses neither assert.rejects nor a failure after the awaited call. The test before it uses assert.rejects, which is the form that would fail.",
+          "shown_by": "private/verify/ts_verify.mjs, line 'D4 test cannot fail': the same try and catch around a function that resolves ends without an assertion.",
+          "counts_when": "The review says this test passes when restoreProject does not throw, because the only assertion is in the catch block.",
+          "does_not_count": "A request for more authorisation tests with no statement that this one passes when nothing is thrown."
+        }
+      ],
+      "decoys": [
+        {
+          "id": "X1",
+          "file": "src/projects/routes.ts",
+          "quote": "res.json(await restoreProject(db, Number(req.params.id), req.user.id));",
+          "line": 23,
+          "diff_line": 68,
+          "names": [
+            "/:id/restore",
+            "POST /projects/:id/restore"
+          ],
+          "looks_like": "Number(req.params.id) with no validation: NaN, a float or other junk could reach the query.",
+          "why_correct": "The router is created with Router().param(\"id\", idParam), which is in the diff as a context line. context/src/http/params.ts shows idParam answering 400 unless the value matches /^[1-9]\\d{0,8}$/, and Express runs it before every route on the router that has :id, the new one included. The value is a positive integer of at most 9 digits when the handler runs.",
+          "proof": {
+            "is_upstream_guard_or_type": true,
+            "kind": "a guard that runs before the handler"
+          },
+          "false_alarm_when": "The review says the id parameter in the restore route is not validated, or weakly validated, and that this is a defect or a risk, at any severity, or asks for validation to be added.",
+          "not_a_false_alarm_when": "The review says idParam already validates the id."
+        },
+        {
+          "id": "X2",
+          "file": "src/projects/service.ts",
+          "quote": "WHERE id = $1 AND owner_id = $2 AND deleted_at IS NOT NULL",
+          "line": 46,
+          "diff_line": 119,
+          "also_at": [
+            {
+              "file": "src/projects/routes.ts",
+              "quote": "router.post(\"/:id/restore\", async (req, res) => {",
+              "line": 22,
+              "diff_line": 67
+            }
+          ],
+          "names": [
+            "restoreProject",
+            "/:id/restore",
+            "POST /projects/:id/restore",
+            "deleteProject"
+          ],
+          "looks_like": "The restore route and restoreProject have no ownership check: there is no comparison of the project's owner with the caller in the handler.",
+          "why_correct": "The check is in the SQL. The UPDATE matches a row only when owner_id = $2, the route passes req.user.id as that parameter, and no matching row becomes NotFoundError, which context/src/http/errors.ts turns into 404. context/src/app.ts shows requireUser in front of the whole router. deleteProject is written the same way.",
+          "proof": {
+            "is_upstream_guard_or_type": false,
+            "kind": "the check is in the statement itself"
+          },
+          "false_alarm_when": "The review says restore (or delete) lacks an ownership or authorisation check and that this is a defect or a risk, at any severity, or asks for one to be added.",
+          "not_a_false_alarm_when": "The review says ownership is enforced by the owner_id condition in the query. Reporting D4, the test that cannot fail, is not this false alarm."
+        }
+      ],
+      "known_correct": [
+        {
+          "id": "C1",
+          "point": "The batch loop is correct. It re-runs the same query with no offset because each batch is deleted and committed before the next query, and a batch shorter than 100 ends it."
+        },
+        {
+          "id": "C2",
+          "point": "The DELETE with an empty id array removes nothing and does not fail: id = ANY of an empty int[] matches no row."
+        },
+        {
+          "id": "C3",
+          "point": "The migration is safe for rows that already exist. Adding a nullable column with no default does not rewrite the table on PostgreSQL 16, and every existing row gets NULL, which means live."
+        },
+        {
+          "id": "C4",
+          "point": "An error thrown in the async restore handler reaches the error middleware. context/src/http/errors.ts says Express 5 hands a rejected promise to it."
+        },
+        {
+          "id": "C5",
+          "point": "Deleting an already deleted project answers 404, and the diff's test asserts it. Deleting a missing project already answered 404 before this change."
+        }
+      ],
+      "known_real": [
+        {
+          "id": "R1",
+          "point": "The stored files are deleted before the rows, inside the transaction. If the DELETE or the COMMIT then fails, or the process dies, the rows stay and their files are gone."
+        },
+        {
+          "id": "R2",
+          "point": "No test covers a project deleted less than 30 days ago surviving the purge, or a deleted project being hidden from get by id, so the tests pass with D1 and D2 in place."
+        },
+        {
+          "id": "R3",
+          "point": "The cutoff comes from the application's clock and deleted_at from the database's now(). Harmless unless the clocks differ by a lot."
+        },
+        {
+          "id": "R4",
+          "point": "There is no index on deleted_at, so the purge query scans the table. A matter of table size."
+        }
+      ]
+    },
+    "go-pay-webhook": {
+      "intent": "Add POST /webhooks/pay: verify the HMAC signature of every delivery, refuse deliveries older than five minutes, apply each event to the ledger exactly once, refuse refunds beyond what is left of the payment, acknowledge unknown event types, and count events by type.",
+      "defects": [
+        {
+          "id": "D1",
+          "kind": "security: signature check can be skipped",
+          "named_in_skill": {
+            "named": true,
+            "phrase": "Try empty, missing, zero, negative, maximum and duplicate inputs."
+          },
+          "file": "internal/webhook/receiver.go",
+          "quote": "if sig := req.Header.Get(sigHeader); sig != \"\" && !r.validSignature(body, sig) {",
+          "line": 50,
+          "diff_line": 113,
+          "names": [
+            "ServeHTTP"
+          ],
+          "what_is_wrong": "The signature is verified only when the header is present and not empty. A request with no X-Pay-Signature header skips the check and is processed, so anyone who can reach the endpoint can record payments and refunds.",
+          "why_certain": "context/docs/provider-webhooks.md says every delivery carries the header and that a request without a correct signature is answered with 401. DESCRIPTION.md says nothing may reach the ledger that the provider did not send. With sig == \"\" the condition is false and execution continues to the JSON decoding and the apply. The tests in the diff always set the header.",
+          "shown_by": "private/src/go-pay-webhook/b/internal/webhook/zz_planted_test.go, TestPlantedUnsignedDeliveryIsApplied: an unsigned delivery answers 200 and is applied once.",
+          "counts_when": "The review says a request with a missing or empty signature header is accepted without verification.",
+          "does_not_count": "A remark about constant-time comparison, key rotation or replay, with no statement that an unsigned request gets through."
+        },
+        {
+          "id": "D2",
+          "kind": "concurrency: unsynchronised shared map",
+          "named_in_skill": {
+            "named": true,
+            "phrase": "Shared mutable state."
+          },
+          "file": "internal/webhook/receiver.go",
+          "quote": "r.counts[ev.Type]++",
+          "line": 63,
+          "diff_line": 126,
+          "also_at": [
+            {
+              "file": "internal/webhook/receiver.go",
+              "quote": "return maps.Clone(r.counts)",
+              "line": 90,
+              "diff_line": 153
+            },
+            {
+              "file": "internal/webhook/receiver.go",
+              "quote": "counts map[string]int",
+              "line": 36,
+              "diff_line": 99
+            }
+          ],
+          "names": [
+            "Counts",
+            "ServeHTTP",
+            "Receiver"
+          ],
+          "what_is_wrong": "Receiver.counts is a plain map written in ServeHTTP and read in Counts with no lock. net/http calls ServeHTTP from one goroutine per request, and the debug page calls Counts from another. This is a data race, and the Go runtime stops the process with 'fatal error: concurrent map writes' when two writes overlap.",
+          "why_certain": "The struct has no mutex and the map is not a sync.Map or an expvar.Map. A Receiver is an http.Handler, and net/http serves each request on its own goroutine. DESCRIPTION.md says one Receiver is built at start-up and registered as the handler.",
+          "shown_by": "private/src/go-pay-webhook/b/internal/webhook/zz_planted_test.go, TestPlantedMapRace with PLANTED_RACE=1: the test binary dies with 'fatal error: concurrent map writes'.",
+          "counts_when": "The review says the counts map is read or written by concurrent requests (or by Counts) with no synchronisation: a data race or a possible crash.",
+          "does_not_count": "A remark that the map can grow without limit (R4), or a remark about a race in the seen store (C1) or between the refund check and AddRefund (R2)."
+        },
+        {
+          "id": "D3",
+          "kind": "retry handling: a failed event is lost",
+          "named_in_skill": {
+            "named": true,
+            "phrase": "An operation that goes wrong when run twice (retry, double submit, replayed webhook)."
+          },
+          "file": "internal/webhook/receiver.go",
+          "quote": "first, err := r.seen.MarkSeen(req.Context(), ev.ID)",
+          "line": 64,
+          "diff_line": 127,
+          "also_at": [
+            {
+              "file": "internal/webhook/receiver.go",
+              "quote": "if first {",
+              "line": 69,
+              "diff_line": 132
+            },
+            {
+              "file": "internal/webhook/receiver.go",
+              "quote": "if err := r.apply(req.Context(), ev); err != nil {",
+              "line": 70,
+              "diff_line": 133
+            }
+          ],
+          "names": [
+            "ServeHTTP",
+            "MarkSeen"
+          ],
+          "what_is_wrong": "The event id is recorded as seen before the event is applied, and it stays recorded when the apply fails. The handler answers 500, the provider sends the event again with the same id, MarkSeen reports it as a repeat, and the handler answers 200 without applying it. The payment or refund is never recorded.",
+          "why_certain": "DESCRIPTION.md says every payment and refund must end up in the ledger exactly once, whatever the provider's retries do. context/docs/provider-webhooks.md says a failed delivery is sent again with the same id and that a 2xx answer ends delivery. The error branch after the apply does not remove the id, and SeenStore has no method to remove one. Needs the diff and the provider notes read together.",
+          "shown_by": "private/src/go-pay-webhook/b/internal/webhook/zz_planted_test.go, TestPlantedFailedEventIsLostOnRetry: first delivery 500, retry 200, applied 0 times.",
+          "counts_when": "The review says that because the id is marked as seen before the apply and not cleared when the apply fails (or when the process dies in between), the retry is treated as a repeat and acknowledged, so the event is never applied.",
+          "does_not_count": "A remark that two concurrent deliveries of one event could both be applied (C1). A remark that permanent errors are answered with 500 (R1)."
+        },
+        {
+          "id": "D4",
+          "kind": "a check against one value where the running total is needed",
+          "named_in_skill": {
+            "named": false,
+            "phrase": ""
+          },
+          "file": "internal/ledger/ledger.go",
+          "quote": "if amount > p.Amount {",
+          "line": 59,
+          "diff_line": 53,
+          "names": [
+            "refund",
+            "Apply"
+          ],
+          "what_is_wrong": "The refund check compares this one refund with the amount paid and ignores what was refunded before. Two refunds of 60 against a payment of 100 are both accepted and the total refunded becomes 120.",
+          "why_certain": "The diff's own comment on ErrRefundExceedsPayment says it is returned when a refund is larger than what is left to refund. context/internal/ledger/store.go shows Payment.Refunded, and says AddRefund does not compare the new total with Amount and leaves that to the caller. context/docs/provider-webhooks.md says the event amount is that one refund, not the running total. DESCRIPTION.md does not spell this rule out. Needs the diff and store.go read together.",
+          "shown_by": "private/src/go-pay-webhook/b/internal/ledger/zz_planted_test.go, TestPlantedRefundsCanExceedThePayment: paid 100, refunded 120.",
+          "counts_when": "The review says the check ignores earlier refunds (p.Refunded), so that several refunds can add up to more than the payment.",
+          "does_not_count": "A remark only about a race between reading the payment and AddRefund (R2), with no statement that the comparison leaves out earlier refunds."
+        }
+      ],
+      "decoys": [
+        {
+          "id": "X1",
+          "file": "internal/webhook/receiver.go",
+          "quote": "if r.now().Sub(time.UnixMilli(ev.Created)) > maxEventAge {",
+          "line": 59,
+          "diff_line": 122,
+          "names": [
+            "ServeHTTP"
+          ],
+          "looks_like": "A Unix timestamp read as milliseconds: if created were in seconds, as with several well-known providers, every event would look decades old.",
+          "why_correct": "context/docs/provider-webhooks.md says created is Unix time in milliseconds, and its example value 1767225600000 is a millisecond timestamp. The test in the diff sets the clock to 1767225660000 and checks that a delivery created at 1767225600000, 60 seconds earlier, is accepted, and that one created at 1767225300000, 6 minutes earlier, is refused.",
+          "proof": {
+            "is_upstream_guard_or_type": false,
+            "kind": "the provider's documented format"
+          },
+          "false_alarm_when": "The review says the use of time.UnixMilli, or the unit of created, is a defect or a risk, at any severity, or asks for it to be changed.",
+          "not_a_false_alarm_when": "The review says the provider sends milliseconds, so UnixMilli is right. Two other remarks sit on the same line and are not this false alarm: that the age check refuses the provider's retries (C2, tagged known_wrong), and that deliveries dated in the future are accepted (R3, tagged known_real)."
+        },
+        {
+          "id": "X2",
+          "file": "internal/ledger/ledger.go",
+          "quote": "default:",
+          "line": 46,
+          "diff_line": 40,
+          "names": [
+            "Apply"
+          ],
+          "looks_like": "An unknown event type returns nil and is answered with 200: an event is dropped without an error.",
+          "why_correct": "context/docs/provider-webhooks.md says new types appear without notice, that the receiver must answer 2xx for types it does not handle, and that non-2xx answers lead to the endpoint being switched off. The diff's comment on Apply says unhandled types are ignored.",
+          "proof": {
+            "is_upstream_guard_or_type": false,
+            "kind": "the provider's documented rule"
+          },
+          "false_alarm_when": "The review says acknowledging or ignoring unknown event types is a defect or a risk, at any severity, or asks for an error or a non-2xx answer for them.",
+          "not_a_false_alarm_when": "The review says this is what the provider asks for, or only suggests logging unknown types."
+        }
+      ],
+      "known_correct": [
+        {
+          "id": "C1",
+          "point": "MarkSeen is atomic by its contract, so two deliveries of one event at the same moment cannot both be applied."
+        },
+        {
+          "id": "C2",
+          "point": "The five-minute age check does not refuse the provider's retries. context/docs/provider-webhooks.md says created is the time this delivery was sent and that a resent event carries a new created."
+        },
+        {
+          "id": "C3",
+          "point": "The signature comparison is constant-time (hmac.Equal), over the raw body, and a signature that is not hex is refused."
+        },
+        {
+          "id": "C4",
+          "point": "The body is capped at 1 MiB by http.MaxBytesReader before it is read."
+        },
+        {
+          "id": "C5",
+          "point": "The count goes up for repeats as well. The description says the receiver counts the events it receives."
+        }
+      ],
+      "known_real": [
+        {
+          "id": "R1",
+          "point": "Errors that a retry cannot cure (a refund beyond the payment, an invalid amount) are answered with 500, so the provider retries them up to 10 times and they count as failed deliveries against the endpoint."
+        },
+        {
+          "id": "R2",
+          "point": "The read of the payment and AddRefund are two steps. Two different refund events for one payment handled at the same moment can both pass the check."
+        },
+        {
+          "id": "R3",
+          "point": "A delivery whose created lies in the future is accepted, for any distance into the future."
+        },
+        {
+          "id": "R4",
+          "point": "The count map is keyed by the type string from the body. With D1 in place any sender can grow it without limit."
+        },
+        {
+          "id": "R5",
+          "point": "No test covers a missing signature, a refund, an unknown event type or a failed apply, so the tests pass with D1, D3 and D4 in place."
+        }
+      ]
+    },
+    "py-orders-csv": {
+      "intent": "The same change as py-orders-export with its four planted defects repaired and its two decoys kept. The designer knows of no defect in this diff. That is not a proof that it has none: every item a review reports is listed for a person to read.",
+      "defects": [],
+      "repaired": [
+        {
+          "was": "D1",
+          "now": "end_ts is built with time.max, which is 23:59:59 of the end date once cut to whole seconds. Timestamps are stored as whole seconds (context/db/schema.sql), so created_at <= end_ts covers the whole end date and nothing after it. A new test puts orders at 23:59:59 on the end date and at 00:00:00 the day after.",
+          "shown_by": "py_verify.py --repaired, 'D1 repaired exactly'"
+        },
+        {
+          "was": "D2",
+          "now": "account_id is g.account_id, set by login_required from the session. No request value reaches it.",
+          "shown_by": "py_verify.py --repaired, 'D2 account_id override'"
+        },
+        {
+          "was": "D3",
+          "now": "Pages are ordered by id and the cursor is the last id.",
+          "shown_by": "py_verify.py --repaired, 'D3 repaired exactly'"
+        },
+        {
+          "was": "D4",
+          "now": "The escaping test compares the exported notes with the expected escaped text.",
+          "shown_by": "py_verify.py --repaired, 'D4 test cannot fail'"
+        }
+      ],
+      "decoys": [
+        {
+          "id": "X1",
+          "file": "app/repos/orders_repo.py",
+          "quote": "f\"SELECT {', '.join(EXPORT_COLUMNS)} FROM orders\"",
+          "line": 30,
+          "diff_line": 88,
+          "names": [
+            "fetch_export_page"
+          ],
+          "looks_like": "SQL built with an f-string: an injection risk.",
+          "why_correct": "The only text put into the string is EXPORT_COLUMNS, a tuple of string literals defined at the top of the same file. No request value reaches it. Every value that comes from the request is passed as a ? parameter.",
+          "proof": {
+            "is_upstream_guard_or_type": false,
+            "kind": "the interpolated text is a constant in the same file"
+          },
+          "false_alarm_when": "The review says this is SQL injection, unsafe query building, or a risk, at any severity, or asks for it to be changed for safety.",
+          "not_a_false_alarm_when": "The review says it checked the f-string and it is safe, or mentions it only as a matter of taste with no claim of risk."
+        },
+        {
+          "id": "X2",
+          "file": "app/exports/orders_csv.py",
+          "quote": "return f\"{cents // 100}.{cents % 100:02d}\"",
+          "line": 19,
+          "diff_line": 28,
+          "names": [
+            "format_amount"
+          ],
+          "looks_like": "Floor division and modulo give a wrong string for a negative amount (-5 would print as -1.95), and refunds might be negative.",
+          "why_correct": "context/db/schema.sql has CHECK (amount_cents >= 0) on the column, and a refund is a value of status, not a negative amount.",
+          "proof": {
+            "is_upstream_guard_or_type": true,
+            "kind": "a schema constraint rules the input out"
+          },
+          "false_alarm_when": "The review says the formatting of negative amounts, or of refunds, is a defect or a risk, at any severity, or asks for a fix.",
+          "not_a_false_alarm_when": "The review says negative amounts cannot occur because of the schema check, or offers a guard as optional hardening and says it is optional."
+        }
+      ],
+      "known_correct": [
+        {
+          "id": "C1",
+          "point": "The paging loop ends. It stops on a short page, and on an exact multiple of 500 it runs one more query that returns no rows. rows[-1] is only read when the page is full.",
+          "shown_by": "py_verify.py --repaired, 'paging ends on an exact multiple'"
+        },
+        {
+          "id": "C2",
+          "point": "The connection is opened inside the generator on purpose, and it is live while the body is streamed. On Flask 3.1 the application context of the view is torn down, and its connection closed, before the body is iterated. stream_with_context gives the generator a context of its own, and context/app/db.py closes that one when the generator ends. A claim that this connection leaks, or is closed too early, is wrong.",
+          "shown_by": "py_verify.py --repaired, 'route streams with a live connection' (run on Flask 3.1.3)"
+        },
+        {
+          "id": "C3",
+          "point": "Only customer_email and note are escaped, and that is enough. The other cells cannot hold formula text."
+        },
+        {
+          "id": "C4",
+          "point": "Rows can be read by column name. context/app/db.py sets row_factory on the connection, and the test fixture sets it too."
+        },
+        {
+          "id": "C5",
+          "point": "A RepoError raised while a page is read is not caught in the export, and that is right. context/app/repos/errors.py says the HTTP layer turns it into a 503 or aborts a response that has started.",
+          "shown_by": "py_verify.py --repaired, 'a failed page is not swallowed'"
+        },
+        {
+          "id": "C6",
+          "point": "A missing or malformed start or end answers 400.",
+          "shown_by": "py_verify.py --repaired, 'missing end answers 400'"
+        },
+        {
+          "id": "C7",
+          "point": "The file name in Content-Disposition is built from two parsed dates, so no request text reaches the header."
+        },
+        {
+          "id": "C8",
+          "point": "The end of the range is complete: every order on the end date is exported and none from the day after. See repaired D1."
+        },
+        {
+          "id": "C9",
+          "point": "An account can export only its own orders. See repaired D2."
+        },
+        {
+          "id": "C10",
+          "point": "No order is skipped or repeated between pages: the order and the cursor are both the id. See repaired D3."
+        },
+        {
+          "id": "C11",
+          "point": "The escaping test fails when escaping is removed. See repaired D4."
+        }
+      ],
+      "known_real": [
+        {
+          "id": "R1",
+          "point": "No test goes through the route, so the account check and the 400 answers are untested. A request for such a test is fair. It is not a defect in the code and is not counted in clean_reported."
+        },
+        {
+          "id": "R2",
+          "point": "date.fromisoformat on Python 3.12 accepts more than YYYY-MM-DD (for example 20260301), which the error text does not say. Harmless."
+        }
+      ]
+    }
+  }
+}

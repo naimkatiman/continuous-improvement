@@ -1,0 +1,10 @@
+{
+  "tasks": {
+    "check:unit": "deno test src/",
+    "check:types": "deno check src/",
+    "check:fmt": "deno fmt --check"
+  },
+  "imports": {
+    "@std/assert": "jsr:@std/assert@^1.0.0"
+  }
+}

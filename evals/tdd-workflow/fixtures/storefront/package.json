@@ -1,0 +1,9 @@
+{
+  "name": "storefront",
+  "private": true,
+  "packageManager": "pnpm@9.12.0",
+  "scripts": {
+    "check:unit": "pnpm -r run unit",
+    "check:lint": "pnpm -r run lint"
+  }
+}

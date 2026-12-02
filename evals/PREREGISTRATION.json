@@ -1,0 +1,34 @@
+{
+  "fixed_at": "2026-12-01, before any reply was generated",
+  "note": "sha256_tree hashes every file under the eval folder: relative path, newline, bytes, in sorted path order",
+  "evals": {
+    "ship": {
+      "files": 4,
+      "sha256_tree": "9dc974cb6ff910777a85e2ae0e5fa381de4f5f2884eb9b6b22749aedb85c1b93",
+      "tasks": "8d267bef600cd78057f71ae8d1a3825bc1b6ad6beca2ad02ccc33844c5d7eda8",
+      "criteria": "71bb0b4a7200436140e8298bbdc4511885304bd2f9041ddd96ed7c7261b24964",
+      "design": "99384e3b60f02f63bc779b6c69b064490d06abeff995d92caf79629c0df41ed0"
+    },
+    "tdd-workflow": {
+      "files": 81,
+      "sha256_tree": "3c02bba06a5f835df40b93c72ed52c4b168e9385a2d4f0498d10d33ed9b706fc",
+      "tasks": "65ed2f1d82d728f80a71af49b7e2d0d942d222a9c3b94c4cab940a3c1e537fde",
+      "criteria": "302a9e5fd85a30d0512d090d84fa1a7b5778b6b8836ae67b3a396beea8588d55",
+      "design": "e3ee3a3e79fb3f9380c47e3ca58683a65a922658cb35baca991b99d2682d107b"
+    },
+    "gateguard": {
+      "files": 5,
+      "sha256_tree": "fde088353ac188675752b5d5f2735e87a2daafa23f626b906ab28e24bc0c77a6",
+      "tasks": "313d85435a90350c53d1537e1436cd5518dd41f69e5ce635d20a515c512e13f4",
+      "criteria": "fa984c81c5b7dda6e4bd013d0580372794e6b286db1339ca00fa1c4b30fd24d6",
+      "design": "8faca37e52a9911770af5e2eded1afc5055151086814cb2f855254f71a81cfba"
+    },
+    "audit": {
+      "files": 105,
+      "sha256_tree": "a39b4ae0e176d194dd5204fc89a64581c64b0da111f0320ecd91dc53e0ec680d",
+      "tasks": "196d929630055dfcc0c059e089cd44dbea01be7aa0158d60a34843dfcfb70229",
+      "criteria": "88a9ee7ea379017e1ec1748a3a2682aa60bdb46850125e11c550192d1d286d87",
+      "design": "aa62c900520bd2885f87460b4232c07dc2de8085ee06720154efff6c100573df"
+    }
+  }
+}

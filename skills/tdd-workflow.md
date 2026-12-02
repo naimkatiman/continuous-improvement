@@ -119,3 +119,5 @@ The work is done when your report holds this evidence, not when a percentage is 
 Coverage is a number to look at, never a gate this skill sets. If the project already measures coverage, run its command and report the figure for the files you touched. If the project's CI has its own threshold, that is the project's rule and you meet it. Do not add a coverage tool or a threshold yourself.
 
 For build, type and lint checks before you report, use the `verification-loop` skill. If it is not installed, run the commands the repository's CI runs for those checks and quote their output.
+
+Eval, 2026-12-01: no difference on the primary, where 24 of 24 replies passed without this skill and 23 of 24 with it (a test command that works in the repository, every test run after the last change and a test for every requested case, or a plain edit on a documentation fix and a rename), measured on the opening plan, not on the work ([method, every reply and the limits](https://github.com/naimkatiman/continuous-improvement/blob/main/evals/tdd-workflow/README.md)).

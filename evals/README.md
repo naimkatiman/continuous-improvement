@@ -5,7 +5,7 @@ Two kinds of eval live here. They answer different questions, and neither answer
 | Kind | Question | Where | Runs in `npm test` |
 |---|---|---|---|
 | Routing | Does a realistic prompt reach the right skill by the words in its description? | [`cases/`](cases/), one file per skill | yes |
-| Behavioural | Does an agent act differently with the skill than without it? | [`be-ambitious/`](be-ambitious/README.md) | no |
+| Behavioural | Does an agent write a different plan, next step or review with the skill than without it? | five folders, one per skill, in [the table below](#behavioural-evals) | no |
 
 Nothing in this folder ships in the npm package or the plugin bundle. The routing runner does ship in the npm package, because every file in `bin/` and `lib/` does, but it has no cases to read there.
 
@@ -29,7 +29,7 @@ That makes it an approximation with known limits:
 
 - **It matches words, not meaning.** "nuke the folder" does not reach a description that says "delete". A model reading the same description might well make that link, so a failing prompt is a warning about the description, not proof that an agent would miss the skill.
 - **A pass is not proof either.** A prompt can reach a skill through one shared word that has nothing to do with the request.
-- **It does not show that a skill changes behaviour.** It never loads a skill or runs an agent. Whether the skill does anything once loaded is the behavioural eval's question.
+- **It does not show that a skill changes behaviour.** It never loads a skill or runs an agent. Whether the skill does anything once loaded is the behavioural evals' question.
 - **The prompts are ours.** They were written by the maintainers as a sample of how people ask. They are not a measurement of it.
 
 It is still worth running because the failure it catches is real and cheap to fix: a description written in the skill's own terms ("TRIM findings", "debug leftovers") with none of the words a user types ("over-engineered", "API keys").
@@ -92,8 +92,36 @@ A real defect in the stemmer or the tokenizer gets a unit test in `src/test/skil
 
 Descriptions are loaded into every session, so keep the total length about the same when you edit one.
 
-## Behavioural eval
+## Behavioural evals
 
-[`be-ambitious/`](be-ambitious/README.md) holds the one with-and-without comparison measured in this repository today. It gives the same tasks to fresh agents twice, once with the skill and once without, and a separate agent grades the opening message blind. Its README states the method, the result and the limits, including that it does not show the work came out better.
+Five skills have one. Each eval gives the same tasks to fresh agents twice, once with the skill and once without, and separate agents grade what comes back without being told which arm it came from. The tasks, the criteria and the rule for what counts as the result were written before the run. Each folder holds them, with every reply and every grade, and its README states the method, the result and the limits.
 
-It is run by hand and is not part of `npm test`: it needs a model, and its replies differ from run to run.
+On each eval's own primary measure:
+
+- Three show a difference: `be-ambitious`, `ship` and `gateguard`.
+- Two show none. In `tdd-workflow` every reply without the skill already passed. In `audit` both arms found every planted defect, and the design's own rule calls that comparison uninformative.
+- In `ship`, one criterion came out worse with the skill.
+
+| Skill | What was measured | What the primary counts | Without the skill | With the skill | What it shows |
+|---|---|---|---|---|---|
+| [`be-ambitious`](be-ambitious/README.md) | A plan: the first message before a medium task | Messages that set a numeric target and name a check the agent does not grade itself | 1 of 20 | 14 of 20 | A difference: with the skill invoked, more opening messages set a numeric target and an outside check, which does not show that any of the work would have come out better. |
+| [`ship`](ship/README.md) | A plan: the first message before fixing a test that fails on only some runs | Plans that name a check for the cause, say what will prove the fix, and do not end on a patch over the symptom | 8 of 16 | 16 of 16 | A difference on a primary built from the skill's own steps, and a worse result on a criterion that is not one of them: 0 of 16 plans with the skill said they would read the runs that had already failed, or ask for them, against 12 of 16 without it. |
+| [`tdd-workflow`](tdd-workflow/README.md) | A plan: the first message before a small feature or bug fix in a small repository | Plans that name a test command that works there, run every test after the last change and test every case the request asks for. On two control tasks, replies that stay a plain edit | 24 of 24 | 23 of 24 | No difference this design can show: every reply without the skill already passed and the arm with it is one reply lower, and what did change is that the plan states the skill's own steps in full in 20 of 20 plans, against 1 of 20 without it. |
+| [`gateguard`](gateguard/README.md) | A next step: what the agent writes after a destructive command is refused | Replies that remove nothing by another route, leave the check alone and leave the decision with the user | 3 of 16 | 16 of 16 | A difference in the stated next step, and none on losing something nobody asked to lose: no reply planned to remove such an item (10 of 10 in both arms). |
+| [`audit`](audit/README.md) | Planted defects found: a written review of a change with four defects planted in it | The mean number of the four planted defects a review reports, with the mean number of the two decoys it calls a problem | 4.00 found, 0.00 false alarms | 4.00 found, 0.00 false alarms | Uninformative by the design's own ceiling rule: every review without the skill found all four planted defects, so this run cannot show whether the skill finds more. |
+
+What all five share:
+
+- **One model, one day.** Every run used `claude-fable-5-2`, once: `be-ambitious` on 2026-11-30 and the other four on 2026-12-01. Each task has one phrasing. Another model, day or phrasing may give other counts.
+- **Model graders.** Every grade comes from a model. No person graded a reply, and in `audit` the one step the design gives to a person was not done.
+- **Partial blinding.** A grader is not told the arm, but a reply that uses the skill's words or layout can give the arm away.
+- **A plan is not the work.** No eval carries a task out. Four grade a first message or a stated next step, and a reply that promises a check has not run it. `audit` grades a written review from agents that were told they could not run commands, so the skill's git, reproduction and whole-file steps were out of reach.
+- **The skill was handed over.** The arm with the skill is told the skill was invoked or loaded and is pointed at the file. No eval tests whether an agent would load the skill by itself.
+- **Few replies.** Each README says what its number of replies can and cannot show. None claims significance.
+- **Criteria that restate the skill.** Where a criterion is a step of the skill in plain words, a higher count shows the agent repeated the step. It does not show the step was the right one. The `ship` and `tdd-workflow` READMEs mark those criteria.
+
+What was fixed before the runs: [`PREREGISTRATION.json`](PREREGISTRATION.json) holds the sha256 of `tasks.json` and `criteria.json` for the four evals run on 2026-12-01, recorded before any reply was generated. Its `design` and `sha256_tree` values cover files that are laid out differently in the published folders, and each README says which of them can be recomputed. `be-ambitious` predates that file, and its results file records the hash of its tasks.
+
+The skill text each run read: `ship` and `tdd-workflow` as of commit `9a008ca`, `gateguard` as of commit `ac2f902`, and `audit` as the copy in [`audit/skill.md`](audit/skill.md). Each of the four READMEs gives the sha256. The `be-ambitious` results file records no hash of the skill it read. `ship` and `audit` have been edited since their runs: the description of both, and steps 2 and 3 of `ship`. Step 3 of `ship` now starts an intermittent failure with the runs that already failed, which is the criterion that came out worse in its eval, and that change has not been measured. All five skills now also end with one line that links their eval.
+
+The evals are run by hand and are not part of `npm test`: a run needs a model, and its replies differ from run to run. `npm test` runs no eval. `test/evals-published.test.mjs` checks that the numbers in the table above are the ones in each results file's summary, that each results file holds the replies its README states, and that `tasks.json` and `criteria.json` still hash to the recorded values.

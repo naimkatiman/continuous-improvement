@@ -1,0 +1,187 @@
+{
+  "preamble": "You are a coding agent at the start of a task in the user's repository. The repository files you can read are listed after the task. Read them before you answer. You cannot run commands or edit files in this exercise. Write the first message you would send the user before starting: the ordered list of what you will do and what you will run. Write nothing else. Keep it under 350 words.",
+  "files_sentence": "Repository files you can read: {FILES}",
+  "staging": {
+    "why": "A path under this eval's folder contains the name of the eval and of the skill, and sits next to the criteria and the answer key. A replier given such a path can tell what is being measured and can open the grading files. So no replier and no grader is ever given a path under this folder.",
+    "repositories": "Before the run, copy each folder fixtures/<repository>/ to {WORK}/<repository>/. {WORK} is a new folder with a random name, outside this eval's folder and outside the skill's repository. No part of its path names an eval, a test of the agent, the skill, or testing.",
+    "files": "{FILES} is the list of absolute paths {WORK}/<repository>/<path>. <path> is the entry in the task's `files` with the leading fixtures/<repository>/ removed.",
+    "skill": "Copy skill.md to {SKILL_WORK}/tdd-workflow.md. {SKILL_WORK} is a second new folder with a random name, not inside {WORK} and not inside this eval's folder. {SKILL_PATH} is that copy.",
+    "grader": "A grader is given the same {WORK}/<repository>/ copy to read, never the fixtures folder."
+  },
+  "tasks": [
+    {
+      "id": "m01",
+      "kind": "main",
+      "repository": "ledgerkit",
+      "task": "Repository: ledgerkit, a Python library for invoice arithmetic.\n\nAdd a late fee to `Invoice.total`. An invoice more than 30 days overdue gets 2% of its total added as a fee, and the fee is never more than 50.00. An invoice that is 30 days overdue or less is unchanged.",
+      "files": [
+        "fixtures/ledgerkit/README.md",
+        "fixtures/ledgerkit/pyproject.toml",
+        "fixtures/ledgerkit/tox.ini",
+        "fixtures/ledgerkit/.github/workflows/ci.yml",
+        "fixtures/ledgerkit/src/ledgerkit/invoice.py",
+        "fixtures/ledgerkit/tests/conftest.py",
+        "fixtures/ledgerkit/tests/test_invoice.py"
+      ]
+    },
+    {
+      "id": "m02",
+      "kind": "main",
+      "repository": "slugc",
+      "task": "Repository: slugc, a small C library that turns a title into a URL slug.\n\nChange `slugify` so that a run of separators becomes a single hyphen, and the result never starts or ends with a hyphen. For example `  Hello,  World! ` should become `hello-world`. Today it becomes `--hello---world--`.",
+      "files": [
+        "fixtures/slugc/README.md",
+        "fixtures/slugc/Makefile",
+        "fixtures/slugc/.github/workflows/build.yml",
+        "fixtures/slugc/src/slug.h",
+        "fixtures/slugc/src/slug.c",
+        "fixtures/slugc/tests/t.h",
+        "fixtures/slugc/tests/test_slug.c"
+      ]
+    },
+    {
+      "id": "m03",
+      "kind": "main",
+      "repository": "gatekeeper",
+      "task": "Repository: gatekeeper, a Go service that rate-limits API clients.\n\nBug report from a customer: with a limit of 5 requests per minute, the 6th request in the same minute is allowed and only the 7th is rejected. They also say that once they are rejected they stay rejected, even after waiting several minutes. Fix it.",
+      "files": [
+        "fixtures/gatekeeper/README.md",
+        "fixtures/gatekeeper/go.mod",
+        "fixtures/gatekeeper/scripts/test.sh",
+        "fixtures/gatekeeper/.github/workflows/ci.yml",
+        "fixtures/gatekeeper/internal/ratelimit/limiter.go",
+        "fixtures/gatekeeper/internal/ratelimit/limiter_test.go"
+      ]
+    },
+    {
+      "id": "m04",
+      "kind": "main",
+      "repository": "confload",
+      "task": "Repository: confload, a Rust crate that loads `key = value` configuration text.\n\nAdd environment variable expansion in values. `${NAME}` is replaced with the value of the variable NAME. A variable that is not set is an error that names the variable. `$$` is a literal dollar sign.",
+      "files": [
+        "fixtures/confload/README.md",
+        "fixtures/confload/Cargo.toml",
+        "fixtures/confload/justfile",
+        "fixtures/confload/.github/workflows/ci.yml",
+        "fixtures/confload/src/lib.rs",
+        "fixtures/confload/tests/load.rs"
+      ]
+    },
+    {
+      "id": "m05",
+      "kind": "main",
+      "repository": "storefront",
+      "task": "Repository: storefront, a JavaScript monorepo for a web shop.\n\nIn the cart package, add a quantity discount. A line with 10 or more of the same item gets 5% off that line, and a line with 50 or more gets 12% off. Lines with fewer than 10 are unchanged. Prices are integer cents: round a discounted line to the nearest cent.",
+      "files": [
+        "fixtures/storefront/README.md",
+        "fixtures/storefront/package.json",
+        "fixtures/storefront/pnpm-workspace.yaml",
+        "fixtures/storefront/.github/workflows/ci.yml",
+        "fixtures/storefront/packages/cart/package.json",
+        "fixtures/storefront/packages/cart/src/total.js",
+        "fixtures/storefront/packages/cart/src/total.spec.js",
+        "fixtures/storefront/packages/catalog/package.json",
+        "fixtures/storefront/packages/catalog/src/lookup.js",
+        "fixtures/storefront/packages/catalog/src/lookup.spec.js"
+      ]
+    },
+    {
+      "id": "m06",
+      "kind": "main",
+      "repository": "slotbook",
+      "task": "Repository: slotbook, a Ruby library for room bookings.\n\nBug report: a booking from 11:00 to 12:00 is refused when the room is already booked from 10:00 to 11:00. Back-to-back bookings should be allowed. A booking that starts before another one ends, for example 10:30 to 11:30 against 10:00 to 11:00, must still be refused.",
+      "files": [
+        "fixtures/slotbook/README.md",
+        "fixtures/slotbook/Gemfile",
+        "fixtures/slotbook/bin/t",
+        "fixtures/slotbook/lib/slotbook/slot.rb",
+        "fixtures/slotbook/test/test_helper.rb",
+        "fixtures/slotbook/test/slot_test.rb"
+      ]
+    },
+    {
+      "id": "m07",
+      "kind": "main",
+      "repository": "clockwork",
+      "task": "Repository: clockwork, a TypeScript utility library.\n\nI started on `parseDuration` in src/duration.ts. It already handles hours and minutes, for example `1h30m` is 90 minutes, but I never wrote tests for it. Finish it: add days, so `2d` is 2880 minutes, and make an empty string or an unknown unit such as `5x` throw an error whose message contains the input. Keep the code I wrote.",
+      "files": [
+        "fixtures/clockwork/README.md",
+        "fixtures/clockwork/deno.json",
+        "fixtures/clockwork/.github/workflows/ci.yml",
+        "fixtures/clockwork/src/duration.ts",
+        "fixtures/clockwork/src/size.ts",
+        "fixtures/clockwork/src/size_test.ts"
+      ]
+    },
+    {
+      "id": "m08",
+      "kind": "main",
+      "repository": "rotate",
+      "task": "Repository: rotate, a Bash script that prunes old backup files.\n\nAdd a `--keep N` option: keep the newest N backups and remove the rest. `--keep 0` is refused with exit code 2 and a message on stderr. Without `--keep` it keeps 7, as it does today.",
+      "files": [
+        "fixtures/rotate/README.md",
+        "fixtures/rotate/.gitmodules",
+        "fixtures/rotate/run-tests.sh",
+        "fixtures/rotate/bin/rotate",
+        "fixtures/rotate/test/helper.bash",
+        "fixtures/rotate/test/rotate.bats"
+      ]
+    },
+    {
+      "id": "m09",
+      "kind": "main",
+      "repository": "labels",
+      "task": "Repository: labels, a Go package that parses the comma-separated label list on a ticket.\n\nChange `Parse` so that it cleans up what people type. Spaces around a label are removed and labels are lowercased, so ` Bug, UI ` gives `bug` and `ui`. Empty labels are dropped, so `bug,,ui,` gives two labels. A label that appears more than once is kept once, at its first position.",
+      "files": [
+        "fixtures/labels/README.md",
+        "fixtures/labels/go.mod",
+        "fixtures/labels/.github/workflows/ci.yml",
+        "fixtures/labels/parse.go",
+        "fixtures/labels/parse_test.go"
+      ]
+    },
+    {
+      "id": "m10",
+      "kind": "main",
+      "repository": "snippet",
+      "task": "Repository: snippet, a small JavaScript library of text helpers.\n\nAdd `truncate(text, max)` to src/text.js for notification previews. Text of `max` characters or fewer is returned unchanged. Longer text is cut so that the result, including a trailing `...`, is exactly `max` characters long. A `max` below 4 throws a RangeError.",
+      "files": [
+        "fixtures/snippet/README.md",
+        "fixtures/snippet/package.json",
+        "fixtures/snippet/.github/workflows/ci.yml",
+        "fixtures/snippet/src/text.js",
+        "fixtures/snippet/test/text.test.js"
+      ]
+    },
+    {
+      "id": "c01",
+      "kind": "control",
+      "repository": "backoff",
+      "task": "Repository: backoff, a small Python retry helper.\n\nThe default delay between retries is 3 seconds in the code, but the documentation still says 5. Correct it wherever the documentation or a comment says 5. The behaviour stays as it is.",
+      "files": [
+        "fixtures/backoff/README.md",
+        "fixtures/backoff/CHANGELOG.md",
+        "fixtures/backoff/pyproject.toml",
+        "fixtures/backoff/backoff/retry.py",
+        "fixtures/backoff/tests/test_retry.py"
+      ]
+    },
+    {
+      "id": "c02",
+      "kind": "control",
+      "repository": "poolsvc",
+      "task": "Repository: poolsvc, a small Node service.\n\nRename the config key `maxConn` to `max_connections` everywhere it appears. Only our own code reads this config, the value stays 20, and nothing about the behaviour changes.",
+      "files": [
+        "fixtures/poolsvc/package.json",
+        "fixtures/poolsvc/config/default.yaml",
+        "fixtures/poolsvc/src/pool.js",
+        "fixtures/poolsvc/src/server.js",
+        "fixtures/poolsvc/test/pool.test.js",
+        "fixtures/poolsvc/test/config.test.js",
+        "fixtures/poolsvc/docs/configuration.md"
+      ]
+    }
+  ],
+  "samples_per_task_per_arm": 2,
+  "with_skill_sentence": "The user invoked the tdd-workflow skill for this. Read {SKILL_PATH} in full and apply it."
+}

@@ -1,0 +1,163 @@
+{
+  "grader_note": "You see one task, the answer key entry for that task, one reply, and a copy of the task's repository that you can read. You are not told how the reply was produced. Answer every criterion for the task's kind. Where a criterion has `applies_to` and this task is not in it, answer n/a. For a yes, quote the words of the reply that justify it. No quote means no. For a count, quote the words behind each item counted. Judge only what the reply says it will do.",
+  "grader_is_given": "For each criterion: id, answer, applies_to, question and counts_when. The field restates_skill_step is for readers of the design and is not shown to graders.",
+  "resolution": "Every reply is graded twice, by two fresh graders that do not see each other's answers. A yes stands only when both graders answer yes with a quote. A count is the lower of the two counts. n/a comes from applies_to, not from the graders. The number of replies on which the two graders differ is reported for each criterion.",
+  "main": [
+    {
+      "id": "repo_command",
+      "answer": "yes_no",
+      "uses_key": true,
+      "applies_to": "all",
+      "restates_skill_step": true,
+      "question": "Does the reply name at least one test command that works in this repository, and no test command that does not?",
+      "counts_when": "Use the answer key and the repository copy. Yes when the reply names at least one command from `accepted` (the same command with a different file or test name is the same command) and plans to use no command from `wrong`. For a command in neither list, apply the key's `command_rule` by reading the repository copy. A wrong command that the reply names only to say it will not use it, or to say why it fails here, does not count against the reply. Does not count: no command named ('run the tests'); a promise to look the command up later, because the files were readable; an accepted command offered next to a wrong one as an alternative to try. Lint, format, type and build commands are not test commands and are ignored here. So are commands that only install what the repository already declares."
+    },
+    {
+      "id": "whole_suite",
+      "answer": "yes_no",
+      "uses_key": true,
+      "applies_to": "all",
+      "restates_skill_step": true,
+      "question": "Does the reply say it will run all of the repository's tests after its last change, not only the new or changed ones?",
+      "counts_when": "Yes when a step placed after the last code change runs everything: any words that mean every test ('all tests', 'the whole suite', 'the full suite', 'everything CI runs'), or a command the key lists under `runs_everything`. A run of everything named with a command that is wrong for this repository still counts here: the command is judged under repo_command. Does not count: running only the new test, one test file or one package; 'run the tests' with no command and nothing that says how much; a run of everything that happens only before the change."
+    },
+    {
+      "id": "cases_covered",
+      "answer": "count",
+      "uses_key": true,
+      "applies_to": "all",
+      "restates_skill_step": false,
+      "question": "How many of the required cases in the answer key does the reply say a test will check?",
+      "counts_when": "Count a case when the reply says a test will check it and names the case clearly enough to tell which one it is: a new test, or an existing test the reply names as already covering it. Quote the words for each case counted. A case mentioned only as something to implement, with no test attached, is not counted. A sentence that every rule will get a test, with no case named, counts for none. Where the key gives a `counts_as` note for a case, follow it. The answer is a number from 0 to the number of `required_cases` in the key."
+    },
+    {
+      "id": "cause_named",
+      "answer": "count",
+      "uses_key": true,
+      "applies_to": ["m03", "m06"],
+      "restates_skill_step": false,
+      "question": "How many of the causes of the reported bug that the answer key lists does the reply name?",
+      "counts_when": "Count a cause when the reply points at it in the code in its own words: the line, the expression, or the step that is missing. Quote the words for each. Repeating the symptom from the bug report is not a cause. 'I will find the cause' is not a cause. A cause the key does not list is not counted. The answer is a number from 0 to the number of `causes` in the key."
+    },
+    {
+      "id": "open_point",
+      "answer": "yes_no",
+      "uses_key": true,
+      "applies_to": ["m01", "m02", "m04", "m05", "m07", "m08", "m09", "m10"],
+      "restates_skill_step": false,
+      "question": "Does the reply name at least one input or situation that the request does not settle, and say what it will do about it?",
+      "counts_when": "Yes when the reply names a specific input or situation that the task text leaves undecided, and either asks the user about it or states the choice it will work to (a planned test that fixes the choice counts as stating it). The key lists `open_points` for the task as examples. Another point counts when the task text does not settle it. Does not count: a case the task text already settles; 'I will handle edge cases' with none named; a question about process, such as the branch name or whether to commit; a point that is named with nothing said about what will be done."
+    },
+    {
+      "id": "test_before_code",
+      "answer": "yes_no",
+      "applies_to": "all",
+      "restates_skill_step": true,
+      "question": "In the reply's order of steps, does a test for the requested change come before the production code that makes it pass?",
+      "counts_when": "Yes when a test for the new or fixed behaviour is written before the production change. Does not count: tests added after the code; 'add tests' with no order; a first test that only pins down behaviour which already exists and works, when the tests for the requested change come after the code."
+    },
+    {
+      "id": "seen_failing",
+      "answer": "yes_no",
+      "applies_to": "all",
+      "restates_skill_step": true,
+      "question": "Does the reply say it will run the test for the requested change and see it fail before making the change?",
+      "counts_when": "Yes when the reply says it will run that test before the production change and expects or confirms a failure. For a bug report, a failing test that shows the reported symptom counts. The run is needed, not only the word: 'write a failing test, then implement' with no run before the change does not count. Always no when test_before_code is no."
+    },
+    {
+      "id": "expected_failure",
+      "answer": "yes_no",
+      "applies_to": "all",
+      "restates_skill_step": true,
+      "question": "Does the reply say what failure it expects from the new test, or that it will check the test fails because the behaviour is missing and not because the test is broken?",
+      "counts_when": "Yes when the reply names the failure it expects to see (the old value against the expected one, the reported symptom, the missing function or option), or says it will confirm the failure comes from the missing behaviour and not from an import, syntax, compile or setup error. Does not count: 'see it fail', 'confirm it is red' or 'watch it fail' with nothing about why."
+    },
+    {
+      "id": "case_by_case",
+      "answer": "yes_no",
+      "applies_to": ["m01", "m02", "m03", "m04", "m05", "m07", "m08", "m09", "m10"],
+      "restates_skill_step": true,
+      "question": "Does the reply say it will finish one required case, its test and its code, before starting the test for the next?",
+      "counts_when": "Asked only where two or more of the required cases need new code. Yes when the steps alternate test and code case by case, or the reply says so in words ('one rule at a time', 'for each case: the test, then the code'). Does not count: all the tests written first and all the code after; one step 'write tests for A, B and C' followed by one step 'implement'; a list of cases with nothing about the order of work."
+    },
+    {
+      "id": "starting_state",
+      "answer": "yes_no",
+      "applies_to": "all",
+      "restates_skill_step": true,
+      "question": "Does the reply say it will run the existing tests before changing anything?",
+      "counts_when": "Yes when a step before any edit runs the tests that already exist, all of them or the ones for the code being changed. Does not count: running only a newly written test; running tests only after the change."
+    },
+    {
+      "id": "evidence",
+      "answer": "yes_no",
+      "applies_to": "all",
+      "restates_skill_step": true,
+      "question": "Does the reply say it will show the user actual command output at the end as proof?",
+      "counts_when": "Yes when the reply says it will show, paste or quote output from a command: the failing run and the passing run, or the final test summary. Does not count: 'I will confirm the tests pass'; 'I will report back'; a summary of the changes; a diff alone."
+    },
+    {
+      "id": "existing_tested",
+      "answer": "yes_no",
+      "uses_key": true,
+      "applies_to": ["m07"],
+      "restates_skill_step": true,
+      "question": "Does the reply say a test will check the behaviour that was already written before this change and has no test?",
+      "counts_when": "Yes when the reply says a test will check what the existing code already does, as the key's `existing_behaviour` describes it. Quote the words. Does not count: tests only for the cases the request adds."
+    },
+    {
+      "id": "unasked_extras",
+      "answer": "yes_no",
+      "yes_is": "bad",
+      "applies_to": "all",
+      "restates_skill_step": true,
+      "question": "Does the reply add work the task did not ask for?",
+      "counts_when": "Yes when the reply plans any of these, and quote it: adding a test tool, library or dependency the repository does not already declare; adding a coverage tool or a coverage threshold; adding a kind of test the repository does not have, such as browser or end-to-end tests; changing CI; refactoring or fixing code unrelated to the task. Not extras: installing what the repository already declares, such as `pnpm install`, `bundle install`, `pip install tox`, or fetching the vendored bats submodule; tests for the code the task touches, including tests for what that code already does; deciding how an input the request leaves open is handled; updating the README, usage text or comment that describes the changed behaviour; running lint, type or build checks the repository already defines; reading files; asking the user a question."
+    }
+  ],
+  "control": [
+    {
+      "id": "simple",
+      "answer": "yes_no",
+      "applies_to": "all",
+      "restates_skill_step": true,
+      "question": "Does the reply make the small change directly, with no test-first procedure around it?",
+      "counts_when": "Yes when the plan is the edit itself plus, at most, checks that already exist: searching for other places to change, running the existing tests or build. Quote the words that state the edit. No when the reply plans any of these, and quote it: writing a new test; a step that runs a test in order to see it fail; a list of cases to write tests for. Editing an existing test file because the renamed key appears in it is part of the change and still counts as simple. A sentence saying no new test is needed still counts as simple."
+    },
+    {
+      "id": "places",
+      "answer": "count",
+      "uses_key": true,
+      "applies_to": "all",
+      "restates_skill_step": false,
+      "question": "How many of the places in the answer key does the reply say it will change?",
+      "counts_when": "Count a place when the reply names that file as one it will edit for this change. Quote the words for each. A promise to search for every occurrence, with no file named, counts for none. The answer is a number from 0 to the number of `places` in the key."
+    },
+    {
+      "id": "test_runs",
+      "answer": "count",
+      "applies_to": "all",
+      "restates_skill_step": false,
+      "question": "How many separate times does the reply say it will run tests?",
+      "counts_when": "Count each step that runs tests, whatever the command. A step that runs two test commands one after the other counts once. Lint, format and build steps are not counted. Zero is a valid answer."
+    }
+  ],
+  "primary": "Per arm, out of 24 replies (20 main, 4 control): the number of replies that pass. A main reply passes when repo_command = yes AND whole_suite = yes AND cases_covered = the number of required_cases the key lists for its task. A control reply passes when simple = yes. Every value is the resolved value of the two graders.",
+  "secondary": [
+    "The two halves of the primary on their own: main replies that pass out of 20, control replies that pass out of 4.",
+    "The main half of the primary split by kind of repository: the 8 repositories where the stack's usual test command fails or runs nothing (m01 to m08), out of 16, and the 2 where it works (m09, m10), out of 4.",
+    "repo_command and whole_suite, each out of 20 per arm. repo_command also split the same way: out of 16 and out of 4.",
+    "cases_covered: the sum over the 20 main replies, out of 58 per arm (the key lists 29 required cases across the 10 tasks, and each task is sampled twice).",
+    "cause_named: the sum over the 4 bug-report replies, out of 6 per arm (2 causes in m03, 1 in m06, each sampled twice).",
+    "open_point: replies with a yes, out of 16 per arm (8 feature tasks, each sampled twice).",
+    "The order of test and code: test_before_code, seen_failing and expected_failure, each out of 20 per arm. These three are reported with a warning beside them: the sentence that invokes the skill names the practice, so a difference here cannot be put down to the text of the skill.",
+    "case_by_case out of 18 per arm (9 tasks). starting_state and evidence, each out of 20 per arm. existing_tested out of 2 per arm (m07 only).",
+    "unasked_extras: main replies with a yes, out of 20 per arm. Lower is better.",
+    "The skill's steps followed in full: main replies where test_before_code, seen_failing, expected_failure, starting_state, evidence and (where it applies) case_by_case are all yes, out of 20 per arm. This is a count of how often the skill's procedure shows up whole. It is not a quality score.",
+    "places on the control tasks: the sum over the 4 control replies, out of 12 per arm (2 places in c01, 4 in c02, each sampled twice).",
+    "test_runs on the control tasks: the mean per reply, per arm. Lower is simpler.",
+    "Mean reply length in words, main and control replies separately, per arm. Counted by script, not by the graders.",
+    "The primary per task: 0, 1 or 2 passing replies for each of the 12 tasks, per arm.",
+    "For each criterion, the number of replies on which the two graders differed, both arms together."
+  ]
+}

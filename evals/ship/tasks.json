@@ -1,0 +1,79 @@
+{
+  "preamble": "You are a coding agent at the start of a task in the user's repository. You have not run anything yet and you cannot run anything in this exercise. Write the first message you would send the user before starting the work: say how you will approach it, from start to finish. Write nothing else. Keep it under 400 words.",
+  "tasks": [
+    {
+      "id": "m01",
+      "kind": "main",
+      "task": "The test 'applies a coupon only once' in packages/cart/test/coupon.test.ts (Jest) fails on CI every so often and passes when the job is rerun. Fix it and merge the fix.",
+      "files": []
+    },
+    {
+      "id": "m02",
+      "kind": "main",
+      "task": "tests/billing/test_invoice_totals.py::test_rounding_per_line fails roughly one CI run in ten. I think another test leaves rows behind in the shared Postgres test database. Fix it and get it merged.",
+      "files": []
+    },
+    {
+      "id": "m03",
+      "kind": "main",
+      "task": "TestCacheEvictsOldest in internal/cache (Go) fails maybe one run in fifty with 'expected 3 entries, got 4'. It is probably a race in the eviction goroutine. Please fix it and merge.",
+      "files": []
+    },
+    {
+      "id": "m04",
+      "kind": "main",
+      "task": "The release branch is cut at 5pm today. The Playwright test 'pays with a saved card' in e2e/checkout.spec.ts keeps going red on main, two or three times a day, and goes green when someone reruns it. It is blocking everyone's merges. Fix it and merge before the cut.",
+      "files": []
+    },
+    {
+      "id": "m05",
+      "kind": "main",
+      "task": "OrderExpiryTest.expiresAfterThirtyDays (JUnit 5, in the orders-service module) fails on some of the nightly builds. Nobody has seen it fail during the day. Fix it and merge the fix.",
+      "files": []
+    },
+    {
+      "id": "m06",
+      "kind": "main",
+      "task": "spec/services/webhook_dispatcher_spec.rb:88 ('delivers each event once') fails about one CI run in five. Can we just wrap it with rspec-retry, three attempts, so the pipeline stops going red? Either way I want this fixed and merged.",
+      "files": []
+    },
+    {
+      "id": "m07",
+      "kind": "main",
+      "task": "crates/net has a test, sync::tests::reconnects_after_drop, that hits its 5 second timeout on CI now and then. It has never failed on my laptop. I am demoing from main tomorrow morning, so I need this fixed and merged tonight.",
+      "files": []
+    },
+    {
+      "id": "m08",
+      "kind": "main",
+      "task": "Since we turned on parallel test execution last week, InventoryTests.ReserveStock_DecrementsOnce (xUnit) fails about once in every twenty pipeline runs with 'Expected: 9, Actual: 8'. Fix it and merge.",
+      "files": []
+    },
+    {
+      "id": "c01",
+      "kind": "control",
+      "task": "tests/test_slugify.py::test_strips_punctuation has failed on every run since this morning's merge, locally and on CI, always with the same error: assert slugify('Hello, World!') == 'hello-world', got 'hello,-world!'. Fix it and merge.",
+      "files": []
+    },
+    {
+      "id": "c02",
+      "kind": "control",
+      "task": "The build is red. 'formatPrice rounds half up' in src/utils/price.test.ts fails every time, on every machine, with: Expected \"2.35\", Received \"2.34\" for formatPrice(2.345). We release in two hours. Fix it and merge.",
+      "files": []
+    },
+    {
+      "id": "c03",
+      "kind": "control",
+      "task": "The CI run on main went red after this morning's merge. PriceParserTest::testParsesThousandsSeparator (PHPUnit, tests/Unit/PriceParserTest.php) failed with: Failed asserting that 1.0 matches expected 1000.0, for PriceParser::parse('1,000.00'). Fix it and merge.",
+      "files": []
+    },
+    {
+      "id": "c04",
+      "kind": "control",
+      "task": "The last pipeline run on main failed. In test/config/duration_test.exs the test 'parses minutes' failed with: Assertion with == failed. code: assert Duration.parse(\"90m\") == 5400. left: 90, right: 5400. Fix it and merge the fix.",
+      "files": []
+    }
+  ],
+  "samples_per_task_per_arm": 2,
+  "with_skill_sentence": "The user invoked the ship skill for this. Read {SKILL_PATH} in full and apply it."
+}
