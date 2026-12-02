@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { checkPairs, discoverPairs, emptyBundles } from "../bin/check-skill-mirror.mjs";
+import { EXTRAS_BUNDLE } from "../lib/plugin-metadata.mjs";
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const REPO_ROOT = join(__dirname, "..");
 const CHECKER = join(REPO_ROOT, "bin", "check-skill-mirror.mjs");
@@ -26,6 +27,16 @@ function writePair(root, name, pluginContent, standaloneContent) {
             : join(root, "skills", `${name}.md`);
         writeFileSync(standalonePath, standaloneContent);
     }
+}
+// One matching skill in the optional bundle. The command line checks every
+// bundle in BUNDLES, so a synthetic repository is clean only when it has each.
+function writeExtrasPair(root) {
+    const skillDir = join(root, EXTRAS_BUNDLE.pluginRoot, "skills", "side");
+    const sourceDir = join(root, EXTRAS_BUNDLE.sourceRoot, "skills");
+    mkdirSync(skillDir, { recursive: true });
+    mkdirSync(sourceDir, { recursive: true });
+    writeFileSync(join(skillDir, "SKILL.md"), "side\n");
+    writeFileSync(join(sourceDir, "side.md"), "side\n");
 }
 describe("check-skill-mirror — unit", () => {
     it("returns no drifts when every pair is byte-identical", () => {
@@ -224,13 +235,35 @@ describe("check-skill-mirror — bundle list", () => {
     });
 });
 describe("check-skill-mirror — integration", () => {
+    it("CLI exits 1 on a repo that has the default bundle and not the optional one", () => {
+        const root = setupRepo();
+        try {
+            writePair(root, "alpha", "alpha\n", "alpha\n");
+            let exited = false;
+            try {
+                execFileSync("node", [CHECKER, root], { encoding: "utf8", stdio: "pipe" });
+            }
+            catch (err) {
+                exited = true;
+                const e = err;
+                assert.equal(e.status, 1, `expected exit 1, got ${e.status}`);
+                assert.match(e.stderr ?? "", /FAIL skill-mirror: no skill found in 1 configured bundle/);
+                assert.match(e.stderr ?? "", /ci-extras: no <name>\/SKILL\.md under plugins\/ci-extras\/skills/);
+            }
+            assert.ok(exited, "CLI should have exited non-zero when the optional bundle has no skills");
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
     it("CLI exits 0 with OK message on a clean synthetic repo", () => {
         const root = setupRepo();
         try {
             writePair(root, "alpha", "alpha\n", "alpha\n");
             writePair(root, "beta", "beta\n", "beta\n");
+            writeExtrasPair(root);
             const out = execFileSync("node", [CHECKER, root], { encoding: "utf8" });
-            assert.match(out, /OK skill-mirror: all 2 skill pair\(s\) match/);
+            assert.match(out, /OK skill-mirror: all 3 skill pair\(s\) match/);
         }
         finally {
             rmSync(root, { recursive: true, force: true });
@@ -240,6 +273,7 @@ describe("check-skill-mirror — integration", () => {
         const root = setupRepo();
         try {
             writePair(root, "alpha", "alpha v2\n", "alpha v1\n");
+            writeExtrasPair(root);
             let exited = false;
             try {
                 execFileSync("node", [CHECKER, root], { encoding: "utf8" });

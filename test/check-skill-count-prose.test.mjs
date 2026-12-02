@@ -52,15 +52,17 @@ function goodDocs() {
     };
 }
 describe("check-skill-count-prose — deriveCounts", () => {
-    it("derives 22 total / 7 tier-1 / 12 tier-2 / next 23 from the live repo", () => {
+    // The default plugin's skills only: the optional plugin's are under extras/
+    // and are not in this count.
+    it("derives 21 total / 6 tier-1 / 12 tier-2 / next 22 from the live repo", () => {
         const c = deriveCounts(REPO_ROOT);
-        assert.equal(c.total, 22, `expected total 22, got ${c.total}`);
+        assert.equal(c.total, 21, `expected total 21, got ${c.total}`);
         assert.equal(c.core, 1);
         assert.equal(c.featured, 1);
-        assert.equal(c.tier1, 7);
+        assert.equal(c.tier1, 6);
         assert.equal(c.tier2, 12);
         assert.equal(c.companion, 1);
-        assert.equal(c.next, 23);
+        assert.equal(c.next, 22);
     });
     it("derives the breakdown from frontmatter on a fixture", () => {
         const root = setupSkillRepo({ feat: "featured", a: "1", b: "2", c: "2", d: "companion" });

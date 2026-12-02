@@ -177,6 +177,15 @@ describe("renderBundledSkillsReadme", () => {
     assert.match(out, /Do not edit anything in this directory/);
   });
 
+  it("names the repo root as the source, or the source it is given", () => {
+    assert.ok(
+      render().includes("> from the source skill files in the repo root (SKILL.md and skills/*.md).\n"),
+    );
+    const out = renderBundledSkillsReadme([{ name: "only", tier: "1" }], "extras/skills/*.md");
+    assert.ok(out.includes("> from the source skill files in extras/skills/*.md.\n"));
+    assert.ok(!out.includes("repo root"));
+  });
+
   it("places core skill in its own section, before featured", () => {
     const out = render();
     const corePos = out.indexOf("## Core skill");

@@ -32,13 +32,21 @@ export const CORE_BUNDLE: BundleSpec = {
   coreSkill: "SKILL.md",
 };
 
-export const BUNDLES: readonly BundleSpec[] = [CORE_BUNDLE];
-
 // The optional plugin. Nothing installs it unless asked: `/plugin install`
 // by name in Claude Code, `--extras` on the npm installers, which read its
-// built tree at plugins/<this name>. It joins BUNDLES in the commit that
-// builds that tree; until then a package has none and `--extras` adds nothing.
+// built tree at plugins/<this name>. Its hand-kept sources are under
+// EXTRAS_SOURCE_DIR (`skills/<name>.md`, `commands/`), and it has no core skill.
 export const EXTRAS_PLUGIN_NAME = "ci-extras";
+export const EXTRAS_SOURCE_DIR = "extras";
+
+export const EXTRAS_BUNDLE: BundleSpec = {
+  name: EXTRAS_PLUGIN_NAME,
+  pluginRoot: `plugins/${EXTRAS_PLUGIN_NAME}`,
+  sourceRoot: EXTRAS_SOURCE_DIR,
+  coreSkill: null,
+};
+
+export const BUNDLES: readonly BundleSpec[] = [CORE_BUNDLE, EXTRAS_BUNDLE];
 
 // package.json sits beside lib/ in the repository and in the npm package. The
 // plugin bundle ships no package.json, so there the version comes from the
@@ -129,6 +137,8 @@ export interface ClaudePluginManifest {
     name: string;
     url?: string;
   };
+  /** Plugins Claude Code installs with this one. A bare name is looked up in the same marketplace. */
+  dependencies?: string[];
   description: string;
   homepage: string;
   keywords: string[];
@@ -194,9 +204,16 @@ const KEYWORDS = [
   "github-action",
   "transcript-linter",
 ];
+const EXTRAS_KEYWORDS = ["coding-agents", "claude-code", "claude-code-skill", "ai-agent", "agent-skill"];
 const CLAUDE_PLUGIN_CATEGORY = "productivity";
 const SHARED_PLUGIN_DESCRIPTION =
-  "Ambition and discipline for coding agents: the be-ambitious skill and a seven-step loop. A hook denies known destructive shell commands. Opt-in hooks deny pushes to protected branches and edits to the files that wire the guardrails, and hold a turn open on a failing typecheck. Tool calls go to a local searchable log; saved lessons load by session hook. Ships 22 bundled skills and an MCP server.";
+  "Ambition and discipline for coding agents: the be-ambitious skill and a seven-step loop. A hook denies known destructive shell commands. Opt-in hooks deny pushes to protected branches and edits to the files that wire the guardrails, and hold a turn open on a failing typecheck. Tool calls go to a local searchable log; saved lessons load by session hook. Ships 21 bundled skills and an MCP server.";
+// The optional plugin's description, in its manifest and its marketplace entry.
+// It names each skill the plugin holds (src/test/extras-bundle.test.mts) and
+// never gives a count of them: check-skill-count reads every "N bundled
+// skills" in the marketplace file as a claim about the default plugin.
+const EXTRAS_PLUGIN_DESCRIPTION =
+  "Optional skills and commands for continuous-improvement. Not installed by default. It holds model-forward, a stance for deciding how much scaffolding to keep, and its /model-forward command.";
 
 // Four vendored upstream companions registered alongside the CI plugin.
 // Each entry points at a pinned-SHA snapshot under third-party/<name>/.
@@ -693,6 +710,23 @@ export function getClaudePluginManifest(): ClaudePluginManifest {
   };
 }
 
+// The optional plugin's manifest. Its skills are used alongside the default
+// plugin's, so it names that plugin as a dependency and Claude Code installs
+// both when asked for this one.
+export function getExtrasPluginManifest(): ClaudePluginManifest {
+  return {
+    name: EXTRAS_PLUGIN_NAME,
+    version: VERSION,
+    description: EXTRAS_PLUGIN_DESCRIPTION,
+    author: AUTHOR,
+    homepage: HOMEPAGE_URL,
+    repository: REPOSITORY_URL,
+    license: "MIT",
+    keywords: [...EXTRAS_KEYWORDS],
+    dependencies: [PACKAGE_NAME],
+  };
+}
+
 export function getPluginHooksConfig(): PluginHooksConfig {
   // Cold Node startup on loaded Windows hosts has exceeded five seconds.
   const hookTimeoutSeconds = 30;
@@ -836,7 +870,7 @@ export function getClaudeRepoMarketplaceManifest(
   return {
     name: PACKAGE_NAME,
     description:
-      "Marketplace for the Continuous Improvement Claude Code plugin and four vendored upstream companions (Obra superpowers, addyosmani/agent-skills, ruflo-swarm, oh-my-claudecode). All four companions are pinned-SHA snapshots in third-party/ — see third-party/MANIFEST.md for refresh recipes and per-snapshot OUR_NOTES.md for integration scope. Product-management coverage is provided out-of-band by phuryn/pm-skills via Claude Code's plugin marketplace — see docs/THIRD_PARTY.md.",
+      "Marketplace for the Continuous Improvement Claude Code plugin, its optional ci-extras plugin and four vendored upstream companions (Obra superpowers, addyosmani/agent-skills, ruflo-swarm, oh-my-claudecode). All four companions are pinned-SHA snapshots in third-party/ — see third-party/MANIFEST.md for refresh recipes and per-snapshot OUR_NOTES.md for integration scope. Product-management coverage is provided out-of-band by phuryn/pm-skills via Claude Code's plugin marketplace — see docs/THIRD_PARTY.md.",
     owner: {
       name: AUTHOR.name,
     },
@@ -846,6 +880,17 @@ export function getClaudeRepoMarketplaceManifest(
         description: SHARED_PLUGIN_DESCRIPTION,
         version: VERSION,
         source: `./plugins/${PACKAGE_NAME}`,
+        author: {
+          name: AUTHOR.name,
+        },
+        category: CLAUDE_PLUGIN_CATEGORY,
+        homepage: REPOSITORY_URL,
+      },
+      {
+        name: EXTRAS_PLUGIN_NAME,
+        description: EXTRAS_PLUGIN_DESCRIPTION,
+        version: VERSION,
+        source: `./${EXTRAS_BUNDLE.pluginRoot}`,
         author: {
           name: AUTHOR.name,
         },

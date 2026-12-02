@@ -6,7 +6,8 @@
  * Verifies that every skill exists as both a plugin copy
  * (plugins/continuous-improvement/skills/<name>/SKILL.md) and a standalone
  * copy (skills/<name>.md, or root SKILL.md for the core continuous-improvement
- * skill), and that the two copies are byte-identical.
+ * skill), and that the two copies are byte-identical. The optional plugin's
+ * pair is plugins/ci-extras/skills/<name>/SKILL.md and extras/skills/<name>.md.
  *
  * Enforces the "Skill mirror rule" from CONTRIBUTING.md so the curl-install
  * path and the plugin-bundle path produce the same skill content.

@@ -3,8 +3,8 @@
  * Routing Eval
  *
  * Checks that realistic user prompts reach the right bundled skill. Every
- * skill (skills/*.md and the root SKILL.md) has a case file at
- * evals/cases/<skill>.json. Each prompt in it is scored against every skill's
+ * skill (skills/*.md, the root SKILL.md, and the optional plugin's
+ * extras/skills/*.md) has a case file at evals/cases/<skill>.json. Each prompt in it is scored against every skill's
  * name and description by the lexical ranker in lib/skill-routing.mjs, with no
  * model and no network, so the result is the same on every run.
  *
@@ -26,17 +26,25 @@ import { join } from "node:path";
 import process, { argv, cwd, exit } from "node:process";
 import { MAX_DESCRIPTION_SIMILARITY, RANK1_RATE_FLOOR_PCT, checkCaseStructure, evaluateCases, parseCaseFile, } from "../lib/skill-routing-cases.mjs";
 import { buildCorpus, descriptionSimilarity, } from "../lib/skill-routing.mjs";
+import { BUNDLES } from "../lib/plugin-metadata.mjs";
 import { parseSkillFrontmatter } from "../lib/skill-tiers.mjs";
 import { discoverSkillSources } from "./check-skill-tiers.mjs";
 const CASES_DIR = join("evals", "cases");
 /** How many of the most similar description pairs the report lists. */
 const SIMILAR_SHOWN = 5;
-/** Name and description of every bundled skill, sorted by name. */
+/**
+ * Name and description of every skill in every bundle's sources, sorted by
+ * name. The optional plugin's skills are ranked beside the default plugin's:
+ * an agent that has both installed chooses among all of them, and that is the
+ * install where a prompt can go to the wrong one.
+ */
 export function loadSkillDocs(repoRoot) {
-    return discoverSkillSources(repoRoot).map((source) => ({
+    return BUNDLES.flatMap((bundle) => discoverSkillSources(join(repoRoot, bundle.sourceRoot)))
+        .map((source) => ({
         name: source.name,
         description: parseSkillFrontmatter(readFileSync(source.path, "utf8")).description ?? "",
-    }));
+    }))
+        .sort((a, b) => a.name.localeCompare(b.name));
 }
 /** Every evals/cases/*.json, parsed. A repo with no cases directory has none. */
 export function loadCaseFiles(repoRoot) {

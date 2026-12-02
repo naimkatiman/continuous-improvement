@@ -42,13 +42,13 @@ node bin/eval-routing.mjs --skill gateguard   # one skill, every prompt with its
 node bin/eval-routing.mjs --min-rank1 80      # the same run with a different rank-1 floor
 ```
 
-`bin/eval-routing.mjs` is generated: run `npm run build` first if you changed anything under `src/`. A description edit needs no build, because the eval reads `skills/*.md` and the root `SKILL.md` directly.
+`bin/eval-routing.mjs` is generated: run `npm run build` first if you changed anything under `src/`. A description edit needs no build, because the eval reads `skills/*.md`, the root `SKILL.md` and the optional plugin's `extras/skills/*.md` directly. The optional skills are ranked beside the default ones, because an agent with both plugins installed chooses among all of them.
 
 The same checks run in `npm test`, in `test/skill-routing.test.mjs`. `--skill` judges that one skill only and ignores the rank-1 floor.
 
 ### Measured on 2026-12-01
 
-22 skills, 22 case files, 89 positive and 61 negative prompts, every prompt passing. The rank-1 rate is 74.2% (66 of 89). The floor is 72%: the rate measured when every skill first had a case file (77.1%) less five points, rounded down. It is the constant `RANK1_RATE_FLOOR_PCT` in [`src/lib/skill-routing-cases.mts`](../src/lib/skill-routing-cases.mts). Raise it when the rate rises. The most similar pair of descriptions is `grill-me` and `grill-with-docs` at 0.345.
+22 skills (21 in the default plugin and 1 in `ci-extras`), 22 case files, 89 positive and 61 negative prompts, every prompt passing. The rank-1 rate is 74.2% (66 of 89). The floor is 72%: the rate measured when every skill first had a case file (77.1%) less five points, rounded down. It is the constant `RANK1_RATE_FLOOR_PCT` in [`src/lib/skill-routing-cases.mts`](../src/lib/skill-routing-cases.mts). Raise it when the rate rises. The most similar pair of descriptions is `grill-me` and `grill-with-docs` at 0.345.
 
 ### Add or change a case
 

@@ -1,7 +1,7 @@
 {
   "name": "continuous-improvement",
   "version": "3.28.0",
-  "description": "Ambition and discipline for coding agents: the be-ambitious skill for big goals, and a seven-step loop (research, plan, implement, review, contemplate, relearn and learn, iterate) backed by hooks that refuse destructive commands and blind edits. A blind edit is an edit of an existing file the session has not read. Opt-in hooks deny pushes to protected branches and edits to the files that wire the guardrails, and hold a turn open on a failing typecheck. It keeps a local searchable log of tool calls, loads up to 10 recorded lessons at session start where the agent has a session hook, and runs an MCP server. Claude Code gets all of it as a plugin, in every permission mode. `npx continuous-improvement install` wires only the tool-call log for Claude Code (with --mode expert, also the session-start loader and the MCP server) and copies the core and ship skills. `--target <agent> --hooks` installs the guard for 15 other agents that can block a tool call, and writes or prints the MCP server step, per the tier table in docs/AGENT-SUPPORT.md. Ships 22 bundled skills.",
+  "description": "Ambition and discipline for coding agents: the be-ambitious skill for big goals, and a seven-step loop (research, plan, implement, review, contemplate, relearn and learn, iterate) backed by hooks that refuse destructive commands and blind edits. A blind edit is an edit of an existing file the session has not read. Opt-in hooks deny pushes to protected branches and edits to the files that wire the guardrails, and hold a turn open on a failing typecheck. It keeps a local searchable log of tool calls, loads up to 10 recorded lessons at session start where the agent has a session hook, and runs an MCP server. Claude Code gets all of it as a plugin, in every permission mode. `npx continuous-improvement install` wires only the tool-call log for Claude Code (with --mode expert, also the session-start loader and the MCP server) and copies the core and ship skills. `--target <agent> --hooks` installs the guard for 15 other agents that can block a tool call, and writes or prints the MCP server step, per the tier table in docs/AGENT-SUPPORT.md. Ships 21 bundled skills.",
   "keywords": [
     "coding-agents",
     "ai-agents",
@@ -59,7 +59,7 @@
     "ci-reconcile": "bin/reconcile.mjs"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && node bin/generate-plugin-manifests.mjs && node -e \"const fs=require('node:fs'); for (const f of fs.readdirSync('bin')) { if (f.endsWith('.mjs')) fs.chmodSync('bin/'+f, 0o755); } for (const f of fs.readdirSync('hooks')) { if (f.endsWith('.mjs')) fs.chmodSync('hooks/'+f, 0o755); } for (const f of fs.readdirSync('lib')) { if (f.endsWith('.mjs')) fs.chmodSync('lib/'+f, 0o755); } for (const f of fs.readdirSync('plugins/continuous-improvement/bin')) { if (f.endsWith('.mjs')) fs.chmodSync('plugins/continuous-improvement/bin/'+f, 0o755); } for (const f of fs.readdirSync('plugins/continuous-improvement/lib')) { if (f.endsWith('.mjs')) fs.chmodSync('plugins/continuous-improvement/lib/'+f, 0o755); } for (const f of fs.readdirSync('plugins/continuous-improvement/hooks')) { if (f.endsWith('.mjs')) fs.chmodSync('plugins/continuous-improvement/hooks/'+f, 0o755); } for (const f of fs.readdirSync('scripts')) { if (f.endsWith('.mjs')) fs.chmodSync('scripts/'+f, 0o755); } for (const f of fs.readdirSync('synthetic-checks')) { if (f.endsWith('.mjs')) fs.chmodSync('synthetic-checks/'+f, 0o755); } \"",
+    "build": "tsc -p tsconfig.json && node bin/generate-plugin-manifests.mjs && node -e \"const fs=require('node:fs'); for (const f of fs.readdirSync('bin')) { if (f.endsWith('.mjs')) fs.chmodSync('bin/'+f, 0o755); } for (const f of fs.readdirSync('hooks')) { if (f.endsWith('.mjs')) fs.chmodSync('hooks/'+f, 0o755); } for (const f of fs.readdirSync('lib')) { if (f.endsWith('.mjs')) fs.chmodSync('lib/'+f, 0o755); } for (const f of fs.readdirSync('plugins/continuous-improvement/bin')) { if (f.endsWith('.mjs')) fs.chmodSync('plugins/continuous-improvement/bin/'+f, 0o755); } for (const f of fs.readdirSync('plugins/continuous-improvement/lib')) { if (f.endsWith('.mjs')) fs.chmodSync('plugins/continuous-improvement/lib/'+f, 0o755); } for (const f of fs.readdirSync('plugins/continuous-improvement/hooks')) { if (f.endsWith('.mjs')) fs.chmodSync('plugins/continuous-improvement/hooks/'+f, 0o755); } for (const f of fs.readdirSync('scripts')) { if (f.endsWith('.mjs')) fs.chmodSync('scripts/'+f, 0o755); } for (const f of fs.readdirSync('synthetic-checks')) { if (f.endsWith('.mjs')) fs.chmodSync('synthetic-checks/'+f, 0o755); } for (const d of ['plugins/ci-extras/hooks','plugins/ci-extras/lib','plugins/ci-extras/scripts']) { if (!fs.existsSync(d)) continue; for (const f of fs.readdirSync(d)) { if (f.endsWith('.mjs')) fs.chmodSync(d+'/'+f, 0o755); } } \"",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "clean": "node -e \"const fs=require('node:fs'); for (const dir of ['bin','hooks','test','lib']) { if (!fs.existsSync(dir)) continue; for (const file of fs.readdirSync(dir)) { if (file.endsWith('.mjs')) fs.rmSync(dir+'/'+file, { force: true }); } }\"",
     "hooks:stats": "node bin/hook-stats.mjs",
@@ -68,8 +68,8 @@
     "eval:routing": "node bin/eval-routing.mjs",
     "verify:generated": "npm run build && git diff --exit-code -- .claude-plugin bin hooks test lib plugins",
     "verify:skill-mirror": "node bin/check-skill-mirror.mjs",
-    "verify:skill-tiers": "node bin/check-skill-tiers.mjs",
-    "verify:skill-law-tag": "node bin/check-skill-law-tag.mjs",
+    "verify:skill-tiers": "node bin/check-skill-tiers.mjs && node bin/check-skill-tiers.mjs extras",
+    "verify:skill-law-tag": "node bin/check-skill-law-tag.mjs && node bin/check-skill-law-tag.mjs extras",
     "verify:skill-count": "node bin/check-skill-count.mjs",
     "verify:skill-count-prose": "node bin/check-skill-count-prose.mjs",
     "verify:command-count": "node bin/check-command-count.mjs",
@@ -79,7 +79,7 @@
     "verify:everything-mirror": "node bin/check-everything-mirror.mjs",
     "verify:routing-targets": "node bin/check-routing-targets.mjs",
     "verify:superpowers-companion-table": "node bin/check-superpowers-companion-table.mjs",
-    "verify:doc-runtime-claims": "node bin/check-doc-runtime-claims.mjs",
+    "verify:doc-runtime-claims": "node bin/check-doc-runtime-claims.mjs && node bin/check-doc-runtime-claims.mjs extras",
     "verify:agent-matrix": "node bin/check-agent-matrix.mjs",
     "verify:test-imports-only": "node bin/check-test-imports-only.mjs",
     "verify:landing-version": "node bin/check-landing-version.mjs",

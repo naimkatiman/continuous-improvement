@@ -15,7 +15,7 @@ import {
   discoverMirrorPairs,
   emptyBundles,
 } from "../bin/check-everything-mirror.mjs";
-import type { BundleSpec } from "../lib/plugin-metadata.mjs";
+import { EXTRAS_BUNDLE, type BundleSpec } from "../lib/plugin-metadata.mjs";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const REPO_ROOT = join(__dirname, "..");
@@ -43,6 +43,15 @@ function writePair(
     const flatPath = join(root, relPath);
     mkdirSync(join(flatPath, ".."), { recursive: true });
     writeFileSync(flatPath, standaloneContent);
+  }
+}
+
+// One matching command in the optional bundle. The command line checks every
+// bundle in BUNDLES, so a synthetic repository is clean only when it has each.
+function writeExtrasPair(root: string): void {
+  for (const base of [EXTRAS_BUNDLE.pluginRoot, EXTRAS_BUNDLE.sourceRoot]) {
+    mkdirSync(join(root, base, "commands"), { recursive: true });
+    writeFileSync(join(root, base, "commands", "side.md"), "side\n");
   }
 }
 
@@ -310,13 +319,34 @@ describe("check-everything-mirror — bundle list", () => {
 });
 
 describe("check-everything-mirror — integration", () => {
+  it("CLI exits 1 on a repo that has the default bundle and not the optional one", () => {
+    const root = setupRepo();
+    try {
+      writePair(root, "commands/foo.md", "foo\n", "foo\n");
+      let exited = false;
+      try {
+        execFileSync("node", [CHECKER, root], { encoding: "utf8", stdio: "pipe" });
+      } catch (err) {
+        exited = true;
+        const e = err as { status?: number; stderr?: string };
+        assert.equal(e.status, 1, `expected exit 1, got ${e.status}`);
+        assert.match(e.stderr ?? "", /FAIL everything-mirror: no mirrored file found in 1 configured bundle/);
+        assert.match(e.stderr ?? "", /ci-extras: nothing to compare under plugins\/ci-extras/);
+      }
+      assert.ok(exited, "CLI should have exited non-zero when the optional bundle is empty");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("CLI exits 0 with OK message on a clean synthetic repo", () => {
     const root = setupRepo();
     try {
       writePair(root, "commands/foo.md", "foo\n", "foo\n");
       writePair(root, "lib/bar.mjs", "export const x = 1;\n", "export const x = 1;\n");
+      writeExtrasPair(root);
       const out = execFileSync("node", [CHECKER, root], { encoding: "utf8" });
-      assert.match(out, /OK everything-mirror: all 2 mirrored file\(s\) match/);
+      assert.match(out, /OK everything-mirror: all 3 mirrored file\(s\) match/);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -326,6 +356,7 @@ describe("check-everything-mirror — integration", () => {
     const root = setupRepo();
     try {
       writePair(root, "commands/foo.md", "foo v2\n", "foo v1\n");
+      writeExtrasPair(root);
       let exited = false;
       try {
         execFileSync("node", [CHECKER, root], { encoding: "utf8" });

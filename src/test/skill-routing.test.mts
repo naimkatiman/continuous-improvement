@@ -634,6 +634,28 @@ describe("eval-routing: loader", () => {
     }
   });
 
+  it("also reads the optional plugin's skills under extras/skills, in one sorted list", () => {
+    const root = writeRepo(syntheticCases());
+    try {
+      mkdirSync(join(root, "extras", "skills"), { recursive: true });
+      writeFileSync(join(root, "extras", "README.md"), "# extras\n");
+      writeFileSync(
+        join(root, "extras", "skills", "cache-warm.md"),
+        skillFile("cache-warm", "Warm the cache before a load test."),
+      );
+      const docs = loadSkillDocs(root);
+      assert.deepEqual(
+        docs.map((d) => d.name),
+        ["cache-warm", "continuous-improvement", "db-migrate", "deploy-check"],
+      );
+      assert.equal(docs[0].description, "Warm the cache before a load test.");
+      const problems = runRoutingEval(root).problems.map((p) => [p.kind, p.skill]);
+      assert.deepEqual(problems, [["missing-case-file", "cache-warm"]]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("evaluates a clean repository with no problems and no failures", () => {
     const root = writeRepo(syntheticCases());
     try {

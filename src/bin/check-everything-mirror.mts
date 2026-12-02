@@ -3,9 +3,10 @@
 /**
  * Everything Mirror Check
  *
- * Verifies that every non-skill, non-manifest file under
- * plugins/continuous-improvement/ has a byte-identical sibling at the same
- * relative path under the repo root. Catches drift across commands/, hooks/
+ * Verifies that every non-skill, non-manifest file under a generated bundle
+ * (plugins/continuous-improvement/, plugins/ci-extras/) has a byte-identical
+ * sibling at the same relative path under the bundle's source root or the
+ * repo root. Catches drift across commands/, hooks/
  * (excluding the plugin-only hooks.json), instinct-packs/, templates/, lib/,
  * bin/, and the LICENSE file — surfaces that check-skill-mirror.mjs does not
  * cover.
@@ -217,7 +218,7 @@ function main(): void {
     }
   }
   console.error(
-    "\nFix: every change to a mirrored file under plugins/continuous-improvement/ must be applied to its flat-tree sibling at the same relative path in the same PR. Plugin-only files (.claude-plugin/manifests, .mcp.json, hooks/hooks.json, the bundle README.md, skills/README.md) are allowlisted; skills are covered by check-skill-mirror.mjs.",
+    "\nFix: every change to a mirrored file under plugins/continuous-improvement/ or plugins/ci-extras/ must be applied to the flat-tree sibling printed above (under extras/ for a ci-extras source, else at the same relative path from the repo root) in the same PR. Plugin-only files (.claude-plugin/manifests, .mcp.json, hooks/hooks.json, the bundle README.md, skills/README.md) are allowlisted; skills are covered by check-skill-mirror.mjs.",
   );
   exit(1);
 }

@@ -26,7 +26,6 @@ The plugin install bundles every skill on this page, and each one loads when you
 |-------|-------------------------------|-----|
 | `deploy-receipt` | Treat a merge into an auto-deploy branch as done only when the provider reports the merged SHA live and a healthcheck returns 200. You invoke it; the model does not load it on its own | Law 4 (Verify Before Reporting) |
 | `gateguard` | Describes the hook [`hooks/gateguard.mjs`](../hooks/gateguard.mjs): what it matches, and what the agent does after a refusal. The hook refuses a destructive shell command that matches its rule list, and nothing the agent does clears that refusal: the agent stops, shows you the command and waits, and only you can run it. In its default mode the hook also refuses an edit of an existing file when the session's log shows no read of it, and the agent reads the file and retries. The four-fact list on the first edit of every file applies only under `CI_GATEGUARD_FILE_GATE=strict`. The hook refuses; the skill is the text that explains it | Law 1 (Research Before Executing) |
-| `model-forward` | Hold a stance: go with the model, treat skills as scaffolding, keep goal-driven execution and guardrails as the durable core | All 7 Laws (stance) |
 | `recall` | Search the tool-call log (BM25 ranking) before re-deriving a fix | Law 1 (Research Before Executing) |
 | `ship` | Take one fix to a pull request that carries quoted test evidence. The fix is written test-first in a separate worktree, or, when it is already on the current branch, shipped in place without discarding it. Unrelated uncommitted work is left alone. Watch CI to a result, and merge only when you asked for a merge or the repository's rules allow it. You invoke it | Laws 1, 3 and 4 |
 | `tdd-workflow` | Find the repository's own test commands, then build one behavior per cycle: one failing test, seen failing for the expected reason, the smallest code that passes it, then the full suite before the next. It sets no coverage figure | Law 3 (One Thing at a Time), Law 4 (Verify Before Reporting) |
@@ -94,6 +93,10 @@ curl -L https://raw.githubusercontent.com/naimkatiman/continuous-improvement/mai
 ```
 
 Or paste the file's contents directly into your agent's system prompt. Either way you get the text only: a script, hook or MCP tool that a skill names comes with the plugin.
+
+## Optional skills
+
+One skill is not in this directory and is not installed by default: `model-forward`, in the optional `ci-extras` plugin. Its source is [`extras/skills/model-forward.md`](../extras/skills/model-forward.md), and [`extras/README.md`](../extras/README.md) has the install commands.
 
 ## Pressure-test logs
 

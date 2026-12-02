@@ -120,7 +120,15 @@ Each one passes the gates above. `.mts` under `src/` is the source, and the `.mj
    - Every `--hooks` install copies the optional plugin's scripts into the runtime's one `scripts/` folder, asked for or not, because a runtime is shared by every install of its version. A script name that is in both `scripts/` folders stops the install.
    - A skill or command name that is in both plugins stops a `--hooks` install before anything is written.
    - There is no flag that removes the optional copies alone (the judged plan left `--no-extras` out). Delete the copy, and a later install without `--extras` does not bring it back.
-4. `feat(extras)`: the pilot. `ci-extras` exists with `model-forward` and its command. Counts go 22 to 21 and 26 to 25. The installer demo is captured again, here and in commits 5 and 6, because a test pins it to the skill count.
+4. `feat(extras)`: the pilot. `ci-extras` exists with `model-forward` and its command. Counts go 22 to 21 and 26 to 25. The installer demo is captured again, here and in commits 5 and 6, because a test pins it to the skill count. **Landed**, and the [smoke test](#smoke-test) passed. What the judged plan did not have:
+   - The routing eval reads every bundle's skill sources, `extras/skills/` included. `evals/cases/` keeps one file per skill, and with the root `skills/` alone the suite failed five ways: a case file for a skill that was not found, two negative prompts owned by it, and a rank-1 rate of 70.8% under the 72% floor. The eval still ranks 22 skills and still measures 74.2%.
+   - `verify:scripts-citation-drift` does not get its `extras` and `plugins/ci-extras` runs yet. The checker fails on a root with no `scripts/` directory, and the scripts move in commit 5, which adds both runs.
+   - The command lines of `check-skill-mirror` and `check-everything-mirror` now fail on a repository that has no `plugins/ci-extras`. Their two "clean synthetic repo" tests each got one optional-bundle pair, and each file got a test for the missing optional bundle.
+   - `skills/README.md` in the optional bundle names `extras/skills/*.md` as its source. The renderer takes that text as an argument and the default bundle's file is unchanged.
+   - The plugin manifest type has an optional `dependencies` field. The hooks getter for the optional plugin is not written yet: it comes with the hook registration in commit 6.
+   - `npx continuous-improvement install --extras` adds nothing for Claude Code yet. That installer never wrote `/model-forward`, and its optional list names only the two commands that move in commits 5 and 6.
+   - `docs/claude-code.md` now says about 16,700 characters over 46 files: 16,738 measured from the built plugin. The 18,100 it said at the base was already stale: the same measurement at the base gives 17,443 over 48 files, and it reproduces the page's own figures for `/swarm` and `/learn-eval` (221 and 149).
+   - Unpinned lines edited here, beside the ones `fix:counts` rewrites: `README.md` alt text; `docs/claude-code.md` table row (`21 / 25` and `2 / 10`), listing sentence (32 names, 21 and 25, 14 shared, 46 files), "the other 21" and "six plugins"; `docs/commands.md` fenced list; `docs/skills.md` heading, both tables and the row numbers; `docs/skill-use-cases.md` "the other 20", the spine ("9 skills" and "9-skill spine" are 8 now, two lines the table below did not have), the plugin count and table, and the stance rows; `docs/using-this-plugin.md`; landing "21 skills, 25 commands" and "32 names"; `skills/README.md`; `CONTRIBUTING.md` law table; `llms.txt` path; `evals/README.md`.
 5. `feat(extras)`: `wild-risa-balance`, `proceed-with-the-recommendation` (skill and command) and the three scripts. Counts go to 19 and 24, the installer list to 9.
 6. `feat(extras)`: `superpowers` (skill and command), `/companion-preference`, the hook registration, the `release-train` wording and the `superpowers` entries in `.cloudplugin/marketplace.json`. Counts go to 18 and 22, the installer list to 8.
 7. `ci`: the paths in `.github/workflows/skills-drift.yml`.
@@ -130,10 +138,26 @@ What the pieces are, for commits 2 to 6:
 
 - **`src/lib/plugin-metadata.mts`.** `EXTRAS_PLUGIN_NAME`, `EXTRAS_SOURCE_DIR`, `BUNDLES`, a manifest getter and a hooks getter for the extras plugin. The extras entry is added inside `getClaudeRepoMarketplaceManifest`, so the test that pins the generator's `[]` argument does not change. The `Skill` group leaves `getPluginHooksConfig`. No new lib file, so there is no new bundle copy to list.
 - **`src/bin/generate-plugin-manifests.mts`.** The default bundle skips `hooks/companion-preference.mjs`. The extras bundle is deleted before it is written, or a removed source leaves a stale file. The catalog page stays the default plugin's.
-- **`package.json`.** The build's chmod step covers `plugins/ci-extras/{hooks,lib,scripts}` and tolerates a missing directory. `verify:skill-tiers`, `verify:skill-law-tag` and `verify:doc-runtime-claims` gain a run with root `extras`. `verify:scripts-citation-drift` gains runs for `extras` and `plugins/ci-extras`. `files` and `verify:generated` do not change.
+- **`package.json`.** The build's chmod step covers `plugins/ci-extras/{hooks,lib,scripts}` and tolerates a missing directory. `verify:skill-tiers`, `verify:skill-law-tag` and `verify:doc-runtime-claims` gain a run with root `extras`. `verify:scripts-citation-drift` gains runs for `extras` and `plugins/ci-extras` in commit 5, when those roots have a `scripts/` directory. `files` and `verify:generated` do not change.
 - **`check-docs-substrings`.** 83 `file:` strings point at the moved files or their mirrors and are repathed as each file moves.
 - **Installers.** A fresh install gets the default set. `--extras` adds the rest. What an earlier install wrote is kept and refreshed. One printed line says which happened. Uninstall removes both lists.
 - **New test `extras-bundle.test.mts`.** Exactly these 4 skills and 4 commands, none shared with the default bundle. Every relative import of the bundled hook exists in the tree and the hook runs. `git ls-files -s` shows 100755 for `.mjs` and `.sh` in both bundles. No script name is shared between `scripts/` and `extras/scripts/`.
+
+## Smoke test
+
+**Passed** on 2026-12-02, on the owner's Windows machine, with Claude Code 2.1.330. It ran on the commit-4 tree before that tree was committed (HEAD was commit 3, `5d4973e`, and a directory marketplace is read from the working tree). `CLAUDE_CONFIG_DIR` pointed at a new empty folder under the session's scratch directory. Nothing prompted, and nothing asked for a login.
+
+| Step | Result |
+|---|---|
+| `claude plugin marketplace add <this worktree>` | exit 0. `Successfully added marketplace: continuous-improvement (declared in user settings)`. The scratch `settings.json` got a `directory` source for the worktree path |
+| `claude plugin install ci-extras@continuous-improvement` | exit 0. `Successfully installed plugin: ci-extras@continuous-improvement (scope: user) (+ 1 dependency: continuous-improvement)` |
+| `claude plugin list` | Two plugins, both 3.28.0 and enabled: `ci-extras@continuous-improvement`, read from `plugins/ci-extras`, and `continuous-improvement@continuous-improvement`, read from `plugins/continuous-improvement` |
+| `claude plugin details ci-extras@continuous-improvement` | 2 components, the `model-forward` skill and the `model-forward` command. No hooks, no MCP server. Always-on cost projected at about 182 tokens |
+| `claude plugin details continuous-improvement@continuous-improvement` | 46 skill and command files, no `model-forward`. Always-on cost projected at about 4,780 tokens |
+
+So the default plugin arrives by dependency: the scratch `installed_plugins.json` records it with `"auto": true`, and nobody asked for it by name. The cached `ci-extras` copy holds the six files the build wrote. The real `~/.claude` was not used: its `installed_plugins.json` and `known_marketplaces.json` kept the modification times they had before the run.
+
+Not tested: a marketplace added from GitHub (the branch is not pushed), an update from a version that had `model-forward` in the default plugin, and whether uninstalling `ci-extras` leaves the default plugin in place.
 
 ## The builder must not
 

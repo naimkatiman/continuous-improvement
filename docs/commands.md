@@ -4,7 +4,7 @@ This page lists every Claude Code slash command and every command-line tool in t
 
 ## Slash commands
 
-### All 26 commands, and what each one needs
+### All 25 commands, and what each one needs
 
 They are Claude Code commands: they ship in the plugin, and the npm installer writes 10 of them for Claude Code. Other agents get the skills, not these commands. The agents with no command files (Codex, GitHub Copilot CLI, Devin, Kiro, Goose and Amp) get the 11 commands without a same-name skill as skills. Each command's full name is `/continuous-improvement:<name>`. Type it when another plugin has a command with the same short name. "The 7 Laws" is the plugin's name for its research, plan, execute, verify, reflect, learn, iterate loop, written out in [SKILL.md](../SKILL.md).
 
@@ -42,11 +42,12 @@ Orchestration
 Reference and setup
 /verify-install                   Three-check post-install probe: commands, guard hook, log
 /discipline                       Reference card of the 7 Laws
-/model-forward                    Restate the model-forward stance
 /companion-preference             Summarize companion-preference hook telemetry                   [clone]
 ```
 
-All 26 ship in the plugin bundle. `[MCP]` means the command calls an MCP tool; the plugin install registers the server, so it works after the two-command install. `[clone]` means the command runs `node bin/<script>.mjs` from the current directory and the plugin bundle does not ship that script, so run the command from inside a clone of this repository.
+All 25 ship in the plugin bundle. `[MCP]` means the command calls an MCP tool; the plugin install registers the server, so it works after the two-command install. `[clone]` means the command runs `node bin/<script>.mjs` from the current directory and the plugin bundle does not ship that script, so run the command from inside a clone of this repository.
+
+One more command is in the optional `ci-extras` plugin, which nothing installs unless you ask: `model-forward`, which restates the model-forward stance. `/plugin install ci-extras@continuous-improvement` adds it, and its full name is `/ci-extras:model-forward`. The sources are in [`extras/`](../extras/README.md).
 
 The npm installer writes 10 of them: continuous-improvement, dashboard, discipline, harvest, planning-with-files, proceed-with-the-recommendation, release-train, seven-laws, superpowers and verify-install. Earlier versions also wrote `workspace-surface-audit.md`, `ralph.md`, `swarm.md` and `learn-eval.md`. The first two commands were retired with their skills, and `/swarm` and `/learn-eval` had no skill of the same name and were retired as commands. Both `install` and `install --uninstall` now delete the four files from `~/.claude/commands/` when they find them.
 

@@ -1,0 +1,22 @@
+{
+  "name": "ci-extras",
+  "version": "3.28.0",
+  "description": "Optional skills and commands for continuous-improvement. Not installed by default. It holds model-forward, a stance for deciding how much scaffolding to keep, and its /model-forward command.",
+  "author": {
+    "name": "naimkatiman",
+    "url": "https://github.com/naimkatiman"
+  },
+  "homepage": "https://github.com/naimkatiman/continuous-improvement#readme",
+  "repository": "https://github.com/naimkatiman/continuous-improvement",
+  "license": "MIT",
+  "keywords": [
+    "coding-agents",
+    "claude-code",
+    "claude-code-skill",
+    "ai-agent",
+    "agent-skill"
+  ],
+  "dependencies": [
+    "continuous-improvement"
+  ]
+}
