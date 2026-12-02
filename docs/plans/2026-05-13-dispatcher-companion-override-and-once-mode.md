@@ -3,7 +3,7 @@
 **Date:** 2026-05-13
 **Slug:** `dispatcher-companion-override-and-once-mode`
 **Operator:** Naim
-**Reason:** A 2026-05-13 review of [skills/superpowers.md](../../skills/superpowers.md) and [skills/proceed-with-the-recommendation.md](../../skills/proceed-with-the-recommendation.md) identified two structural biases. First, the dispatcher routing table is CI-first regardless of which companion plugins the operator has explicitly installed — so an Obra user gets `ci:tdd-workflow` even after `/plugin install superpowers@continuous-improvement`. Second, `proceed-with-the-recommendation` enforces seven phases (P-MAG, plan-restate, route, verify, iterate, reflect, three-section close) on every confirmation, even on a single-item low-risk ask where the ceremony costs more than the work. Two single-concern PRs ship the smallest fix per bias.
+**Reason:** A 2026-05-13 review of [skills/superpowers.md](../../skills/superpowers.md) and [skills/proceed-with-the-recommendation.md](../../extras/skills/proceed-with-the-recommendation.md) identified two structural biases. First, the dispatcher routing table is CI-first regardless of which companion plugins the operator has explicitly installed — so an Obra user gets `ci:tdd-workflow` even after `/plugin install superpowers@continuous-improvement`. Second, `proceed-with-the-recommendation` enforces seven phases (P-MAG, plan-restate, route, verify, iterate, reflect, three-section close) on every confirmation, even on a single-item low-risk ask where the ceremony costs more than the work. Two single-concern PRs ship the smallest fix per bias.
 
 ## Stacked-PR Plan
 

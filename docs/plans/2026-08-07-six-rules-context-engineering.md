@@ -25,7 +25,7 @@ Two independent sources agree that this repo over-constrains the model with rule
 
 The report's own words: *"Your gateguard/safety-guard hooks are currently costing you a retry on almost every write"* and *"gateguard intercepted the initial Write in 10+ sessions."* The operator's summary was blunter: **"we use too much safety-guard skill."**
 
-**Source 2 — this repo's own `model-forward` skill.** [`skills/model-forward.md:28`](../../skills/model-forward.md) already states the rule being applied here:
+**Source 2 — this repo's own `model-forward` skill.** [`skills/model-forward.md:28`](../../extras/skills/model-forward.md) already states the rule being applied here:
 
 > | A native Claude Code feature now covers what a custom skill or hook does | Prefer the native path; propose retiring the scaffold instead of maintaining a parallel one |
 
