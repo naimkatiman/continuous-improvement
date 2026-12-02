@@ -4,7 +4,8 @@ on:
   pull_request:
     paths:
       - 'third-party/superpowers/**'
-      - 'plugins/continuous-improvement/skills/superpowers/SKILL.md'
+      - 'extras/skills/superpowers.md'
+      - 'plugins/ci-extras/skills/superpowers/SKILL.md'
 
 jobs:
   skills-drift:
@@ -29,9 +30,19 @@ jobs:
       - name: Extract dispatcher skill references
         run: |
           set -euo pipefail
-          DISPATCHER="plugins/continuous-improvement/skills/superpowers/SKILL.md"
+          DISPATCHER="plugins/ci-extras/skills/superpowers/SKILL.md"
           if [ ! -f "$DISPATCHER" ]; then
             echo "ERROR: $DISPATCHER does not exist"
+            exit 1
+          fi
+          # The dispatcher ships in the optional ci-extras plugin. The copy read
+          # here is written by `npm run build` from extras/skills/superpowers.md.
+          # A pull request that changed one of the two and not the other would
+          # otherwise be checked against text it did not edit.
+          SOURCE="extras/skills/superpowers.md"
+          if ! cmp -s "$SOURCE" "$DISPATCHER"; then
+            echo "ERROR: $SOURCE is missing or differs from $DISPATCHER"
+            echo "Edit $SOURCE, run npm run build, and commit both files."
             exit 1
           fi
           # Canonical declaration: every workflow skill is referenced as **name**
@@ -72,7 +83,8 @@ jobs:
           if [ -n "$MISSING_UPSTREAM" ] || [ -n "$ORPHAN_UPSTREAM" ]; then
             echo "✗ Skill drift detected between dispatcher and upstream snapshot"
             echo ""
-            echo "Dispatcher: plugins/continuous-improvement/skills/superpowers/SKILL.md"
+            echo "Dispatcher: plugins/ci-extras/skills/superpowers/SKILL.md"
+            echo "Source:     extras/skills/superpowers.md"
             echo "Upstream:   third-party/superpowers/skills/"
             echo ""
             if [ -n "$MISSING_UPSTREAM" ]; then
@@ -85,8 +97,9 @@ jobs:
               echo "$ORPHAN_UPSTREAM" | sed 's/^/  - /'
               echo ""
             fi
-            echo "Resolve by syncing the dispatcher SKILL.md table/list with the snapshot,"
-            echo "or by refreshing the snapshot under third-party/superpowers/skills/."
+            echo "Resolve by syncing the table/list in extras/skills/superpowers.md with the"
+            echo "snapshot and running npm run build, or by refreshing the snapshot under"
+            echo "third-party/superpowers/skills/."
             exit 1
           fi
 
