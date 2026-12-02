@@ -330,7 +330,8 @@ function matrixRows(matrix: string): MatrixRow[] {
     .filter((line) => line.startsWith("| **"))
     .map((line) => {
       const [label, guidance, code] = line.slice(2, -2).split(" | ") as [string, string, string];
-      const names = [...guidance.matchAll(/`([^`]+)`/g)].map((match) => match[1]!);
+      // A cell that lists names starts with one. Any other cell is a sentence, and a name in backticks inside it is not listed.
+      const names = guidance.startsWith("`") ? [...guidance.matchAll(/`([^`]+)`/g)].map((match) => match[1]!) : [];
       return {
         label,
         guidance,
@@ -448,59 +449,54 @@ describe("catalog-render: renderLawMatrix (the Law Coverage Matrix of CONTRIBUTI
   });
 });
 
-/**
- * Where the hand-written Law Coverage Matrix of CONTRIBUTING.md placed each
- * skill and command before the table was generated, copied from that table.
- * A skill or command added since is not in these lists and is not checked.
- */
-const HAND_PLACED_SKILLS: Record<string, string[]> = {
-  "**Law 1, Research Before Executing**": ["gateguard", "recall", "reconcile", "grill-me", "grill-with-docs", "roast", "ship"],
-  "**Law 2, Plan Is Sacred**": ["be-ambitious", "intent-driven-development", "wild-risa-balance", "goal-monitor"],
-  "**Law 3, One Thing at a Time**": ["tdd-workflow", "ship"],
-  "**Law 4, Verify Before Reporting**": ["verification-loop", "tdd-workflow", "ship", "deploy-receipt", "audit", "simplicity-review"],
-  "**Law 5, Reflect After Every Session**": ["handoff"],
-  "**Law 6, Iterate Means One Thing**": [],
-  "**Law 7, Learn From Every Session**": ["skill-distillation", "grill-with-docs"],
-  "**All 7**": ["proceed-with-the-recommendation", "model-forward"],
-  "**Activator (routes to Law-aligned skills)**": ["superpowers"],
-};
-const HAND_PLACED_COMMANDS: Record<string, string[]> = {
-  "**Law 2, Plan Is Sacred**": ["planning-with-files", "goal-check"],
-  "**Law 5, Reflect After Every Session**": ["continuous-improvement", "seven-laws", "dashboard"],
-  "**Law 7, Learn From Every Session**": ["distill", "harvest", "continuous-improvement"],
-};
-/** The commands that shipped when the table was generated: one of them in a row not named above is a change. */
-const COMMANDS_AT_GENERATION = [
-  "audit", "be-ambitious", "companion-preference", "continuous-improvement", "dashboard", "discipline", "distill",
-  "goal-check", "grill-me", "grill-with-docs", "handoff", "harvest", "intent-driven-development", "model-forward",
-  "planning-with-files", "proceed-with-the-recommendation", "production-readiness-review", "recall", "reconcile",
-  "release-train", "roast", "seven-laws", "ship", "simplicity-review", "superpowers", "verify-install",
-];
+/** The tag a skill or command carries to be listed in a row, in the order of MATRIX_LABELS. */
+const MATRIX_TAGS = ["1", "2", "3", "4", "5", "6", "7", "all", "activator"];
 
+function sortedNames(entries: readonly { name: string }[]): string[] {
+  return entries.map((entry) => entry.name).sort();
+}
+
+/**
+ * The matrix of the live repo is compared with the Law tags the catalog reads
+ * from the skill and command files, and with no list of names kept in this
+ * file. Adding a skill or a command, changing a Law tag or retiring a command
+ * changes the matrix and no line here.
+ */
 describe("catalog-render: renderLawMatrix on the live repo", () => {
   const catalog = loadCatalog(REPO_ROOT);
   const matrix = renderLawMatrix(catalog.skills, catalog.commands);
   const live = matrixRows(matrix);
-  const handSkills = [...new Set(Object.values(HAND_PLACED_SKILLS).flat())];
 
   it("prints the nine rows", () => {
     assert.deepEqual(live.map((row) => row.label), MATRIX_LABELS);
+    assert.equal(MATRIX_TAGS.length, MATRIX_LABELS.length);
   });
 
-  it("places each skill of the hand-written table in the rows that table had it in, and no other", () => {
-    assert.equal(handSkills.length, 21, "the hand table listed every skill but the core one");
-    for (const row of live) {
-      const placed = row.skills.filter((name) => handSkills.includes(name)).sort();
-      assert.deepEqual(placed, [...HAND_PLACED_SKILLS[row.label]!].sort(), row.label);
+  it("lists each skill in the row of every Law tag its description carries, and in no other row", () => {
+    live.forEach((row, index) => {
+      const tagged = catalog.skills.filter((skill) => skill.laws.includes(MATRIX_TAGS[index]!));
+      assert.deepEqual([...row.skills].sort(), sortedNames(tagged), row.label);
+    });
+  });
+
+  it("lists every skill but the core one in at least one row", () => {
+    const listed = new Set(live.flatMap((row) => row.skills));
+    for (const skill of catalog.skills) {
+      if (skill.tier === "core") continue;
+      assert.ok(
+        listed.has(skill.name),
+        `${skill.file}: no row of the Law Coverage Matrix lists this skill, so no Law tag was read from its description`,
+      );
     }
   });
 
-  it("places each command of the hand-written table in the rows that table had it in, and no other", () => {
-    assert.equal(COMMANDS_AT_GENERATION.length, 26);
-    for (const row of live) {
-      const placed = row.commands.filter((name) => COMMANDS_AT_GENERATION.includes(name)).sort();
-      assert.deepEqual(placed, [...(HAND_PLACED_COMMANDS[row.label] ?? [])].sort(), row.label);
-    }
+  it("lists each command in the row of every Law it carries unless the row lists a skill of the same name, and in no other row", () => {
+    live.forEach((row, index) => {
+      const tagged = catalog.commands.filter(
+        (entry) => entry.laws.includes(MATRIX_TAGS[index]!) && !row.skills.includes(entry.name),
+      );
+      assert.deepEqual([...row.commands].sort(), sortedNames(tagged), row.label);
+    });
   });
 
   it("prints the Law 6 sentence while no skill and no command carries Law 6", () => {
@@ -510,16 +506,13 @@ describe("catalog-render: renderLawMatrix on the live repo", () => {
     else assert.equal(law6.guidance, LAW_6_FALLBACK);
   });
 
-  it("names the commands of that time with no Law and no same-name skill in the sentence after the table", () => {
+  it("names after the table every command that carries no Law and has no skill of the same name, and no other", () => {
+    const skillNames = new Set(catalog.skills.map((skill) => skill.name));
+    const unplaced = catalog.commands.filter((entry) => entry.laws.length === 0 && !skillNames.has(entry.name));
+    // The sentence is the last line when there is one. The last line is a table row when there is none.
     const last = matrix.split("\n").pop()!;
-    for (const name of ["companion-preference", "discipline", "production-readiness-review", "release-train", "verify-install"]) {
-      assert.ok(last.includes(`\`/${name}\``), `${name}: ${last}`);
-    }
-    const named = [...last.matchAll(/`\/([a-z0-9-]+)`/g)].map((match) => match[1]!);
-    assert.deepEqual(
-      named.filter((name) => COMMANDS_AT_GENERATION.includes(name)),
-      ["companion-preference", "discipline", "production-readiness-review", "release-train", "verify-install"],
-    );
+    const named = last.startsWith("|") ? [] : [...last.matchAll(/`\/([a-z0-9-]+)`/g)].map((match) => match[1]!);
+    assert.deepEqual(named.sort(), sortedNames(unplaced), last);
   });
 });
 

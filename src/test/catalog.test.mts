@@ -18,6 +18,7 @@ import {
   type CommandEntry,
   type SkillEntry,
 } from "../lib/catalog.mjs";
+import { lawsOf } from "../lib/skill-catalog.mjs";
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -135,12 +136,12 @@ describe("catalog: loadSkills on the live repo", () => {
   });
 
   it("reads every Law a description names", () => {
-    assert.deepEqual(byName.get("ship")?.laws, ["1", "3", "4"]);
-    assert.deepEqual(byName.get("tdd-workflow")?.laws, ["3", "4"]);
-    assert.deepEqual(byName.get("grill-with-docs")?.laws, ["1", "7"]);
-    assert.deepEqual(byName.get("verification-loop")?.laws, ["4"]);
-    assert.deepEqual(byName.get("model-forward")?.laws, ["all"]);
-    assert.deepEqual(byName.get("superpowers")?.laws, ["activator"]);
+    // No skill is named here, so a changed Law tag changes no test. The fixture test below pins the lists.
+    for (const entry of entries) {
+      assert.deepEqual(entry.laws, lawsOf(entry.description), entry.file);
+      if (entry.tier === "core") continue;
+      assert.ok(entry.laws.length > 0, `${entry.file}: no Law tag was read from the description`);
+    }
   });
 
   it("reads who can invoke a skill from the frontmatter flags", () => {
@@ -181,6 +182,36 @@ describe("catalog: loadSkills on a fixture", () => {
       );
       assert.deepEqual(entries.filter((entry) => entry.userOnly).map((entry) => entry.name), ["alpha"]);
       assert.deepEqual(entries.filter((entry) => entry.modelOnly).map((entry) => entry.name), ["beta"]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("reads every Law a description names: one, two or three Laws, all 7, and the activator", () => {
+    // The Law sentences are worded as the live skills word them.
+    const tagged = (name: string, lawSentence: string): string =>
+      skillText(name, {
+        description: [
+          `description: "Has the agent do one thing. Use when the thing needs doing. Not for the other thing. ${lawSentence}"`,
+        ],
+      });
+    const root = setupRepo({
+      one: tagged("one", "Guidance for Law 4 (Verify Before Reporting): the agent runs it because it read it."),
+      two: tagged("two", "Guidance for Law 1 (Research Before Executing) and Law 7 (Learn From Every Session)."),
+      three: tagged(
+        "three",
+        "Guidance for Law 1 (Research Before Executing), Law 3 (One Thing at a Time) and Law 4 (Verify Before Reporting).",
+      ),
+      whole: tagged("whole", "Guidance for all 7 Laws."),
+      router: tagged("router", "Law activator for the 7 Laws: guidance only."),
+    });
+    try {
+      const laws = new Map(loadSkills(root).map((entry) => [entry.name, entry.laws]));
+      assert.deepEqual(laws.get("one"), ["4"]);
+      assert.deepEqual(laws.get("two"), ["1", "7"]);
+      assert.deepEqual(laws.get("three"), ["1", "3", "4"]);
+      assert.deepEqual(laws.get("whole"), ["all"]);
+      assert.deepEqual(laws.get("router"), ["activator"]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -477,13 +508,14 @@ describe("catalog: loadCommands on the live repo", () => {
   });
 
   it("takes the Laws from the law key when there is one, and from the description otherwise", () => {
-    assert.deepEqual(byName.get("continuous-improvement")?.laws, ["5", "7"]);
-    assert.deepEqual(byName.get("seven-laws")?.laws, ["5"]);
-    assert.deepEqual(byName.get("planning-with-files")?.laws, ["2"]);
-    assert.deepEqual(byName.get("distill")?.laws, ["7"]);
-    assert.deepEqual(byName.get("goal-check")?.laws, ["2"]);
-    assert.deepEqual(byName.get("superpowers")?.laws, ["activator"]);
-    assert.deepEqual(byName.get("verify-install")?.laws, []);
+    // No command is named here, so a changed law key changes no test. The fixture test below pins the lists.
+    // The law line of each file is read by a regex and not by the parser under test.
+    const lawLine = /^law:[ \t]*["']?([^"'\r\n]*?)["']?[ \t]*$/m;
+    for (const entry of entries) {
+      const text = readFileSync(join(REPO_ROOT, entry.file), "utf8");
+      const key = lawLine.exec(LIVE_FRONTMATTER_RE.exec(text)?.[1] ?? "")?.[1];
+      assert.deepEqual(entry.laws, key === undefined ? lawsOf(entry.description) : key.split(" + "), entry.file);
+    }
   });
 
   it("keeps the text below the frontmatter as the body", () => {
@@ -501,13 +533,17 @@ describe("catalog: loadCommands on a fixture", () => {
       beta: commandText("beta"),
       gamma: commandText("gamma", { description: ['description: "Does one thing on request."'], law: ['law: "2"'] }),
       delta: commandText("delta", { description: ['description: "Does one thing on request."'], needs: ["needs: mcp"] }),
+      zeta: commandText("zeta", {
+        description: ['description: "Picks the skill that fits. Law activator for the 7 Laws: guidance only."'],
+      }),
     });
     try {
       writeFileSync(join(root, "commands", "README.md"), "# Commands\n");
       const entries = loadCommands(root);
-      assert.deepEqual(entries.map((entry) => entry.name), ["alpha", "beta", "delta", "gamma"]);
-      assert.deepEqual(entries.map((entry) => entry.laws), [["5", "7"], ["4"], [], ["2"]]);
-      assert.deepEqual(entries.map((entry) => entry.needs), [undefined, undefined, "mcp", undefined]);
+      assert.deepEqual(entries.map((entry) => entry.name), ["alpha", "beta", "delta", "gamma", "zeta"]);
+      // alpha's description names Law 4 and its key wins.
+      assert.deepEqual(entries.map((entry) => entry.laws), [["5", "7"], ["4"], [], ["2"], ["activator"]]);
+      assert.deepEqual(entries.map((entry) => entry.needs), [undefined, undefined, "mcp", undefined, undefined]);
       assert.equal(entries[0]!.summary, "Do one thing and print the result");
       assert.equal(entries[0]!.group, "planning");
       assert.equal(entries[0]!.description, GOOD_COMMAND_DESCRIPTION);
