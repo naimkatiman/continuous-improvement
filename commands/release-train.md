@@ -13,7 +13,13 @@ It does NOT bypass branch protection, force-push, or merge unreviewed PRs.
 
 Before invoking this command:
 
-1. A `RELEASE_PLAN.md` (or `docs/plans/YYYY-MM-DD-<slug>.md`) exists in the repo with a per-PR table, dependency graph, worktree-per-PR, and out-of-scope list. This is the Stacked-PR Plan Precondition of the `superpowers` skill.
+1. A `RELEASE_PLAN.md` (or `docs/plans/YYYY-MM-DD-<slug>.md`) exists in the repo with these four parts, in this order:
+   - **Per-PR table**: title, scope (files), test strategy and merge order, one row per PR.
+   - **Dependency graph**: which PRs depend on which, or "independent" where none do.
+   - **Worktree per PR**: branch name and base commit.
+   - **Out-of-scope list**: what is explicitly not in the train. A drive-by temptation is logged here, not built.
+
+   When `ci-extras` is installed, its `superpowers` skill calls this the Stacked-PR Plan Precondition and says which changes need one. This command needs the plan either way.
 2. The plan was reviewed and explicitly approved by the operator.
 3. The base branch (`main`) is clean and up to date with `origin/main`.
 4. CI is green on `origin/main`.
@@ -55,7 +61,7 @@ Re-invoke `/release-train` after the halt is resolved. The orchestrator reads `r
 
 ## Composition
 
-This command follows the `/superpowers` routing table and uses, where installed:
+This command uses, where installed:
 
 - `superpowers:writing-plans` (or its inline fallback) to validate the plan
 - `superpowers:using-git-worktrees` for isolation per PR
@@ -64,6 +70,8 @@ This command follows the `/superpowers` routing table and uses, where installed:
 - `superpowers:finishing-a-development-branch` for merge decisions
 - `deploy-receipt` (CI-bundled) for production verification
 - `proceed-with-the-recommendation` orchestrator to walk the plan's PR list, when `ci-extras` is installed
+
+When `ci-extras` is installed, its `/superpowers` routing table names a route for anything this list does not cover. This command does not need it: each step under Behavior says what to do in its own words.
 
 ## Anti-patterns this command refuses
 

@@ -19,6 +19,7 @@ import {
   type BundleSpec,
   getPluginHooksConfig,
   getClaudePluginManifest,
+  getExtrasHooksConfig,
   getExtrasPluginManifest,
   getClaudePluginMarketplaceManifest,
   getClaudeRepoMarketplaceManifest,
@@ -50,6 +51,23 @@ const CLAUDE_REPO_MARKETPLACE_PATH = join(REPO_ROOT, ".claude-plugin", "marketpl
 // version and compatibleWith come from package.json and lib/agent-support.mjs.
 const CLOUDPLUGIN_PATH = join(REPO_ROOT, ".cloudplugin", "marketplace.json");
 
+// The one hook the optional plugin registers (getExtrasHooksConfig), and the
+// lib files it imports, directly or through another of them. tsc builds every
+// hook to hooks/ at the repository root, so the script stays there, for npm and
+// for the runtime copy of an `install --target`. The default bundle leaves it
+// out and the optional bundle carries it with these five, because a plugin is
+// installed as its own folder and nothing outside it. A file missing from the
+// list ends the hook when it loads: test/extras-bundle.test.mjs walks the
+// imports and runs the bundled copy.
+const EXTRAS_HOOK = "companion-preference.mjs";
+const EXTRAS_HOOK_LIBS = [
+  "agent-paths.mjs",
+  "agent-profiles.mjs",
+  "gateguard-state.mjs",
+  "hook-io.mjs",
+  "patch-paths.mjs",
+];
+
 async function writeJson(filePath: string, data: unknown): Promise<void> {
   await mkdir(dirname(filePath), { recursive: true });
   await writeFile(filePath, `${JSON.stringify(data, null, 2)}\n`);
@@ -60,7 +78,11 @@ async function copyFileTo(sourcePath: string, targetPath: string): Promise<void>
   await copyFile(sourcePath, targetPath);
 }
 
-async function copyDirectory(sourceDir: string, targetDir: string): Promise<void> {
+async function copyDirectory(
+  sourceDir: string,
+  targetDir: string,
+  skipFiles: readonly string[] = [],
+): Promise<void> {
   await mkdir(targetDir, { recursive: true });
   const entries = await readdir(sourceDir, { withFileTypes: true });
 
@@ -73,7 +95,7 @@ async function copyDirectory(sourceDir: string, targetDir: string): Promise<void
       continue;
     }
 
-    if (entry.isFile()) {
+    if (entry.isFile() && !skipFiles.includes(entry.name)) {
       await copyFile(sourcePath, targetPath);
     }
   }
@@ -193,8 +215,9 @@ async function writePluginBundleReadme(): Promise<void> {
     "  reads. Only a script under `hooks/` can refuse a tool call.",
     "",
     `The \`${EXTRAS_BUNDLE.name}\` plugin in the same marketplace holds the skills that are not`,
-    "installed by default, among them `proceed-with-the-recommendation` and",
-    "`wild-risa-balance`, with the scripts they run. Install it with",
+    "installed by default: `proceed-with-the-recommendation` and `wild-risa-balance`",
+    "with the scripts they run, `superpowers` with the `companion-preference` hook",
+    "it describes, and `model-forward`. Install it with",
     `\`/plugin install ${EXTRAS_BUNDLE.name}@${PACKAGE_NAME}\`. Nothing in this bundle needs it.`,
     "",
   ].join("\n");
@@ -217,7 +240,8 @@ async function writePluginBundle(): Promise<void> {
     ),
     copyDirectory(join(REPO_ROOT, "commands"), join(PLUGIN_BUNDLE_DIR, "commands")),
     copyDirectory(join(REPO_ROOT, "agents"), join(PLUGIN_BUNDLE_DIR, "agents")),
-    copyDirectory(join(REPO_ROOT, "hooks"), join(PLUGIN_BUNDLE_DIR, "hooks")),
+    // Every hook but the one the optional plugin registers.
+    copyDirectory(join(REPO_ROOT, "hooks"), join(PLUGIN_BUNDLE_DIR, "hooks"), [EXTRAS_HOOK]),
     copyDirectory(join(REPO_ROOT, "scripts"), join(PLUGIN_BUNDLE_DIR, "scripts")),
     copyDirectory(
       join(REPO_ROOT, "instinct-packs"),
@@ -380,8 +404,15 @@ async function writeExtrasBundleReadme(): Promise<void> {
     `- \`commands/\`, from \`${source}/commands/\``,
     `- \`scripts/\`, from \`${source}/scripts/\`: what \`proceed-with-the-recommendation\` runs as`,
     "  `${CLAUDE_PLUGIN_ROOT}/scripts/<name>`. `scripts/README.md` is their inventory.",
+    `- \`hooks/hooks.json\` and \`hooks/${EXTRAS_HOOK}\`: the one hook this plugin registers,`,
+    "  on `Skill` calls. The script is a copy of the one built to `hooks/` at the",
+    "  repository root.",
+    "- `lib/`: the five files that script imports, copied from `lib/` at the repository root.",
     "",
-    "A skill is text the agent reads. This plugin registers no hook and no MCP server.",
+    "A skill is text the agent reads. This plugin registers one hook and no MCP",
+    `server. The hook, \`hooks/${EXTRAS_HOOK}\`, runs on a \`Skill\` call and allows it unless`,
+    "`companion_preference` is set to `strict-companions`; the `superpowers` skill",
+    "describes the setting and what the hook cannot see.",
     "",
     "## Required vs Optional companions",
     "",
@@ -446,9 +477,14 @@ async function writeExtrasBundle(): Promise<void> {
     // What proceed-with-the-recommendation runs as ${CLAUDE_PLUGIN_ROOT}/scripts/<name>.
     // Claude Code points that at the plugin the skill came from, so they ship here.
     copyDirectory(join(sourceRoot, "scripts"), join(EXTRAS_BUNDLE_DIR, "scripts")),
+    copyFileTo(join(REPO_ROOT, "hooks", EXTRAS_HOOK), join(EXTRAS_BUNDLE_DIR, "hooks", EXTRAS_HOOK)),
+    ...EXTRAS_HOOK_LIBS.map((name) =>
+      copyFileTo(join(REPO_ROOT, "lib", name), join(EXTRAS_BUNDLE_DIR, "lib", name)),
+    ),
     copyFileTo(join(REPO_ROOT, "LICENSE"), join(EXTRAS_BUNDLE_DIR, "LICENSE")),
     writeExtrasBundleReadme(),
   ]);
+  await writeJson(join(EXTRAS_BUNDLE_DIR, "hooks", "hooks.json"), getExtrasHooksConfig());
   await writeBundledSkills(EXTRAS_BUNDLE);
 }
 

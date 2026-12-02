@@ -12,16 +12,6 @@
         ]
       },
       {
-        "matcher": "Skill",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/companion-preference.mjs\"",
-            "timeout": 30
-          }
-        ]
-      },
-      {
         "matcher": "Bash|PowerShell|Monitor",
         "hooks": [
           {

@@ -1,7 +1,7 @@
 {
   "name": "continuous-improvement",
   "version": "3.28.0",
-  "description": "Ambition and discipline for coding agents: the be-ambitious skill and a seven-step loop. A hook denies known destructive shell commands. Opt-in hooks deny pushes to protected branches and edits to the files that wire the guardrails, and hold a turn open on a failing typecheck. Tool calls go to a local searchable log; saved lessons load by session hook. Ships 19 bundled skills and an MCP server.",
+  "description": "Ambition and discipline for coding agents: the be-ambitious skill and a seven-step loop. A hook denies known destructive shell commands. Opt-in hooks deny pushes to protected branches and edits to the files that wire the guardrails, and hold a turn open on a failing typecheck. Tool calls go to a local searchable log; saved lessons load by session hook. Ships 18 bundled skills and an MCP server.",
   "author": "naimkatiman",
   "license": "MIT",
   "repository": "https://github.com/naimkatiman/continuous-improvement",
@@ -31,18 +31,6 @@
         "work the goal behind the task",
         "set a target and a check first"
       ]
-    },
-    {
-      "name": "superpowers",
-      "description": "Routes a task to the matching skill: brainstorming, TDD, code review, git worktrees, structured development. Guidance the agent reads.",
-      "file": "skills/superpowers.md",
-      "triggers": [
-        "activate superpowers",
-        "mandatory workflows",
-        "brainstorming workflow",
-        "test driven development",
-        "structured development"
-      ]
     }
   ],
   "commands": [
@@ -65,10 +53,6 @@
     {
       "name": "dashboard",
       "description": "Visual instinct health dashboard"
-    },
-    {
-      "name": "superpowers",
-      "description": "Route a task to the matching skill: brainstorming, TDD, code review, git worktrees"
     }
   ],
   "instinct_packs": [
@@ -87,7 +71,6 @@
     "planning",
     "mcp",
     "github-action",
-    "superpowers",
     "tdd",
     "autonomous"
   ],

@@ -30,6 +30,7 @@ Included surfaces:
   reads. Only a script under `hooks/` can refuse a tool call.
 
 The `ci-extras` plugin in the same marketplace holds the skills that are not
-installed by default, among them `proceed-with-the-recommendation` and
-`wild-risa-balance`, with the scripts they run. Install it with
+installed by default: `proceed-with-the-recommendation` and `wild-risa-balance`
+with the scripts they run, `superpowers` with the `companion-preference` hook
+it describes, and `model-forward`. Install it with
 `/plugin install ci-extras@continuous-improvement`. Nothing in this bundle needs it.

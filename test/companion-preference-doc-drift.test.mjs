@@ -8,7 +8,8 @@ import { join } from "node:path";
 // and <repo>/src/hooks/ respectively.
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const REPO_ROOT = join(__dirname, "..");
-const DOC_PATH = join(REPO_ROOT, "skills", "superpowers.md");
+// The skill is in the optional ci-extras plugin, whose sources are under extras/.
+const DOC_PATH = join(REPO_ROOT, "extras", "skills", "superpowers.md");
 const HOOK_SOURCE_PATH = join(REPO_ROOT, "src", "hooks", "companion-preference.mts");
 function parseDocTable(markdown) {
     const sectionAnchor = "### Which rows the override affects";

@@ -1,12 +1,13 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  COMMAND_PATH,
   SECTION_HEADER,
   extractCompanionTableRows,
   extractSkillRefs,
@@ -20,7 +21,7 @@ const CHECKER = join(REPO_ROOT, "bin", "check-superpowers-companion-table.mjs");
 
 function setupRepo(): string {
   const root = mkdtempSync(join(tmpdir(), "companion-table-"));
-  mkdirSync(join(root, "commands"), { recursive: true });
+  mkdirSync(dirname(join(root, COMMAND_PATH)), { recursive: true });
   mkdirSync(join(root, "skills"), { recursive: true });
   return root;
 }
@@ -44,7 +45,7 @@ function writeCommand(root: string, tableRows: string[]): void {
     "| `ralph` | not present | bundled |",
     "",
   ].join("\n");
-  writeFileSync(join(root, "commands", "superpowers.md"), body);
+  writeFileSync(join(root, COMMAND_PATH), body);
 }
 
 function writeVendoredSkill(root: string, snapshot: string, name: string): void {
@@ -264,8 +265,35 @@ describe("check-superpowers-companion-table — CLI", () => {
   });
 });
 
+describe("check-superpowers-companion-table — where the command is", () => {
+  // /superpowers is in the optional ci-extras plugin, whose sources are under
+  // extras/. A copy left under the root commands/ is not the one that ships.
+  it("reads the command from the optional plugin's sources", () => {
+    assert.equal(COMMAND_PATH, "extras/commands/superpowers.md");
+    assert.ok(existsSync(join(REPO_ROOT, COMMAND_PATH)), `${COMMAND_PATH} is missing`);
+    assert.ok(!existsSync(join(REPO_ROOT, "commands", "superpowers.md")), "a copy is left under commands/");
+  });
+
+  it("does not read a copy left under the root commands/", () => {
+    const root = setupRepo();
+    try {
+      mkdirSync(join(root, "commands"), { recursive: true });
+      writeFileSync(join(root, "commands", "superpowers.md"), "# stale copy, no table\n");
+      writeVendoredSkill(root, "oh-my-claudecode", "ultragoal");
+      writeCommand(root, [
+        "| `oh-my-claudecode` | vendored at `third-party/oh-my-claudecode/` | `ultragoal` |",
+      ]);
+      const result = checkSuperpowersCompanionTable(root);
+      assert.deepEqual(result.missing, []);
+      assert.deepEqual(result.refs.map((ref) => ref.skill), ["ultragoal"]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("check-superpowers-companion-table — live repo", () => {
-  it("every skill named in commands/superpowers.md's companion table exists in its snapshot", () => {
+  it("every skill named in the /superpowers companion table exists in its snapshot", () => {
     const result = checkSuperpowersCompanionTable(REPO_ROOT);
     assert.deepEqual(
       result.missing.map((m) => m.skill),

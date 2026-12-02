@@ -14,8 +14,15 @@ Included surfaces:
 - `commands/`, from `extras/commands/`
 - `scripts/`, from `extras/scripts/`: what `proceed-with-the-recommendation` runs as
   `${CLAUDE_PLUGIN_ROOT}/scripts/<name>`. `scripts/README.md` is their inventory.
+- `hooks/hooks.json` and `hooks/companion-preference.mjs`: the one hook this plugin registers,
+  on `Skill` calls. The script is a copy of the one built to `hooks/` at the
+  repository root.
+- `lib/`: the five files that script imports, copied from `lib/` at the repository root.
 
-A skill is text the agent reads. This plugin registers no hook and no MCP server.
+A skill is text the agent reads. This plugin registers one hook and no MCP
+server. The hook, `hooks/companion-preference.mjs`, runs on a `Skill` call and allows it unless
+`companion_preference` is set to `strict-companions`; the `superpowers` skill
+describes the setting and what the hook cannot see.
 
 ## Required vs Optional companions
 

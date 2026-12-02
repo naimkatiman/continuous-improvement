@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, sep } from "node:path";
+import { dirname, join, posix, relative, sep } from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { BUNDLES, CORE_BUNDLE, EXTRAS_BUNDLE, EXTRAS_PLUGIN_NAME, EXTRAS_SOURCE_DIR, PACKAGE_NAME, VERSION, getExtrasPluginManifest, } from "../lib/plugin-metadata.mjs";
+import { BUNDLES, CORE_BUNDLE, EXTRAS_BUNDLE, EXTRAS_PLUGIN_NAME, EXTRAS_SOURCE_DIR, PACKAGE_NAME, VERSION, getExtrasHooksConfig, getExtrasPluginManifest, getPluginHooksConfig, } from "../lib/plugin-metadata.mjs";
 import { installRuntime } from "../lib/install-runtime.mjs";
 import { readExtrasCatalog, readSkillCatalog } from "../lib/skill-export.mjs";
 // The optional plugin, as the build wrote it into this repository. Every list
@@ -15,8 +15,20 @@ const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCE_ROOT = join(REPO_ROOT, EXTRAS_SOURCE_DIR);
 const EXTRAS_ROOT = join(REPO_ROOT, "plugins", EXTRAS_PLUGIN_NAME);
 const CORE_ROOT = join(REPO_ROOT, "plugins", PACKAGE_NAME);
-const EXTRAS_SKILLS = ["model-forward", "proceed-with-the-recommendation", "wild-risa-balance"];
-const EXTRAS_COMMANDS = ["model-forward", "proceed-with-the-recommendation"];
+const EXTRAS_SKILLS = ["model-forward", "proceed-with-the-recommendation", "superpowers", "wild-risa-balance"];
+const EXTRAS_COMMANDS = ["companion-preference", "model-forward", "proceed-with-the-recommendation", "superpowers"];
+// The one hook the optional plugin registers, and the lib files it imports,
+// directly or through another of them. The script is built to hooks/ at the
+// repository root like every hook; the bundle carries a copy and its own
+// hooks.json. A missing import ends the hook when it loads.
+const EXTRAS_HOOK = "companion-preference.mjs";
+const EXTRAS_HOOK_LIBS = [
+    "agent-paths.mjs",
+    "agent-profiles.mjs",
+    "gateguard-state.mjs",
+    "hook-io.mjs",
+    "patch-paths.mjs",
+];
 // scripts/README.md is the inventory verify:scripts-citation-drift reads; the
 // other three are what proceed-with-the-recommendation runs.
 const EXTRAS_SCRIPTS = [
@@ -30,6 +42,9 @@ const EXTRAS_FILES = [
     "LICENSE",
     "README.md",
     ...EXTRAS_COMMANDS.map((name) => `commands/${name}.md`),
+    `hooks/${EXTRAS_HOOK}`,
+    "hooks/hooks.json",
+    ...EXTRAS_HOOK_LIBS.map((name) => `lib/${name}`),
     ...EXTRAS_SCRIPTS.map((name) => `scripts/${name}`),
     "skills/README.md",
     ...EXTRAS_SKILLS.map((name) => `skills/${name}/SKILL.md`),
@@ -205,6 +220,128 @@ describe("ci-extras: the scripts its skills run", () => {
         assert.ok(named.length >= 2);
         for (const script of named)
             assert.ok(existsSync(join(rt, script)), `the runtime is missing ${script}`);
+    });
+});
+// Claude Code starts a plugin's hook as
+//   node "${CLAUDE_PLUGIN_ROOT}/hooks/<script>"
+// with the plugin root set to the folder it keeps that plugin in. For
+// ci-extras that folder holds this tree and nothing else, so the script and
+// everything it imports have to be inside it.
+describe("ci-extras: the hook it registers", () => {
+    const HOOK_COMMAND = 'node "${CLAUDE_PLUGIN_ROOT}/hooks/companion-preference.mjs"';
+    const hooksFile = (pluginRoot) => readJson(join(pluginRoot, "hooks", "hooks.json"));
+    const groupsOf = (file) => Object.values(file.hooks).flat();
+    const commandsOf = (file) => groupsOf(file).flatMap((group) => group.hooks.map((hook) => hook.command));
+    const hookScripts = (dir) => readdirSync(dir).filter((file) => file.endsWith(".mjs")).sort();
+    // What a Claude Code session with companion_preference set to
+    // strict-companions sends when the agent calls the tdd-workflow skill. The
+    // hook answers with a deny and writes one telemetry row, so a run that got
+    // that far loaded every module it imports. The child sees none of the
+    // developer's own CI_* or CLAUDE_* settings.
+    const INHERITED_ENV = new Set(["path", "pathext", "systemroot", "systemdrive", "windir", "comspec", "temp", "tmp", "tmpdir"]);
+    function runSkillCall(script) {
+        const root = mkdtempSync(join(tmpdir(), "ci-opt-hook-"));
+        tempDirs.push(root);
+        const home = join(root, "home");
+        const project = join(root, "project");
+        mkdirSync(join(home, ".claude"), { recursive: true });
+        mkdirSync(project, { recursive: true });
+        writeFileSync(join(home, ".claude", "settings.json"), JSON.stringify({ continuous_improvement: { companion_preference: "strict-companions" } }));
+        const env = { HOME: home, USERPROFILE: home, CLAUDE_PROJECT_DIR: project };
+        for (const [name, value] of Object.entries(process.env)) {
+            if (INHERITED_ENV.has(name.toLowerCase()))
+                env[name] = value;
+        }
+        const result = spawnSync(process.execPath, [script], {
+            input: JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Skill", tool_input: { skill: "tdd-workflow" } }),
+            encoding: "utf8",
+            env,
+            timeout: 60_000,
+        });
+        if (result.error)
+            throw result.error;
+        const instincts = join(home, ".claude", "instincts");
+        const rows = (existsSync(instincts) ? readdirSync(instincts) : [])
+            .map((bucket) => join(instincts, bucket, "companion-preference.jsonl"))
+            .filter((file) => existsSync(file))
+            .flatMap((file) => readFileSync(file, "utf8").trim().split("\n"))
+            .map((line) => JSON.parse(line));
+        return { status: result.status, stdout: result.stdout, stderr: result.stderr, rows };
+    }
+    function assertDenied(run) {
+        assert.equal(run.stderr, "", "the hook printed to stderr, as it does when a module fails to load");
+        assert.equal(run.status, 0);
+        const out = JSON.parse(run.stdout);
+        assert.equal(out.hookSpecificOutput.hookEventName, "PreToolUse");
+        assert.equal(out.hookSpecificOutput.permissionDecision, "deny");
+        assert.match(out.hookSpecificOutput.permissionDecisionReason, /strict-companions/);
+        assert.equal(run.rows.length, 1, "one telemetry row for one call");
+        assert.equal(run.rows[0].hook, "companion-preference");
+        assert.equal(run.rows[0].ci_skill, "tdd-workflow");
+        assert.equal(run.rows[0].action, "block-not-installed");
+    }
+    it("its hooks.json registers companion-preference on a Skill call and nothing else", () => {
+        const file = hooksFile(EXTRAS_ROOT);
+        assert.deepEqual(file, getExtrasHooksConfig());
+        assert.deepEqual(Object.keys(file.hooks), ["PreToolUse"]);
+        assert.deepEqual(file.hooks.PreToolUse.map((group) => group.matcher), ["Skill"]);
+        assert.deepEqual(commandsOf(file), [HOOK_COMMAND]);
+        assert.ok(file.hooks.PreToolUse[0].hooks[0].timeout >= 15, "too short for a cold Node start on a loaded Windows host");
+    });
+    it("the default plugin neither ships the script nor registers it", () => {
+        assert.ok(!existsSync(join(CORE_ROOT, "hooks", EXTRAS_HOOK)), "the default bundle still carries the script");
+        for (const file of [hooksFile(CORE_ROOT), getPluginHooksConfig()]) {
+            assert.deepEqual(commandsOf(file).filter((command) => command.includes("companion-preference")), []);
+            const onSkill = groupsOf(file).filter((group) => (group.matcher ?? "").split("|").includes("Skill"));
+            assert.deepEqual(onSkill, [], "the default plugin starts a process on a Skill call");
+        }
+    });
+    it("no script is registered by both plugins, which would run it twice when both are installed", () => {
+        const core = new Set(commandsOf(hooksFile(CORE_ROOT)));
+        assert.deepEqual(commandsOf(hooksFile(EXTRAS_ROOT)).filter((command) => core.has(command)), []);
+    });
+    it("the script is still built to hooks/ at the repository root, and the default bundle carries every other hook", () => {
+        assert.ok(existsSync(join(REPO_ROOT, "src", "hooks", "companion-preference.mts")));
+        const built = hookScripts(join(REPO_ROOT, "hooks"));
+        assert.ok(built.includes(EXTRAS_HOOK));
+        assert.deepEqual(hookScripts(join(CORE_ROOT, "hooks")), built.filter((file) => file !== EXTRAS_HOOK));
+        assert.deepEqual(hookScripts(join(EXTRAS_ROOT, "hooks")), [EXTRAS_HOOK]);
+    });
+    it("the bundled script and lib files are byte for byte the built ones", () => {
+        for (const file of [`hooks/${EXTRAS_HOOK}`, ...EXTRAS_HOOK_LIBS.map((name) => `lib/${name}`)]) {
+            assert.deepEqual(readFileSync(join(EXTRAS_ROOT, file)), readFileSync(join(REPO_ROOT, file)), `bundle drift: ${file}`);
+        }
+    });
+    it("lib/ holds exactly the files the hook imports, directly or through another of them", () => {
+        const closure = new Set();
+        const queue = [`hooks/${EXTRAS_HOOK}`];
+        while (queue.length > 0) {
+            const file = queue.pop();
+            for (const specifier of relativeImports(readFileSync(join(REPO_ROOT, file), "utf8"))) {
+                const target = posix.normalize(posix.join(posix.dirname(file), specifier));
+                if (closure.has(target))
+                    continue;
+                closure.add(target);
+                queue.push(target);
+            }
+        }
+        assert.deepEqual([...closure].sort(), EXTRAS_HOOK_LIBS.map((name) => `lib/${name}`));
+        assert.deepEqual(readdirSync(join(EXTRAS_ROOT, "lib")).sort(), EXTRAS_HOOK_LIBS);
+    });
+    it("runs from inside plugins/ci-extras: a Skill call it refuses is denied and logged", () => {
+        assertDenied(runSkillCall(join(EXTRAS_ROOT, "hooks", EXTRAS_HOOK)));
+    });
+    it("runs from a copy of the bundle alone, as an installed plugin is kept", () => {
+        const installed = mkdtempSync(join(tmpdir(), "ci-opt-plugin-"));
+        tempDirs.push(installed);
+        cpSync(EXTRAS_ROOT, installed, { recursive: true });
+        assertDenied(runSkillCall(join(installed, "hooks", EXTRAS_HOOK)));
+    });
+    it("the bundle's own text says it registers a hook", () => {
+        const readme = readFileSync(join(EXTRAS_ROOT, "README.md"), "utf8");
+        assert.ok(readme.includes("hooks/hooks.json"), "README.md does not list hooks/hooks.json");
+        assert.ok(readme.includes(`hooks/${EXTRAS_HOOK}`), `README.md does not name hooks/${EXTRAS_HOOK}`);
+        assert.doesNotMatch(readme, /registers no hook/);
     });
 });
 describe("ci-extras: the manifests", () => {

@@ -46,7 +46,6 @@ export const HOOK_BY_SKILL: Readonly<Record<string, string>> = {
   gateguard: "gateguard.mjs",
   "goal-monitor": "goal-drift-stop.mjs",
   recall: "recall-briefing.mjs",
-  superpowers: "companion-preference.mjs",
   "verification-loop": "typecheck-stop.mjs",
   "skill-distillation": "workflow-distill.mjs",
 };

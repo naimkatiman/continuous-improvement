@@ -536,8 +536,10 @@ export function parseInstallScope(value: unknown): InstallScope | null {
 }
 
 // The group kinds a plugin PreToolUse matcher stands for: file tools (gated
-// with the shells), shells alone, or nothing (Skill: companion-preference
-// routes Claude companion plugins, so it is Claude-only).
+// with the shells), shells alone, or nothing. The default plugin's table has
+// no group of the third kind today: the Skill group (companion-preference
+// routes Claude companion plugins, so it is Claude-only) is registered by the
+// optional ci-extras plugin and is not in the table this renders.
 const FILE_TOOLS = new Set(["Edit", "MultiEdit", "Write", "NotebookEdit"]);
 const SHELL_TOOLS = new Set(["Bash", "PowerShell", "Monitor"]);
 

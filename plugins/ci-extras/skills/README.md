@@ -17,3 +17,6 @@ skill set on disk.
 
 ## Tier 2 — expert-mode add-ons
 - `wild-risa-balance` — Shapes a recommendation list so bold options and safe ones do not compete in one flat list. The agent writes exactly 2 WILD bets on top and at least 5 RISA safe items below, or 3 to 5 plain items for a beginner, then waits for the operator's go before acting. Use when writing a list of 3 or more recommendations, or when a plan looks too cautious or too speculative. Not for carrying the list out. Guidance for Law 2 (Plan Is Sacred), with no hook behind it.
+
+## Always-bundled companions
+- `superpowers` — Routing table the agent reads to pick a skill for a task: test first, verify, debug, plan, review, isolate a branch, check a deploy. Rows name skills bundled in continuous-improvement, in this plugin and in four optional companion plugins (Obra superpowers, addy agent-skills, ruflo-swarm, oh-my-claudecode), with inline steps for when none is installed. Use when unsure which skill fits a task. Not for doing the work itself. Law activator for the 7 Laws: guidance only. Its one hook, hooks/companion-preference.mjs, refuses a route only in strict-companions mode.

@@ -1,7 +1,7 @@
 {
   "name": "ci-extras",
   "version": "3.28.0",
-  "description": "Optional skills and commands for continuous-improvement. Not installed by default. It holds proceed-with-the-recommendation, which walks a list of recommendations and routes each item to a skill, with its /proceed-with-the-recommendation command and the scripts it runs; wild-risa-balance, which shapes such a list as bold options above a safe baseline; and model-forward, a stance for deciding how much scaffolding to keep, with its /model-forward command.",
+  "description": "Optional skills and commands for continuous-improvement. Not installed by default. It holds proceed-with-the-recommendation, which walks a list of recommendations and routes each item to a skill, with its /proceed-with-the-recommendation command and the scripts it runs; wild-risa-balance, which shapes such a list as bold options above a safe baseline; superpowers, a routing table across this marketplace's plugins, with its /superpowers command, the /companion-preference command and one hook on Skill calls that refuses a route only under the strict-companions setting; and model-forward, a stance for deciding how much scaffolding to keep, with its /model-forward command.",
   "author": {
     "name": "naimkatiman",
     "url": "https://github.com/naimkatiman"

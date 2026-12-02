@@ -207,19 +207,20 @@ const KEYWORDS = [
 const EXTRAS_KEYWORDS = ["coding-agents", "claude-code", "claude-code-skill", "ai-agent", "agent-skill"];
 const CLAUDE_PLUGIN_CATEGORY = "productivity";
 const SHARED_PLUGIN_DESCRIPTION =
-  "Ambition and discipline for coding agents: the be-ambitious skill and a seven-step loop. A hook denies known destructive shell commands. Opt-in hooks deny pushes to protected branches and edits to the files that wire the guardrails, and hold a turn open on a failing typecheck. Tool calls go to a local searchable log; saved lessons load by session hook. Ships 19 bundled skills and an MCP server.";
+  "Ambition and discipline for coding agents: the be-ambitious skill and a seven-step loop. A hook denies known destructive shell commands. Opt-in hooks deny pushes to protected branches and edits to the files that wire the guardrails, and hold a turn open on a failing typecheck. Tool calls go to a local searchable log; saved lessons load by session hook. Ships 18 bundled skills and an MCP server.";
 // The optional plugin's description, in its manifest and its marketplace entry.
 // It names each skill the plugin holds (src/test/extras-bundle.test.mts) and
 // never gives a count of them: check-skill-count reads every "N bundled
 // skills" in the marketplace file as a claim about the default plugin.
 const EXTRAS_PLUGIN_DESCRIPTION =
-  "Optional skills and commands for continuous-improvement. Not installed by default. It holds proceed-with-the-recommendation, which walks a list of recommendations and routes each item to a skill, with its /proceed-with-the-recommendation command and the scripts it runs; wild-risa-balance, which shapes such a list as bold options above a safe baseline; and model-forward, a stance for deciding how much scaffolding to keep, with its /model-forward command.";
+  "Optional skills and commands for continuous-improvement. Not installed by default. It holds proceed-with-the-recommendation, which walks a list of recommendations and routes each item to a skill, with its /proceed-with-the-recommendation command and the scripts it runs; wild-risa-balance, which shapes such a list as bold options above a safe baseline; superpowers, a routing table across this marketplace's plugins, with its /superpowers command, the /companion-preference command and one hook on Skill calls that refuses a route only under the strict-companions setting; and model-forward, a stance for deciding how much scaffolding to keep, with its /model-forward command.";
 
 // Four vendored upstream companions registered alongside the CI plugin.
 // Each entry points at a pinned-SHA snapshot under third-party/<name>/.
 // See third-party/MANIFEST.md for refresh recipes and per-snapshot
 // OUR_NOTES.md for integration scope and overlap matrices. The unified
-// /superpowers dispatcher (skills/superpowers.md) routes across all four.
+// /superpowers dispatcher (extras/skills/superpowers.md, in the optional
+// ci-extras plugin) routes across all four.
 // Product-management coverage is supplied by phuryn/pm-skills as an
 // out-of-band marketplace install — see docs/THIRD_PARTY.md for the
 // `claude plugin marketplace add phuryn/pm-skills` recipe and the eight
@@ -235,7 +236,7 @@ const THIRD_PARTY_COMPANIONS: Omit<ClaudeMarketplacePluginEntry, "version">[] = 
   {
     name: "superpowers",
     description:
-      "Obra's core skills library for Claude Code, 14 skills for TDD, debugging, planning, review and branch work. Skills: brainstorming, dispatching-parallel-agents, executing-plans, finishing-a-development-branch, receiving-code-review, requesting-code-review, subagent-driven-development, systematic-debugging, test-driven-development, using-git-worktrees, using-superpowers, verification-before-completion, writing-plans, writing-skills. Vendored snapshot at third-party/superpowers/ pinned to upstream SHA b36e082. Companion to the /superpowers dispatcher in continuous-improvement plugin.",
+      "Obra's core skills library for Claude Code, 14 skills for TDD, debugging, planning, review and branch work. Skills: brainstorming, dispatching-parallel-agents, executing-plans, finishing-a-development-branch, receiving-code-review, requesting-code-review, subagent-driven-development, systematic-debugging, test-driven-development, using-git-worktrees, using-superpowers, verification-before-completion, writing-plans, writing-skills. Vendored snapshot at third-party/superpowers/ pinned to upstream SHA b36e082. Companion to the /superpowers dispatcher in the ci-extras plugin.",
     source: "./third-party/superpowers",
     author: {
       name: "Jesse Vincent",
@@ -270,7 +271,7 @@ const THIRD_PARTY_COMPANIONS: Omit<ClaudeMarketplacePluginEntry, "version">[] = 
   {
     name: "oh-my-claudecode",
     description:
-      "Multi-agent orchestration system for Claude Code: 37 skills and 19 agents covering audit, plan, build, verify, ship, release, and ops. Skills include: ralph, ralplan, autopilot, ultragoal, team, trace, release, review, verify, debug, deep-interview, autoresearch, visual-verdict. Vendored snapshot at third-party/oh-my-claudecode/ pinned to upstream SHA 4820f56. Heavy overlap with continuous-improvement /superpowers, so pick per task.",
+      "Multi-agent orchestration system for Claude Code: 37 skills and 19 agents covering audit, plan, build, verify, ship, release, and ops. Skills include: ralph, ralplan, autopilot, ultragoal, team, trace, release, review, verify, debug, deep-interview, autoresearch, visual-verdict. Vendored snapshot at third-party/oh-my-claudecode/ pinned to upstream SHA 4820f56. Heavy overlap with the /superpowers table in the ci-extras plugin, so pick per task.",
     source: "./third-party/oh-my-claudecode",
     author: {
       name: "Yeachan-Heo",
@@ -727,17 +728,14 @@ export function getExtrasPluginManifest(): ClaudePluginManifest {
   };
 }
 
+// Cold Node startup on loaded Windows hosts has exceeded five seconds.
+const HOOK_TIMEOUT_SECONDS = 30;
+
 export function getPluginHooksConfig(): PluginHooksConfig {
-  // Cold Node startup on loaded Windows hosts has exceeded five seconds.
-  const hookTimeoutSeconds = 30;
+  const hookTimeoutSeconds = HOOK_TIMEOUT_SECONDS;
   const gateguardCommand = {
     type: "command" as const,
     command: "node \"${CLAUDE_PLUGIN_ROOT}/hooks/gateguard.mjs\"",
-    timeout: hookTimeoutSeconds,
-  };
-  const companionPreferenceCommand = {
-    type: "command" as const,
-    command: "node \"${CLAUDE_PLUGIN_ROOT}/hooks/companion-preference.mjs\"",
     timeout: hookTimeoutSeconds,
   };
   const hookPackCommand = {
@@ -800,11 +798,13 @@ export function getPluginHooksConfig(): PluginHooksConfig {
     hooks: {
       // Every PreToolUse group has a matcher naming the tools its hook can act
       // on, so a read-only call (Read, Grep, Glob, Task, any MCP tool) starts
-      // no PreToolUse process. An Edit or Write starts two (gateguard,
+      // no PreToolUse process, and neither does a Skill call: the one hook on
+      // Skill, companion-preference, is registered by the optional plugin
+      // (getExtrasHooksConfig). An Edit or Write starts two (gateguard,
       // config-guard); a shell call starts three (gateguard, hook-pack,
-      // config-guard); a Skill call starts one (companion-preference). The
-      // shell tools are Bash, the PowerShell tool Claude Code exposes on
-      // Windows, and Monitor, whose command runs in the same shell as Bash.
+      // config-guard). The shell tools are Bash, the PowerShell tool Claude
+      // Code exposes on Windows, and Monitor, whose command runs in the same
+      // shell as Bash.
       // gateguard is the first group so its deny is the first decision. The
       // observer only runs on PostToolUse, on every tool: the gateguard
       // evidence file gate reads its rows, and gateguard-blocked calls are
@@ -817,9 +817,6 @@ export function getPluginHooksConfig(): PluginHooksConfig {
         // tools (destructive commands, unquoted @{...} git refs). Every other
         // tool is allowed with nothing recorded.
         { matcher: "Bash|PowerShell|Monitor|Edit|MultiEdit|Write|NotebookEdit", hooks: [gateguardCommand] },
-        // companion-preference acts only on Skill calls; it is a no-op under
-        // ci-first (the default) and never blocks under companions-first.
-        { matcher: "Skill", hooks: [companionPreferenceCommand] },
         // hook-pack gates a shell `git push` to protected branches and oversized
         // `git commit`s. Warn-default (CLAUDE_CI_HOOKPACK_GATE) — never blocks
         // until the operator opts in.
@@ -836,6 +833,32 @@ export function getPluginHooksConfig(): PluginHooksConfig {
       SessionStart: [{ hooks: [sessionCommand] }],
       SessionEnd: [{ hooks: [sessionCommand] }],
       Stop: [{ hooks: [threeSectionCloseCommand, goalDriftStopCommand, workflowDistillCommand, typecheckStopCommand, queryCostNudgeCommand] }],
+    },
+  };
+}
+
+// The optional plugin's hooks.json: the one hook behind its superpowers
+// skill. companion-preference acts only on Skill calls; it allows every call
+// under ci-first (the default) and companions-first, and denies a mapped
+// bundled route under strict-companions. The script is built to hooks/ at the
+// repository root with the others, and the generator copies it, and the lib
+// files it imports, into the optional bundle. Claude Code sets
+// CLAUDE_PLUGIN_ROOT to the root of the plugin whose hooks.json this is.
+export function getExtrasHooksConfig(): PluginHooksConfig {
+  return {
+    hooks: {
+      PreToolUse: [
+        {
+          matcher: "Skill",
+          hooks: [
+            {
+              type: "command" as const,
+              command: "node \"${CLAUDE_PLUGIN_ROOT}/hooks/companion-preference.mjs\"",
+              timeout: HOOK_TIMEOUT_SECONDS,
+            },
+          ],
+        },
+      ],
     },
   };
 }

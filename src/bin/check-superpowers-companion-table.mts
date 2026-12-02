@@ -3,8 +3,10 @@
 /**
  * Superpowers Companion-Table Check
  *
- * `commands/superpowers.md` § "Routing surface (four sources)" is the dispatcher
- * cheat-sheet: which companion snapshot we route into, and example skill names.
+ * `extras/commands/superpowers.md` § "Routing surface (four sources)" is the
+ * dispatcher cheat-sheet: which companion snapshot we route into, and example
+ * skill names. The command is in the optional ci-extras plugin, so its source
+ * is under EXTRAS_SOURCE_DIR; a copy left under the root `commands/` is not read.
  * `verify:routing-targets` only sees `optional-companions.json` and the
  * orchestrator routing table. This command file named `ultrawork`, `ultraqa`
  * and `deep-dive` for months after oh-my-claudecode 5.x deleted them, and
@@ -29,9 +31,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { argv, cwd, exit } from "node:process";
 
-import { BUNDLES, type BundleSpec } from "../lib/plugin-metadata.mjs";
+import { BUNDLES, EXTRAS_SOURCE_DIR, type BundleSpec } from "../lib/plugin-metadata.mjs";
 
-export const COMMAND_PATH = "commands/superpowers.md";
+export const COMMAND_PATH = `${EXTRAS_SOURCE_DIR}/commands/superpowers.md`;
 export const SECTION_HEADER = "## Routing surface (four sources)";
 
 export interface CompanionTableRow {

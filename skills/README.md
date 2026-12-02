@@ -47,11 +47,7 @@ Write safety for autonomous runs is not a tier-2 skill. It is a switch on the ti
 
 ## Always-bundled companions
 
-Frontmatter `tier: companion`. One skill carries it, and it ships in the same plugin bundle as everything above.
-
-| Skill | What it tells the agent to do | Source |
-|-------|-------------------------------|--------|
-| `superpowers` | A routing table the agent reads, not a peer skill and not a program. It names, for each kind of task, which skill to use in this plugin or in one of four optional companion plugins (brainstorming and writing-plans for Law 2, TDD for Laws 3 and 4, verification-before-completion for Law 4). When a companion is not installed, the skill tells the agent to use the next skill in the route, and after that an inline section of its own text. No skill starts by itself and no hook checks that a route was followed | continuous-improvement. The largest companion it routes to is [obra/superpowers](https://github.com/obra/superpowers) |
+Frontmatter `tier: companion`. One skill carries it, `superpowers`, and it is not in this directory: it is in the optional `ci-extras` plugin with the hook behind it, so nothing with this tier ships in the default bundle. [Optional skills](#optional-skills) below has its row.
 
 ## Ported skills and their upstream
 
@@ -91,12 +87,13 @@ Or paste the file's contents directly into your agent's system prompt. Either wa
 
 ## Optional skills
 
-Three skills are not in this directory and are not installed by default. They are in the optional `ci-extras` plugin, their sources are under [`extras/skills/`](../extras/skills/), and [`extras/README.md`](../extras/README.md) has the install commands.
+Four skills are not in this directory and are not installed by default. They are in the optional `ci-extras` plugin, their sources are under [`extras/skills/`](../extras/skills/), and [`extras/README.md`](../extras/README.md) has the install commands.
 
 | Skill | What it tells the agent to do |
 |-------|-------------------------------|
 | [`proceed-with-the-recommendation`](../extras/skills/proceed-with-the-recommendation.md) ⭐ | Walk a recommendation list top to bottom, routing and verifying each item. Its two scripts ship in that plugin |
 | [`wild-risa-balance`](../extras/skills/wild-risa-balance.md) | Shape a recommendation list as bold options (WILD: Wild, Imaginative, Limitless, Disruptive) above a safe baseline (RISA: Realistic, Important, Specific, Agreeable) |
+| [`superpowers`](../extras/skills/superpowers.md) | A routing table the agent reads, not a peer skill and not a program. It names, for each kind of task, which skill to use in `continuous-improvement`, in `ci-extras` or in one of four optional companion plugins (brainstorming and writing-plans for Law 2, TDD for Laws 3 and 4, verification-before-completion for Law 4). When a companion is not installed, the skill tells the agent to use the next skill in the route, and after that an inline section of its own text. No skill starts by itself and no hook checks that a route was followed. The largest companion it routes to is [obra/superpowers](https://github.com/obra/superpowers). `ci-extras` registers the one hook behind it, `hooks/companion-preference.mjs`, on `Skill` calls |
 | [`model-forward`](../extras/skills/model-forward.md) | Hold a stance for deciding how much scaffolding to keep |
 
 ## Pressure-test logs

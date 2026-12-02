@@ -53,9 +53,9 @@ const ALL_COMMAND_FILES = [
   "dashboard.md",
   "harvest.md",
 ] as const;
-// Moved to the optional ci-extras plugin: a fresh install leaves it out, and
-// `install --extras` adds it (test/install-extras.test.mjs has the rules).
-const OPTIONAL_COMMAND_FILE = "proceed-with-the-recommendation.md";
+// Moved to the optional ci-extras plugin: a fresh install leaves them out, and
+// `install --extras` adds them (test/install-extras.test.mjs has the rules).
+const OPTIONAL_COMMAND_FILES = ["proceed-with-the-recommendation.md", "superpowers.md"] as const;
 
 describe("installer", () => {
   let tempHome = "";
@@ -237,9 +237,11 @@ describe("installer", () => {
     }
   });
 
-  it("leaves the optional plugin's command out of a fresh install", () => {
-    const commandPath = join(tempHome, ".claude", "commands", OPTIONAL_COMMAND_FILE);
-    assert.equal(existsSync(commandPath), false, `${OPTIONAL_COMMAND_FILE} is in ci-extras and needs --extras`);
+  it("leaves the optional plugin's commands out of a fresh install", () => {
+    for (const commandFile of OPTIONAL_COMMAND_FILES) {
+      const commandPath = join(tempHome, ".claude", "commands", commandFile);
+      assert.equal(existsSync(commandPath), false, `${commandFile} is in ci-extras and needs --extras`);
+    }
   });
 
   it("installs the Node observer artifacts used by the hook command", () => {

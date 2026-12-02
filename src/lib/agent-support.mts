@@ -104,7 +104,7 @@ export const AGENT_SUPPORT: readonly AgentSupport[] = [
     evidence: "local",
     install: [`${NPX} --target codex --hooks`],
     then: "Open /hooks in Codex and trust each hook. Add the printed MCP block to .codex/config.toml; it and .codex/hooks.json load only in a trusted project. `--scope user --run` writes ~/.codex/hooks.json and runs `codex mcp add` instead.",
-    cannot: "Hooks stay off until trusted. Hosted tools bypass hooks. No Skill tool, so companion-preference is not wired.",
+    cannot: "Hooks stay off until trusted. Hosted tools bypass hooks. No Skill tool, so companion-preference, the hook of the optional ci-extras plugin, is not wired.",
     source: "Research Codex CLI 0.171 hook_pre_tool (skeptic: corrected; permissionDecision deny, exit 2 and empty-stdout allow hold) and hook_session_start (plain stdout); matrix row Codex CLI 0.171.",
   },
   {

@@ -910,7 +910,7 @@ Destructive Bash gates EVERY call — clearance is not cached.
             <th role="rowheader" scope="row">Codex CLI</th>
             <td role="cell" data-l="Tier"><b>full</b>. Blocks: yes, after you trust each hook in /hooks.</td>
             <td role="cell" data-l="Install"><code>npx continuous-improvement install --target codex --hooks</code></td>
-            <td role="cell" data-l="Cannot">Hooks stay off until trusted. Hosted tools bypass hooks. No Skill tool, so companion-preference is not wired.</td>
+            <td role="cell" data-l="Cannot">Hooks stay off until trusted. Hosted tools bypass hooks. No Skill tool, so companion-preference, the hook of the optional ci-extras plugin, is not wired.</td>
           </tr>
           <tr role="row">
             <th role="rowheader" scope="row">Gemini CLI</th>
@@ -1012,7 +1012,7 @@ Destructive Bash gates EVERY call — clearance is not cached.
       <p class="lead">A line-by-line comparison with one agent's built-in hooks. On Claude Code this installs as a plugin: the rule content, tested, plus a log. Where Claude Code already does the job, it says so.</p>
       <ul class="tiles">
         <li tabindex="0" data-part="gate"><b>Auto mode classifier</b>a deny that holds in every mode</li>
-        <li tabindex="0" data-part="gate"><b>Deny rules and hooks</b>13 scripts to fill them</li>
+        <li tabindex="0" data-part="gate"><b>Deny rules and hooks</b>12 scripts to fill them</li>
         <li tabindex="0" data-part="lessons"><b>Auto memory</b>lessons at session start, not enforced</li>
         <li tabindex="0" data-part="log"><b>Transcripts</b>a searchable, redacted log</li>
         <li tabindex="0" data-part="seam"><b>/goal and /verify</b>your typecheck at turn end</li>
@@ -1034,7 +1034,7 @@ Destructive Bash gates EVERY call — clearance is not cached.
           <tr>
             <th scope="row">Deny rules and hooks</th>
             <td data-l="Claude Code, by itself">“Deny rules block in every mode, including <code>bypassPermissions</code>”, and so does a hook deny. Both are empty until you write the rule or the script. <span class="docs">Docs: <a href="https://code.claude.com/docs/en/permission-modes">permission modes</a>, <a href="https://code.claude.com/docs/en/hooks">hooks</a></span></td>
-            <td data-l="This plugin adds">The scripts: 13 of them on 14 hook registrations, each listed in <a href="#installs">Hooks</a> with its default and its switch.</td>
+            <td data-l="This plugin adds">The scripts: 12 of them on 13 hook registrations, each listed in <a href="#installs">Hooks</a> with its default and its switch.</td>
           </tr>
           <tr>
             <th scope="row">Auto memory and CLAUDE.md</th>
@@ -1075,8 +1075,8 @@ Destructive Bash gates EVERY call — clearance is not cached.
 
   <section class="sec" id="installs" data-cam="installs" aria-labelledby="h-installs">
     <div class="copy">
-      <h2 id="h-installs">14 hooks. Four are on.</h2>
-      <p class="lead">Counted on Claude Code, where the plugin registers all 14. The rest warn on stderr, which the model never sees, or wait for a switch. Pick a pylon.</p>
+      <h2 id="h-installs">13 hooks. Three are on.</h2>
+      <p class="lead">Counted on Claude Code, where the plugin registers all 13. The rest warn on stderr, which the model never sees, or wait for a switch. Pick a pylon.</p>
       <ul class="legend">
         <li><i class="deny"></i>denies by default</li>
         <li><i></i>on, never denies</li>
@@ -1099,7 +1099,7 @@ Destructive Bash gates EVERY call — clearance is not cached.
         <summary>Every registration, its default, switch and cost</summary>
         <div class="drawer">
           <p>These are the Claude Code plugin's registrations. <code class="nb">--hooks</code> wires the same scripts for another agent, on the events that agent has.</p>
-          <p>14 hook registrations, 13 scripts. On by default: the destructive-command deny, the blind-edit check, the local log, and the lesson load, which is silent when there are no lessons. Three rules only warn, and a warning is a stderr line with exit 0, which the model never sees. Seven checks wait for a switch: six registrations and the wrong-repository lock in row 01. A shell call means the Bash, PowerShell or Monitor tool. Row numbers follow the order in <code>hooks.json</code>.</p>
+          <p>13 hook registrations, 12 scripts. On by default, from three of them: the destructive-command deny, the blind-edit check, the local log, and the lesson load, which is silent when there are no lessons. Three rules only warn, and a warning is a stderr line with exit 0, which the model never sees. Seven checks wait for a switch: six registrations and the wrong-repository lock in row 01. A shell call means the Bash, PowerShell or Monitor tool. Row numbers follow the order in <code>hooks.json</code>. One more hook is not in this table: the optional <code>ci-extras</code> plugin registers <code>hooks/<wbr>companion-preference.mjs</code> on Skill calls. It logs a call that names one of four skills and allows it, unless the key <code>continuous_improvement.<wbr>companion_preference</code> in <code>~/.claude/settings.json</code> is <code>strict-companions</code>.</p>
           <div class="wide">
           <table class="inst">
             <thead><tr><th scope="col">Hook</th><th scope="col">What it does</th><th scope="col">Default</th><th scope="col">Switch</th><th scope="col">Cost</th></tr></thead>
@@ -1111,92 +1111,85 @@ Destructive Bash gates EVERY call — clearance is not cached.
                 <td data-l="Switch">(a) and (b): none. (c): <code>CI_GATEGUARD_FILE_GATE=off</code>, or <code>strict</code> for a fact list on every first edit. (d): <code>CI_GATEGUARD_TARGET_LOCK=block</code>. <code>CI_GATEGUARD_EXCLUDE</code> skips (c) and (d) for matching path fragments.</td>
                 <td data-l="Cost">1 process per edit or shell call. A deny reason to the model: about 300 characters for (a), two lines for (c).</td>
               </tr>
-              <tr data-hook="02" data-summary="Logs a Skill call for four named skills, then allows it." data-event="PreToolUse" data-state="on" data-file="hooks/companion-preference.mjs">
-                <th scope="row"><i class="m" aria-hidden="true"></i> <span class="no">02</span><span class="ev">PreToolUse</span> <code>hooks/<wbr>companion-preference.mjs</code></th>
-                <td data-l="What it does">Acts only when a Skill call names <code>tdd-workflow</code>, <code>verification-loop</code>, <code>context-budget</code> or <code>ralph</code> bare or with a <code>ci:</code> prefix: logs one row and allows the call. A plugin-namespaced name is not matched.</td>
-                <td data-l="Default"><span class="st">logs, allows</span></td>
-                <td data-l="Switch">Not an environment variable: the key <code>continuous_improvement.<wbr>companion_preference</code> in <code>~/.claude/settings.json</code>. The value <code>strict-companions</code> denies.</td>
-                <td data-l="Cost">1 process per Skill call. Writes <code>companion-preference.jsonl</code>.</td>
-              </tr>
-              <tr data-hook="03" data-summary="Flags pushes to main and commits of more than 15 staged files." data-event="PreToolUse" data-state="warn" data-file="hooks/hook-pack.mjs">
-                <th scope="row"><i class="m warn" aria-hidden="true"></i> <span class="no">03</span><span class="ev">PreToolUse</span> <code>hooks/<wbr>hook-pack.mjs</code></th>
+              <tr data-hook="02" data-summary="Flags pushes to main and commits of more than 15 staged files." data-event="PreToolUse" data-state="warn" data-file="hooks/hook-pack.mjs">
+                <th scope="row"><i class="m warn" aria-hidden="true"></i> <span class="no">02</span><span class="ev">PreToolUse</span> <code>hooks/<wbr>hook-pack.mjs</code></th>
                 <td data-l="What it does">Flags <code>git push</code> to <code>main</code>, <code>master</code> or <code>release/*</code>, and <code>git commit</code> with more than 15 staged files (Exhibit B).</td>
                 <td data-l="Default"><span class="st">warn only</span></td>
                 <td data-l="Switch"><code>CI_HOOKPACK_GATE=block</code>, <code>warn</code> or <code>off</code>.</td>
                 <td data-l="Cost">1 process per shell call, plus <code>git</code> on push and commit commands.</td>
               </tr>
-              <tr data-hook="04" data-summary="Flags changes to the files that wire the guardrails." data-event="PreToolUse" data-state="warn" data-file="hooks/config-guard.mjs">
-                <th scope="row"><i class="m warn" aria-hidden="true"></i> <span class="no">04</span><span class="ev">PreToolUse</span> <code>hooks/<wbr>config-guard.mjs</code></th>
+              <tr data-hook="03" data-summary="Flags changes to the files that wire the guardrails." data-event="PreToolUse" data-state="warn" data-file="hooks/config-guard.mjs">
+                <th scope="row"><i class="m warn" aria-hidden="true"></i> <span class="no">03</span><span class="ev">PreToolUse</span> <code>hooks/<wbr>config-guard.mjs</code></th>
                 <td data-l="What it does">Flags a call that would change a file that wires the guardrails (<code>.claude/settings.json</code>, <code>.mcp.json</code>, <code>hooks.json</code>, the hooks and plugin directories) or run a mutating <code>claude plugin</code>, <code>claude mcp</code> or <code>claude config</code> command.</td>
                 <td data-l="Default"><span class="st">warn only</span></td>
                 <td data-l="Switch"><code>CI_CONFIG_GUARD=block</code>, <code>warn</code> or <code>off</code>. <code>CI_CONFIG_GUARD_ALLOW=true</code> lets one call through.</td>
                 <td data-l="Cost">1 process per edit or shell call.</td>
               </tr>
-              <tr data-hook="05" data-summary="Writes one redacted row per tool call to the local log." data-event="PostToolUse" data-state="on" data-file="bin/observe.mjs">
-                <th scope="row"><i class="m" aria-hidden="true"></i> <span class="no">05</span><span class="ev">PostToolUse</span> <code>bin/<wbr>observe.mjs</code></th>
+              <tr data-hook="04" data-summary="Writes one redacted row per tool call to the local log." data-event="PostToolUse" data-state="on" data-file="bin/observe.mjs">
+                <th scope="row"><i class="m" aria-hidden="true"></i> <span class="no">04</span><span class="ev">PostToolUse</span> <code>bin/<wbr>observe.mjs</code></th>
                 <td data-l="What it does">Appends one redacted row per tool call to the local log (Exhibit D).</td>
                 <td data-l="Default"><span class="st">on, logs</span></td>
                 <td data-l="Switch">None.</td>
                 <td data-l="Cost">1 process per tool call. Writes <code>observations.jsonl</code>, rotated at 10,000 rows, and <code>project.json</code>.</td>
               </tr>
-              <tr data-hook="06" data-summary="Suggests a skill when a prompt matches one of 5 patterns." data-event="UserPromptSubmit" data-state="off" data-file="hooks/route-prompt.mjs">
-                <th scope="row"><i class="m off" aria-hidden="true"></i> <span class="no">06</span><span class="ev">UserPromptSubmit</span> <code>hooks/<wbr>route-prompt.mjs</code></th>
+              <tr data-hook="05" data-summary="Suggests a skill when a prompt matches one of 5 patterns." data-event="UserPromptSubmit" data-state="off" data-file="hooks/route-prompt.mjs">
+                <th scope="row"><i class="m off" aria-hidden="true"></i> <span class="no">05</span><span class="ev">UserPromptSubmit</span> <code>hooks/<wbr>route-prompt.mjs</code></th>
                 <td data-l="What it does">Tests the prompt against 5 patterns and suggests a skill on the first match.</td>
                 <td data-l="Default"><span class="st">off</span></td>
                 <td data-l="Switch"><code>CI_ROUTE_PROMPT=1</code> turns it on. <code>CI_ROUTE_PROMPT_DISABLE=1</code> forces it off.</td>
                 <td data-l="Cost">1 process per prompt. On: a short reminder on a match. Writes <code>route-prompt.jsonl</code>, one row per prompt with no prompt text.</td>
               </tr>
-              <tr data-hook="07" data-summary="Injects the top 3 log search hits, once per session." data-event="UserPromptSubmit" data-state="off" data-file="hooks/recall-briefing.mjs">
-                <th scope="row"><i class="m off" aria-hidden="true"></i> <span class="no">07</span><span class="ev">UserPromptSubmit</span> <code>hooks/<wbr>recall-briefing.mjs</code></th>
+              <tr data-hook="06" data-summary="Injects the top 3 log search hits, once per session." data-event="UserPromptSubmit" data-state="off" data-file="hooks/recall-briefing.mjs">
+                <th scope="row"><i class="m off" aria-hidden="true"></i> <span class="no">06</span><span class="ev">UserPromptSubmit</span> <code>hooks/<wbr>recall-briefing.mjs</code></th>
                 <td data-l="What it does">Once per session, on the first prompt of 12 or more characters that matches the log, injects the top 3 search hits.</td>
                 <td data-l="Default"><span class="st">off</span></td>
                 <td data-l="Switch"><code>CI_RECALL_BRIEFING=1</code>.</td>
                 <td data-l="Cost">1 process per prompt. On: one reminder per session (533 characters in our capture).</td>
               </tr>
-              <tr data-hook="08" data-summary="Prints your recorded lessons at session start." data-event="SessionStart" data-state="on" data-file="hooks/session.mjs">
-                <th scope="row"><i class="m" aria-hidden="true"></i> <span class="no">08</span><span class="ev">SessionStart</span> <code>hooks/<wbr>session.mjs</code></th>
+              <tr data-hook="07" data-summary="Prints your recorded lessons at session start." data-event="SessionStart" data-state="on" data-file="hooks/session.mjs">
+                <th scope="row"><i class="m" aria-hidden="true"></i> <span class="no">07</span><span class="ev">SessionStart</span> <code>hooks/<wbr>session.mjs</code></th>
                 <td data-l="What it does">Prints this repository's and the global recorded lessons at confidence 0.5 or higher into context (Exhibit F), and a status line to stderr.</td>
                 <td data-l="Default"><span class="st">on, silent with no lessons</span></td>
                 <td data-l="Switch"><code>CI_INSTINCT_LOAD=off</code>.</td>
                 <td data-l="Cost">1 process per session start, resume, <code>/clear</code> and compaction. At most 10 lessons and 1,500 characters.</td>
               </tr>
-              <tr data-hook="09" data-summary="Prints one reminder line to stderr." data-event="SessionEnd" data-state="warn" data-file="hooks/session.mjs">
-                <th scope="row"><i class="m warn" aria-hidden="true"></i> <span class="no">09</span><span class="ev">SessionEnd</span> <code>hooks/<wbr>session.mjs</code></th>
+              <tr data-hook="08" data-summary="Prints one reminder line to stderr." data-event="SessionEnd" data-state="warn" data-file="hooks/session.mjs">
+                <th scope="row"><i class="m warn" aria-hidden="true"></i> <span class="no">08</span><span class="ev">SessionEnd</span> <code>hooks/<wbr>session.mjs</code></th>
                 <td data-l="What it does">Prints one reminder line to stderr.</td>
                 <td data-l="Default"><span class="st">stderr only</span></td>
                 <td data-l="Switch">None.</td>
                 <td data-l="Cost">1 process per session end.</td>
               </tr>
-              <tr data-hook="10" data-summary="Sends back long replies that lack three fixed headings." data-event="Stop" data-state="off" data-file="hooks/three-section-close.mjs">
-                <th scope="row"><i class="m off" aria-hidden="true"></i> <span class="no">10</span><span class="ev">Stop</span> <code>hooks/<wbr>three-section-close.mjs</code></th>
+              <tr data-hook="09" data-summary="Sends back long replies that lack three fixed headings." data-event="Stop" data-state="off" data-file="hooks/three-section-close.mjs">
+                <th scope="row"><i class="m off" aria-hidden="true"></i> <span class="no">09</span><span class="ev">Stop</span> <code>hooks/<wbr>three-section-close.mjs</code></th>
                 <td data-l="What it does">Sends back any reply of 600 or more characters that lacks three fixed headings. It checks headings, not evidence: a house style. It reads the reply from a Claude Code transcript, so it works on Claude Code only.</td>
                 <td data-l="Default"><span class="st">off</span></td>
                 <td data-l="Switch"><code>CI_THREE_SECTION_CLOSE=1</code> turns it on. <code>CI_THREE_SECTION_<wbr>CLOSE_DISABLED=1</code> forces it off.</td>
                 <td data-l="Cost">1 process per turn end. On: a 359-character block reason and a rewritten reply. Writes one row per turn end with a reply to <code>~/.claude/hook-telemetry/</code>.</td>
               </tr>
-              <tr data-hook="11" data-summary="Scores recent tool calls against the goal in task_plan.md." data-event="Stop" data-state="warn" data-file="hooks/goal-drift-stop.mjs">
-                <th scope="row"><i class="m warn" aria-hidden="true"></i> <span class="no">11</span><span class="ev">Stop</span> <code>hooks/<wbr>goal-drift-stop.mjs</code></th>
+              <tr data-hook="10" data-summary="Scores recent tool calls against the goal in task_plan.md." data-event="Stop" data-state="warn" data-file="hooks/goal-drift-stop.mjs">
+                <th scope="row"><i class="m warn" aria-hidden="true"></i> <span class="no">10</span><span class="ev">Stop</span> <code>hooks/<wbr>goal-drift-stop.mjs</code></th>
                 <td data-l="What it does">Scores the last 30 logged tool calls for the repository against keywords from <code>## Goal</code> in <code>task_plan.md</code>. Without a goal file it warns of nothing and only records <code>no-goal</code> in its state file. In block mode it reads the reply from a Claude Code transcript, so the block is shown to work on Claude Code only.</td>
                 <td data-l="Default"><span class="st">warn only</span></td>
                 <td data-l="Switch"><code>CI_GOAL_DRIFT_GATE=block</code>, <code>warn</code> or <code>off</code>.</td>
                 <td data-l="Cost">1 process per turn end. Rewrites <code>goal-drift-state.json</code> at every turn end unless off.</td>
               </tr>
-              <tr data-hook="12" data-summary="Suggests distilling a Workflow run after a passing verify." data-event="Stop" data-state="off" data-file="hooks/workflow-distill.mjs">
-                <th scope="row"><i class="m off" aria-hidden="true"></i> <span class="no">12</span><span class="ev">Stop</span> <code>hooks/<wbr>workflow-distill.mjs</code></th>
+              <tr data-hook="11" data-summary="Suggests distilling a Workflow run after a passing verify." data-event="Stop" data-state="off" data-file="hooks/workflow-distill.mjs">
+                <th scope="row"><i class="m off" aria-hidden="true"></i> <span class="no">11</span><span class="ev">Stop</span> <code>hooks/<wbr>workflow-distill.mjs</code></th>
                 <td data-l="What it does">After a Workflow run followed by a passing verify, suggests the <code>ci_distill_from_workflow</code> tool. The suggestion goes to stderr even when on.</td>
                 <td data-l="Default"><span class="st">off</span></td>
                 <td data-l="Switch"><code>CI_WORKFLOW_DISTILL_<wbr>NUDGE=on</code>.</td>
                 <td data-l="Cost">1 process per turn end.</td>
               </tr>
-              <tr data-hook="13" data-summary="Runs your typecheck at turn end and returns the failing lines." data-event="Stop" data-state="off" data-file="hooks/typecheck-stop.mjs">
-                <th scope="row"><i class="m off" aria-hidden="true"></i> <span class="no">13</span><span class="ev">Stop</span> <code>hooks/<wbr>typecheck-stop.mjs</code></th>
+              <tr data-hook="12" data-summary="Runs your typecheck at turn end and returns the failing lines." data-event="Stop" data-state="off" data-file="hooks/typecheck-stop.mjs">
+                <th scope="row"><i class="m off" aria-hidden="true"></i> <span class="no">12</span><span class="ev">Stop</span> <code>hooks/<wbr>typecheck-stop.mjs</code></th>
                 <td data-l="What it does">Runs the project typecheck when a TypeScript file changed and returns the failing lines (Exhibit C).</td>
                 <td data-l="Default"><span class="st">off</span></td>
                 <td data-l="Switch"><code>CI_TYPECHECK_GATE=block</code>, <code>warn</code> or <code>off</code>.</td>
                 <td data-l="Cost">1 process per turn end. On: your typecheck's run time, with a 25 second cap.</td>
               </tr>
-              <tr data-hook="14" data-summary="Adds a query-cost reminder when database paths changed." data-event="Stop" data-state="off" data-file="hooks/query-cost-nudge.mjs">
-                <th scope="row"><i class="m off" aria-hidden="true"></i> <span class="no">14</span><span class="ev">Stop</span> <code>hooks/<wbr>query-cost-nudge.mjs</code></th>
+              <tr data-hook="13" data-summary="Adds a query-cost reminder when database paths changed." data-event="Stop" data-state="off" data-file="hooks/query-cost-nudge.mjs">
+                <th scope="row"><i class="m off" aria-hidden="true"></i> <span class="no">13</span><span class="ev">Stop</span> <code>hooks/<wbr>query-cost-nudge.mjs</code></th>
                 <td data-l="What it does">When <code>.sql</code>, <code>.prisma</code>, <code>migrations/</code>, <code>db/</code>, <code>schema.*</code> or <code>drizzle</code> paths changed, adds a query-cost reminder once per session.</td>
                 <td data-l="Default"><span class="st">off</span></td>
                 <td data-l="Switch"><code>CI_QUERY_COST_NUDGE=on</code>.</td>
@@ -1206,11 +1199,11 @@ Destructive Bash gates EVERY call — clearance is not cached.
           </table>
           </div>
           <h3 style="margin-top:18px">How the switches read.</h3>
-          <p>Every switch but one is an environment variable, set in the shell your agent starts from or, on Claude Code, in a settings file's <code>env</code> block. Where a <code>CI_*</code> switch has an older <code>CLAUDE_*</code> name, such as <code>CLAUDE_TYPECHECK_GATE</code> or <code>CLAUDE_CI_HOOKPACK_GATE</code>, either name works. When both are set, the older name wins. The captures on this page use the older names. Values are read without case, and an unknown value falls back to the default. One exception: <code>CI_THREE_SECTION_<wbr>CLOSE_DISABLED</code> must be exactly <code>1</code>.</p>
+          <p>Every switch is an environment variable, set in the shell your agent starts from or, on Claude Code, in a settings file's <code>env</code> block. Where a <code>CI_*</code> switch has an older <code>CLAUDE_*</code> name, such as <code>CLAUDE_TYPECHECK_GATE</code> or <code>CLAUDE_CI_HOOKPACK_GATE</code>, either name works. When both are set, the older name wins. The captures on this page use the older names. Values are read without case, and an unknown value falls back to the default. One exception: <code>CI_THREE_SECTION_<wbr>CLOSE_DISABLED</code> must be exactly <code>1</code>.</p>
           <h3 style="margin-top:18px">Also in the bundle, not hooks.</h3>
           <ul class="plain">
             <li><b>An MCP server</b>, registered by the plugin and local to your machine: 19 tools for search, lessons, goal checks and planning files.</li>
-            <li><b>19 skills, 24 commands, 3 agents.</b> Prose the model reads on request. Only the hooks, the MCP server and the command-line tools execute.</li>
+            <li><b>18 skills, 22 commands, 3 agents.</b> Prose the model reads on request. Only the hooks, the MCP server and the command-line tools execute.</li>
             <li><b><code>ci-reconcile</code></b>: git ground truth as a command with an exit code (Exhibit G).</li>
             <li><b>A GitHub Action</b>, <code>naimkatiman/<wbr>continuous-improvement@v3</code>: lints an agent transcript in CI and outputs a score from 0 to 100.</li>
           </ul>
@@ -1444,7 +1437,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
         <li data-cost="1" data-label="Session start"><b>1</b>Session start, and session end</li>
         <li data-cost="2" data-label="Each prompt"><b>2</b>Each prompt (both exit at once when off)</li>
         <li data-cost="1" data-label="Read, Grep, Glob"><b>1</b>Read, Grep, Glob, any MCP tool</li>
-        <li data-cost="2" data-label="Skill"><b>2</b>Skill</li>
+        <li data-cost="1" data-label="Skill"><b>1</b>Skill (2 with the optional ci-extras plugin)</li>
         <li data-cost="3" data-label="Edit, Write"><b>3</b>Edit, Write</li>
         <li data-cost="4" data-label="Shell call"><b>4</b>Bash, PowerShell, Monitor</li>
         <li data-cost="5" data-label="Turn end"><b>5</b>Each turn end (all exit at once when off)</li>
@@ -1458,13 +1451,13 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
         <div class="drawer">
           <ul class="plain">
             <li><b>Session start:</b> nothing when the repository has no lesson at 0.5 or above. Otherwise a header and up to 10 lines, 1,500 characters at most, about 375 tokens (Exhibit F).</li>
-            <li><b>Skill and command listing:</b> 30 names with descriptions. <code class="nb">claude plugin details</code> projected the always-on cost at about 4,500 tokens on Claude Code v2.1.325 for an earlier set of 41 names (before <code>be-ambitious</code> was added and <code>token-budget-advisor</code>, <code>strategic-compact</code>, <code>state-reconciliation</code>, <code>recovery-classification</code>, <code>worktree-safety</code>, <code>workspace-surface-audit</code> and <code>ralph</code> were retired, the last two with their commands, and before the <code>/swarm</code> and <code>/learn-eval</code> commands were retired), MCP tools not counted, and counts <code>agents/README.md</code> as a fourth agent.</li>
+            <li><b>Skill and command listing:</b> 28 names with descriptions. <code class="nb">claude plugin details</code> projected the always-on cost at about 4,500 tokens on Claude Code v2.1.325 for an earlier set of 41 names (before <code>be-ambitious</code> was added and <code>token-budget-advisor</code>, <code>strategic-compact</code>, <code>state-reconciliation</code>, <code>recovery-classification</code>, <code>worktree-safety</code>, <code>workspace-surface-audit</code> and <code>ralph</code> were retired, the last two with their commands, and before the <code>/swarm</code> and <code>/learn-eval</code> commands were retired), MCP tools not counted, and counts <code>agents/README.md</code> as a fourth agent.</li>
             <li><b>MCP tool definitions:</b> 19 tools, 8,279 characters (about 2,070 tokens), unless your client defers tool schemas.</li>
             <li><b>Agent listing:</b> 3 agents, 574 characters.</li>
             <li><b>A denied call:</b> the deny reason. About 300 characters for a destructive command, two lines for a blind edit.</li>
             <li><b>Everything else:</b> nothing until you switch it on.</li>
           </ul>
-          <p class="note">The counts are Claude Code's, where the plugin registers all 14. One start per matching registration. A call denied before it runs starts one fewer, because there is nothing to log. The Skill and Monitor rows are derived from the hook matchers, not observed. No millisecond figure is given: none was measured. Each start costs your machine's Node startup time plus the hook's own work. Token figures are characters divided by four. No tokenizer was run.</p>
+          <p class="note">The counts are Claude Code's, where the plugin registers all 13. One start per matching registration. A call denied before it runs starts one fewer, because there is nothing to log. The Skill and Monitor rows are derived from the hook matchers, not observed. No millisecond figure is given: none was measured. Each start costs your machine's Node startup time plus the hook's own work. Token figures are characters divided by four. No tokenizer was run.</p>
         </div>
       </details>
     </div>
@@ -1486,7 +1479,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
               <tr><th scope="row">…/observations.jsonl</th><td>The tool-call log. One row per call: time, tool, the first 500 characters of input and 200 of output, redacted by pattern. Rotated at 10,000 rows, and the 10 newest archives are kept.</td><td data-l="Written">After every tool call that completes</td></tr>
               <tr><th scope="row">…/project.json</th><td>The directory name and the project root path.</td><td data-l="Written">With the log</td></tr>
               <tr><th scope="row">…/&lt;id&gt;.yaml<br>~/.claude/instincts/<wbr>global/&lt;id&gt;.yaml</th><td>A lesson: trigger, confidence, dates, body. The <code>global</code> directory holds lessons for every repository. Drafts from the distill tools go to <code>…/drafts/</code>.</td><td data-l="Written">When a lesson is recorded</td></tr>
-              <tr><th scope="row">…/companion-preference.jsonl</th><td>One row per matching Skill call.</td><td data-l="Written">On a Skill call for one of four skills</td></tr>
+              <tr><th scope="row">…/companion-preference.jsonl</th><td>One row per matching Skill call.</td><td data-l="Written">On a Skill call for one of four skills, where the optional <code>ci-extras</code> plugin is installed</td></tr>
               <tr><th scope="row">…/goal-drift-state.json</th><td>The last drift status, score and action.</td><td data-l="Written">At every turn end, unless the drift gate is off</td></tr>
               <tr><th scope="row">…/sessions/&lt;session-id&gt;/<wbr>gateguard-session.json</th><td>Files cleared through the file gate, with times, including files the log showed were read.</td><td data-l="Written">When the file gate records a clearance</td></tr>
               <tr><th scope="row">…/route-prompt.jsonl<br>…/recall-briefing-session.json<br>…/workflow-distill-state.json<br>…/query-cost-nudge/</th><td>State for four hooks that are off by default. <code>route-prompt.jsonl</code> holds one row per prompt, with no prompt text.</td><td data-l="Written">By those hooks</td></tr>
@@ -1531,7 +1524,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
         <li><details><summary>The blind-edit check trusts the log.</summary><p>A listing that prints a file's name counts as a look, and with no log for the project yet every edit is allowed.</p></details></li>
         <li><details><summary>Lessons are notes.</summary><p>Confidence is a number on a file. <code>ci_reinforce</code> raises it by 0.15 or lowers it by 0.1, up to 0.9. No code applies a lesson.</p></details></li>
         <li><details><summary>The skills are prose.</summary><p>The project's own <a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/audits/2026-11-20-frontier-model-audit.md">audit</a> marked 10 of the 28 skills for retirement, 4 to merge and 14 to slim. Seven of the 10 have been retired since: <code>token-budget-advisor</code>, <code>strategic-compact</code>, <code>state-reconciliation</code>, <code>recovery-classification</code>, <code>worktree-safety</code>, <code>workspace-surface-audit</code> and <code>ralph</code>. The <code>/workspace-surface-audit</code> and <code>/ralph</code> commands were retired with their skills. The audit also marked 4 commands for retirement. Three have been retired: <code>/ralph</code>, and <code>/swarm</code> and <code>/learn-eval</code>, which had no skill of the same name.</p></details></li>
-        <li><details><summary>Two commands need a clone.</summary><p><code>/harvest</code> and <code>/companion-preference</code> run <code class="nb">node bin/…</code> from the repository root, which neither install sets up.</p></details></li>
+        <li><details><summary>Two commands need a clone.</summary><p><code>/harvest</code>, and <code>/companion-preference</code> of the optional <code>ci-extras</code> plugin, run <code class="nb">node bin/…</code> from the repository root, which neither install sets up.</p></details></li>
         <li><details><summary>No Node, no hooks.</summary><p>Every registration calls <code>node</code>. Without it on your PATH the registrations fail and no rule runs.</p></details></li>
         <li><details><summary>Not tested on macOS.</summary><p>CI runs Linux. The captures on this page ran on Windows 11. No dated eval compares sessions with and without the plugin, so this page does not say it improves results.</p></details></li>
           </ul>
@@ -1576,7 +1569,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
             <div><dt>Claude Code: everything, kept installed</dt><dd><code>claude plugin disable <span class="nb">continuous-improvement</span><wbr>@<span class="nb">continuous-improvement</span></code></dd></div>
             <div><dt>Claude Code: remove</dt><dd><code>/plugin uninstall <span class="nb">continuous-improvement</span><wbr>@<span class="nb">continuous-improvement</span></code> Then delete <code>~/.claude/instincts/</code> and <code class="nb">~/.claude/hook-telemetry/</code> yourself.</dd></div>
             <div><dt>Claude Code: update</dt><dd><code>claude plugin marketplace update <span class="nb">continuous-improvement</span></code> Then <code>claude plugin update <span class="nb">continuous-improvement</span><wbr>@<span class="nb">continuous-improvement</span></code>. The new version loads in your next session.</dd></div>
-            <div><dt>Claude Code through npm</dt><dd><code>npx <span class="nb">continuous-improvement</span> install</code> Installs the logger, 2 skills and 9 commands into <code>~/.claude</code>. With <code class="nb">--mode expert</code> it also registers the session hook and writes an MCP server entry into <code>~/.claude/settings.json</code>. Whether current Claude Code loads a server from that file was not verified. It installs none of the guard hooks, so <code>/verify-install</code> reports the missing guard on this path. Do not run both paths against the same <code>~/.claude</code>.</dd></div>
+            <div><dt>Claude Code through npm</dt><dd><code>npx <span class="nb">continuous-improvement</span> install</code> Installs the logger, 2 skills and 8 commands into <code>~/.claude</code>. With <code class="nb">--mode expert</code> it also registers the session hook and writes an MCP server entry into <code>~/.claude/settings.json</code>. Whether current Claude Code loads a server from that file was not verified. It installs none of the guard hooks, so <code>/verify-install</code> reports the missing guard on this path. Do not run both paths against the same <code>~/.claude</code>.</dd></div>
             <div><dt>Any other agent: install</dt><dd><code>npx <span class="nb">continuous-improvement</span> install <span class="nb">--target</span> codex <span class="nb">--hooks</span></code> Installs the hooks for that agent, and writes or prints the MCP server step. Without <code class="nb">--hooks</code>, <code class="nb">--target</code> writes a rules file only. Every agent, its tier and what it cannot do: <a href="#agents">Agents</a>.</dd></div>
             <div><dt>Any other agent: remove</dt><dd><code>npx <span class="nb">continuous-improvement</span> install <span class="nb">--uninstall</span> <span class="nb">--target</span> codex</code> Run it in the same project: it removes what <code class="nb">--hooks</code> recorded. A vendor <code class="nb">mcp add</code> has its own undo.</dd></div>
           </dl>
@@ -1611,7 +1604,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
   <section class="colo" aria-labelledby="h-col">
     <h2 class="vh" id="h-col">Colophon</h2>
     <ul class="colophon">
-      <li><span class="v">19</span><span class="k">Bundled skills</span></li>
+      <li><span class="v">18</span><span class="k">Bundled skills</span></li>
       <li><span class="v">0</span><span class="k">Runtime deps</span></li>
       <li><span class="v">5,133</span><span class="k">Tests in the suite</span></li>
       <li><span class="v">MIT</span><span class="k">License</span></li>

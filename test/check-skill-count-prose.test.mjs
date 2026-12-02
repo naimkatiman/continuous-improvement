@@ -54,17 +54,18 @@ function goodDocs() {
 describe("check-skill-count-prose — deriveCounts", () => {
     // The default plugin's skills only: the optional plugin's are under extras/
     // and are not in this count.
-    // The featured skill, proceed-with-the-recommendation, is one of them now,
-    // so the default plugin has none.
-    it("derives 19 total / no featured / 6 tier-1 / 11 tier-2 / next 20 from the live repo", () => {
+    // The featured skill, proceed-with-the-recommendation, and the one
+    // tier: companion skill, superpowers, are both there now, so the default
+    // plugin has neither.
+    it("derives 18 total / no featured / 6 tier-1 / 11 tier-2 / no companion / next 19 from the live repo", () => {
         const c = deriveCounts(REPO_ROOT);
-        assert.equal(c.total, 19, `expected total 19, got ${c.total}`);
+        assert.equal(c.total, 18, `expected total 18, got ${c.total}`);
         assert.equal(c.core, 1);
         assert.equal(c.featured, 0);
         assert.equal(c.tier1, 6);
         assert.equal(c.tier2, 11);
-        assert.equal(c.companion, 1);
-        assert.equal(c.next, 20);
+        assert.equal(c.companion, 0);
+        assert.equal(c.next, 19);
     });
     it("derives the breakdown from frontmatter on a fixture", () => {
         const root = setupSkillRepo({ feat: "featured", a: "1", b: "2", c: "2", d: "companion" });

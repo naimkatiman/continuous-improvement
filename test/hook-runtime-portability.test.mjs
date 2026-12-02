@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { hashProjectRoot } from "../lib/gateguard-state.mjs";
-import { getPluginHooksConfig, getToolNames } from "../lib/plugin-metadata.mjs";
+import { getExtrasHooksConfig, getPluginHooksConfig, getToolNames } from "../lib/plugin-metadata.mjs";
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const REPO_ROOT = join(__dirname, "..");
 const SESSION_HOOK = join(REPO_ROOT, "hooks", "session.mjs");
@@ -131,7 +131,11 @@ describe("plugin-managed hook runtime portability", () => {
         assert.equal(matcherFor("hook-pack.mjs"), "Bash|PowerShell|Monitor");
         assert.equal(matcherFor("config-guard.mjs"), "Bash|PowerShell|Monitor|Edit|MultiEdit|Write|NotebookEdit");
         assert.equal(matcherFor("gateguard.mjs"), "Bash|PowerShell|Monitor|Edit|MultiEdit|Write|NotebookEdit");
-        assert.equal(matcherFor("companion-preference.mjs"), "Skill");
+        // companion-preference is registered by the optional ci-extras plugin.
+        assert.deepEqual(preToolUse.filter((candidate) => candidate.hooks.some((hook) => hook.command.includes("companion-preference"))), []);
+        const extrasPreToolUse = getExtrasHooksConfig().hooks.PreToolUse ?? [];
+        assert.deepEqual(extrasPreToolUse.map((candidate) => candidate.matcher), ["Skill"]);
+        assert.deepEqual(extrasPreToolUse.flatMap((candidate) => candidate.hooks.map((hook) => hook.command)), ['node "${CLAUDE_PLUGIN_ROOT}/hooks/companion-preference.mjs"']);
         // An entry that names a shell tool must name all three. Monitor's
         // { command } runs in the same shell as Bash.
         for (const entry of preToolUse) {
@@ -155,17 +159,18 @@ describe("plugin-managed hook runtime portability", () => {
             : new RegExp(matcher).test(name);
         return test(toolName) || (toolName === "Monitor" && test("Bash"));
     }
-    function preToolUseScriptsFor(toolName) {
-        const preToolUse = getPluginHooksConfig().hooks.PreToolUse ?? [];
+    function preToolUseScriptsFor(toolName, config = getPluginHooksConfig()) {
+        const preToolUse = config.hooks.PreToolUse ?? [];
         return preToolUse
             .filter((entry) => matcherMatches(entry.matcher, toolName))
             .flatMap((entry) => entry.hooks.map((hook) => /\/hooks\/([\w-]+)\.mjs"/.exec(hook.command)?.[1] ?? hook.command));
     }
-    // gateguard can deny only the file tools and the shell tools, and
-    // companion-preference acts only on Skill. A read-only call spawns no
-    // PreToolUse process; the observer on PostToolUse still sees every tool.
+    // gateguard can deny only the file tools and the shell tools. A read-only
+    // call spawns no PreToolUse process, and neither does a Skill call: the one
+    // hook that acts on Skill, companion-preference, is registered by the
+    // optional ci-extras plugin. The observer on PostToolUse still sees every tool.
     it("spawns a PreToolUse hook only for the tools it can act on", () => {
-        for (const toolName of ["Read", "Grep", "Glob", "mcp__memory__create_entities"]) {
+        for (const toolName of ["Read", "Grep", "Glob", "Skill", "mcp__memory__create_entities"]) {
             assert.deepEqual(preToolUseScriptsFor(toolName), [], `${toolName} must match no PreToolUse group`);
         }
         for (const toolName of ["Edit", "Write"]) {
@@ -174,13 +179,23 @@ describe("plugin-managed hook runtime portability", () => {
         for (const toolName of ["Bash", "PowerShell", "Monitor"]) {
             assert.deepEqual(preToolUseScriptsFor(toolName), ["gateguard", "hook-pack", "config-guard"], toolName);
         }
-        assert.deepEqual(preToolUseScriptsFor("Skill"), ["companion-preference"]);
+    });
+    it("the optional plugin spawns its one PreToolUse hook on a Skill call and on nothing else", () => {
+        const extras = getExtrasHooksConfig();
+        assert.deepEqual(Object.keys(extras), ["hooks"]);
+        assert.deepEqual(Object.keys(extras.hooks), ["PreToolUse"]);
+        assert.deepEqual(preToolUseScriptsFor("Skill", extras), ["companion-preference"]);
+        for (const toolName of ["Read", "Edit", "Write", "Bash", "PowerShell", "Monitor", "mcp__memory__create_entities"]) {
+            assert.deepEqual(preToolUseScriptsFor(toolName, extras), [], `${toolName} must match no ci-extras group`);
+        }
     });
     it("gives hooks enough time to start on a loaded Windows host", () => {
-        for (const [event, entries] of Object.entries(getPluginHooksConfig().hooks)) {
-            for (const entry of entries) {
-                for (const hook of entry.hooks) {
-                    assert.ok(hook.timeout >= 15, `${event} hook has an unsafe ${hook.timeout}s timeout: ${hook.command}`);
+        for (const config of [getPluginHooksConfig(), getExtrasHooksConfig()]) {
+            for (const [event, entries] of Object.entries(config.hooks)) {
+                for (const entry of entries) {
+                    for (const hook of entry.hooks) {
+                        assert.ok(hook.timeout >= 15, `${event} hook has an unsafe ${hook.timeout}s timeout: ${hook.command}`);
+                    }
                 }
             }
         }

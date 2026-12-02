@@ -130,7 +130,7 @@ npx continuous-improvement install --target codex --hooks --dry-run
 <details>
 <summary><b>What <code>--dry-run</code> prints</b></summary>
 
-<p><img src="assets/readme/demo-install-dry-run.svg" width="640" alt="The installer dry run for Gemini CLI, run through npx, lists the runtime copy, the settings.json, the GEMINI.md file and the 19 skills it would write, notes that Gemini CLI runs no hooks in an untrusted folder and copies no commands, names the three optional skills it leaves out, and ends with nothing written."></p>
+<p><img src="assets/readme/demo-install-dry-run.svg" width="640" alt="The installer dry run for Gemini CLI, run through npx, lists the runtime copy, the settings.json, the GEMINI.md file and the 18 skills it would write, notes that Gemini CLI runs no hooks in an untrusted folder and copies no commands, names the four optional skills it leaves out, and ends with nothing written."></p>
 
 </details>
 
@@ -217,7 +217,7 @@ Everything else:
 - **Some agents fail open.** There, a hook that crashes or times out lets the call through ([docs/AGENT-SUPPORT.md](docs/AGENT-SUPPORT.md)).
 - **Every hook is a process start.** One Node process per hook call: on Claude Code, 4 for a shell command and 5 at each turn end. The plugin's always-on listing was projected at about 4,500 tokens on Claude Code v2.1.325, MCP tools not counted ([What it costs on Claude Code](docs/claude-code.md#what-it-costs-on-claude-code)).
 - **Hooks need `node` on `PATH`.** Without it no hook runs and nothing is denied. CI runs Linux on Node 18, 20 and 22, the captures in this README were taken on Windows 11, and macOS has no CI job.
-- **Two commands need a clone of this repository.** `/harvest` and `/companion-preference` run `node bin/<script>.mjs` from the current directory, and the plugin bundle does not ship those two scripts: clone the repository (`git clone https://github.com/naimkatiman/continuous-improvement`) and run the command from inside it.
+- **Two commands need a clone of this repository.** `/harvest`, and `/companion-preference` of the optional `ci-extras` plugin, run `node bin/<script>.mjs` from the current directory, and no plugin bundle ships those two scripts: clone the repository (`git clone https://github.com/naimkatiman/continuous-improvement`) and run the command from inside it.
 
 ## Unattended runs and CI
 
@@ -230,7 +230,7 @@ Nobody reads a debug log in an unattended run, so set the rules you want to `blo
 - **Discipline.** What is refused and logged, every hook with its default, switch and cost, every environment variable: [docs/discipline.md](docs/discipline.md)
 - **Memory and the MCP server.** The log, the search, lessons and every MCP tool: [docs/memory.md](docs/memory.md)
 - **Claude Code.** Two install paths, update, uninstall, cost, what Claude Code already does, companions, troubleshooting: [docs/claude-code.md](docs/claude-code.md)
-- **Skills.** The plugin ships **19 skills**: 1 core + 6 tier-1 + 11 tier-2 + 1 always-bundled companion. Each with the code behind it: [docs/skills.md](docs/skills.md). When to use each: [docs/skill-use-cases.md](docs/skill-use-cases.md). Adding a 20th skill: [the recipe in CONTRIBUTING.md](CONTRIBUTING.md#evolution--adding-a-new-skill)
+- **Skills.** The plugin ships **18 skills**: 1 core + 6 tier-1 + 11 tier-2. Each with the code behind it: [docs/skills.md](docs/skills.md). When to use each: [docs/skill-use-cases.md](docs/skill-use-cases.md). Adding a 19th skill: [the recipe in CONTRIBUTING.md](CONTRIBUTING.md#evolution--adding-a-new-skill)
 - **Commands.** Every slash command and command-line tool: [docs/commands.md](docs/commands.md)
 - **Contributing, releases, security.** [CONTRIBUTING.md](CONTRIBUTING.md) covers architecture, tests and adding a skill. Releases follow [docs/RELEASING.md](docs/RELEASING.md), and the `@v3` tag policy is in [CONTRIBUTING.md § Release](CONTRIBUTING.md#release). Background on the 7 Laws is in [docs/philosophy.md](docs/philosophy.md). Reporting a vulnerability: [SECURITY.md](SECURITY.md). To report a bug, [open an issue](https://github.com/naimkatiman/continuous-improvement/issues) with the one-line output of `/verify-install` or `ci doctor`.
 

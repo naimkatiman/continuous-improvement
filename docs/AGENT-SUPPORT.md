@@ -23,7 +23,7 @@ A blind edit is an edit of an existing file that this conversation's tool-call l
 | Agent | Tier | Blocks a destructive command | Lessons at session start | Install | Cannot |
 |---|---|---|---|---|---|
 | Claude Code | full | yes, in every permission mode | yes | `/plugin marketplace add naimkatiman/continuous-improvement`, then `/plugin install continuous-improvement@continuous-improvement` | Nothing is lost. The npm installer wires no guard for Claude Code, so use the plugin. |
-| Codex CLI | full | yes, after you trust each hook in /hooks | yes | `npx continuous-improvement install --target codex --hooks` | Hooks stay off until trusted. Hosted tools bypass hooks. No Skill tool, so companion-preference is not wired. |
+| Codex CLI | full | yes, after you trust each hook in /hooks | yes | `npx continuous-improvement install --target codex --hooks` | Hooks stay off until trusted. Hosted tools bypass hooks. No Skill tool, so companion-preference, the hook of the optional ci-extras plugin, is not wired. |
 | Gemini CLI | full | yes, in a trusted folder | yes | `npx continuous-improvement install --target gemini --hooks` | No CLI command lists the hooks it loaded from settings.json; only `/hooks panel` inside a session does. |
 | Qwen Code | full | yes, once you approve the project hooks or trust the folder | yes | `npx continuous-improvement install --target qwen --hooks` | `$ARGUMENTS` is not substituted in commands. The prompt hook also fires on tool results. |
 | Cursor | full | yes (3.x) | yes | `npx continuous-improvement install --target cursor --hooks` | Cloud agents run no session hooks. 2.5.26 has no prompt context. Stray output from a hook stops every tool call on 3.x. The Cursor CLI is not covered. |
@@ -69,7 +69,7 @@ A blind edit is an edit of an existing file that this conversation's tool-call l
 - Checked against: installed binary
 - Install: `npx continuous-improvement install --target codex --hooks`
 - Then: Open /hooks in Codex and trust each hook. Add the printed MCP block to .codex/config.toml; it and .codex/hooks.json load only in a trusted project. `--scope user --run` writes ~/.codex/hooks.json and runs `codex mcp add` instead.
-- Cannot: Hooks stay off until trusted. Hosted tools bypass hooks. No Skill tool, so companion-preference is not wired.
+- Cannot: Hooks stay off until trusted. Hosted tools bypass hooks. No Skill tool, so companion-preference, the hook of the optional ci-extras plugin, is not wired.
 - Source: Research Codex CLI 0.171 hook_pre_tool (skeptic: corrected; permissionDecision deny, exit 2 and empty-stdout allow hold) and hook_session_start (plain stdout); matrix row Codex CLI 0.171.
 
 ### Gemini CLI

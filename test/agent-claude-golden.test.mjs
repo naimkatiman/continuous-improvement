@@ -38,7 +38,11 @@ import { KNOB_ALIASES } from "../lib/agent-env.mjs";
 import { hashProjectRoot } from "../lib/gateguard-state.mjs";
 const REPO_ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const FIXTURE_PATH = join(REPO_ROOT, "fixtures", "agent-hooks", "claude.json");
-const PLUGIN_HOOKS_JSON = join(REPO_ROOT, "plugins", "continuous-improvement", "hooks", "hooks.json");
+// Both plugins of the marketplace register hooks: the default one, and the
+// optional ci-extras, which registers companion-preference on Skill calls.
+// Every script either of them wires is built to hooks/ or bin/ at the
+// repository root, which is where the goldens run it.
+const PLUGIN_HOOKS_JSON = ["continuous-improvement", "ci-extras"].map((plugin) => join(REPO_ROOT, "plugins", plugin, "hooks", "hooks.json"));
 const RECORD = process.env.CI_RECORD_GOLDENS === "1";
 const STEP_TIMEOUT_MS = 30_000;
 const IGNORE_CASE = process.platform === "win32";
@@ -261,14 +265,16 @@ const ENABLED_MODE = {
     "hooks/query-cost-nudge.mjs": { CLAUDE_QUERY_COST_NUDGE: "on" },
 };
 function wiredHooks() {
-    const wiring = JSON.parse(readFileSync(PLUGIN_HOOKS_JSON, "utf8"));
     const wired = [];
-    for (const [event, groups] of Object.entries(wiring.hooks)) {
-        for (const group of groups) {
-            for (const hook of group.hooks) {
-                const script = /\$\{CLAUDE_PLUGIN_ROOT\}\/([^"]+)"/.exec(hook.command)?.[1];
-                assert.ok(script, `unrecognised hook command in hooks.json: ${hook.command}`);
-                wired.push({ script, event });
+    for (const hooksJson of PLUGIN_HOOKS_JSON) {
+        const wiring = JSON.parse(readFileSync(hooksJson, "utf8"));
+        for (const [event, groups] of Object.entries(wiring.hooks)) {
+            for (const group of groups) {
+                for (const hook of group.hooks) {
+                    const script = /\$\{CLAUDE_PLUGIN_ROOT\}\/([^"]+)"/.exec(hook.command)?.[1];
+                    assert.ok(script, `unrecognised hook command in ${hooksJson}: ${hook.command}`);
+                    wired.push({ script, event });
+                }
             }
         }
     }

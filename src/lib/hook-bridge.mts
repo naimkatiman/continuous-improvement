@@ -77,8 +77,9 @@ const FILE_TOOLS = ["Edit", "Write", "apply_patch"];
  * The scripts the bridge runs, from the plugin's own table (hooks/hooks.json,
  * getPluginHooksConfig). PreToolUse: each group's scripts with the Claude tools
  * its matcher names; a group that names file tools also takes patches, as the
- * install planner renders it for Codex. The Skill group (companion-preference)
- * routes Claude Code companion plugins, so it is Claude-only. Stop: the two
+ * install planner renders it for Codex. The Skill hook (companion-preference)
+ * routes Claude Code companion plugins: it is registered by the optional
+ * ci-extras plugin, is not in that table, and is Claude-only. Stop: the two
  * gates that continue a turn on their own evidence; three-section-close reads
  * the Claude transcript, and workflow-distill and query-cost-nudge never
  * continue a non-Claude turn (plan PR 9). A test keeps this in step with the

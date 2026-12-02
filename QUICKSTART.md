@@ -34,7 +34,6 @@ What is on after this step:
 - recorded lessons at session start ([`hooks/session.mjs`](hooks/session.mjs)), where your agent has a session hook. It stays silent until a lesson exists. The agents that get lessons another way, or not at all, are named under [the loop table](README.md#the-loop)
 - an MCP server, written by the install or added by the step it printed. Its MCP tools (19 of them, all named `ci_*`) search the log, save lessons and hold a goal
 - a goal-drift check at turn end, on agents with a turn-end hook. By default it rewrites `goal-drift-state.json` and writes a debug-log line on drift, and never reaches the model
-- on Claude Code only, a hook that appends a row to `companion-preference.jsonl` when a `Skill` call names one of four skills by its bare name or with a `ci:` prefix (a plugin-namespaced name is not matched)
 
 Every other hook refuses nothing and sends the model nothing until you set its switch. The full table is in [docs/discipline.md](docs/discipline.md#what-turns-on-what-it-costs-how-to-turn-it-off).
 

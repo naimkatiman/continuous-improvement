@@ -40,7 +40,6 @@ const COMMAND_FILES = [
     "planning-with-files.md",
     "release-train.md",
     "seven-laws.md",
-    "superpowers.md",
     "verify-install.md",
 ];
 // The commands of this installer that belong to the optional plugin
@@ -48,9 +47,7 @@ const COMMAND_FILES = [
 // plugins/ci-extras/commands when --extras is given, or when the file is
 // already in ~/.claude/commands from an earlier install; a fresh install
 // leaves it out. A name does nothing here until the optional plugin carries
-// its file, so one that is also in COMMAND_FILES has not moved yet: the commit
-// that moves the command takes it out of COMMAND_FILES and leaves it here.
-// proceed-with-the-recommendation.md has moved; superpowers.md has not.
+// its file. Both have moved, so neither is in COMMAND_FILES.
 // A moved name never goes in RETIRED_COMMAND_FILES, which every install deletes.
 const EXTRAS_COMMAND_FILES = [
     "proceed-with-the-recommendation.md",
