@@ -1210,7 +1210,7 @@ Destructive Bash gates EVERY call — clearance is not cached.
           <h3 style="margin-top:18px">Also in the bundle, not hooks.</h3>
           <ul class="plain">
             <li><b>An MCP server</b>, registered by the plugin and local to your machine: 19 tools for search, lessons, goal checks and planning files.</li>
-            <li><b>21 skills, 25 commands, 3 agents.</b> Prose the model reads on request. Only the hooks, the MCP server and the command-line tools execute.</li>
+            <li><b>19 skills, 24 commands, 3 agents.</b> Prose the model reads on request. Only the hooks, the MCP server and the command-line tools execute.</li>
             <li><b><code>ci-reconcile</code></b>: git ground truth as a command with an exit code (Exhibit G).</li>
             <li><b>A GitHub Action</b>, <code>naimkatiman/<wbr>continuous-improvement@v3</code>: lints an agent transcript in CI and outputs a score from 0 to 100.</li>
           </ul>
@@ -1458,7 +1458,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
         <div class="drawer">
           <ul class="plain">
             <li><b>Session start:</b> nothing when the repository has no lesson at 0.5 or above. Otherwise a header and up to 10 lines, 1,500 characters at most, about 375 tokens (Exhibit F).</li>
-            <li><b>Skill and command listing:</b> 32 names with descriptions. <code class="nb">claude plugin details</code> projected the always-on cost at about 4,500 tokens on Claude Code v2.1.325 for an earlier set of 41 names (before <code>be-ambitious</code> was added and <code>token-budget-advisor</code>, <code>strategic-compact</code>, <code>state-reconciliation</code>, <code>recovery-classification</code>, <code>worktree-safety</code>, <code>workspace-surface-audit</code> and <code>ralph</code> were retired, the last two with their commands, and before the <code>/swarm</code> and <code>/learn-eval</code> commands were retired), MCP tools not counted, and counts <code>agents/README.md</code> as a fourth agent.</li>
+            <li><b>Skill and command listing:</b> 30 names with descriptions. <code class="nb">claude plugin details</code> projected the always-on cost at about 4,500 tokens on Claude Code v2.1.325 for an earlier set of 41 names (before <code>be-ambitious</code> was added and <code>token-budget-advisor</code>, <code>strategic-compact</code>, <code>state-reconciliation</code>, <code>recovery-classification</code>, <code>worktree-safety</code>, <code>workspace-surface-audit</code> and <code>ralph</code> were retired, the last two with their commands, and before the <code>/swarm</code> and <code>/learn-eval</code> commands were retired), MCP tools not counted, and counts <code>agents/README.md</code> as a fourth agent.</li>
             <li><b>MCP tool definitions:</b> 19 tools, 8,279 characters (about 2,070 tokens), unless your client defers tool schemas.</li>
             <li><b>Agent listing:</b> 3 agents, 574 characters.</li>
             <li><b>A denied call:</b> the deny reason. About 300 characters for a destructive command, two lines for a blind edit.</li>
@@ -1576,7 +1576,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
             <div><dt>Claude Code: everything, kept installed</dt><dd><code>claude plugin disable <span class="nb">continuous-improvement</span><wbr>@<span class="nb">continuous-improvement</span></code></dd></div>
             <div><dt>Claude Code: remove</dt><dd><code>/plugin uninstall <span class="nb">continuous-improvement</span><wbr>@<span class="nb">continuous-improvement</span></code> Then delete <code>~/.claude/instincts/</code> and <code class="nb">~/.claude/hook-telemetry/</code> yourself.</dd></div>
             <div><dt>Claude Code: update</dt><dd><code>claude plugin marketplace update <span class="nb">continuous-improvement</span></code> Then <code>claude plugin update <span class="nb">continuous-improvement</span><wbr>@<span class="nb">continuous-improvement</span></code>. The new version loads in your next session.</dd></div>
-            <div><dt>Claude Code through npm</dt><dd><code>npx <span class="nb">continuous-improvement</span> install</code> Installs the logger, 2 skills and 10 commands into <code>~/.claude</code>. With <code class="nb">--mode expert</code> it also registers the session hook and writes an MCP server entry into <code>~/.claude/settings.json</code>. Whether current Claude Code loads a server from that file was not verified. It installs none of the guard hooks, so <code>/verify-install</code> reports the missing guard on this path. Do not run both paths against the same <code>~/.claude</code>.</dd></div>
+            <div><dt>Claude Code through npm</dt><dd><code>npx <span class="nb">continuous-improvement</span> install</code> Installs the logger, 2 skills and 9 commands into <code>~/.claude</code>. With <code class="nb">--mode expert</code> it also registers the session hook and writes an MCP server entry into <code>~/.claude/settings.json</code>. Whether current Claude Code loads a server from that file was not verified. It installs none of the guard hooks, so <code>/verify-install</code> reports the missing guard on this path. Do not run both paths against the same <code>~/.claude</code>.</dd></div>
             <div><dt>Any other agent: install</dt><dd><code>npx <span class="nb">continuous-improvement</span> install <span class="nb">--target</span> codex <span class="nb">--hooks</span></code> Installs the hooks for that agent, and writes or prints the MCP server step. Without <code class="nb">--hooks</code>, <code class="nb">--target</code> writes a rules file only. Every agent, its tier and what it cannot do: <a href="#agents">Agents</a>.</dd></div>
             <div><dt>Any other agent: remove</dt><dd><code>npx <span class="nb">continuous-improvement</span> install <span class="nb">--uninstall</span> <span class="nb">--target</span> codex</code> Run it in the same project: it removes what <code class="nb">--hooks</code> recorded. A vendor <code class="nb">mcp add</code> has its own undo.</dd></div>
           </dl>
@@ -1611,7 +1611,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
   <section class="colo" aria-labelledby="h-col">
     <h2 class="vh" id="h-col">Colophon</h2>
     <ul class="colophon">
-      <li><span class="v">21</span><span class="k">Bundled skills</span></li>
+      <li><span class="v">19</span><span class="k">Bundled skills</span></li>
       <li><span class="v">0</span><span class="k">Runtime deps</span></li>
       <li><span class="v">5,133</span><span class="k">Tests in the suite</span></li>
       <li><span class="v">MIT</span><span class="k">License</span></li>

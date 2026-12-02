@@ -24,7 +24,7 @@ import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parseHookArgs, parseLedger, planAgentInstall, recordInstall, toLedgerFile } from "../lib/agent-install-plans.mjs";
 import { installRuntime, runHookInstall, runHookUninstall } from "../lib/install-runtime.mjs";
-import { SKILL_EXPORT_AGENTS, SKILL_MARK, parseSkillSource, planSkillExport, readSkillCatalog, renderExportedSkill, } from "../lib/skill-export.mjs";
+import { SKILL_EXPORT_AGENTS, SKILL_MARK, parseSkillSource, planSkillExport, readExtrasCatalog, readSkillCatalog, renderExportedSkill, } from "../lib/skill-export.mjs";
 const REPO_ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const INSTALL = join(REPO_ROOT, "bin", "install.mjs");
 const VERSION = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8")).version;
@@ -86,7 +86,12 @@ describe("the skill catalog", () => {
         const skillDirs = readdirSync(join(bundle, "skills"), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
         assert.deepEqual(catalog.skills.map((entry) => entry.name), skillDirs);
         assert.deepEqual(catalog.commands.map((entry) => entry.name), readdirSync(join(bundle, "commands")).filter((file) => file.endsWith(".md")).map((file) => file.slice(0, -3)).sort());
-        assert.ok(catalog.skills.length > 20 && catalog.commands.length > 20);
+        // A floor, so an empty or half-read bundle does not pass. The skills that
+        // moved to the optional plugin still count toward it: the two catalogs are
+        // read from the same package, and the default one alone keeps its own floor.
+        const optional = readExtrasCatalog(REPO_ROOT, catalog);
+        assert.ok(catalog.skills.length + optional.skills.length > 20 && catalog.commands.length > 20);
+        assert.ok(catalog.skills.length > 15, `the default plugin has ${catalog.skills.length} skills`);
     });
     it("ships be-ambitious as a skill every agent can read: a same-name command, its credit kept, and no Claude-only tool it would need", () => {
         const catalog = readSkillCatalog(REPO_ROOT);

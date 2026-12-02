@@ -9,5 +9,11 @@ frontmatter. The build groups them into sections; this file is rendered from
 those declarations so the table of contents cannot drift from the actual
 skill set on disk.
 
+## Featured companion
+- `proceed-with-the-recommendation` ⭐ — Walks the list of recommendations or suggestions the agent gave in its previous turn, in the original order: restate and tag each item, route it to a skill or an inline fallback, verify it before the next one, reflect at the end, and close with three sections (done, next, recommendation). Use when the user approves that list or plan or gives it the green light, for example go ahead, do all of it, or yes do it. Not when the previous turn held no list. It holds a destructive step the user has not named and asks. Standalone, with inline fallbacks. Guidance for all 7 Laws.
+
 ## Tier 1 — beginner-mode pairing
 - `model-forward` — A stance for deciding how much scaffolding to keep: prefer what the host agent has built in over a custom skill or hook that duplicates it, confirm the current model still has a weakness before adding a workaround for it, and propose retiring a stale guardrail to the user instead of removing it yourself. Use when deciding whether a skill, hook or wrapper is still needed, or when a skill's instructions conflict with harness docs or current practice. Not a license to skip verification or any other law. Guidance for all 7 Laws.
+
+## Tier 2 — expert-mode add-ons
+- `wild-risa-balance` — Shapes a recommendation list so bold options and safe ones do not compete in one flat list. The agent writes exactly 2 WILD bets on top and at least 5 RISA safe items below, or 3 to 5 plain items for a beginner, then waits for the operator's go before acting. Use when writing a list of 3 or more recommendations, or when a plan looks too cautious or too speculative. Not for carrying the list out. Guidance for Law 2 (Plan Is Sacred), with no hook behind it.

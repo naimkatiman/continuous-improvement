@@ -63,7 +63,7 @@ This command follows the `/superpowers` routing table and uses, where installed:
 - `superpowers:subagent-driven-development` for two-stage review
 - `superpowers:finishing-a-development-branch` for merge decisions
 - `deploy-receipt` (CI-bundled) for production verification
-- `proceed-with-the-recommendation` orchestrator to walk the plan's PR list
+- `proceed-with-the-recommendation` orchestrator to walk the plan's PR list, when `ci-extras` is installed
 
 ## Anti-patterns this command refuses
 

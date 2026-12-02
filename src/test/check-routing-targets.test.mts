@@ -7,6 +7,7 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  ORCHESTRATOR_SKILL_PATH,
   checkRoutingTargets,
   discoverBundledSkills,
   extractRoutingTargets,
@@ -23,6 +24,7 @@ function setupRepo(): string {
   const root = mkdtempSync(join(tmpdir(), "routing-targets-test-"));
   mkdirSync(join(root, PLUGIN_SKILLS), { recursive: true });
   mkdirSync(join(root, "skills"), { recursive: true });
+  mkdirSync(join(root, "extras", "skills"), { recursive: true });
   return root;
 }
 
@@ -49,10 +51,7 @@ function writeOrchestrator(root: string, tableRows: string[]): void {
     "Smallest check that proves correctness.",
     "",
   ].join("\n");
-  writeFileSync(
-    join(root, "skills", "proceed-with-the-recommendation.md"),
-    body,
-  );
+  writeFileSync(join(root, ORCHESTRATOR_SKILL_PATH), body);
 }
 
 function writeOptionalCompanions(root: string, companions: string[]): void {
@@ -316,6 +315,26 @@ describe("check-routing-targets — CLI", () => {
         assert.match(e.stderr ?? "", /"gamma"/);
       }
       assert.ok(exited, "CLI should have exited non-zero on drift");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("check-routing-targets — where the orchestrator skill is read from", () => {
+  it("is the optional plugin's source, extras/skills/proceed-with-the-recommendation.md", () => {
+    assert.equal(ORCHESTRATOR_SKILL_PATH, "extras/skills/proceed-with-the-recommendation.md");
+  });
+
+  it("does not read a copy left under the root skills/ folder", () => {
+    const root = setupRepo();
+    try {
+      writeOptionalCompanions(root, []);
+      writeFileSync(
+        join(root, "skills", "proceed-with-the-recommendation.md"),
+        "### Routing Table (with Inline Fallbacks)\n\n| Recommendation type | Preferred skill | Inline fallback |\n|---|---|---|\n| X | `not-anywhere` | y |\n",
+      );
+      assert.throws(() => checkRoutingTargets(root), /ENOENT/);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

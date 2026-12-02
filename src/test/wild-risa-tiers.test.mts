@@ -23,13 +23,13 @@ interface LiteralCheck {
 }
 
 const WILD_RISA_MIRRORS: MirrorPair = {
-  source: "skills/wild-risa-balance.md",
-  pluginMirror: "plugins/continuous-improvement/skills/wild-risa-balance/SKILL.md",
+  source: "extras/skills/wild-risa-balance.md",
+  pluginMirror: "plugins/ci-extras/skills/wild-risa-balance/SKILL.md",
 };
 
 const PROCEED_MIRRORS: MirrorPair = {
-  source: "skills/proceed-with-the-recommendation.md",
-  pluginMirror: "plugins/continuous-improvement/skills/proceed-with-the-recommendation/SKILL.md",
+  source: "extras/skills/proceed-with-the-recommendation.md",
+  pluginMirror: "plugins/ci-extras/skills/proceed-with-the-recommendation/SKILL.md",
 };
 
 const WILD_RISA_LITERALS: ReadonlyArray<LiteralCheck> = [

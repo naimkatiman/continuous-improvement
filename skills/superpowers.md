@@ -65,7 +65,7 @@ Check this table before starting a task. It is the recommended order, and follow
 
 ## Four-Source Routing Table
 
-Find the row that matches the task and use the first skill in its chain that is installed. Order = preference order. Items prefixed with `ci:` are bundled in this plugin (`ci:tdd-workflow` is the `tdd-workflow` skill); others are namespaced by their installed plugin name. "The dispatcher" in this file means the agent reading this table. No program does the routing.
+Find the row that matches the task and use the first skill in its chain that is installed. Order = preference order. Items prefixed with `ci:` are bundled in this plugin (`ci:tdd-workflow` is the `tdd-workflow` skill); others are namespaced by their installed plugin name. `ci-extras:` is this marketplace's optional plugin, which is not installed by default. "The dispatcher" in this file means the agent reading this table. No program does the routing.
 
 | Trigger | Law | Preferred → Fallback chain |
 |---|---|---|
@@ -84,8 +84,8 @@ Find the row that matches the task and use the first skill in its chain that is 
 | Pre-review checklist before requesting review | 4 | `superpowers:requesting-code-review` → `agent-skills:code-review-and-quality` |
 | Respond to reviewer feedback | 4 | `superpowers:receiving-code-review` |
 | Verify deployed SHA matches merge SHA | 4 | `ci:deploy-receipt` (only source) |
-| Run autonomous PRD loop | 6 | `oh-my-claudecode:ralph` → the story loop in the first row of `ci:proceed-with-the-recommendation`'s routing table |
-| Audit-then-execute production fix sweep | all | `ci:proceed-with-the-recommendation` (only source) |
+| Run autonomous PRD loop | 6 | `oh-my-claudecode:ralph` → the story loop in the first row of `ci-extras:proceed-with-the-recommendation`'s routing table |
+| Audit-then-execute production fix sweep | all | `ci-extras:proceed-with-the-recommendation` (only source) |
 | Spec-first contract before implementation | 2 | `agent-skills:spec-driven-development` (only source) |
 | Source-first reading before writing | 1 | `agent-skills:source-driven-development` (only source) |
 | Curate the right context window | 1 | `agent-skills:context-engineering` → `ci:context-budget` |
@@ -128,7 +128,7 @@ Valid values:
 | Value | Behavior |
 |---|---|
 | `"ci-first"` (default) | Unchanged from the routing tables above. For the four rows listed below, use the bundled skill. |
-| `"companions-first"` | For the four rows listed below, use the companion first, and the bundled skill only if the companion plugin is not installed. The hook prints a one-line advisory naming the companion and allows the call. CI-only rows (`ci:gateguard`, `ci:deploy-receipt`, `ci:proceed-with-the-recommendation`) are unaffected because no companion exists. |
+| `"companions-first"` | For the four rows listed below, use the companion first, and the bundled skill only if the companion plugin is not installed. The hook prints a one-line advisory naming the companion and allows the call. CI-only rows (`ci:gateguard`, `ci:deploy-receipt`, `ci-extras:proceed-with-the-recommendation`) are unaffected because no companion exists. |
 | `"strict-companions"` | Same rows, and the bundled route is refused: `hooks/companion-preference.mjs` denies a `Skill` call to the bundled skill. The deny reason names the companion when its plugin is installed, or the install line when it is not. Then use the companion, install it, or change the flag. The hook refuses the bundled call. It does not check that the companion ran. See "Runtime enforcement" for the calls it cannot see. |
 
 ### Which rows the override affects
@@ -156,7 +156,7 @@ Two hooks run the same under every value of the flag:
 Two pieces of guidance also stay as written. They are text the agent reads, with no hook behind them:
 
 - The six dispatcher commitments listed in the `/superpowers` command (subagent-driven-development default, parallel fan-out routing, TDD RED-GREEN-REFACTOR, worktree isolation, finishing-a-development-branch before push, distinct Obra/CI variants)
-- Phase 0 P-MAG in `proceed-with-the-recommendation` (Law 5 + Law 7)
+- Phase 0 P-MAG in `proceed-with-the-recommendation` (Law 5 + Law 7), when `ci-extras` is installed
 
 The flag only changes which of two skills to use for the four rows above.
 

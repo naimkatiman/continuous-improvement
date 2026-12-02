@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { checkRoutingTargets, discoverBundledSkills, extractRoutingTargets, loadOptionalCompanions, } from "../bin/check-routing-targets.mjs";
+import { ORCHESTRATOR_SKILL_PATH, checkRoutingTargets, discoverBundledSkills, extractRoutingTargets, loadOptionalCompanions, } from "../bin/check-routing-targets.mjs";
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const REPO_ROOT = join(__dirname, "..");
 const CHECKER = join(REPO_ROOT, "bin", "check-routing-targets.mjs");
@@ -14,6 +14,7 @@ function setupRepo() {
     const root = mkdtempSync(join(tmpdir(), "routing-targets-test-"));
     mkdirSync(join(root, PLUGIN_SKILLS), { recursive: true });
     mkdirSync(join(root, "skills"), { recursive: true });
+    mkdirSync(join(root, "extras", "skills"), { recursive: true });
     return root;
 }
 function writeBundled(root, name) {
@@ -38,7 +39,7 @@ function writeOrchestrator(root, tableRows) {
         "Smallest check that proves correctness.",
         "",
     ].join("\n");
-    writeFileSync(join(root, "skills", "proceed-with-the-recommendation.md"), body);
+    writeFileSync(join(root, ORCHESTRATOR_SKILL_PATH), body);
 }
 function writeOptionalCompanions(root, companions) {
     writeFileSync(join(root, "optional-companions.json"), JSON.stringify({
@@ -267,6 +268,22 @@ describe("check-routing-targets — CLI", () => {
                 assert.match(e.stderr ?? "", /"gamma"/);
             }
             assert.ok(exited, "CLI should have exited non-zero on drift");
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+});
+describe("check-routing-targets — where the orchestrator skill is read from", () => {
+    it("is the optional plugin's source, extras/skills/proceed-with-the-recommendation.md", () => {
+        assert.equal(ORCHESTRATOR_SKILL_PATH, "extras/skills/proceed-with-the-recommendation.md");
+    });
+    it("does not read a copy left under the root skills/ folder", () => {
+        const root = setupRepo();
+        try {
+            writeOptionalCompanions(root, []);
+            writeFileSync(join(root, "skills", "proceed-with-the-recommendation.md"), "### Routing Table (with Inline Fallbacks)\n\n| Recommendation type | Preferred skill | Inline fallback |\n|---|---|---|\n| X | `not-anywhere` | y |\n");
+            assert.throws(() => checkRoutingTargets(root), /ENOENT/);
         }
         finally {
             rmSync(root, { recursive: true, force: true });

@@ -11,7 +11,7 @@ argument-hint: "[one defect to fix, or the fix already on this branch]"
 
 # Ship
 
-Take one change from where it is now to a pull request that carries its own evidence, watch CI to a result, and merge only when that is allowed. One run ships one defect. For a stacked multi-PR rollout use `/release-train`. For a list of recommendations use `proceed-with-the-recommendation`.
+Take one change from where it is now to a pull request that carries its own evidence, watch CI to a result, and merge only when that is allowed. One run ships one defect. For a stacked multi-PR rollout use `/release-train`. For a list of recommendations use `proceed-with-the-recommendation` when `ci-extras` is installed.
 
 This skill is text the agent follows. Two bundled hooks back part of it when they are installed. With `CI_HOOKPACK_GATE=block`, `hooks/hook-pack.mjs` denies a direct `git push` to `main`, `master` or `release/*` and a commit that stages more than 15 files. By default it writes a debug-log line and refuses nothing. `hooks/gateguard.mjs` denies destructive shell commands such as a force push or `git reset --hard`. No hook checks anything else on this page.
 

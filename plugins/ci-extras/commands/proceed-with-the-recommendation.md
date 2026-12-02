@@ -36,7 +36,7 @@ Hard preconditions (the skill refuses `--once` and falls back to the full flow i
 - Item touches ≤3 files, ≤150 LOC, and none of `.github/`, `bin/`, `lib/`, `src/`, `third-party/`
 - Item is not destructive (no deploy, force-push, DB drop, secret rotation)
 
-Full behavior is defined in [`skills/proceed-with-the-recommendation.md`](../skills/proceed-with-the-recommendation.md) under § "Fast-Path: `--once` Mode".
+Full behavior is defined in [`extras/skills/proceed-with-the-recommendation.md`](../skills/proceed-with-the-recommendation.md) under § "Fast-Path: `--once` Mode".
 
 ## What happens
 
@@ -68,13 +68,13 @@ If none of those are installed, the skill still works — every routing row has 
 
 ## Skill file
 
-Full behavior is defined in [`skills/proceed-with-the-recommendation.md`](../skills/proceed-with-the-recommendation.md).
+Full behavior is defined in [`extras/skills/proceed-with-the-recommendation.md`](../skills/proceed-with-the-recommendation.md).
 
 ## Install standalone
 
 ```bash
 mkdir -p ~/.claude/skills/proceed-with-the-recommendation
-curl -L https://raw.githubusercontent.com/naimkatiman/continuous-improvement/main/skills/proceed-with-the-recommendation.md \
+curl -L https://raw.githubusercontent.com/naimkatiman/continuous-improvement/main/extras/skills/proceed-with-the-recommendation.md \
   -o ~/.claude/skills/proceed-with-the-recommendation/SKILL.md
 ```
 

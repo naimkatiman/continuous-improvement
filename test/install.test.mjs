@@ -18,11 +18,13 @@ const SHIP_SKILL_OWNER_FILE = ".continuous-improvement-owner";
 const ALL_COMMAND_FILES = [
     "continuous-improvement.md",
     "planning-with-files.md",
-    "proceed-with-the-recommendation.md",
     "discipline.md",
     "dashboard.md",
     "harvest.md",
 ];
+// Moved to the optional ci-extras plugin: a fresh install leaves it out, and
+// `install --extras` adds it (test/install-extras.test.mjs has the rules).
+const OPTIONAL_COMMAND_FILE = "proceed-with-the-recommendation.md";
 describe("installer", () => {
     let tempHome = "";
     before(() => {
@@ -172,11 +174,15 @@ describe("installer", () => {
         const commandPath = join(tempHome, ".claude", "commands", "planning-with-files.md");
         assert.ok(existsSync(commandPath), "planning-with-files command should be installed");
     });
-    it("installs all 6 command files in beginner mode", () => {
+    it("installs all 5 command files in beginner mode", () => {
         for (const commandFile of ALL_COMMAND_FILES) {
             const commandPath = join(tempHome, ".claude", "commands", commandFile);
             assert.ok(existsSync(commandPath), `${commandFile} should be installed`);
         }
+    });
+    it("leaves the optional plugin's command out of a fresh install", () => {
+        const commandPath = join(tempHome, ".claude", "commands", OPTIONAL_COMMAND_FILE);
+        assert.equal(existsSync(commandPath), false, `${OPTIONAL_COMMAND_FILE} is in ci-extras and needs --extras`);
     });
     it("installs the Node observer artifacts used by the hook command", () => {
         const observerJs = join(tempHome, ".claude", "instincts", "bin", "observe.mjs");

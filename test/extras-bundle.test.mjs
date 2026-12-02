@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, relative, sep } from "node:path";
-import { describe, it } from "node:test";
+import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { BUNDLES, CORE_BUNDLE, EXTRAS_BUNDLE, EXTRAS_PLUGIN_NAME, EXTRAS_SOURCE_DIR, PACKAGE_NAME, VERSION, getExtrasPluginManifest, } from "../lib/plugin-metadata.mjs";
+import { installRuntime } from "../lib/install-runtime.mjs";
 import { readExtrasCatalog, readSkillCatalog } from "../lib/skill-export.mjs";
 // The optional plugin, as the build wrote it into this repository. Every list
 // here is exact, so a skill or command that moves in (or a file the build
@@ -13,16 +15,34 @@ const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCE_ROOT = join(REPO_ROOT, EXTRAS_SOURCE_DIR);
 const EXTRAS_ROOT = join(REPO_ROOT, "plugins", EXTRAS_PLUGIN_NAME);
 const CORE_ROOT = join(REPO_ROOT, "plugins", PACKAGE_NAME);
-const EXTRAS_SKILLS = ["model-forward"];
-const EXTRAS_COMMANDS = ["model-forward"];
+const EXTRAS_SKILLS = ["model-forward", "proceed-with-the-recommendation", "wild-risa-balance"];
+const EXTRAS_COMMANDS = ["model-forward", "proceed-with-the-recommendation"];
+// scripts/README.md is the inventory verify:scripts-citation-drift reads; the
+// other three are what proceed-with-the-recommendation runs.
+const EXTRAS_SCRIPTS = [
+    "README.md",
+    "route-recommendation.mjs",
+    "route-recommendation.routes.json",
+    "scan-past-mistakes.mjs",
+];
 const EXTRAS_FILES = [
     ".claude-plugin/plugin.json",
     "LICENSE",
     "README.md",
     ...EXTRAS_COMMANDS.map((name) => `commands/${name}.md`),
+    ...EXTRAS_SCRIPTS.map((name) => `scripts/${name}`),
     "skills/README.md",
     ...EXTRAS_SKILLS.map((name) => `skills/${name}/SKILL.md`),
 ].sort();
+const tempDirs = [];
+after(() => {
+    for (const dir of tempDirs)
+        rmSync(dir, { recursive: true, force: true });
+});
+/** The `scripts/<file>` paths a text names under `${CLAUDE_PLUGIN_ROOT}`. */
+function pluginRootScripts(text) {
+    return [...text.matchAll(/\$\{CLAUDE_PLUGIN_ROOT\}\/(scripts\/[\w.-]+)/g)].map((match) => match[1]);
+}
 const RESTORE_COMMANDS = [
     `/plugin install ${EXTRAS_PLUGIN_NAME}@${PACKAGE_NAME}`,
     `npx ${PACKAGE_NAME} install --extras`,
@@ -88,6 +108,13 @@ describe("ci-extras: what the bundle holds", () => {
         assert.deepEqual(markdownNames(join(EXTRAS_ROOT, "commands")), EXTRAS_COMMANDS);
         assert.deepEqual(markdownNames(join(SOURCE_ROOT, "commands")), EXTRAS_COMMANDS);
     });
+    it("has exactly these scripts, each byte for byte from extras/scripts", () => {
+        assert.deepEqual(readdirSync(join(EXTRAS_ROOT, "scripts")).sort(), EXTRAS_SCRIPTS);
+        assert.deepEqual(readdirSync(join(SOURCE_ROOT, "scripts")).sort(), EXTRAS_SCRIPTS);
+        for (const name of EXTRAS_SCRIPTS) {
+            assert.deepEqual(readFileSync(join(EXTRAS_ROOT, "scripts", name)), readFileSync(join(SOURCE_ROOT, "scripts", name)), `bundled script drift: ${name}`);
+        }
+    });
     it("has no file beside the ones listed here", () => {
         assert.deepEqual(listFiles(EXTRAS_ROOT), EXTRAS_FILES);
     });
@@ -101,8 +128,13 @@ describe("ci-extras: what the bundle holds", () => {
         const left = [
             ...EXTRAS_SKILLS.map((name) => `skills/${name}.md`),
             ...EXTRAS_COMMANDS.map((name) => `commands/${name}.md`),
+            ...EXTRAS_SCRIPTS.filter((name) => name !== "README.md").map((name) => `scripts/${name}`),
         ].filter((path) => existsSync(join(REPO_ROOT, path)));
         assert.deepEqual(left, []);
+    });
+    it("has none of its scripts in the default bundle", () => {
+        const core = new Set(readdirSync(join(CORE_ROOT, "scripts")));
+        assert.deepEqual(EXTRAS_SCRIPTS.filter((name) => name !== "README.md" && core.has(name)), []);
     });
     it("is what the installers read as the optional catalog", () => {
         const extras = readExtrasCatalog(REPO_ROOT, readSkillCatalog(REPO_ROOT));
@@ -115,6 +147,64 @@ describe("ci-extras: what the bundle holds", () => {
         assert.doesNotMatch(readme, /repo root \(SKILL\.md/);
         for (const name of EXTRAS_SKILLS)
             assert.ok(readme.includes(`\`${name}\``), `${name} is not listed`);
+    });
+});
+// Claude Code sets CLAUDE_PLUGIN_ROOT to the root of the plugin a skill came
+// from, so a script a skill runs has to be in that skill's own plugin.
+describe("ci-extras: the scripts its skills run", () => {
+    function skillsAndCommands(pluginRoot) {
+        return listFiles(pluginRoot)
+            .filter((file) => /^(skills|commands)\/.+\.md$/.test(file))
+            .map((file) => ({ file, text: readFileSync(join(pluginRoot, file), "utf8") }));
+    }
+    it("proceed-with-the-recommendation names both of its scripts under the plugin root", () => {
+        const text = readFileSync(join(EXTRAS_ROOT, "skills", "proceed-with-the-recommendation", "SKILL.md"), "utf8");
+        assert.deepEqual([...new Set(pluginRootScripts(text))].sort(), [
+            "scripts/route-recommendation.mjs",
+            "scripts/scan-past-mistakes.mjs",
+        ]);
+    });
+    it("every script a skill or command of either plugin names under its plugin root is in that plugin", () => {
+        const missing = [];
+        let named = 0;
+        for (const pluginRoot of [CORE_ROOT, EXTRAS_ROOT]) {
+            for (const { file, text } of skillsAndCommands(pluginRoot)) {
+                for (const script of pluginRootScripts(text)) {
+                    named += 1;
+                    if (!existsSync(join(pluginRoot, script)))
+                        missing.push(`${toPosix(relative(REPO_ROOT, pluginRoot))}/${file} names ${script}`);
+                }
+            }
+        }
+        assert.ok(named > 2, "found no script named under a plugin root");
+        assert.deepEqual(missing, []);
+    });
+    it("the router script runs from the bundle and reads the routes file beside it", () => {
+        const routes = readJson(join(EXTRAS_ROOT, "scripts", "route-recommendation.routes.json"));
+        const listed = JSON.parse(execFileSync(process.execPath, [join(EXTRAS_ROOT, "scripts", "route-recommendation.mjs"), "--list", "--json"], {
+            encoding: "utf8",
+        }));
+        assert.ok(routes.rows.length > 0);
+        assert.equal(listed.rows.length, routes.rows.length);
+    });
+    it("the past-mistakes scan runs from the bundle against a project with nothing to find", () => {
+        const project = mkdtempSync(join(tmpdir(), "ci-opt-scan-"));
+        tempDirs.push(project);
+        const out = execFileSync(process.execPath, [join(EXTRAS_ROOT, "scripts", "scan-past-mistakes.mjs"), project, "--json"], { encoding: "utf8", env: { ...process.env, HOME: project, USERPROFILE: project } });
+        assert.equal(typeof JSON.parse(out), "object");
+    });
+    it("a runtime copy of this package has them beside the default scripts, for the exported copies of the skills", () => {
+        const instincts = mkdtempSync(join(tmpdir(), "ci-opt-live-rt-"));
+        tempDirs.push(instincts);
+        const rt = installRuntime(REPO_ROOT, instincts, "9.9.9");
+        const scripts = readdirSync(join(rt, "scripts")).sort();
+        assert.deepEqual(scripts, [...new Set([...readdirSync(join(REPO_ROOT, "scripts")), ...EXTRAS_SCRIPTS])].sort());
+        assert.deepEqual(readFileSync(join(rt, "scripts", "README.md")), readFileSync(join(REPO_ROOT, "scripts", "README.md")), "the runtime keeps the default plugin's index");
+        const extras = readExtrasCatalog(REPO_ROOT, readSkillCatalog(REPO_ROOT));
+        const named = [...extras.skills, ...extras.commands].flatMap((source) => pluginRootScripts(source.text));
+        assert.ok(named.length >= 2);
+        for (const script of named)
+            assert.ok(existsSync(join(rt, script)), `the runtime is missing ${script}`);
     });
 });
 describe("ci-extras: the manifests", () => {

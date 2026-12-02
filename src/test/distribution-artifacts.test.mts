@@ -29,6 +29,11 @@ const BUNDLED_SCRIPTS = join(
   "scripts",
 );
 
+// The optional plugin's bundle. Its sources under extras/ are not packed: the
+// installers read plugins/ci-extras.
+const EXTRAS_SOURCE_SCRIPTS = join(REPO_ROOT, "extras", "scripts");
+const EXTRAS_BUNDLE = join(REPO_ROOT, "plugins", "ci-extras");
+
 interface NpmPackFile {
   path: string;
 }
@@ -174,6 +179,13 @@ describe("distribution artifacts", () => {
     const packResult = packResults[0];
     assert.ok(packResult, "npm pack result must be present");
     const packedPaths = new Set(packResult.files.map((file) => file.path));
+    const extrasFiles = listRelativeFiles(EXTRAS_BUNDLE);
+    const extrasScripts = listRelativeFiles(EXTRAS_SOURCE_SCRIPTS);
+    assert.ok(extrasScripts.length > 0, "extras/scripts/ must contain distributable files");
+    for (const relPath of extrasScripts) {
+      assert.ok(extrasFiles.includes(`scripts/${relPath}`), `the optional bundle is missing scripts/${relPath}`);
+    }
+    assert.ok(extrasFiles.includes(".claude-plugin/plugin.json"), "the optional bundle has no manifest");
 
     const requiredPaths = [
       ...sourceFiles.flatMap((relPath) => [
@@ -182,6 +194,7 @@ describe("distribution artifacts", () => {
       ]),
       "skills/ship.md",
       "plugins/continuous-improvement/skills/ship/SKILL.md",
+      ...extrasFiles.map((relPath) => `plugins/ci-extras/${relPath}`),
     ];
     const missingPaths = requiredPaths.filter((relPath) => !packedPaths.has(relPath));
 
@@ -190,6 +203,12 @@ describe("distribution artifacts", () => {
       [],
       `npm package is missing required artifacts: ${missingPaths.join(", ")}`,
     );
+  });
+
+  it("packs nothing from extras/, the optional plugin's source root", () => {
+    const packResults = parseNpmPackResults(runNpm(["pack", "--dry-run", "--json", "--ignore-scripts"]));
+    const fromSource = packResults[0]!.files.map((file) => file.path).filter((path) => path.startsWith("extras/"));
+    assert.deepEqual(fromSource, []);
   });
 
   it("executes a bundled helper against the consumer working directory", () => {

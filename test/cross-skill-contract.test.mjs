@@ -23,21 +23,21 @@ const WILD_NEVER_AUTO_TRIGGER_LITERAL = "Never auto-trigger";
 // ----- Mirror tables -------------------------------------------------------
 const PROCEED_MIRRORS = [
     {
-        path: "skills/proceed-with-the-recommendation.md",
+        path: "extras/skills/proceed-with-the-recommendation.md",
         label: "source skill",
     },
     {
-        path: "plugins/continuous-improvement/skills/proceed-with-the-recommendation/SKILL.md",
+        path: "plugins/ci-extras/skills/proceed-with-the-recommendation/SKILL.md",
         label: "plugin mirror",
     },
 ];
 const WILD_MIRRORS = [
     {
-        path: "skills/wild-risa-balance.md",
+        path: "extras/skills/wild-risa-balance.md",
         label: "source skill",
     },
     {
-        path: "plugins/continuous-improvement/skills/wild-risa-balance/SKILL.md",
+        path: "plugins/ci-extras/skills/wild-risa-balance/SKILL.md",
         label: "plugin mirror",
     },
 ];

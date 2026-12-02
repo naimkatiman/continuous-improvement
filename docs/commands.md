@@ -4,9 +4,9 @@ This page lists every Claude Code slash command and every command-line tool in t
 
 ## Slash commands
 
-### All 25 commands, and what each one needs
+### All 24 commands, and what each one needs
 
-They are Claude Code commands: they ship in the plugin, and the npm installer writes 10 of them for Claude Code. Other agents get the skills, not these commands. The agents with no command files (Codex, GitHub Copilot CLI, Devin, Kiro, Goose and Amp) get the 11 commands without a same-name skill as skills. Each command's full name is `/continuous-improvement:<name>`. Type it when another plugin has a command with the same short name. "The 7 Laws" is the plugin's name for its research, plan, execute, verify, reflect, learn, iterate loop, written out in [SKILL.md](../SKILL.md).
+They are Claude Code commands: they ship in the plugin, and the npm installer writes 9 of them for Claude Code. Other agents get the skills, not these commands. The agents with no command files (Codex, GitHub Copilot CLI, Devin, Kiro, Goose and Amp) get the 11 commands without a same-name skill as skills. Each command's full name is `/continuous-improvement:<name>`. Type it when another plugin has a command with the same short name. "The 7 Laws" is the plugin's name for its research, plan, execute, verify, reflect, learn, iterate loop, written out in [SKILL.md](../SKILL.md).
 
 ```
 Memory and lessons
@@ -33,7 +33,6 @@ Planning and alignment
 /grill-me                         Interview you about a plan, one question at a time
 /grill-with-docs                  The same interview, updating CONTEXT.md and ADRs
 /roast                            Five-persona adversarial council: GO / RESHAPE / KILL
-/proceed-with-the-recommendation  Walk a prior recommendation list in order, verifying each item
 /handoff                          Compact the conversation into a handoff document
 
 Orchestration
@@ -45,11 +44,11 @@ Reference and setup
 /companion-preference             Summarize companion-preference hook telemetry                   [clone]
 ```
 
-All 25 ship in the plugin bundle. `[MCP]` means the command calls an MCP tool; the plugin install registers the server, so it works after the two-command install. `[clone]` means the command runs `node bin/<script>.mjs` from the current directory and the plugin bundle does not ship that script, so run the command from inside a clone of this repository.
+All 24 ship in the plugin bundle. `[MCP]` means the command calls an MCP tool; the plugin install registers the server, so it works after the two-command install. `[clone]` means the command runs `node bin/<script>.mjs` from the current directory and the plugin bundle does not ship that script, so run the command from inside a clone of this repository.
 
-One more command is in the optional `ci-extras` plugin, which nothing installs unless you ask: `model-forward`, which restates the model-forward stance. `/plugin install ci-extras@continuous-improvement` adds it, and its full name is `/ci-extras:model-forward`. The sources are in [`extras/`](../extras/README.md).
+Two more commands are in the optional `ci-extras` plugin, which nothing installs unless you ask: `proceed-with-the-recommendation`, which walks a prior recommendation list in order and verifies each item, and `model-forward`, which restates the model-forward stance. `/plugin install ci-extras@continuous-improvement` adds them, and their full names are `/ci-extras:proceed-with-the-recommendation` and `/ci-extras:model-forward`. The sources are in [`extras/`](../extras/README.md).
 
-The npm installer writes 10 of them: continuous-improvement, dashboard, discipline, harvest, planning-with-files, proceed-with-the-recommendation, release-train, seven-laws, superpowers and verify-install. Earlier versions also wrote `workspace-surface-audit.md`, `ralph.md`, `swarm.md` and `learn-eval.md`. The first two commands were retired with their skills, and `/swarm` and `/learn-eval` had no skill of the same name and were retired as commands. Both `install` and `install --uninstall` now delete the four files from `~/.claude/commands/` when they find them.
+The npm installer writes 9 of them: continuous-improvement, dashboard, discipline, harvest, planning-with-files, release-train, seven-laws, superpowers and verify-install. It used to write `proceed-with-the-recommendation` too. `npx continuous-improvement install --extras` writes that one from the optional plugin, and an install without the flag keeps and refreshes a copy an earlier install left in `~/.claude/commands/`. Earlier versions also wrote `workspace-surface-audit.md`, `ralph.md`, `swarm.md` and `learn-eval.md`. The first two commands were retired with their skills, and `/swarm` and `/learn-eval` had no skill of the same name and were retired as commands. Both `install` and `install --uninstall` now delete the four files from `~/.claude/commands/` when they find them.
 
 ## Command-line tools in the npm package
 

@@ -3,8 +3,8 @@
  * Routing-Target Invariant Check
  *
  * Verifies that every routing target named in the orchestrator skill at
- * skills/proceed-with-the-recommendation.md § "Routing Table (with Inline
- * Fallbacks)" either:
+ * extras/skills/proceed-with-the-recommendation.md § "Routing Table (with
+ * Inline Fallbacks)" either:
  *   (a) ships bundled at plugins/<bundle>/skills/<name>/SKILL.md, in any bundle
  *       listed in BUNDLES (src/lib/plugin-metadata.mts), or
  *   (b) is declared in the root-level optional-companions.json file.
@@ -34,8 +34,10 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { argv, cwd, exit } from "node:process";
-import { BUNDLES } from "../lib/plugin-metadata.mjs";
-const ORCHESTRATOR_SKILL_PATH = "skills/proceed-with-the-recommendation.md";
+import { BUNDLES, EXTRAS_SOURCE_DIR } from "../lib/plugin-metadata.mjs";
+// The orchestrator skill is in the optional plugin, so its source is under
+// extras/. A copy left at the repository root is not read.
+export const ORCHESTRATOR_SKILL_PATH = `${EXTRAS_SOURCE_DIR}/skills/proceed-with-the-recommendation.md`;
 const OPTIONAL_COMPANIONS_PATH = "optional-companions.json";
 const SECTION_HEADER = "### Routing Table (with Inline Fallbacks)";
 /**
@@ -215,8 +217,8 @@ function main() {
         }
         console.error(`      Not declared in ${OPTIONAL_COMPANIONS_PATH}`);
     }
-    console.error(`\nFix: either bundle the skill (add plugins/continuous-improvement/skills/<name>/SKILL.md ` +
-        `via the source skill + 'npm run build'), OR declare it in ${OPTIONAL_COMPANIONS_PATH} ` +
+    console.error(`\nFix: either bundle the skill (a source skill under skills/ or ${EXTRAS_SOURCE_DIR}/skills/, then ` +
+        `'npm run build' writes plugins/<bundle>/skills/<name>/SKILL.md), OR declare it in ${OPTIONAL_COMPANIONS_PATH} ` +
         `with a pointer note in docs/audits/.`);
     exit(1);
 }

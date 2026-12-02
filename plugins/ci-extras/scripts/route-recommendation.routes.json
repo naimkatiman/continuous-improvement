@@ -1,7 +1,7 @@
 {
   "_doc": [
     "Routing table for proceed-with-the-recommendation Phase 3.",
-    "scripts/route-recommendation.mjs reads this file; the skill body cites the script.",
+    "route-recommendation.mjs, beside this file, reads it; the skill body cites the script.",
     "Each row maps a recommendation TYPE to a preferred-skill chain + inline fallback.",
     "Patterns are case-insensitive regexes. First-match-wins; the script preserves row order on ties."
   ],

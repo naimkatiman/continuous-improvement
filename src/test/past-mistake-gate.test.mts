@@ -16,11 +16,11 @@ const FEEDBACK_EXAMPLE_ANCHOR = "feedback_past_mistake_gate.md";
 
 const MIRRORS: ReadonlyArray<{ path: string; label: string }> = [
   {
-    path: "skills/proceed-with-the-recommendation.md",
+    path: "extras/skills/proceed-with-the-recommendation.md",
     label: "source skill",
   },
   {
-    path: "plugins/continuous-improvement/skills/proceed-with-the-recommendation/SKILL.md",
+    path: "plugins/ci-extras/skills/proceed-with-the-recommendation/SKILL.md",
     label: "plugin mirror",
   },
 ];

@@ -6,12 +6,12 @@ import { fileURLToPath } from "node:url";
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const REPO_ROOT = join(__dirname, "..");
 const WILD_RISA_MIRRORS = {
-    source: "skills/wild-risa-balance.md",
-    pluginMirror: "plugins/continuous-improvement/skills/wild-risa-balance/SKILL.md",
+    source: "extras/skills/wild-risa-balance.md",
+    pluginMirror: "plugins/ci-extras/skills/wild-risa-balance/SKILL.md",
 };
 const PROCEED_MIRRORS = {
-    source: "skills/proceed-with-the-recommendation.md",
-    pluginMirror: "plugins/continuous-improvement/skills/proceed-with-the-recommendation/SKILL.md",
+    source: "extras/skills/proceed-with-the-recommendation.md",
+    pluginMirror: "plugins/ci-extras/skills/proceed-with-the-recommendation/SKILL.md",
 };
 const WILD_RISA_LITERALS = [
     {

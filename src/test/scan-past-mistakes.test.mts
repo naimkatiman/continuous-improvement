@@ -12,7 +12,7 @@ assert.ok(
   existsSync(join(REPO_ROOT, "package.json")),
   `REPO_ROOT sanity check failed — ${REPO_ROOT}/package.json not found`,
 );
-const SCRIPT = join(REPO_ROOT, "scripts", "scan-past-mistakes.mjs");
+const SCRIPT = join(REPO_ROOT, "extras", "scripts", "scan-past-mistakes.mjs");
 
 interface ObsEntry {
   line: number;
@@ -82,7 +82,7 @@ function explicitArgs(scope: { obsPath: string; memDir: string; claudeMdPath: st
   ];
 }
 
-describe("scripts/scan-past-mistakes.mjs", () => {
+describe("extras/scripts/scan-past-mistakes.mjs", () => {
   it("emits 'No prior mistakes recorded' when all three surfaces are empty/missing", () => {
     const scope = makeTempScope();
     try {

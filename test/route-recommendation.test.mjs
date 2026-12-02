@@ -7,8 +7,8 @@ import { fileURLToPath } from "node:url";
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const REPO_ROOT = join(__dirname, "..");
 assert.ok(existsSync(join(REPO_ROOT, "package.json")), `REPO_ROOT sanity check failed — ${REPO_ROOT}/package.json not found`);
-const SCRIPT = join(REPO_ROOT, "scripts", "route-recommendation.mjs");
-const ROUTES = join(REPO_ROOT, "scripts", "route-recommendation.routes.json");
+const SCRIPT = join(REPO_ROOT, "extras", "scripts", "route-recommendation.mjs");
+const ROUTES = join(REPO_ROOT, "extras", "scripts", "route-recommendation.routes.json");
 function runMatch(item, extraArgs = []) {
     const result = spawnSync("node", [SCRIPT, "--json", ...extraArgs, item], { encoding: "utf8" });
     let parsed = null;
@@ -27,7 +27,7 @@ function runMatch(item, extraArgs = []) {
         stdout: result.stdout ?? "",
     };
 }
-describe("scripts/route-recommendation.mjs", () => {
+describe("extras/scripts/route-recommendation.mjs", () => {
     it("ships a routes.json file with at least 20 rows", () => {
         assert.ok(existsSync(ROUTES), "routes.json present");
         const json = JSON.parse(readFileSync(ROUTES, "utf8"));

@@ -658,6 +658,37 @@ describe("install --extras for Claude Code (spawned, fixture package)", () => {
     assert.deepEqual(readdirSync(commands), ["my-own-command.md"]);
   });
 
+  // The package itself, not a fixture: what this version gives a Claude Code
+  // user. The lines are matched by their own words, because the path of this
+  // checkout may itself contain the plugin's name.
+  it("this package: a fresh install leaves /proceed-with-the-recommendation out, --extras writes the optional plugin's copy, a later install keeps it, and --uninstall removes it", () => {
+    const moved = "proceed-with-the-recommendation.md";
+    const optionalLines = (lines: readonly string[]): string[] => lines.filter((line) => /Optional commands \(ci-extras\)|--extras: /.test(line));
+    const { home, commands } = freshHome("ci-opt-claude-live-");
+
+    const fresh = run(REPO_ROOT, home, ["install"]);
+    assert.equal(fresh.status, 0, fresh.stderr);
+    assert.ok(existsSync(join(commands, "continuous-improvement.md")));
+    assert.ok(!existsSync(join(commands, moved)), "a fresh install does not write the optional command");
+    assert.equal(optionalLines(fresh.lines).length, 1, fresh.stdout);
+    assert.match(optionalLines(fresh.lines)[0]!, /not installed: .*\/proceed-with-the-recommendation\b.*Add them with --extras\./);
+
+    const asked = run(REPO_ROOT, home, ["install", "--extras"]);
+    assert.equal(asked.status, 0, asked.stderr);
+    assert.equal(readFileSync(join(commands, moved), "utf8"), readFileSync(join(REPO_ROOT, "plugins", EXTRAS_PLUGIN_NAME, "commands", moved), "utf8"));
+    assert.equal(optionalLines(asked.lines).length, 1, asked.stdout);
+    assert.match(optionalLines(asked.lines)[0]!, /--extras: optional commands \(ci-extras\) written: .*\/proceed-with-the-recommendation\b/);
+
+    const again = run(REPO_ROOT, home, ["install"]);
+    assert.equal(again.status, 0, again.stderr);
+    assert.ok(existsSync(join(commands, moved)), "a later install without the flag keeps it");
+    assert.match(optionalLines(again.lines).join("\n"), /kept from an earlier install and refreshed: .*\/proceed-with-the-recommendation\b/);
+
+    const gone = run(REPO_ROOT, home, ["--uninstall"]);
+    assert.equal(gone.status, 0, gone.stderr);
+    assert.ok(!existsSync(join(commands, moved)), "the uninstall removes it");
+  });
+
   it("the help names the flag", () => {
     const result = spawnSync(process.execPath, [INSTALL, "--help"], { encoding: "utf8", timeout: 60_000 });
     assert.equal(result.status, 0, result.stderr);

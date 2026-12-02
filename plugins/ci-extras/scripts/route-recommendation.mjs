@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// scripts/route-recommendation.mjs
+// extras/scripts/route-recommendation.mjs (ships as scripts/route-recommendation.mjs
+// in the optional ci-extras plugin)
 //
 // Route a single recommendation item to its preferred-skill chain + inline
 // fallback, using the data-driven routing table in
-// `scripts/route-recommendation.routes.json`.
+// `route-recommendation.routes.json`, the file beside this one.
 //
 // Replaces the 26-row Phase 3 routing table that `proceed-with-the-recommendation`
 // would otherwise re-derive every list walk. The skill body cites this script
@@ -11,10 +12,10 @@
 // programmatic source of truth.
 //
 // Usage:
-//   node scripts/route-recommendation.mjs "<recommendation item>"
-//   node scripts/route-recommendation.mjs --json "<recommendation item>"
-//   node scripts/route-recommendation.mjs --list           # all rows
-//   node scripts/route-recommendation.mjs --list --json    # all rows as JSON
+//   node extras/scripts/route-recommendation.mjs "<recommendation item>"
+//   node extras/scripts/route-recommendation.mjs --json "<recommendation item>"
+//   node extras/scripts/route-recommendation.mjs --list           # all rows
+//   node extras/scripts/route-recommendation.mjs --list --json    # all rows as JSON
 //
 // Output (default):
 //   Match: <row name>
@@ -26,7 +27,7 @@
 //   { "input": "...", "match": { name, preferred, fallback, marker }, "candidates": [...] }
 //
 // Cited by:
-//   - skills/proceed-with-the-recommendation.md Phase 3 routing table
+//   - extras/skills/proceed-with-the-recommendation.md Phase 3 routing table
 
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";

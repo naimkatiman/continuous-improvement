@@ -8,11 +8,11 @@ const REPO_ROOT = join(__dirname, "..");
 const FLOOR_LITERAL = "2 WILD + 5 RISA = 7 items minimum";
 const MIRRORS = [
     {
-        path: "skills/wild-risa-balance.md",
+        path: "extras/skills/wild-risa-balance.md",
         section: "How to Apply in a Recommendation List",
     },
     {
-        path: "plugins/continuous-improvement/skills/wild-risa-balance/SKILL.md",
+        path: "plugins/ci-extras/skills/wild-risa-balance/SKILL.md",
         section: "How to Apply in a Recommendation List (plugin mirror)",
     },
 ];

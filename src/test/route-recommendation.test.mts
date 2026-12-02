@@ -11,8 +11,8 @@ assert.ok(
   existsSync(join(REPO_ROOT, "package.json")),
   `REPO_ROOT sanity check failed — ${REPO_ROOT}/package.json not found`,
 );
-const SCRIPT = join(REPO_ROOT, "scripts", "route-recommendation.mjs");
-const ROUTES = join(REPO_ROOT, "scripts", "route-recommendation.routes.json");
+const SCRIPT = join(REPO_ROOT, "extras", "scripts", "route-recommendation.mjs");
+const ROUTES = join(REPO_ROOT, "extras", "scripts", "route-recommendation.routes.json");
 
 interface RouteMatch {
   name: string;
@@ -44,7 +44,7 @@ function runMatch(item: string, extraArgs: string[] = []): { exitCode: number; r
   };
 }
 
-describe("scripts/route-recommendation.mjs", () => {
+describe("extras/scripts/route-recommendation.mjs", () => {
   it("ships a routes.json file with at least 20 rows", () => {
     assert.ok(existsSync(ROUTES), "routes.json present");
     const json = JSON.parse(readFileSync(ROUTES, "utf8")) as { rows: RouteMatch[] };

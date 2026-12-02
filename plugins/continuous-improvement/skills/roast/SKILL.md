@@ -20,7 +20,7 @@ Adapted from the community `/roast` idea-council pattern and reshaped as a conti
 - Before you sink time or money into building something — a product, a feature, a business, a bet.
 - When you catch yourself (or the agent) agreeing with a plan that has never been attacked.
 - The user types `/roast`, "roast this idea", "convene the council", "pressure-test this", "stress-test this idea", "validate this business idea", or "give me a brutal second opinion".
-- A `/proceed-with-the-recommendation` walk is about to start but the *premise* underneath the recommendation list was never challenged.
+- A `/proceed-with-the-recommendation` walk (a command of the optional `ci-extras` plugin) is about to start but the *premise* underneath the recommendation list was never challenged.
 
 ## Step 1: Get the brief
 
@@ -103,6 +103,6 @@ Then list the five council scores in one line: `Contrarian X/10 · Expansionist 
 ## Pairs with
 
 - [`grill-me`](./grill-me.md) — once roast says GO or RESHAPE, `grill-me` hardens the **plan**; roast validates the **idea**. Roast first, then grill.
-- [`proceed-with-the-recommendation`](./proceed-with-the-recommendation.md) — walk the verdict's next steps (the cheapest test, the RESHAPE pivot) top-to-bottom under the 7 Laws.
-- [`wild-risa-balance`](./wild-risa-balance.md) — the verdict is a recommendation; run it through the R-I-S-A filter before acting.
+- [`proceed-with-the-recommendation`](../extras/skills/proceed-with-the-recommendation.md), when `ci-extras` is installed — walk the verdict's next steps (the cheapest test, the RESHAPE pivot) top-to-bottom under the 7 Laws.
+- [`wild-risa-balance`](../extras/skills/wild-risa-balance.md), when `ci-extras` is installed — the verdict is a recommendation; run it through the R-I-S-A filter before acting.
 - [`gateguard`](./gateguard.md) — the runtime gate (`hooks/gateguard.mjs`) that fires when the validated idea finally turns into Edit/Write/Bash.

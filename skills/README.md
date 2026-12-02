@@ -10,15 +10,11 @@ A skill is text the agent reads. No hook checks that the agent followed one, and
 
 Each skill declares a `tier:` in its frontmatter. The tier is a catalogue label: it decides which heading below, and which section of the generated bundle README, lists the skill. It does not change what is installed or loaded.
 
-The plugin install bundles every skill on this page, and each one loads when you invoke it or when its description matches the task. `npx continuous-improvement install` copies only the core `continuous-improvement` skill and `ship`, in either mode.
+The plugin install bundles every skill in the tier tables on this page, and each one loads when you invoke it or when its description matches the task. `npx continuous-improvement install` copies only the core `continuous-improvement` skill and `ship`, in either mode.
 
 ## Featured
 
-`proceed-with-the-recommendation` was written to run the 7 Laws end to end on a list of recommendations. If you adopt one skill beside the core skill, adopt this one.
-
-| Skill | What it tells the agent to do | Source |
-|-------|-------------------------------|--------|
-| **`proceed-with-the-recommendation`** ⭐ | Walk a recommendation list top to bottom: route each item to a specialist skill (`superpowers:*`, `simplify`, `security-review`, `schedule`, `loop`), follow the inline fallback written in the skill when that specialist is not installed, verify each item before the next, and stop at an item marked `needs-approval` | continuous-improvement |
+The featured skill is not in this directory. `proceed-with-the-recommendation` was written to run the 7 Laws end to end on a list of recommendations, and it is in the optional `ci-extras` plugin, which is not installed by default: its source is [`extras/skills/proceed-with-the-recommendation.md`](../extras/skills/proceed-with-the-recommendation.md), and [Optional skills](#optional-skills) below has the rest.
 
 ## Tier 1
 
@@ -46,7 +42,6 @@ The plugin install bundles every skill on this page, and each one loads when you
 | `roast` | Attack an idea as five personas, then give one GO / RESHAPE / KILL verdict and the cheapest 48-hour test | An unproven idea, before any plan or code |
 | `simplicity-review` | Find code that is more complicated than the job needs. Two modes: review reports TRIM findings or GO and edits nothing; apply simplifies one change at a time, reruns the existing tests unmodified after each, and undoes a change that fails | A feature works and its tests pass, but the implementation is heavier than it should be or the diff is larger than the task |
 | `skill-distillation` | Turn tool sequences that recurred across successful sessions into draft lessons for you to review | End of a session, after a multi-step task that worked |
-| `wild-risa-balance` | Shape a recommendation list as bold options (WILD: Wild, Imaginative, Limitless, Disruptive) above a safe baseline (RISA: Realistic, Important, Specific, Agreeable) | Lists where bold options keep losing to safe ones |
 
 Write safety for autonomous runs is not a tier-2 skill. It is a switch on the tier-1 guard hook: `CI_GATEGUARD_TARGET_LOCK=block` has [`hooks/gateguard.mjs`](../hooks/gateguard.mjs) deny a file-tool write whose absolute path is outside the session's repository. Relative paths and shell commands pass. That switch replaced the `safety-guard` skill, retired on 2026-08-07.
 
@@ -74,7 +69,7 @@ Upstream may have changed since the ports were made. The pinned copies show what
 
 Two paths, you pick:
 
-**Path A: install the plugin (recommended).** Every skill on this page arrives in one install:
+**Path A: install the plugin (recommended).** Every skill in the tier tables on this page arrives in one install:
 
 ```bash
 /plugin marketplace add naimkatiman/continuous-improvement
@@ -86,7 +81,7 @@ Two paths, you pick:
 **Path B: drop a single skill in by hand.** Useful if you want one skill without the rest of the plugin:
 
 ```bash
-SKILL=proceed-with-the-recommendation
+SKILL=tdd-workflow
 mkdir -p ~/.claude/skills/$SKILL
 curl -L https://raw.githubusercontent.com/naimkatiman/continuous-improvement/main/skills/$SKILL.md \
   -o ~/.claude/skills/$SKILL/SKILL.md
@@ -96,12 +91,18 @@ Or paste the file's contents directly into your agent's system prompt. Either wa
 
 ## Optional skills
 
-One skill is not in this directory and is not installed by default: `model-forward`, in the optional `ci-extras` plugin. Its source is [`extras/skills/model-forward.md`](../extras/skills/model-forward.md), and [`extras/README.md`](../extras/README.md) has the install commands.
+Three skills are not in this directory and are not installed by default. They are in the optional `ci-extras` plugin, their sources are under [`extras/skills/`](../extras/skills/), and [`extras/README.md`](../extras/README.md) has the install commands.
+
+| Skill | What it tells the agent to do |
+|-------|-------------------------------|
+| [`proceed-with-the-recommendation`](../extras/skills/proceed-with-the-recommendation.md) ⭐ | Walk a recommendation list top to bottom, routing and verifying each item. Its two scripts ship in that plugin |
+| [`wild-risa-balance`](../extras/skills/wild-risa-balance.md) | Shape a recommendation list as bold options (WILD: Wild, Imaginative, Limitless, Disruptive) above a safe baseline (RISA: Realistic, Important, Specific, Agreeable) |
+| [`model-forward`](../extras/skills/model-forward.md) | Hold a stance for deciding how much scaffolding to keep |
 
 ## Pressure-test logs
 
-[`docs/testing/`](../docs/testing/) holds one log today, for `proceed-with-the-recommendation`. It records four adversarial scenarios run against the skill by a sub-agent, the result of each, and the wording added afterwards. It is a record of one run, not a test that runs in CI. If you edit that skill's rules, read the log first and keep the wording each scenario depends on.
+[`docs/testing/`](../docs/testing/) holds one log today, for `proceed-with-the-recommendation` (now in the optional plugin). It records four adversarial scenarios run against the skill by a sub-agent, the result of each, and the wording added afterwards. It is a record of one run, not a test that runs in CI. If you edit that skill's rules, read the log first and keep the wording each scenario depends on.
 
 ## Relationship to the core skill
 
-The core [`SKILL.md`](../SKILL.md) at the repo root states the **7 Laws**. The skills in this directory are independent of it: they do not need `SKILL.md` installed, and `SKILL.md` does not need them. `proceed-with-the-recommendation` carries its own inline summary of the 7 Laws for that reason, and it is the featured skill because it was written to walk all seven in one pass.
+The core [`SKILL.md`](../SKILL.md) at the repo root states the **7 Laws**. The skills in this directory are independent of it: they do not need `SKILL.md` installed, and `SKILL.md` does not need them. `proceed-with-the-recommendation`, in the optional plugin, carries its own inline summary of the 7 Laws for that reason, and it is the featured skill because it was written to walk all seven in one pass.

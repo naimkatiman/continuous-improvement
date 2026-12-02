@@ -99,7 +99,6 @@ const COMMAND_FILES = [
   "discipline.md",
   "harvest.md",
   "planning-with-files.md",
-  "proceed-with-the-recommendation.md",
   "release-train.md",
   "seven-laws.md",
   "superpowers.md",
@@ -112,6 +111,7 @@ const COMMAND_FILES = [
 // leaves it out. A name does nothing here until the optional plugin carries
 // its file, so one that is also in COMMAND_FILES has not moved yet: the commit
 // that moves the command takes it out of COMMAND_FILES and leaves it here.
+// proceed-with-the-recommendation.md has moved; superpowers.md has not.
 // A moved name never goes in RETIRED_COMMAND_FILES, which every install deletes.
 const EXTRAS_COMMAND_FILES = [
   "proceed-with-the-recommendation.md",

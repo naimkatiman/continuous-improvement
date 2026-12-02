@@ -31,4 +31,4 @@ Full behavior is defined in [`skills/roast.md`](../skills/roast.md).
 ## Pairs with
 
 - `/grill-me` — roast validates the idea; grill-me then hardens the plan.
-- `/proceed-with-the-recommendation` — walk the verdict's next steps under the 7 Laws.
+- `/proceed-with-the-recommendation`, when `ci-extras` is installed — walk the verdict's next steps under the 7 Laws.

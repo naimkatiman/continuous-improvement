@@ -20,7 +20,7 @@ If a question can be answered by exploring the codebase, explore the codebase in
 ## When to fire it
 
 - The user has just stated a goal at a high level ("add auth", "speed up the API") with no spec underneath.
-- A `/proceed-with-the-recommendation` walk is about to start but the recommendation list itself is ambiguous about scope or success criteria.
+- A `/proceed-with-the-recommendation` walk (a command of the optional `ci-extras` plugin) is about to start but the recommendation list itself is ambiguous about scope or success criteria.
 - An RFC, PRD, or plan doc is being drafted and the user wants pressure on the assumptions before writing it.
 - The user types "grill me", "stress-test this plan", or "interview me about X".
 - `gateguard` is firing because the agent does not have enough grounding to proceed safely on a Write/Edit/Bash — alignment is missing, not just facts.

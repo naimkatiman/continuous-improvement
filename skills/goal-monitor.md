@@ -76,6 +76,6 @@ ci_goal_check goal_file=docs/x.md  # score against a specific plan file
 
 ## Pairs With
 
-- **`proceed-with-the-recommendation`** (orchestrator, Law 2) — run a goal check at phase boundaries to confirm the plan still matches the work.
+- **`proceed-with-the-recommendation`** (orchestrator, Law 2, when `ci-extras` is installed) — run a goal check at phase boundaries to confirm the plan still matches the work.
 - **planning-with-files** — the `## Goal` section this skill reads is the same one that workflow writes.
 - **`handoff`** — before compacting or handing off a long session, a goal check confirms what the session was actually about.

@@ -8,7 +8,7 @@ Two pillars for a coding agent. Ambition is the `be-ambitious` skill: guidance f
 
 - **Guard hooks.** `hooks/gateguard.mjs` denies an edit of an existing file the session has not read, and every destructive shell command. Other hooks ship switched off or log-only until you set a variable: the "What it refuses" table in [discipline.md](discipline.md#what-it-refuses) lists each one with its switch.
 - **A log and lessons.** `bin/observe.mjs` appends one redacted row per tool call to a local log, and `/recall` searches it. `/continuous-improvement` records a correction as a lesson when you run it, and `hooks/session.mjs` prints the lessons at 0.5 confidence and above (at most 10) into the next session's context. Nothing applies a lesson for you: it works because the model reads it.
-- **Skills and commands.** 21 skills and 25 slash commands. They are text the agent reads. No hook checks that the agent followed one.
+- **Skills and commands.** 19 skills and 24 slash commands. They are text the agent reads. No hook checks that the agent followed one.
 
 Only the first two run as code. When this page says a hook "denies", a script does it. When it says a skill "tells the agent to", the agent may or may not comply, and you check the result.
 
@@ -71,10 +71,10 @@ If you do nothing else, do this. Each step ends in something you can check.
 | Habit | Invoke | From |
 |---|---|---|
 | Fix one defect and open one pull request | `/ship` | Ships |
-| Walk a list of recommendations in order, verifying each | `/proceed-with-the-recommendation` | Ships |
-| Compare N candidates against one contract test | `superpowers:dispatching-parallel-agents`, with one sub-agent per candidate. The rules for the comparison are in the fan-out row of the routing table in `/proceed-with-the-recommendation`: one base ref and one shared contract test, freeze the candidate list and the contract test first, name the winner from the measured rubric, merge nothing | The rules ship. `superpowers:dispatching-parallel-agents` is a companion: `/plugin install superpowers@continuous-improvement` |
+| Walk a list of recommendations in order, verifying each | `/proceed-with-the-recommendation` | Optional plugin: `/plugin install ci-extras@continuous-improvement` |
+| Compare N candidates against one contract test | `superpowers:dispatching-parallel-agents`, with one sub-agent per candidate. The rules for the comparison are in the fan-out row of the routing table in `/proceed-with-the-recommendation`: one base ref and one shared contract test, freeze the candidate list and the contract test first, name the winner from the measured rubric, merge nothing | The rules are in the optional `ci-extras` plugin. `superpowers:dispatching-parallel-agents` is a companion: `/plugin install superpowers@continuous-improvement` |
 | Run independent tasks in parallel | `superpowers:dispatching-parallel-agents` | Companion: `/plugin install superpowers@continuous-improvement` |
-| Loop over a PRD story by story | `/proceed-with-the-recommendation`: the story loop is written in the first row of its routing table. A dedicated loop skill is `oh-my-claudecode:ralph` | The story loop ships. `oh-my-claudecode:ralph` is a companion: `/plugin install oh-my-claudecode@continuous-improvement` |
+| Loop over a PRD story by story | `/proceed-with-the-recommendation`: the story loop is written in the first row of its routing table. A dedicated loop skill is `oh-my-claudecode:ralph` | The story loop is in the optional `ci-extras` plugin. `oh-my-claudecode:ralph` is a companion: `/plugin install oh-my-claudecode@continuous-improvement` |
 | Ship a stack of single-concern pull requests | `/release-train`, from a written and approved plan | Ships |
 | Run with fewer permission prompts | A hook deny holds in every Claude Code permission mode, bypass included, so the destructive-command deny still applies. Add `CI_GATEGUARD_TARGET_LOCK=block` to have `hooks/gateguard.mjs` deny a file-tool write outside the session's repository. The lock covers file tools and absolute paths only; shell commands pass. It is not a sandbox | Ships |
 | Check that the agent is still on the goal | `/goal-check`. `hooks/goal-drift-stop.mjs` only logs until you set `CI_GOAL_DRIFT_GATE=block`, and the block is shown to work on Claude Code only | Ships |
@@ -102,7 +102,7 @@ So you do not go looking for them here:
 
 ## See also
 
-- [skills.md](skills.md): the full 21-skill catalog, with the Law tag and the code behind each skill
+- [skills.md](skills.md): the full 19-skill catalog, with the Law tag and the code behind each skill
 - [skill-use-cases.md](skill-use-cases.md): when to reach for each skill, and how to tell similar-sounding skills apart
 - [README](../README.md): install, the loop and the limits
 - [discipline.md](discipline.md): every hook with its default and switch

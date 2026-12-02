@@ -12,5 +12,48 @@ Included surfaces:
 - `.claude-plugin/plugin.json`
 - `skills/`, from `extras/skills/*.md`. `skills/README.md` lists them by tier.
 - `commands/`, from `extras/commands/`
+- `scripts/`, from `extras/scripts/`: what `proceed-with-the-recommendation` runs as
+  `${CLAUDE_PLUGIN_ROOT}/scripts/<name>`. `scripts/README.md` is their inventory.
 
 A skill is text the agent reads. This plugin registers no hook and no MCP server.
+
+## Required vs Optional companions
+
+The `proceed-with-the-recommendation` skill (bundled here) routes each
+recommendation it walks to a specialist skill. Some specialists ship in
+this plugin or in `continuous-improvement`, which is installed with it; the rest live in
+external plugins. Every external routing target has a concretely-worded
+inline fallback in the orchestrator skill, so the walk works with no other
+plugin present — the trade-off is fallback quality vs dedicated-skill quality.
+
+**In this plugin:**
+
+- `proceed-with-the-recommendation` — the orchestrator itself
+- `wild-risa-balance` — the shape of the recommendation list it walks
+
+**In `continuous-improvement`, its dependency (no extra install needed):**
+
+- `continuous-improvement` — core 7 Laws skill
+- `tdd-workflow` — one failing test, the smallest code that passes it, then the full suite, one behavior at a time
+- The tier 1 and tier 2 skills, among them `gateguard`, `verification-loop`
+  and `goal-monitor`. That plugin's `skills/README.md` lists every skill by
+  tier. Only a script under its `hooks/` can refuse a tool call.
+
+**Optional companions the orchestrator routes to (install separately if
+you want the dedicated skill instead of the inline fallback):**
+
+| Source plugin | Routing targets | Notes |
+|---|---|---|
+| `obra/superpowers` | `superpowers:brainstorming`, `:writing-plans`, `:systematic-debugging`, `:test-driven-development`, `:requesting-code-review`, `:verification-before-completion`, `:dispatching-parallel-agents`, `:finishing-a-development-branch` | Largest external surface; covers planning, debugging, parallel dispatch, branch-finish |
+| Not shipped by this plugin or by `obra/superpowers` | `simplify`, `schedule`, `loop`, `update-config` | Skill names with no plugin prefix. The orchestrator uses a skill by that name when the host has one, and its inline fallback when it does not |
+| Claude Code host (Anthropic built-in) | `security-review` | Ships with the host CLI itself, not a separate plugin install |
+| `code-review` plugin | `code-review` | Diff walk + severity tagging |
+| `documentation-lookup` agent / `context7` MCP | `documentation-lookup` | Library docs lookup with citations |
+| `frontend-design` plugin | `frontend-design:frontend-design` | Distinctive UI generation |
+| `commit-commands` plugin | `commit-commands:commit`, `:commit-push-pr` | Conventional-commit + push-PR helpers |
+
+Full per-target audit (license status, bundled flag, inline fallback,
+risk-if-absent) lives in `docs/audits/2026-05-06-routing-target-gap.md`.
+Per-target inline fallbacks are spelled out in the orchestrator skill at
+`skills/proceed-with-the-recommendation/SKILL.md` § "Routing Table
+(with Inline Fallbacks)".

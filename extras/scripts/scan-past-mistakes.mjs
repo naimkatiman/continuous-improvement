@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// scripts/scan-past-mistakes.mjs
+// extras/scripts/scan-past-mistakes.mjs (ships as scripts/scan-past-mistakes.mjs
+// in the optional ci-extras plugin)
 //
 // Scan the three past-mistake surfaces named in Phase 0 P-MAG of
 // `proceed-with-the-recommendation` and surface their content as a
@@ -19,19 +20,19 @@
 // non-default layouts.
 //
 // Usage:
-//   node scripts/scan-past-mistakes.mjs                       # cwd default
-//   node scripts/scan-past-mistakes.mjs <repo-root>           # explicit root
-//   node scripts/scan-past-mistakes.mjs --json                # JSON output
-//   node scripts/scan-past-mistakes.mjs \
+//   node extras/scripts/scan-past-mistakes.mjs                       # cwd default
+//   node extras/scripts/scan-past-mistakes.mjs <repo-root>           # explicit root
+//   node extras/scripts/scan-past-mistakes.mjs --json                # JSON output
+//   node extras/scripts/scan-past-mistakes.mjs \
 //     --observations <path> --memory-dir <dir> --claude-md <path>
-//   node scripts/scan-past-mistakes.mjs --max-observations 25
+//   node extras/scripts/scan-past-mistakes.mjs --max-observations 25
 //
 // Active-in-scope assessment is the LLM's job, not the script's. The script
 // surfaces raw entries with citations; the skill body annotates each line
 // with "Active in current scope: yes|no" based on the current task.
 //
 // Cited by:
-//   - skills/proceed-with-the-recommendation.md Phase 0 Rule 1
+//   - extras/skills/proceed-with-the-recommendation.md Phase 0 Rule 1
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";

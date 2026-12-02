@@ -7,11 +7,11 @@ const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const REPO_ROOT = join(__dirname, "..");
 const MIRRORS = [
     {
-        path: "skills/wild-risa-balance.md",
+        path: "extras/skills/wild-risa-balance.md",
         label: "source skill",
     },
     {
-        path: "plugins/continuous-improvement/skills/wild-risa-balance/SKILL.md",
+        path: "plugins/ci-extras/skills/wild-risa-balance/SKILL.md",
         label: "plugin mirror",
     },
 ];
