@@ -177,6 +177,12 @@ Each one passes the gates above. `.mts` under `src/` is the source, and the `.mj
    - Every row of the count table below was read again. Each one holds its "after" value. One row ended differently from what the table says: the `model-forward` row of `docs/skill-use-cases.md` did not leave. It stays under a heading that says the skill is in the optional plugin.
    - No test was added or changed, and no `.mts` was touched, so the build wrote nothing new.
 
+After commit 8, before the branch was pushed:
+
+- **Merge of `main`, `1e913db`.** `origin/main` was at `402f5a5`, five commits past the base: the five behaviour evals (#386), the `ship` step-3 change (#387) and the round-4 ledger (#388). It was merged, not rebased. Two files conflicted. `README.md` keeps this branch's Skills line and takes main's Evals line. `docs/landing/index.html` took a new test count. One full run of the merged tree counted 5,280 tests with none failing: this branch's 5,251 and the 29 that came with the evals.
+- **The refresh tool reads `extras/` again.** The checker of commit 6 found that moving `skills/superpowers.md` took it out of `REFERENCE_SOURCES` in `src/bin/refresh-third-party.mts`, so a snapshot refresh that drops an upstream skill no longer stopped on the 9 companion skills named only in that file. `REFERENCE_SOURCES` now holds `EXTRAS_SOURCE_DIR`. Two tests were added and seen failing first: one on a fixture whose only mention is under `extras/`, one that every bundle's source root in `BUNDLES` is in the list. The landing count is 5,282.
+- **The uninstall gap of commit 3 is closed by commit 6.** The checker of commit 3 found no test caught `EXTRAS_COMMAND_FILES` leaving the uninstall loop, because both names were still in `COMMAND_FILES`. With both names moved, the same change to the built `bin/install.mjs` now fails two tests in `test/install-extras.test.mjs`. The file was put back and shows no diff.
+
 What the pieces are, for commits 2 to 6:
 
 - **`src/lib/plugin-metadata.mts`.** `EXTRAS_PLUGIN_NAME`, `EXTRAS_SOURCE_DIR`, `BUNDLES`, a manifest getter and a hooks getter for the extras plugin. The extras entry is added inside `getClaudeRepoMarketplaceManifest`, so the test that pins the generator's `[]` argument does not change. The `Skill` group leaves `getPluginHooksConfig`. No new lib file, so there is no new bundle copy to list.
@@ -202,12 +208,12 @@ Read from the tree at commit 8, against the base `2e77c87`.
 | The same for `ci-extras` | none | about 780 tokens |
 | Marketplace entries | 5 | 6 |
 | Tracked files | 1,254 | 1,272 |
-| Tests in the suite | 5,133 | 5,251 |
+| Tests in the suite | 5,133 | 5,251 (5,282 with `main` merged in and the refresh fix) |
 
 - **The projection has no measured base.** The first smoke run, on the commit-4 tree, printed about 4,780 tokens for the default plugin and about 182 for `ci-extras`, which then held only `model-forward`. Their sum, about 4,960, stands in for the base. On that reading the default listing is about 785 tokens lighter, 16%.
 - **The repository is larger, not smaller.** The branch changes 175 files against the base: 18 added, 23 renamed, 134 edited, about 7,950 lines added and 1,170 removed. Most of the added lines are tests, the five `lib/` copies in `plugins/ci-extras/` and this file. Nothing was deleted.
 - **What an existing user sees** is not measured. No update across the split was run, and nothing tells a user that four skills left.
-- **`origin/main` has moved.** It is two commits past the base (`0eb84a9`, `958c9b9`). The branch was not rebased, by the plan. Every number here is of this branch alone.
+- **`origin/main` had moved.** At commit 8 it was two commits past the base (`0eb84a9`, `958c9b9`), and every other number in this table is of the branch as it stood then. `main` was merged in afterwards (see "After commit 8").
 
 ## Smoke test
 
@@ -270,7 +276,8 @@ The real `~/.claude` was not used: its `installed_plugins.json` and `known_marke
   - Line 74: the link to `skills/wild-risa-balance.md`. The file is `extras/skills/wild-risa-balance.md`.
 
   Both links have been dead since commit 5. A test keeps `AGENTS.md` equal to `CLAUDE.md` with the names swapped, so edit `CLAUDE.md` and regenerate the other.
-- **Before a pull request.** `origin/main` is two commits past the base. Merge or rebase, run the build and the suite again, and take the landing test count from that run: 5,251 is this branch's count and will not be the merged tree's.
+- **Before a pull request.** Done after commit 8: `main` at `402f5a5` is merged in and the landing test count is from a run of the merged tree (see "After commit 8" above). If `main` moves again before a merge, do the same again.
+- **Old dispatcher path under `third-party/`.** `third-party/MANIFEST.md:89` and `third-party/superpowers/OUR_NOTES.md:7`, `:18`, `:24` and `:34` still name `plugins/continuous-improvement/skills/superpowers/SKILL.md`, which is gone. One of them tells a contributor to wire a fork-only skill into that path. The file is `extras/skills/superpowers.md`, built to `plugins/ci-extras/skills/superpowers/SKILL.md`. The builder may not edit `third-party/`. `reports/daily-improvement.md:674` and `:712` name it too, as dated records.
 - **The version.** There is no bump. Claude Code keeps a cached plugin until the version changes, so nobody on 3.28.0 gets the split until a release raises it. The docs say "releases up to 3.28.0" for the plugin that still held the four skills.
 - **The drift workflow has not run on GitHub.** `skills-drift.yml` was run block by block on this machine only. Its first real run is the pull request.
 - **Wording of a dry run.** `install --target <agent> --hooks --dry-run --extras` prints "optional skills (ci-extras) written" and then "Dry run: nothing was written". Seen again at commit 8. The line is commit 3's.

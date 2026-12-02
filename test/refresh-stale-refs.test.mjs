@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { REFERENCE_SOURCES, listSkillDirs, findRemovedSkills, findStaleReferences, } from "../bin/refresh-third-party.mjs";
+import { BUNDLES, EXTRAS_SOURCE_DIR } from "../lib/plugin-metadata.mjs";
 let root = "";
 before(() => {
     root = mkdtempSync(join(tmpdir(), "stale-refs-"));
@@ -84,6 +85,23 @@ describe("refresh-third-party — findStaleReferences", () => {
         const repo = makeRepo("r6", { "skills/a.md": "`omc:one` and `omc:two`" });
         const stale = findStaleReferences(repo, "omc", ["one", "two", "three"]);
         assert.deepEqual(stale.map((s) => s.skill), ["one", "two"]);
+    });
+    it("flags a removed skill that only the optional plugin's sources name", () => {
+        const repo = makeRepo("r8", {
+            [`${EXTRAS_SOURCE_DIR}/skills/superpowers.md`]: "route to `omc:ultrawork` then ralph",
+            [`${EXTRAS_SOURCE_DIR}/commands/superpowers.md`]: "| `omc:ultrawork` |",
+        });
+        const stale = findStaleReferences(repo, "omc", ["ultrawork"]);
+        assert.equal(stale.length, 1);
+        assert.equal(stale[0].skill, "ultrawork");
+        assert.equal(stale[0].files.length, 2);
+    });
+    it("scans the source root of every bundle the build writes", () => {
+        for (const bundle of BUNDLES) {
+            if (bundle.sourceRoot === ".")
+                continue;
+            assert.ok(REFERENCE_SOURCES.includes(bundle.sourceRoot), `${bundle.name} keeps its skills under ${bundle.sourceRoot}/, which a refresh does not scan`);
+        }
     });
     it("never scans the vendored snapshots themselves", () => {
         assert.ok(REFERENCE_SOURCES.every((p) => !p.startsWith("third-party")), "scanning third-party/ would match the snapshot being replaced");

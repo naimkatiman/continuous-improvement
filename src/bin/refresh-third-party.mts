@@ -46,6 +46,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { argv, cwd, exit, stderr, stdout } from "node:process";
 import { fileURLToPath } from "node:url";
+import { EXTRAS_SOURCE_DIR } from "../lib/plugin-metadata.mjs";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(SCRIPT_DIR, "..");
@@ -298,12 +299,16 @@ async function checkOne(snapshot: Snapshot): Promise<boolean> {
  * excludes `third-party/` — scanning the snapshot being replaced would match the
  * very copy we are about to overwrite and report every removal as still-referenced.
  * The `plugins/` tree is excluded too: it is a build mirror of these files.
+ * The optional plugin's source root is scanned whole: the routing tables in
+ * `extras/skills/superpowers.md` and `extras/commands/superpowers.md` are where
+ * most companion skills are named.
  */
 export const REFERENCE_SOURCES: readonly string[] = [
   "optional-companions.json",
   "skills",
   "commands",
   "scripts",
+  EXTRAS_SOURCE_DIR,
   join("src", "hooks"),
 ];
 
@@ -455,7 +460,8 @@ async function refreshOne(
 
     // Refuse to land a snapshot that would make our own routing table lie.
     // When OMC 5.x deleted `ultrawork`, refreshing made the snapshot honest while
-    // optional-companions.json, two skills/superpowers.md tables and the
+    // optional-companions.json, two tables in the superpowers skill (now
+    // extras/skills/superpowers.md) and the
     // companion-preference OVERRIDES map kept naming it — and every gate stayed
     // green, because nothing compared the two. Checked BEFORE the wipe, so a
     // failure leaves the snapshot untouched and the operator retargets first.
