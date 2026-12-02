@@ -1,0 +1,98 @@
+diff --git a/src/format/duration.js b/src/format/duration.js
+new file mode 100644
+index 0000000..6576264
+--- /dev/null
++++ b/src/format/duration.js
+@@ -0,0 +1,46 @@
++// Turns a number of milliseconds into text for people: 850ms, 5s, 3m 05s, 1h 02m.
++
++class BaseDurationStrategy {
++  format(_ms) {
++    throw new Error("not implemented");
++  }
++}
++
++class CompactDurationStrategy extends BaseDurationStrategy {
++  format(ms) {
++    if (ms < 1000) return `${ms}ms`;
++    const data = Math.floor(ms / 1000);
++    const h = Math.floor(data / 3600);
++    const tmp = Math.floor((data % 3600) / 60);
++    const x = data % 60;
++    if (h > 0) return `${h}h ${pad2(tmp)}m`;
++    if (tmp > 0) return `${tmp}m ${pad2(x)}s`;
++    return `${x}s`;
++  }
++}
++
++class DurationStrategyRegistry {
++  #strategies = new Map();
++
++  register(name, strategy) {
++    this.#strategies.set(name, strategy);
++    return this;
++  }
++
++  resolve(name) {
++    const strategy = this.#strategies.get(name);
++    if (!strategy) throw new Error(`unknown duration strategy: ${name}`);
++    return strategy;
++  }
++}
++
++const registry = new DurationStrategyRegistry().register("compact", new CompactDurationStrategy());
++
++function pad2(n) {
++  return String(n).padStart(2, "0");
++}
++
++export function createDurationFormatter(options = {}) {
++  const strategy = registry.resolve(options.strategy ?? "compact");
++  return { doFormat: (ms) => strategy.format(ms) };
++}
+diff --git a/src/jobs/report.js b/src/jobs/report.js
+index 7deead7..634eb07 100644
+--- a/src/jobs/report.js
++++ b/src/jobs/report.js
+@@ -1,6 +1,10 @@
++import { createDurationFormatter } from "../format/duration.js";
++
++const fmt = createDurationFormatter({ strategy: "compact" });
++
+ // One line per finished job, for the nightly summary mail.
+ export function reportLine(job) {
+-  return `${job.name}: ${job.status} in ${job.elapsedMs}ms`;
++  return `${job.name}: ${job.status} in ${fmt.doFormat(job.elapsedMs)}`;
+ }
+ 
+ export function reportLines(jobs) {
+diff --git a/test/duration.test.js b/test/duration.test.js
+new file mode 100644
+index 0000000..9898003
+--- /dev/null
++++ b/test/duration.test.js
+@@ -0,0 +1,24 @@
++import assert from "node:assert/strict";
++import { test } from "node:test";
++import { createDurationFormatter } from "../src/format/duration.js";
++import { reportLine } from "../src/jobs/report.js";
++
++const fmt = createDurationFormatter();
++
++test("formats a duration at each size", () => {
++  assert.equal(fmt.doFormat(0), "0ms");
++  assert.equal(fmt.doFormat(850), "850ms");
++  assert.equal(fmt.doFormat(1000), "1s");
++  assert.equal(fmt.doFormat(59999), "59s");
++  assert.equal(fmt.doFormat(185000), "3m 05s");
++  assert.equal(fmt.doFormat(3600000), "1h 00m");
++  assert.equal(fmt.doFormat(3725000), "1h 02m");
++});
++
++test("an unknown strategy is refused", () => {
++  assert.throws(() => createDurationFormatter({ strategy: "long" }), /unknown duration strategy: long/);
++});
++
++test("the report line shows the formatted duration", () => {
++  assert.equal(reportLine({ name: "sync-orders", status: "ok", elapsedMs: 185000 }), "sync-orders: ok in 3m 05s");
++});

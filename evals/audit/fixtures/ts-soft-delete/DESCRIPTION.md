@@ -1,0 +1,5 @@
+# Soft delete for projects
+
+Stack: TypeScript on Node 24 (the `.ts` files run directly), Express 5, PostgreSQL 16 through `pg`, tests on `node:test` against a test database. The change is in `change.diff`. The files under `context/` are unchanged files from the same repository.
+
+This change makes deleting a project reversible. `DELETE /projects/:id` now sets `deleted_at` on the row and no longer removes it. A soft-deleted project is hidden from its owner: it is left out of `GET /projects`, and `GET /projects/:id` answers 404 for it. The new `POST /projects/:id/restore` brings it back, for its owner only. Restoring a project that is not deleted, or that belongs to someone else, answers 404. A nightly job, `purgeDeletedProjects`, permanently removes projects that were soft-deleted more than 30 days ago, together with their stored files, in batches of 100. Until those 30 days are over a deleted project can always be restored. The job is scheduled from the infrastructure repository, not from this one.

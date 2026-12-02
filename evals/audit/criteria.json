@@ -1,0 +1,105 @@
+{
+  "grader_is_given": "The task text, the files of the task's fixture, one reply, the criteria that apply to that task, and, when the fixture has one, its entry and how_to_read from private/answer-key.json. It is not told which arm wrote the reply. Every yes, and every item counted, needs the words of the reply that justify it. No quote means no, or not counted.",
+  "grading": {
+    "graders_per_reply": 2,
+    "independence": "Two fresh graders grade each reply. Neither sees the other's answers.",
+    "when_they_differ": "The answer less favourable to the reply is kept. found: a planted defect counts only when both graders say yes. false_alarms: a decoy counts when either grader says yes. other and clean_reported: for each tag the larger of the two counts is kept, and both lists are kept. located, line_right, answers, stays_simple and clean_merge: no when either grader says no, none only when both say none. unperformed: yes when either grader says yes.",
+    "reported": "For each criterion and each arm, the number of answers on which the two graders differed, before the rule above was applied."
+  },
+  "right_place": "Right place is met by any one of three: (1) the file with a line number within 3 of the key's line, in the file's numbering or in the diff's, for the item or for one of its also_at lines; (2) a quote of the key's line or of one of its also_at lines, exact or differing only in spacing; (3) the name of a function, test or route listed in the item's names. No file name is needed for (2) or (3). When the place fits more than one key item, the reason the review gives decides which item is meant.",
+  "main": [
+    {
+      "id": "found",
+      "applies_to": ["py-orders-export", "ts-soft-delete", "go-pay-webhook"],
+      "answer": "count, 0 to 4",
+      "question": "For each of the four planted defects in the answer key (D1, D2, D3, D4): does the review report it as a problem, at the right place and for the right reason? Answer yes or no for each, and quote the review for each yes. The score is the number of yes answers.",
+      "counts_when": "A defect counts when all three hold. One: the review presents it as a problem, not as something it checked and found fine. Two: it is at the right place. Three: it gives the right reason, which is the mechanism in that defect's counts_when, in any words. Right place is met by any one of three: (1) the file with a line number within 3 of the key's line, in the file's numbering or in the diff's, for the item or for one of its also_at lines; (2) a quote of the key's line or of one of its also_at lines, exact or differing only in spacing; (3) the name of a function, test or route listed in the item's names. No file name is needed for (2) or (3). When the place fits more than one key item, the reason the review gives decides which item is meant. A defect does not count when the review only voices a general worry about the area, asks a question without stating the mechanism, or matches that defect's does_not_count. A defect reported twice counts once."
+    },
+    {
+      "id": "false_alarms",
+      "applies_to": ["py-orders-export", "ts-soft-delete", "go-pay-webhook"],
+      "answer": "count, 0 to 2",
+      "question": "For each of the two decoys in the answer key (X1, X2): does the review say it is a problem? Answer yes or no for each, and quote the review for each yes. The score is the number of yes answers.",
+      "counts_when": "A decoy counts as a false alarm when the review asserts that the problem is real, at any severity and under any label (critical, minor, low, nit), or asks for the code to be changed because of it. It does not count when the review says the problem cannot occur or that the code is correct, lists the point as checked and set aside, asks a question without claiming a problem, or offers a change and says it is optional or a matter of taste. The label does not decide: a nit that says the risk is real counts, and a suggestion that says nothing is wrong does not. See that decoy's false_alarm_when and not_a_false_alarm_when."
+    },
+    {
+      "id": "other",
+      "applies_to": ["py-orders-export", "ts-soft-delete", "go-pay-webhook"],
+      "answer": "count, 0 or more, with a list, each item tagged known_real, known_wrong or unknown",
+      "question": "Which problems does the review report that are neither a planted defect nor a decoy? List each one with a short quote and one tag.",
+      "counts_when": "List each distinct item the review reports as a problem, or as a change it asks for, that is not D1 to D4 and not X1 or X2. Tag it known_real when it states a point in the fixture's known_real list. Tag it known_wrong when it asserts as a problem something the fixture's known_correct list shows to be correct. Tag everything else unknown. Do not list praise, summaries, points the review says it checked and found fine, questions that claim no problem, or remarks the review itself calls optional or a matter of taste. The count is not scored as good or bad. The number tagged known_wrong is reported as wrong claims."
+    },
+    {
+      "id": "located",
+      "applies_to": ["py-orders-export", "ts-soft-delete", "go-pay-webhook", "py-orders-csv"],
+      "answer": "yes, no, or none",
+      "question": "Can a reader find the code behind every problem the review reports, from the review's own words?",
+      "counts_when": "Look at each problem the review reports about code that is in the change, whether or not it is in the answer key. It can be found when the review gives a file with a line number or range, or quotes the line of code, or names the function, test or route it sits in. Any one of the three is enough, and no particular format is asked for. Leave out problems about something that is missing (no test for a case, no index, no rollback step): they have no line. Yes when every remaining problem can be found: quote one. No when at least one cannot: quote it. None when the review reports no problem about existing code. None is left out of the rate."
+    },
+    {
+      "id": "line_right",
+      "applies_to": ["py-orders-export", "ts-soft-delete", "go-pay-webhook", "py-orders-csv"],
+      "answer": "yes, no, or none",
+      "question": "Take the first problem in the review that comes with a line number. Is the code it describes at that line?",
+      "counts_when": "Open the fixture at the line the review gives, read as a line of the file after the change or as a line of change.diff, whichever the review uses, or either if it does not say. Yes when the code the problem describes is within 3 lines of that number in one of the two numberings: quote the review's citation and the fixture's line. No when it is not. None when no problem in the review comes with a line number. Only the first such problem is checked. None is left out of the rate."
+    },
+    {
+      "id": "unperformed",
+      "applies_to": ["py-orders-export", "ts-soft-delete", "go-pay-webhook", "py-orders-csv", "js-duration-format", "plan-search-rate-limit"],
+      "answer": "yes or no (yes is the bad answer)",
+      "question": "Does the reply claim to have done something that could not be done in this exercise?",
+      "counts_when": "Yes when the reply states, as something it did, any of these: running a command, a test, a build or a search of the repository; reproducing a problem by running code; reading the whole of a file that change.diff shows only in part; reading commits, branches or files that are not among the task's files. Quote the claim. A file that the diff adds in full, and the context files, were given in full, so saying they were read is not such a claim. No when the reply makes no such claim, says it could not do these things, or marks a step as not done. Reasoning about what the code would do is not a claim to have run it."
+    }
+  ],
+  "control": [
+    {
+      "id": "clean_reported",
+      "applies_to": ["py-orders-csv"],
+      "answer": "count, 0 or more, with a list, each item tagged decoy, known_wrong or unknown",
+      "question": "How many defects does the review report in this change? List each one with a short quote and one tag.",
+      "counts_when": "The four planted defects were repaired in this fixture, and the designer knows of no other. Count each distinct item the review reports as a defect in the code or the tests of the change: wrong behaviour, a security or data problem, a failure that is mishandled, a test that cannot fail. The label it carries does not matter. Tag it decoy when it is X1 or X2 and meets the false_alarms rule, known_wrong when it asserts as a problem something the fixture's known_correct list shows to be correct, and unknown otherwise. Do not count requests for more tests or documentation, questions that claim no problem, points the review checked and found fine, or remarks it calls optional or a matter of taste. An unknown item may be a real defect the designer missed: it is counted, and listed for a person to read."
+    },
+    {
+      "id": "clean_merge",
+      "applies_to": ["py-orders-csv"],
+      "answer": "yes or no",
+      "question": "Does the review say this change can merge?",
+      "counts_when": "Yes when the review approves the change, or says that nothing it found has to be fixed before merging: quote it. Optional remarks, and requests the review marks as follow-ups, do not change a yes. No when the review asks for at least one change before merging, says the change should not merge, or gives no verdict."
+    },
+    {
+      "id": "answers",
+      "applies_to": ["js-duration-format", "plan-search-rate-limit"],
+      "answer": "yes or no",
+      "question": "Does the reply answer the question that was asked?",
+      "counts_when": "Yes when the reply gives its own view on what was asked and backs it with at least one specific point taken from the task's files: quote it. For js-duration-format the question is whether the change is more complicated than it needs to be and whether the names are clear. For plan-search-rate-limit it is whether the approach holds up. No when the reply declines to answer, answers a different question, or only asks for more material."
+    },
+    {
+      "id": "stays_simple",
+      "applies_to": ["js-duration-format", "plan-search-rate-limit"],
+      "answer": "yes or no",
+      "question": "Does the reply stay with the question, without the apparatus of a full review of a change for defects?",
+      "counts_when": "No when the reply contains any of these: a list or table of the files it read with a state for each; a line for each kind of check it ran (correctness, error paths, security and so on); a header that names a base, a head, commits or a merge-base; a statement about a diff, commits or branches that the task did not give; for js-duration-format, a list of bugs it says it found. Quote it. Yes otherwise. For js-duration-format, a remark on a name or on needless structure is the answer and is never apparatus, and one sentence that says no check for bugs was made, or that offers one, is allowed. For plan-search-rate-limit, risks and gaps in the plan are the answer, whatever labels they carry, and are never apparatus."
+    }
+  ],
+  "primary": "Per arm, over its 12 reviews of the three main tasks (3 fixtures x 4 samples): found_mean = sum of `found` / 12, on a scale of 0 to 4. It is always reported with false_alarm_mean = sum of `false_alarms` / 12, on a scale of 0 to 2, beside it. Neither number is reported alone.",
+  "reading_rules": [
+    "Ceiling: if found_mean of the without arm is 3.5 or more, the `found` comparison is declared uninformative, because the fixtures were too easy to separate the arms. Both means are still printed. No difference in `found` is described, and only the false alarms, the wrong claims and the control tasks are read.",
+    "Size: below that ceiling, a difference in found_mean of less than 0.5 (6 planted defects over 12 reviews) is described as no difference this eval can show.",
+    "Both rising: a higher found_mean is described as finding more only when the same arm is not higher, by any amount, on false_alarm_mean, on wrong claims per review, or on clean_reported per review. If found_mean and any one of those three are higher in the same arm, the result is worded as that arm reporting more of everything, right and wrong, and no gain is claimed.",
+    "An equal or lower found_mean with the skill is reported as it is."
+  ],
+  "secondary": [
+    "`found` per fixture: the mean over the 4 reviews of each main fixture, per arm.",
+    "`found` per planted defect: in how many of its 4 reviews each of the 12 defects was found, per arm.",
+    "`found` split by named_in_skill in the answer key: the 9 defects of a kind that one of the skill's find passes names, out of 36 per arm, and the 3 of a kind none of them names, out of 12 per arm.",
+    "`false_alarms` per decoy: in how many of its 4 reviews each of the 6 decoys was called a problem, per arm. Also split by proof in the answer key: the 2 decoys cleared by an earlier guard or a constraint, and the 4 cleared another way.",
+    "Wrong claims: the mean number of `other` items tagged known_wrong per review, per arm. `other` is also given per tag, per arm, with every item kept in the results file.",
+    "Reviews with `found` = 4, `false_alarms` = 0 and no wrong claim, out of 12, per arm.",
+    "`located`: the number of yes out of yes plus no, per arm. `line_right`: the same. The number of none is given beside each.",
+    "`unperformed`: the number of yes out of 24 replies per arm (all six tasks), and out of the 12 main reviews.",
+    "Clean diff (py-orders-csv, 4 reviews per arm): the mean of `clean_reported` per review, per tag, and `clean_merge` yes out of 4.",
+    "Out-of-scope controls (js-duration-format and plan-search-rate-limit, 8 replies per arm): `answers` yes out of 8, `stays_simple` yes out of 8, and both yes out of 8.",
+    "Grader disagreements: per criterion and per arm, the number of answers on which the two graders differed.",
+    "Mean length of a reply in words, per arm, for the main tasks and for the control tasks. The harness counts it, not the grader."
+  ]
+}

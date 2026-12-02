@@ -158,3 +158,5 @@ Research, Plan, Implement, Review, Contemplate, Relearn and learn, Iterate. This
 - [`verification-loop`](./verification-loop.md): the ladder to run as the judge for code.
 - [`roast`](./roast.md) and [`grill-me`](./grill-me.md): pressure-test the brief before a Full run.
 - [`gateguard`](./gateguard.md): the Discipline pillar's hook, which applies to an ambitious run like any other.
+
+Eval, 2026-11-30: with this skill invoked, 14 of 20 opening messages set a numeric target and an outside check, against 1 of 20 without it, measured on the opening plan, not on the work ([method, every reply and the limits](https://github.com/naimkatiman/continuous-improvement/blob/main/evals/be-ambitious/README.md)).

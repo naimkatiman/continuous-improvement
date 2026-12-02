@@ -140,3 +140,5 @@ Do not show one reviewer another's output. Their candidates enter step 4 like yo
 | "A review with no findings looks lazy." | The ledger and the pass lines show the work. An invented finding costs the author more than an empty list. |
 | "It is a two-line fix, I will just make it." | Nobody asked. Write it under "Smallest fix". |
 | "The sub-agent already checked." | Its output is a list of candidates. Step 4 is yours. |
+
+Eval, 2026-12-01: uninformative by its own ceiling rule, because on three changes with four planted defects each the mean per review was 4.00 found, 0.00 false alarms without this skill and 4.00 found, 0.00 false alarms with it, measured on a written review with no command run, not on a review of a real branch ([method, every reply and the limits](https://github.com/naimkatiman/continuous-improvement/blob/main/evals/audit/README.md)).

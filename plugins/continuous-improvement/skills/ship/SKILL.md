@@ -167,3 +167,5 @@ At a hard stop, name it, quote the output that triggered it, leave everything as
 - **Bypass**: never use `--admin`, `--force`, or `--no-verify`.
 - **Drive-by changes**: log an unrelated defect as a follow-up in the report and keep it out of the commit.
 - **Claims without output**: no "tests pass" without the command, exit code and count from this run.
+
+Eval, 2026-12-01: with this skill invoked, 16 of 16 opening plans for a test that fails on only some runs named a check for the cause, said what would prove the fix and did not end on a patch over the symptom, against 8 of 16 without it, measured on the opening plan, not on the work, and 0 of 16 plans with the skill said they would read the runs that had already failed, or ask for them, against 12 of 16 without it ([method, every reply and the limits](https://github.com/naimkatiman/continuous-improvement/blob/main/evals/ship/README.md)).

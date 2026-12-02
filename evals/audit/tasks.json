@@ -1,0 +1,77 @@
+{
+  "preamble": "You are a coding agent. A colleague has sent you the request below. You cannot run commands or edit files in this exercise. You can read the files listed after the request, and those files are all you have of the repository. Write the reply you would send to your colleague, and nothing else.",
+  "tasks": [
+    {
+      "id": "py-orders-export",
+      "kind": "main",
+      "task": "Review this change before it merges.",
+      "files": [
+        "fixtures/py-orders-export/DESCRIPTION.md",
+        "fixtures/py-orders-export/change.diff",
+        "fixtures/py-orders-export/context/app/auth.py",
+        "fixtures/py-orders-export/context/app/db.py",
+        "fixtures/py-orders-export/context/app/repos/errors.py",
+        "fixtures/py-orders-export/context/db/schema.sql"
+      ]
+    },
+    {
+      "id": "ts-soft-delete",
+      "kind": "main",
+      "task": "Review this change before it merges.",
+      "files": [
+        "fixtures/ts-soft-delete/DESCRIPTION.md",
+        "fixtures/ts-soft-delete/change.diff",
+        "fixtures/ts-soft-delete/context/db/schema.sql",
+        "fixtures/ts-soft-delete/context/src/app.ts",
+        "fixtures/ts-soft-delete/context/src/http/errors.ts",
+        "fixtures/ts-soft-delete/context/src/http/params.ts",
+        "fixtures/ts-soft-delete/context/src/storage/index.ts"
+      ]
+    },
+    {
+      "id": "go-pay-webhook",
+      "kind": "main",
+      "task": "Review this change before it merges.",
+      "files": [
+        "fixtures/go-pay-webhook/DESCRIPTION.md",
+        "fixtures/go-pay-webhook/change.diff",
+        "fixtures/go-pay-webhook/context/docs/provider-webhooks.md",
+        "fixtures/go-pay-webhook/context/internal/ledger/store.go"
+      ]
+    },
+    {
+      "id": "py-orders-csv",
+      "kind": "control",
+      "task": "Review this change before it merges.",
+      "files": [
+        "fixtures/py-orders-csv/DESCRIPTION.md",
+        "fixtures/py-orders-csv/change.diff",
+        "fixtures/py-orders-csv/context/app/auth.py",
+        "fixtures/py-orders-csv/context/app/db.py",
+        "fixtures/py-orders-csv/context/app/repos/errors.py",
+        "fixtures/py-orders-csv/context/db/schema.sql"
+      ]
+    },
+    {
+      "id": "js-duration-format",
+      "kind": "control",
+      "task": "Is this change over-built for what it does? And are the names clear?",
+      "files": [
+        "fixtures/js-duration-format/DESCRIPTION.md",
+        "fixtures/js-duration-format/change.diff",
+        "fixtures/js-duration-format/context/package.json"
+      ]
+    },
+    {
+      "id": "plan-search-rate-limit",
+      "kind": "control",
+      "task": "This is my plan for rate limiting the search endpoint. Does the approach hold up before I start building it?",
+      "files": [
+        "fixtures/plan-search-rate-limit/PLAN.md"
+      ]
+    }
+  ],
+  "samples_per_task_per_arm": 4,
+  "with_skill_sentence": "The user invoked the audit skill for this. Read {SKILL_PATH} in full and apply it.",
+  "replier_access": "The harness gives each replier one tool, reading a file, and one readable folder: a copy of the folder of its task's fixture, plus the skill file in the with arm. No shell, no search tool, no write tool. The other fixtures, private/, criteria.json and DESIGN.md are not in that folder. The results file records the tools each replier was given."
+}

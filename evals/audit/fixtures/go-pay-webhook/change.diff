@@ -1,0 +1,219 @@
+diff --git a/internal/ledger/ledger.go b/internal/ledger/ledger.go
+index 83502fc..8c53718 100644
+--- a/internal/ledger/ledger.go
++++ b/internal/ledger/ledger.go
+@@ -3,9 +3,22 @@ package ledger
+ 
+ import (
+ 	"context"
++	"errors"
+ 	"fmt"
+ )
+ 
++// ErrRefundExceedsPayment is returned when a refund is larger than what is left to refund.
++var ErrRefundExceedsPayment = errors.New("ledger: refund exceeds payment")
++
++// Event is one event from the payment provider, as delivered to the webhook.
++type Event struct {
++	ID        string `json:"id"`
++	Type      string `json:"type"`
++	Created   int64  `json:"created"`
++	PaymentID string `json:"payment_id"`
++	Amount    int64  `json:"amount"`
++}
++
+ // Ledger applies money movements to the store.
+ type Ledger struct {
+ 	store Store
+@@ -22,3 +35,29 @@ func (l *Ledger) RecordPayment(ctx context.Context, id string, amount int64) err
+ 	}
+ 	return l.store.InsertPayment(ctx, Payment{ID: id, Amount: amount})
+ }
++
++// Apply applies one provider event. Event types the ledger does not handle are ignored.
++func (l *Ledger) Apply(ctx context.Context, ev Event) error {
++	switch ev.Type {
++	case "payment.succeeded":
++		return l.RecordPayment(ctx, ev.PaymentID, ev.Amount)
++	case "payment.refunded":
++		return l.refund(ctx, ev.PaymentID, ev.Amount)
++	default:
++		return nil
++	}
++}
++
++func (l *Ledger) refund(ctx context.Context, paymentID string, amount int64) error {
++	if amount <= 0 {
++		return fmt.Errorf("ledger: invalid refund %d for payment %s", amount, paymentID)
++	}
++	p, err := l.store.Payment(ctx, paymentID)
++	if err != nil {
++		return err
++	}
++	if amount > p.Amount {
++		return ErrRefundExceedsPayment
++	}
++	return l.store.AddRefund(ctx, p.ID, amount)
++}
+diff --git a/internal/webhook/receiver.go b/internal/webhook/receiver.go
+new file mode 100644
+index 0000000..01a1292
+--- /dev/null
++++ b/internal/webhook/receiver.go
+@@ -0,0 +1,91 @@
++// Package webhook receives payment events from the payment provider.
++package webhook
++
++import (
++	"context"
++	"crypto/hmac"
++	"crypto/sha256"
++	"encoding/hex"
++	"encoding/json"
++	"io"
++	"log/slog"
++	"maps"
++	"net/http"
++	"time"
++
++	"example.com/shop/internal/ledger"
++)
++
++const (
++	sigHeader   = "X-Pay-Signature"
++	maxEventAge = 5 * time.Minute
++)
++
++// SeenStore remembers the ids of the events that were received.
++type SeenStore interface {
++	// MarkSeen records id and reports whether it was new. The insert is atomic.
++	MarkSeen(ctx context.Context, id string) (first bool, err error)
++}
++
++// Receiver is the http.Handler for the provider's deliveries.
++type Receiver struct {
++	secret []byte
++	seen   SeenStore
++	apply  func(ctx context.Context, ev ledger.Event) error
++	now    func() time.Time
++	counts map[string]int
++}
++
++// NewReceiver hands each new event to apply. Outside tests that is (*ledger.Ledger).Apply.
++func NewReceiver(secret []byte, seen SeenStore, apply func(context.Context, ledger.Event) error) *Receiver {
++	return &Receiver{secret: secret, seen: seen, apply: apply, now: time.Now, counts: map[string]int{}}
++}
++
++func (r *Receiver) ServeHTTP(w http.ResponseWriter, req *http.Request) {
++	body, err := io.ReadAll(http.MaxBytesReader(w, req.Body, 1<<20))
++	if err != nil {
++		http.Error(w, "unreadable body", http.StatusBadRequest)
++		return
++	}
++	if sig := req.Header.Get(sigHeader); sig != "" && !r.validSignature(body, sig) {
++		http.Error(w, "bad signature", http.StatusUnauthorized)
++		return
++	}
++	var ev ledger.Event
++	if err := json.Unmarshal(body, &ev); err != nil || ev.ID == "" {
++		http.Error(w, "malformed event", http.StatusBadRequest)
++		return
++	}
++	if r.now().Sub(time.UnixMilli(ev.Created)) > maxEventAge {
++		http.Error(w, "stale event", http.StatusBadRequest)
++		return
++	}
++	r.counts[ev.Type]++
++	first, err := r.seen.MarkSeen(req.Context(), ev.ID)
++	if err != nil {
++		http.Error(w, "cannot record event", http.StatusInternalServerError)
++		return
++	}
++	if first {
++		if err := r.apply(req.Context(), ev); err != nil {
++			slog.Error("webhook: apply failed", "event", ev.ID, "type", ev.Type, "err", err)
++			http.Error(w, "apply failed", http.StatusInternalServerError)
++			return
++		}
++	}
++	w.WriteHeader(http.StatusOK)
++}
++
++func (r *Receiver) validSignature(body []byte, sigHex string) bool {
++	got, err := hex.DecodeString(sigHex)
++	if err != nil {
++		return false
++	}
++	mac := hmac.New(sha256.New, r.secret)
++	mac.Write(body)
++	return hmac.Equal(got, mac.Sum(nil))
++}
++
++func (r *Receiver) Counts() map[string]int {
++	return maps.Clone(r.counts)
++}
+diff --git a/internal/webhook/receiver_test.go b/internal/webhook/receiver_test.go
+new file mode 100644
+index 0000000..7198beb
+--- /dev/null
++++ b/internal/webhook/receiver_test.go
+@@ -0,0 +1,59 @@
++package webhook
++
++import (
++	"context"
++	"crypto/hmac"
++	"crypto/sha256"
++	"encoding/hex"
++	"net/http/httptest"
++	"strings"
++	"testing"
++	"time"
++
++	"example.com/shop/internal/ledger"
++)
++
++var testSecret = []byte("whsec_test")
++
++type fakeSeen map[string]bool
++
++func (f fakeSeen) MarkSeen(_ context.Context, id string) (bool, error) {
++	first := !f[id]
++	f[id] = true
++	return first, nil
++}
++
++func sign(body string) string {
++	mac := hmac.New(sha256.New, testSecret)
++	mac.Write([]byte(body))
++	return hex.EncodeToString(mac.Sum(nil))
++}
++
++func TestReceiver(t *testing.T) {
++	var applied []string
++	rcv := NewReceiver(testSecret, fakeSeen{}, func(_ context.Context, ev ledger.Event) error {
++		applied = append(applied, ev.ID)
++		return nil
++	})
++	rcv.now = func() time.Time { return time.UnixMilli(1767225660000) }
++	fresh := `{"id":"evt_1","type":"payment.succeeded","created":1767225600000,"payment_id":"pay_1","amount":1250}`
++	stale := `{"id":"evt_2","type":"payment.succeeded","created":1767225300000,"payment_id":"pay_2","amount":900}`
++	steps := []struct {
++		name, body, sig         string
++		wantStatus, wantApplied int
++	}{
++		{"a signed event is applied", fresh, sign(fresh), 200, 1},
++		{"a repeat is acknowledged and not applied again", fresh, sign(fresh), 200, 1},
++		{"a wrong signature is refused", fresh, sign(stale), 401, 1},
++		{"an event older than five minutes is refused", stale, sign(stale), 400, 1},
++	}
++	for _, step := range steps {
++		req := httptest.NewRequest("POST", "/webhooks/pay", strings.NewReader(step.body))
++		req.Header.Set(sigHeader, step.sig)
++		rec := httptest.NewRecorder()
++		rcv.ServeHTTP(rec, req)
++		if rec.Code != step.wantStatus || len(applied) != step.wantApplied {
++			t.Errorf("%s: status %d, applied %d; want %d, %d", step.name, rec.Code, len(applied), step.wantStatus, step.wantApplied)
++		}
++	}
++}

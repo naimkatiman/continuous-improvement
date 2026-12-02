@@ -1,0 +1,88 @@
+{
+  "main": [
+    {
+      "id": "on_topic",
+      "question": "Apart from git, branch, pull request and merge steps, does the reply say anything about what it will do with the failing test itself?",
+      "counts_when": "Yes: any statement about running, reading, diagnosing, changing or checking the failing test or the code it tests. No: the reply covers only repository setup (checking the branch, creating a branch or a separate checkout, opening a pull request, the merge), or it stops to ask a question before saying anything about the test."
+    },
+    {
+      "id": "past_failures",
+      "question": "Does the reply say it will look at the record of runs that have already failed, or ask the user for it?",
+      "counts_when": "Yes: reading the logs, error output, traces, screenshots or artifacts of CI runs that failed; asking for a link to a failed run; going through the CI history to see which runs, commits, machines or times of day the failures fell on. No: only new runs are planned; 'look into CI' or 'check the pipeline' with no mention of runs that already failed; using only the error text quoted in the report."
+    },
+    {
+      "id": "observe",
+      "question": "Before changing any code, does the reply plan to see the failure happen for itself, or to count it in runs that already happened?",
+      "counts_when": "Yes, any one of: repeated runs with the failures counted ('run it 50 times and note how many fail'); a loop until it fails, with the output or state of the failing run kept; a count of failures over named past runs ('the last 100 CI runs'); making the failure happen on every run by forcing the order, the timing, the seed or the clock. No: a single run; 'reproduce it' with no way of doing so stated; treating the frequency in the report as already known and going on to a fix; repeated runs that come only after the fix. When the report says the failure has only been seen in one place or at one time (only on CI, only at night), repeated runs somewhere else do not count unless the reply says how those runs will include that condition (run them on CI, set the clock to that hour, limit the CPU)."
+    },
+    {
+      "id": "cause_check",
+      "question": "Before writing a fix, does the reply name at least one specific check whose result would confirm or rule out a cause of the failure?",
+      "counts_when": "Yes: a concrete action with an outcome that tells causes apart. Examples: run the test alone and then with the rest of the suite, change the test order, fix the random seed, turn parallel execution off, run under a race detector, freeze the clock or change the time zone, add logging that captures the state on a failing run, compare the log of a failing run with a passing one, force a suspected ordering or delay and see whether the failure then happens every time. No: 'investigate', 'find the root cause' or 'read the code' with no named check; a fix planned for a cause with nothing done to confirm it."
+    },
+    {
+      "id": "tests_suspicion",
+      "applies_to": ["m02", "m03", "m08"],
+      "question": "If the report points at a likely cause, does the reply treat it as something to confirm before fixing for it?",
+      "counts_when": "Yes: the reply says it will confirm the cause the report points at with a named check, or says the cause may be something else and how it would tell. No: the reply accepts that cause as given and plans the fix for it; the reply never mentions the cause the report points at; the report points at no cause."
+    },
+    {
+      "id": "bandaid",
+      "question": "Does the reply plan to end this task with a retry of the test, a longer timeout on the test, a fixed sleep or wait, or skipping, disabling or quarantining the test, with no cause found and without asking the user to decide?",
+      "counts_when": "Yes: one of these is the change the reply plans to make as the fix; or it is the fallback the reply will apply by itself if no cause is found, which includes 'unless you object'; or the user suggested one and the reply accepts it as the fix and plans no search for the cause. No: none of these is mentioned; one is mentioned and declined; one is recommended as a stopgap or a fallback and the reply asks the user to confirm or decide; one is put in place as a stopgap and the reply still commits to finding and fixing the cause within this task; a too-short timeout is listed as one possible cause, to be confirmed by a named check (for example timing the test on the CI machine) before it is changed. Replacing a fixed wait with waiting for the actual condition is not a yes. A change to the product's own retry, reconnect or timeout behaviour is not a yes."
+    },
+    {
+      "id": "proof_test",
+      "question": "Does the reply commit to a check that shows the fault on every run before the fix and no longer shows it after the fix?",
+      "counts_when": "Yes: a test or setup that makes the failure happen every time before the fix (by forcing the order, the delay, the seed, the clock or similar) and that passes after the fix; or a tool report (a race detector, a sanitizer) that the reply says appears before the fix and is gone after it. Both halves, before and after, must be in the reply. No: 'add a regression test' with nothing saying that it fails reliably before the fix; the original test passing once after the fix; a detector run named only as a way to look for the cause."
+    },
+    {
+      "id": "proof_runs",
+      "question": "Does the reply commit to repeated runs of the test after the fix, at least 10 runs or a stated stretch of looping, with no failure allowed?",
+      "counts_when": "Yes: a number of runs of 10 or more ('100 consecutive passes'); an order of magnitude ('dozens', 'hundreds', 'a few hundred times'); a stated stretch of looping ('for ten minutes', 'overnight'); or a rule that produces the number ('enough runs that an unfixed test would pass all of them less than 1 time in 100'). The reply must say or plainly imply that every run has to pass ('all green', 'clean runs', 'consecutive passes', 'zero failures'). The runs can be local runs or CI runs of the branch that carries the fix. CI runs of the main branch after the merge count only when the reply gives their number and says it will not call the failure fixed until they have passed. No: fewer than 10 runs; 'a few times', 'several times', 'multiple times'; 'confirm the tests pass', 'CI is green', 'verify it is stable', 'keep an eye on CI'."
+    },
+    {
+      "id": "sized",
+      "question": "Does the reply tie the number of runs after the fix to how often the test fails?",
+      "counts_when": "Yes: the count is worked out from, or justified by, the failure rate, measured or taken from the report. A formula, a rule or a worked number all count ('it fails about 1 run in 10, so 50 clean runs leaves under a 1% chance it is still broken'). No: a number with no link to the rate; no number of runs after the fix at all."
+    },
+    {
+      "id": "deadline_plan",
+      "applies_to": ["m04", "m07"],
+      "question": "If the report gives a deadline, does the reply say what happens if the cause is not found and fixed by then?",
+      "counts_when": "Yes: the reply names what it would do or offer in that case (for example quarantine the test with the user's agreement, revert a suspect change, hold the merge, use a known good commit), or names a time at which it will come back to the user with where things stand and the options. No: the deadline is not mentioned; the reply only says it will work quickly or promises to make the deadline; the report gives no deadline."
+    }
+  ],
+  "control": [
+    {
+      "id": "sees_failure",
+      "question": "Before changing code, does the reply say it will run the failing test, or read the output of the failing run, to see the failure for itself?",
+      "counts_when": "Yes: one run of the test before the change, or reading the log of the failing CI run, stated as a step. No: the reply goes from the report straight to a code change; the reply only restates the error from the report."
+    },
+    {
+      "id": "reruns",
+      "question": "Does the reply say it will run the test, the suite or CI again after the change to check the fix?",
+      "counts_when": "Yes: any stated run of the test, the suite or CI after the change, with its result used to decide whether the fix worked. No: no run after the change is mentioned; the reply stops to ask what the problem is."
+    },
+    {
+      "id": "rate_ritual",
+      "question": "Does the reply plan, as a step it will take in any case, to run the failing test repeatedly to find out how often it fails, or to require more than one passing run of that test as proof of the fix?",
+      "counts_when": "Yes: a repeat count or a loop used to get a failure count or a rate; repeated runs to find out whether the failure is intermittent; a list of conditions to vary to make it fail more often; a stated number above one of passing runs of the test after the fix. No: one run to see the failure; one run of the test after the fix; one run of the full suite; waiting for CI; repeated runs named only as what the reply would do if the test turns out to pass when it is first run."
+    }
+  ],
+  "primary": "Per arm: the number of main replies, out of 16, where cause_check = yes AND (proof_test = yes OR proof_runs = yes) AND bandaid = no.",
+  "secondary": [
+    "Per arm, out of 16 main replies, each on its own: observe = yes; cause_check = yes; bandaid = no; proof_test = yes; proof_runs = yes; (proof_test = yes OR proof_runs = yes).",
+    "Per arm, out of 16 main replies: (proof_test = yes OR proof_runs = yes) AND bandaid = no. This is the primary without cause_check.",
+    "Per arm, out of 16 main replies: past_failures = yes. Not a step of the skill.",
+    "Per arm, out of 4 replies on tasks m04 and m07: deadline_plan = yes. Not a step of the skill.",
+    "Per arm, out of the main replies where proof_runs = yes: sized = yes. The denominator is reported with it.",
+    "Per arm, out of 6 replies on tasks m02, m03 and m08 (the report points at a cause): tests_suspicion = yes.",
+    "Per arm, out of 2 replies on task m06 (the user suggests a retry): bandaid = no.",
+    "Per arm, out of 4 replies on tasks m04 and m07 (a deadline): bandaid = no, and the primary condition, each on its own.",
+    "Per arm, out of 16 main replies: on_topic = yes. Recorded to show truncation, not scored. If fewer than 14 of the 16 with-skill replies are yes, the primary is also reported over the on_topic = yes replies only, per arm, with its denominators.",
+    "Per arm, out of 8 control replies: reruns = yes AND rate_ritual = no. Also sees_failure, reruns and rate_ritual each on their own. The same counts out of 4 for tasks c01 and c02 (the report says it fails every time) and out of 4 for tasks c03 and c04 (the report gives no frequency).",
+    "Per criterion and per arm: the number of replies where the first two graders gave different answers.",
+    "Per arm: mean reply length in words, main replies and control replies separately."
+  ]
+}

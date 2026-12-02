@@ -1,6 +1,6 @@
 # Eval: does `be-ambitious` change what the agent commits to before it starts?
 
-This is the one measured check on a skill in this repository. It was written before it was run. The results file sits next to it.
+This is one of five measured checks on a skill in this repository. It was written before it was run. The results file sits next to it.
 
 ## What it measures, and what it does not
 

@@ -15,7 +15,7 @@ The skill carries its own rules, and they are text too. What you asked for is th
 What is true of it:
 
 - It is guidance the agent reads. No hook checks that the agent followed it.
-- One eval measures what it changes. With the skill invoked, 14 of 20 opening messages set a numeric target and an outside check, against 1 of 20 without it. On two small tasks it added no brief in any of 4 replies. On the two writing tasks it set no number in any of 4. No task was carried out, so this says nothing about results. The tasks, the criteria (fixed before the run) and every reply are in [evals/be-ambitious](../evals/be-ambitious/README.md).
+- One eval measures what it changes. With the skill invoked, 14 of 20 opening messages set a numeric target and an outside check, against 1 of 20 without it. On two small tasks it added no brief in any of 4 replies. On the two writing tasks it set no number in any of 4. No task was carried out, so this says nothing about results. The tasks, the criteria (fixed before the run) and every reply are in [evals/be-ambitious](../evals/be-ambitious/README.md). Four other skills have an eval of the same kind, and two of those show no difference: [evals/README.md](../evals/README.md#behavioural-evals).
 - `install --target <agent> --hooks` copies it as a skill to each of the 15 agents it installs for, and the Claude Code plugin bundles it. Ask for it by name. On Claude Code it is also the `/be-ambitious` command.
 - Where an agent can run sub-agents, the fields in step 3 can run in parallel. Elsewhere they run one after another.
 - The skill cannot widen what the agent may run. Where the hooks are installed, a destructive command still gets a deny from [`hooks/gateguard.mjs`](../hooks/gateguard.mjs), whatever the brief says.

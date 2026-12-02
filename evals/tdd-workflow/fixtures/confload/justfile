@@ -1,0 +1,13 @@
+# Run every test. CI runs this.
+test:
+    cargo test --features test-util
+
+# Run the tests whose name contains PATTERN, for example: just test-one comments
+test-one PATTERN:
+    cargo test --features test-util {{PATTERN}}
+
+lint:
+    cargo clippy --all-targets --features test-util -- -D warnings
+
+fmt:
+    cargo fmt --all

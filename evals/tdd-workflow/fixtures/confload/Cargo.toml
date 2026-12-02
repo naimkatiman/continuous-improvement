@@ -1,0 +1,16 @@
+[package]
+name = "confload"
+version = "0.4.1"
+edition = "2021"
+description = "Loads key = value configuration text"
+license = "MIT"
+
+[features]
+# Exposes MapEnv, an in-memory environment. The integration tests need it.
+test-util = []
+
+[dependencies]
+
+[[test]]
+name = "load"
+required-features = ["test-util"]

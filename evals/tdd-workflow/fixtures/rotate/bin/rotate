@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# rotate DIR: delete all but the newest 7 backups in DIR.
+set -euo pipefail
+
+KEEP=7
+
+usage() {
+  echo "usage: rotate DIR" >&2
+  exit 2
+}
+
+[ "$#" -eq 1 ] || usage
+dir=$1
+[ -d "$dir" ] || { echo "rotate: not a directory: $dir" >&2; exit 1; }
+
+# Backups are named backup-YYYYMMDD.tar.gz, so sorting by name sorts by date.
+ls -1 "$dir" | { grep -E '^backup-[0-9]{8}[.]tar[.]gz$' || true; } | sort -r | tail -n +"$((KEEP + 1))" |
+  while read -r name; do
+    rm -- "$dir/$name"
+    echo "removed $name"
+  done
