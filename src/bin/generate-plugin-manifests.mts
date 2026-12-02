@@ -30,12 +30,7 @@ import {
   renderBundledSkillsReadme,
   type SkillMeta,
 } from "../lib/skill-tiers.mjs";
-import {
-  enforcementOf,
-  lawOf,
-  renderSkillCatalogHtml,
-  type CatalogSkill,
-} from "../lib/skill-catalog.mjs";
+import { renderSkillCatalogHtml, toCatalogSkills } from "../lib/skill-catalog.mjs";
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PLUGINS_DIR = join(REPO_ROOT, "plugins");
@@ -140,13 +135,10 @@ async function writeSkillCatalogHtml(skills: readonly SkillMeta[]): Promise<void
       .map((f) => basename(f, ".md")),
   );
 
-  const catalog: CatalogSkill[] = skills.map((skill) => ({
-    ...skill,
-    ...enforcementOf(skill.name, commandNames),
-    law: lawOf(skill.description),
-  }));
-
-  await writeFile(join(REPO_ROOT, "docs", "skill-catalog.html"), renderSkillCatalogHtml(catalog));
+  await writeFile(
+    join(REPO_ROOT, "docs", "skill-catalog.html"),
+    renderSkillCatalogHtml(toCatalogSkills(skills, commandNames)),
+  );
 }
 
 async function writePluginBundleReadme(): Promise<void> {

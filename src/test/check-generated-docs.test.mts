@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { checkGeneratedDocs, writeGeneratedDocs } from "../bin/check-generated-docs.mjs";
+import { PINS, checkGeneratedDocs, writeGeneratedDocs } from "../bin/check-generated-docs.mjs";
+import { renderSkillCatalogHtml, toCatalogSkills } from "../lib/skill-catalog.mjs";
+import { parseFrontmatterFields, renderBundledSkillsReadme, type SkillMeta } from "../lib/skill-tiers.mjs";
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CHECKER = join(REPO_ROOT, "bin", "check-generated-docs.mjs");
@@ -26,6 +28,15 @@ const SKILLS_DOC = "docs/skills.md";
 const TIERS_DOC = "skills/README.md";
 const COMMANDS_DOC = "docs/commands.md";
 const MATRIX_DOC = "CONTRIBUTING.md";
+const ROUTING_DOC = "evals/README.md";
+const USE_CASES_DOC = "docs/skill-use-cases.md";
+const USING_DOC = "docs/using-this-plugin.md";
+const CLAUDE_DOC = "docs/claude-code.md";
+const LANDING_DOC = "docs/landing/index.html";
+/** The two files `npm run build` writes whole, which the check compares and --write leaves alone. */
+const CATALOG_PAGE = "docs/skill-catalog.html";
+const BUNDLE_README = "plugins/continuous-improvement/skills/README.md";
+const buildLine = (file: string): string => `${file}: differs from its render. Run: npm run build`;
 
 /** The marker lines, written out here so a reworded marker in the code fails a test. */
 const MARKER_NOTE =
@@ -39,18 +50,87 @@ const BLOCK_IDS: Record<string, string[]> = {
   [TIERS_DOC]: ["tier-featured", "tier-1", "tier-2", "tier-companion"],
   [COMMANDS_DOC]: ["command-list"],
   [MATRIX_DOC]: ["law-matrix"],
+  [ROUTING_DOC]: ["routing-stats"],
+  [USE_CASES_DOC]: ["spine-unplaced", "use-cases-unplaced"],
 };
+
+/** The numbers a pinned count states. */
+interface Counts {
+  skills: number;
+  commands: number;
+  /** Skill and command names, a name both have counted once. */
+  names: number;
+  /** Commands with a skill of the same name. */
+  shared: number;
+  commandOnly: number;
+  /** Skill files plus command files. */
+  files: number;
+  /** Core, featured and tier-1 skills. */
+  spine: number;
+  agents: number;
+  /** Characters of every `name` and `description` value of those files. */
+  listingChars: number;
+}
+
+/** A character total as docs/claude-code.md words it: to the nearest hundred, with a thousands comma. */
+const aboutChars = (chars: number): string => (Math.round(chars / 100) * 100).toLocaleString("en-US");
+
+/**
+ * Every pinned count, written out here so a reworded pin in the code fails a
+ * test: the doc, and the whole string it states for the counts given. The pin
+ * of docs/skills.md is the command half of "N skills and M slash commands":
+ * check-skill-count-prose owns every "N skills" of that file.
+ */
+const PIN_TEXTS: Record<string, ((c: Counts) => string)[]> = {
+  [SKILLS_DOC]: [
+    (c) => `${c.commands} slash commands`,
+    (c) => `${c.commandOnly} commands without a same-name skill`,
+  ],
+  [COMMANDS_DOC]: [(c) => `${c.commandOnly} commands without a same-name skill`],
+  [USE_CASES_DOC]: [(c) => `${c.spine} skills are the minimum set`, (c) => `${c.spine}-skill spine`],
+  [USING_DOC]: [(c) => `${c.skills} skills and ${c.commands} slash commands`],
+  [CLAUDE_DOC]: [
+    (c) => `| Skills / commands | ${c.skills} / ${c.commands} |`,
+    (c) => `adds ${c.names} names to the listing`,
+    (c) => `${c.skills} skills and ${c.commands} commands, ${c.shared} of which share a name`,
+    (c) => `about ${aboutChars(c.listingChars)} characters of names and descriptions`,
+    (c) => `frontmatter of the ${c.files} files`,
+  ],
+  [LANDING_DOC]: [
+    (c) => `${c.skills} skills, ${c.commands} commands, ${c.agents} agents`,
+    (c) => `listing:</b> ${c.names} names`,
+  ],
+};
+const PIN_COUNT = Object.values(PIN_TEXTS).reduce((sum, texts) => sum + texts.length, 0);
+
+/** Every doc the check reads a block or a pinned count in: the docs with a block first. */
+const DOCS = [...new Set([...Object.keys(BLOCK_IDS), ...Object.keys(PIN_TEXTS)])];
 
 /** The start markers in the live docs, counted here without the code under test. */
 const LIVE_BLOCK_COUNT = Object.keys(BLOCK_IDS)
   .map((doc) => readFileSync(join(REPO_ROOT, doc), "utf8").match(/^<!-- generated:[a-z0-9-]+:start /gm)?.length ?? 0)
   .reduce((sum, n) => sum + n, 0);
 const okLine = (skills: number, commands: number, blocks: number): string =>
-  `OK generated-docs: ${skills} skills and ${commands} commands carry the text their rows print, and the ${blocks} generated blocks in ${SKILLS_DOC}, ${TIERS_DOC}, ${COMMANDS_DOC} and ${MATRIX_DOC} match them.\n`;
+  `OK generated-docs: ${skills} skills and ${commands} commands carry the text their rows print. The ${blocks} generated blocks, the ${PIN_COUNT} pinned counts and the 2 build outputs match them.\n`;
 const LIVE_OK_LINE = okLine(LIVE_SKILL_COUNT, LIVE_COMMAND_COUNT, LIVE_BLOCK_COUNT);
 
 const DESCRIPTION =
   "Has the agent do one thing. Use when the thing needs doing. Guidance for Law 4 (Verify Before Reporting).";
+const COMMAND_DESCRIPTION = "Prints one thing on request.";
+
+/** What the fixture of setupRepo counts to: the core skill, alpha, the command beta and one agent. */
+const FIXTURE_COUNTS: Counts = {
+  skills: 2,
+  commands: 1,
+  names: 3,
+  shared: 0,
+  commandOnly: 1,
+  files: 3,
+  spine: 1,
+  agents: 1,
+  listingChars:
+    "continuous-improvement".length + "alpha".length + 2 * DESCRIPTION.length + "beta".length + COMMAND_DESCRIPTION.length,
+};
 
 function skillText(name: string, tier: string, keys: string[]): string {
   return [
@@ -69,10 +149,18 @@ function skillText(name: string, tier: string, keys: string[]): string {
 const SUMMARY = ["summary: >-", "  Do one thing and report it"];
 const DOES = ["does: >-", "  Do one thing, check it, and report what the check printed"];
 
-/** A doc with one empty marker pair per block, and hand-written text around each. */
+/** The sentence of a fixture doc that states one pinned count. */
+const pinSentence = (text: string): string => `A hand-written sentence states ${text} here.`;
+
+/**
+ * A doc with one empty marker pair per block, hand-written text around each,
+ * and after them one sentence per pinned count the doc states, with the
+ * numbers of the fixture.
+ */
 function emptyDoc(doc: string): string {
   const lines = [`# ${doc}`, "", "Hand-written text above.", ""];
-  for (const id of BLOCK_IDS[doc]!) lines.push(startOf(id), endOf(id), "", `Hand-written text after ${id}.`, "");
+  for (const id of BLOCK_IDS[doc] ?? []) lines.push(startOf(id), endOf(id), "", `Hand-written text after ${id}.`, "");
+  for (const text of PIN_TEXTS[doc] ?? []) lines.push(pinSentence(text(FIXTURE_COUNTS)), "");
   return lines.join("\n");
 }
 
@@ -80,7 +168,7 @@ function commandText(name: string, keys: string[]): string {
   return [
     "---",
     `name: ${name}`,
-    'description: "Prints one thing on request."',
+    `description: "${COMMAND_DESCRIPTION}"`,
     ...keys,
     "---",
     "",
@@ -95,21 +183,47 @@ const COMMAND_SUMMARY = ["summary: >-", "  Print one thing"];
 const COMMAND_GROUP = ["group: reference"];
 const VALID_COMMAND_KEYS = [...COMMAND_SUMMARY, ...COMMAND_GROUP];
 
+/** A routing case file: three prompts the skill should answer and two that belong to the owner named. */
+function caseFileText(skill: string, owner: string): string {
+  return `${JSON.stringify(
+    {
+      skill,
+      positive: [1, 2, 3].map((n) => ({ prompt: `do the ${skill} thing, request ${n}` })),
+      negative: [1, 2].map((n) => ({ prompt: `leave the ${skill} thing alone, request ${n}`, owner })),
+    },
+    null,
+    2,
+  )}\n`;
+}
+
+/** The fixture's two skills as the build lists them: the core skill first. */
+const FIXTURE_METAS: SkillMeta[] = [
+  { name: "continuous-improvement", tier: "core", description: DESCRIPTION },
+  { name: "alpha", tier: "2", description: DESCRIPTION },
+];
+
 /**
  * A repo with a valid core skill, one skill, alpha, built from the keys
- * given, one command, beta, built from the command keys given, and the four
- * docs with their marker pairs. The blocks are written when every key is
- * there; otherwise they stay empty.
+ * given, one command, beta, built from the command keys given, one agent, a
+ * routing case file per skill, the two files the build writes whole, and the
+ * docs with their marker pairs and pinned counts. The blocks are written when
+ * every key is there; otherwise they stay empty.
  */
 function setupRepo(alphaKeys: string[], betaKeys: string[] = VALID_COMMAND_KEYS): string {
   const root = mkdtempSync(join(tmpdir(), "generated-docs-"));
-  mkdirSync(join(root, "skills"), { recursive: true });
-  mkdirSync(join(root, "commands"), { recursive: true });
-  mkdirSync(join(root, "docs"), { recursive: true });
+  for (const dir of ["skills", "commands", "agents", "docs/landing", "evals/cases", dirname(BUNDLE_README)]) {
+    mkdirSync(join(root, dir), { recursive: true });
+  }
   writeFileSync(join(root, "SKILL.md"), skillText("continuous-improvement", "core", [...SUMMARY, ...DOES]));
   writeFileSync(join(root, "skills", "alpha.md"), skillText("alpha", '"2"', alphaKeys));
   writeFileSync(join(root, "commands", "beta.md"), commandText("beta", betaKeys));
-  for (const doc of Object.keys(BLOCK_IDS)) writeFileSync(join(root, doc), emptyDoc(doc));
+  writeFileSync(join(root, "agents", "helper.md"), "---\nname: helper\ndescription: Helps.\n---\n");
+  writeFileSync(join(root, "agents", "README.md"), "# Agents\n");
+  writeFileSync(join(root, "evals", "cases", "continuous-improvement.json"), caseFileText("continuous-improvement", "alpha"));
+  writeFileSync(join(root, "evals", "cases", "alpha.json"), caseFileText("alpha", "continuous-improvement"));
+  writeFileSync(join(root, CATALOG_PAGE), renderSkillCatalogHtml(toCatalogSkills(FIXTURE_METAS, new Set(["beta"]))));
+  writeFileSync(join(root, BUNDLE_README), renderBundledSkillsReadme(FIXTURE_METAS));
+  for (const doc of DOCS) writeFileSync(join(root, doc), emptyDoc(doc));
   writeGeneratedDocs(root);
   return root;
 }
@@ -193,7 +307,7 @@ describe("check-generated-docs: CLI", () => {
       const result = run([root]);
       assert.equal(result.status, 0, result.stderr);
       assert.match(result.stdout, /^OK generated-docs: 2 skills/);
-      assert.equal(result.stdout, okLine(2, 1, 8));
+      assert.equal(result.stdout, okLine(2, 1, 11));
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -226,7 +340,7 @@ describe("check-generated-docs: the generated blocks", () => {
         assert.equal(text.split(endOf(id)).length - 1, 1, `${doc}: ${endOf(id)}`);
       }
     }
-    assert.equal(LIVE_BLOCK_COUNT, 8);
+    assert.equal(LIVE_BLOCK_COUNT, 11);
   });
 
   it("writes the fixture's command into the command list and the matrix, and leaves the text around them", () => {
@@ -418,7 +532,7 @@ describe("check-generated-docs: --write", () => {
 
       const result = run(["--write", root]);
       assert.equal(result.status, 0, result.stderr);
-      assert.equal(result.stdout, `wrote ${SKILLS_DOC}\n${okLine(2, 1, 8)}`);
+      assert.equal(result.stdout, `wrote ${SKILLS_DOC}\n${okLine(2, 1, 11)}`);
       assert.equal(readDoc(root, SKILLS_DOC), good);
       assert.equal(readDoc(root, TIERS_DOC), tiersBefore);
       assert.equal(run([root]).status, 0);
@@ -436,7 +550,7 @@ describe("check-generated-docs: --write", () => {
 
       const second = run([root, "--write"]);
       assert.equal(second.status, 0, second.stderr);
-      assert.equal(second.stdout, okLine(2, 1, 8));
+      assert.equal(second.stdout, okLine(2, 1, 11));
       assert.deepEqual(Object.keys(BLOCK_IDS).map((doc) => readDoc(root, doc)), after);
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -471,16 +585,41 @@ describe("check-generated-docs: --write", () => {
         ),
       );
       const problems = checkGeneratedDocs(root);
+      const fileOf = (line: string): string => line.slice(0, line.indexOf(": "));
+      // The two blocks that list commands differ, and so does every count a second command changes.
       assert.deepEqual(
-        problems.map((line) => line.slice(0, line.indexOf(": "))),
+        problems.filter((line) => line.includes("generated:")).map(fileOf),
         [COMMANDS_DOC, MATRIX_DOC],
+        JSON.stringify(problems),
+      );
+      const withGamma: Counts = {
+        ...FIXTURE_COUNTS,
+        commands: 2,
+        names: 4,
+        commandOnly: 2,
+        files: 4,
+        listingChars: FIXTURE_COUNTS.listingChars + "gamma".length + COMMAND_DESCRIPTION.length,
+      };
+      const changed = DOCS.filter((doc) =>
+        (PIN_TEXTS[doc] ?? []).some((text) => text(withGamma) !== text(FIXTURE_COUNTS)),
+      );
+      assert.deepEqual(changed, [SKILLS_DOC, COMMANDS_DOC, USING_DOC, CLAUDE_DOC, LANDING_DOC]);
+      assert.deepEqual(
+        [...new Set(problems.filter((line) => !line.includes("generated:")).map(fileOf))],
+        changed,
         JSON.stringify(problems),
       );
       assert.equal(run([root]).status, 1);
 
       const result = run(["--write", root]);
       assert.equal(result.status, 0, result.stderr);
-      assert.equal(result.stdout, `wrote ${COMMANDS_DOC}\nwrote ${MATRIX_DOC}\n${okLine(2, 2, 8)}`);
+      assert.equal(
+        result.stdout,
+        `wrote ${SKILLS_DOC}\nwrote ${COMMANDS_DOC}\nwrote ${MATRIX_DOC}\nwrote ${USING_DOC}\nwrote ${CLAUDE_DOC}\nwrote ${LANDING_DOC}\n${okLine(2, 2, 11)}`,
+      );
+      for (const doc of DOCS) {
+        for (const text of PIN_TEXTS[doc] ?? []) assert.ok(readDoc(root, doc).includes(pinSentence(text(withGamma))), `${doc}: ${text(withGamma)}`);
+      }
       const commandsDoc = readDoc(root, COMMANDS_DOC);
       assert.ok(
         commandsDoc.includes(
@@ -531,6 +670,570 @@ describe("check-generated-docs: --write", () => {
       assert.ok(result.stderr.includes(`${TIERS_DOC}: needs exactly one `), result.stderr);
       assert.deepEqual(Object.keys(BLOCK_IDS).map((doc) => readDoc(root, doc)), before);
       assert.deepEqual(writeGeneratedDocs(root).written, []);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+/** What a doc holds between the marker pair of one block. */
+function blockOf(text: string, id: string): string {
+  const start = text.indexOf(startOf(id));
+  const end = text.indexOf(endOf(id));
+  assert.ok(start !== -1 && end > start, `no marker pair for ${id}`);
+  return text.slice(start + startOf(id).length, end).trim();
+}
+
+describe("check-generated-docs: the pinned counts", () => {
+  it("words every pin as the docs do, with a thousands comma in the character total", () => {
+    // The numbers the docs stated when the pins were written.
+    const counts: Counts = { skills: 22, commands: 26, names: 33, shared: 15, commandOnly: 11, files: 48, spine: 9, agents: 3, listingChars: 18121 };
+    assert.deepEqual(
+      PINS.map((pin) => `${pin.file}: ${pin.expected(counts)}`).sort(),
+      [
+        "docs/claude-code.md: 22 skills and 26 commands, 15 of which share a name",
+        "docs/claude-code.md: about 18,100 characters of names and descriptions",
+        "docs/claude-code.md: adds 33 names to the listing",
+        "docs/claude-code.md: frontmatter of the 48 files",
+        "docs/claude-code.md: | Skills / commands | 22 / 26 |",
+        "docs/commands.md: 11 commands without a same-name skill",
+        "docs/landing/index.html: 22 skills, 26 commands, 3 agents",
+        "docs/landing/index.html: listing:</b> 33 names",
+        "docs/skill-use-cases.md: 9 skills are the minimum set",
+        "docs/skill-use-cases.md: 9-skill spine",
+        "docs/skills.md: 11 commands without a same-name skill",
+        "docs/skills.md: 26 slash commands",
+        "docs/using-this-plugin.md: 22 skills and 26 slash commands",
+      ],
+    );
+    assert.equal(PINS.length, PIN_COUNT);
+    // Rounded to the nearest hundred, both ways.
+    const chars = PINS.find((pin) => pin.expected(counts).includes("characters"));
+    assert.ok(chars);
+    assert.equal(chars.expected({ ...counts, listingChars: 18150 }), "about 18,200 characters of names and descriptions");
+    assert.equal(chars.expected({ ...counts, listingChars: 949 }), "about 900 characters of names and descriptions");
+    assert.equal(chars.expected({ ...counts, listingChars: 1234567 }), "about 1,234,600 characters of names and descriptions");
+  });
+
+  it("the live docs state every pinned count once or more", () => {
+    for (const [doc, texts] of Object.entries(PIN_TEXTS)) {
+      const text = readDoc(REPO_ROOT, doc);
+      for (const pin of texts) {
+        // The words of the pin with any number in place of each number of the fixture.
+        const shape = pin(FIXTURE_COUNTS).replace(/[.*+?^${}()|[\]\\/]/g, "\\$&").replace(/\d[\d,]*/g, "\\d[\\d,]*");
+        assert.match(text, new RegExp(shape), `${doc}: ${pin(FIXTURE_COUNTS)}`);
+      }
+    }
+  });
+
+  it("a stale number fails the check, which names the file, what it states and the exact string it expects", () => {
+    for (const doc of Object.keys(PIN_TEXTS)) {
+      for (const pin of PIN_TEXTS[doc]!) {
+        const root = setupRepo(VALID_KEYS);
+        try {
+          const good = pin(FIXTURE_COUNTS);
+          // Every number of the pin is replaced by 77, which no count of the fixture is.
+          const stale = good.replace(/\d[\d,]*/g, "77");
+          editDoc(root, doc, (text) => text.replace(pinSentence(good), pinSentence(stale)));
+          const problems = checkGeneratedDocs(root);
+          assert.equal(problems.length, 1, JSON.stringify(problems));
+          assert.ok(problems[0]!.startsWith(`${doc}: `), problems[0]);
+          assert.ok(problems[0]!.includes(`"${stale}"`), problems[0]);
+          assert.ok(problems[0]!.includes(`"${good}"`), problems[0]);
+        } finally {
+          rmSync(root, { recursive: true, force: true });
+        }
+      }
+    }
+  });
+
+  it("the CLI exits 1 on a stale number and ends with the fix command, and --write puts the number back and names the file", () => {
+    const root = setupRepo(VALID_KEYS);
+    try {
+      const good = readDoc(root, USING_DOC);
+      editDoc(root, USING_DOC, (text) => text.replace("2 skills and 1 slash commands", "2 skills and 7 slash commands"));
+      const others = DOCS.filter((doc) => doc !== USING_DOC).map((doc) => readDoc(root, doc));
+
+      const check = run([root]);
+      assert.equal(check.status, 1);
+      assert.equal(check.stdout, "");
+      const line = check.stderr.split("\n").find((entry) => entry.includes(USING_DOC));
+      assert.ok(line?.includes('"2 skills and 1 slash commands"'), check.stderr);
+      const lines = check.stderr.trimEnd().split("\n");
+      assert.ok(lines[lines.length - 1]!.endsWith("npm run fix:counts"), lines[lines.length - 1]);
+
+      const write = run(["--write", root]);
+      assert.equal(write.status, 0, write.stderr);
+      assert.equal(write.stdout, `wrote ${USING_DOC}\n${okLine(2, 1, 11)}`);
+      assert.equal(readDoc(root, USING_DOC), good);
+      assert.deepEqual(DOCS.filter((doc) => doc !== USING_DOC).map((doc) => readDoc(root, doc)), others);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("rewrites every place that states the one stale value, and nothing else on the line", () => {
+    const root = setupRepo(VALID_KEYS);
+    try {
+      editDoc(root, CLAUDE_DOC, (text) => `${text.replace("adds 3 names to the listing", "adds 9 names to the listing")}\nIt adds 9 names to the listing, said twice.\n`);
+      assert.deepEqual(writeGeneratedDocs(root), { written: [CLAUDE_DOC], problems: [] });
+      const text = readDoc(root, CLAUDE_DOC);
+      assert.ok(text.includes(pinSentence("adds 3 names to the listing")), text);
+      assert.ok(text.endsWith("\nIt adds 3 names to the listing, said twice.\n"), text);
+      assert.deepEqual(checkGeneratedDocs(root), []);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("a second place that states a stale value fails, though the first place is right", () => {
+    const root = setupRepo(VALID_KEYS);
+    try {
+      editDoc(root, COMMANDS_DOC, (text) => `${text}\nSaid again: the 8 commands without a same-name skill.\n`);
+      const problems = checkGeneratedDocs(root);
+      assert.equal(problems.length, 1, JSON.stringify(problems));
+      assert.ok(problems[0]!.startsWith(`${COMMANDS_DOC}: `), problems[0]);
+      assert.ok(problems[0]!.includes('"8 commands without a same-name skill"'), problems[0]);
+      assert.ok(problems[0]!.includes('"1 commands without a same-name skill"'), problems[0]);
+      assert.deepEqual(writeGeneratedDocs(root), { written: [COMMANDS_DOC], problems: [] });
+      assert.ok(readDoc(root, COMMANDS_DOC).endsWith("\nSaid again: the 1 commands without a same-name skill.\n"));
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("a missing phrase fails closed: the check names the file and the string, and --write changes no file and exits 1", () => {
+    const root = setupRepo(VALID_KEYS);
+    try {
+      editDoc(root, LANDING_DOC, (text) => text.replace("2 skills, 1 commands, 1 agents", "two skills, one command, one agent"));
+      // A stale block in another doc, which --write would otherwise rewrite.
+      editDoc(root, SKILLS_DOC, (text) => text.replace(`${SHORT_ROW_ALPHA}\n`, ""));
+      const before = DOCS.map((doc) => readDoc(root, doc));
+
+      const problems = checkGeneratedDocs(root);
+      const missing = problems.filter((line) => line.startsWith(`${LANDING_DOC}: `));
+      assert.equal(missing.length, 1, JSON.stringify(problems));
+      assert.ok(missing[0]!.includes('"2 skills, 1 commands, 1 agents"'), missing[0]);
+
+      const result = run(["--write", root]);
+      assert.equal(result.status, 1);
+      assert.equal(result.stdout, "");
+      assert.ok(result.stderr.includes(`${LANDING_DOC}: `), result.stderr);
+      assert.ok(result.stderr.includes('"2 skills, 1 commands, 1 agents"'), result.stderr);
+      const lines = result.stderr.trimEnd().split("\n");
+      assert.ok(lines[lines.length - 1]!.endsWith("npm run fix:counts"), lines[lines.length - 1]);
+      assert.deepEqual(DOCS.map((doc) => readDoc(root, doc)), before);
+      assert.deepEqual(writeGeneratedDocs(root).written, []);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("two different stale values for one pin fail closed the same way", () => {
+    const root = setupRepo(VALID_KEYS);
+    try {
+      editDoc(root, USE_CASES_DOC, (text) => `${text.replace("1-skill spine", "5-skill spine")}\nThe 6-skill spine, said with another number.\n`);
+      const before = readDoc(root, USE_CASES_DOC);
+      const problems = checkGeneratedDocs(root);
+      assert.equal(problems.length, 1, JSON.stringify(problems));
+      assert.ok(problems[0]!.startsWith(`${USE_CASES_DOC}: `), problems[0]);
+      assert.ok(problems[0]!.includes('"1-skill spine"'), problems[0]);
+      assert.deepEqual(writeGeneratedDocs(root).written, []);
+      assert.equal(readDoc(root, USE_CASES_DOC), before);
+      assert.equal(run(["--write", root]).status, 1);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("a doc that only states pinned counts and is not there fails with one line", () => {
+    const root = setupRepo(VALID_KEYS);
+    try {
+      rmSync(join(root, LANDING_DOC));
+      const problems = checkGeneratedDocs(root);
+      assert.deepEqual(problems, [`${LANDING_DOC}: missing`]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("leaves the words of a pin alone inside a generated block: a skill's own text is not the doc stating a count", () => {
+    const root = setupRepo([...SUMMARY, "does: >-", "  Run the 7 slash commands in order"]);
+    try {
+      assert.ok(blockOf(readDoc(root, SKILLS_DOC), "skills-full").includes("| Run the 7 slash commands in order |"));
+      assert.deepEqual(checkGeneratedDocs(root), []);
+      assert.deepEqual(writeGeneratedDocs(root), { written: [], problems: [] });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("leaves a number inside an HTML tag alone: it is no place the count is stated", () => {
+    const root = setupRepo(VALID_KEYS);
+    try {
+      editDoc(root, LANDING_DOC, (text) => `${text}<img src="a.png" alt="77 skills, 77 commands, 77 agents">\n`);
+      assert.deepEqual(checkGeneratedDocs(root), []);
+      assert.deepEqual(writeGeneratedDocs(root), { written: [], problems: [] });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("check-generated-docs: the rows a skill has no hand-written row for", () => {
+  it("lists the fixture's skills in both blocks of the use-case doc, each a complete table", () => {
+    const root = setupRepo(VALID_KEYS);
+    try {
+      const doc = readDoc(root, USE_CASES_DOC);
+      // alpha is tier 2, so only the core skill belongs to the spine.
+      assert.deepEqual(blockOf(doc, "spine-unplaced").split("\n").slice(2), [
+        "| Skill | Tier | Law | The one job it does | Reach for it when |",
+        "|---|---|---|---|---|",
+        "| `continuous-improvement` | core | all 7 | Do one thing and report it | The thing needs doing |",
+      ]);
+      // A row of the spine block is no hand-written row, so the second block lists the core skill too.
+      assert.deepEqual(blockOf(doc, "use-cases-unplaced").split("\n").slice(2), [
+        "| Skill | Reach for it when | Not for |",
+        "|---|---|---|",
+        "| `continuous-improvement` | The thing needs doing | none stated |",
+        "| `alpha` | The thing needs doing | none stated |",
+      ]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("a hand-written row above a block takes the skill out of it, and the check fails until the block is written again", () => {
+    const root = setupRepo(VALID_KEYS);
+    try {
+      editDoc(root, USE_CASES_DOC, (text) =>
+        text.replace(
+          `Hand-written text after spine-unplaced.\n`,
+          `Hand-written text after spine-unplaced.\n\n## Use cases\n\n| Skill | Reach for it when |\n|---|---|\n| \`continuous-improvement\` | Always |\n| \`alpha\` | A thing needs doing |\n`,
+        ),
+      );
+      const problems = checkGeneratedDocs(root);
+      assert.equal(problems.length, 1, JSON.stringify(problems));
+      assert.ok(problems[0]!.startsWith(`${USE_CASES_DOC}: the `), problems[0]);
+      assert.ok(problems[0]!.includes("generated:use-cases-unplaced"), problems[0]);
+
+      assert.deepEqual(writeGeneratedDocs(root), { written: [USE_CASES_DOC], problems: [] });
+      const doc = readDoc(root, USE_CASES_DOC);
+      assert.equal(blockOf(doc, "use-cases-unplaced"), "Every bundled skill has a row above.");
+      // The rows sit under their own level-2 heading, so the spine block above it still lists the core skill.
+      assert.ok(blockOf(doc, "spine-unplaced").includes("| `continuous-improvement` | core |"), doc);
+      assert.deepEqual(checkGeneratedDocs(root), []);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("reads only the rows between the nearest level-2 heading above the block and the block", () => {
+    const root = setupRepo(VALID_KEYS);
+    try {
+      // A row for the core skill above a level-2 heading that sits above the spine block: another section's row.
+      editDoc(root, USE_CASES_DOC, (text) =>
+        text.replace(
+          "Hand-written text above.\n",
+          "| Skill | Tier |\n|---|---|\n| `continuous-improvement` | core |\n\n## The spine\n\nHand-written text above the block.\n",
+        ),
+      );
+      assert.deepEqual(checkGeneratedDocs(root), []);
+      // The same row under that heading is a row of the spine section.
+      editDoc(root, USE_CASES_DOC, (text) =>
+        text.replace("Hand-written text above the block.\n", "| Skill | Tier |\n|---|---|\n| `continuous-improvement` (core) | core |\n"),
+      );
+      // The fixture has no other level-2 heading, so both blocks sit under this one and both read the row.
+      const stale = checkGeneratedDocs(root);
+      assert.equal(stale.length, 2, JSON.stringify(stale));
+      assert.ok(stale[0]!.includes("generated:spine-unplaced") && stale[1]!.includes("generated:use-cases-unplaced"), JSON.stringify(stale));
+      assert.deepEqual(writeGeneratedDocs(root).written, [USE_CASES_DOC]);
+      const doc = readDoc(root, USE_CASES_DOC);
+      assert.equal(blockOf(doc, "spine-unplaced"), "Every core, featured and tier-1 skill has a row above.");
+      assert.deepEqual(blockOf(doc, "use-cases-unplaced").split("\n").slice(4), ["| `alpha` | The thing needs doing | none stated |"]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("check-generated-docs: the routing numbers", () => {
+  it("writes the sentence of the routing eval into evals/README.md", () => {
+    const root = setupRepo(VALID_KEYS);
+    try {
+      const sentence = blockOf(readDoc(root, ROUTING_DOC), "routing-stats");
+      assert.ok(sentence.startsWith("2 skills, 2 case files, 6 positive and 4 negative prompts, "), sentence);
+      assert.match(sentence, /The rank-1 rate is \d+\.\d% \(\d of 6\)\. The most similar pair of descriptions is `alpha` and `continuous-improvement` at 1\.000\.$/);
+      assert.ok(!sentence.includes("\n"), sentence);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("a prompt added to a case file makes the block stale, and --write states the new count", () => {
+    const root = setupRepo(VALID_KEYS);
+    try {
+      const path = join(root, "evals", "cases", "alpha.json");
+      const cases = JSON.parse(readFileSync(path, "utf8")) as { positive: { prompt: string }[] };
+      cases.positive.push({ prompt: "do the alpha thing once more, request 4" });
+      writeFileSync(path, JSON.stringify(cases));
+      const problems = checkGeneratedDocs(root);
+      assert.equal(problems.length, 1, JSON.stringify(problems));
+      assert.ok(problems[0]!.startsWith(`${ROUTING_DOC}: the `), problems[0]);
+      assert.ok(problems[0]!.includes("generated:routing-stats"), problems[0]);
+      assert.deepEqual(writeGeneratedDocs(root), { written: [ROUTING_DOC], problems: [] });
+      assert.ok(blockOf(readDoc(root, ROUTING_DOC), "routing-stats").startsWith("2 skills, 2 case files, 7 positive and 4 negative prompts, "));
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("a skill with no case file is one problem line that names the file, and --write changes no file", () => {
+    const root = setupRepo(VALID_KEYS);
+    try {
+      rmSync(join(root, "evals", "cases", "alpha.json"));
+      // A stale block in another doc, which --write would otherwise rewrite.
+      editDoc(root, SKILLS_DOC, (text) => text.replace(`${SHORT_ROW_ALPHA}\n`, ""));
+      const before = DOCS.map((doc) => readDoc(root, doc));
+      const problems = checkGeneratedDocs(root);
+      const about = problems.filter((line) => line.includes("alpha.json"));
+      assert.equal(about.length, 1, JSON.stringify(problems));
+      assert.ok(about[0]!.startsWith("evals/cases/alpha.json: "), about[0]);
+      assert.ok(problems.every((line) => !line.includes("\n")), JSON.stringify(problems));
+
+      const result = run(["--write", root]);
+      assert.equal(result.status, 1);
+      assert.equal(result.stdout, "");
+      assert.ok(result.stderr.includes("evals/cases/alpha.json: "), result.stderr);
+      assert.doesNotMatch(result.stderr, /^\s+at /m, "a stack trace was printed");
+      assert.deepEqual(DOCS.map((doc) => readDoc(root, doc)), before);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("a case file that is not JSON, and a repo with no case folder, are problem lines and never a stack trace", () => {
+    const root = setupRepo(VALID_KEYS);
+    try {
+      writeFileSync(join(root, "evals", "cases", "alpha.json"), "{ not json");
+      const broken = run([root]);
+      assert.equal(broken.status, 1);
+      assert.match(broken.stderr, /^FAIL generated-docs: /);
+      assert.ok(broken.stderr.includes("evals/cases/alpha.json: "), broken.stderr);
+      assert.doesNotMatch(broken.stderr, /^\s+at /m, "a stack trace was printed");
+
+      rmSync(join(root, "evals", "cases"), { recursive: true, force: true });
+      const none = run([root]);
+      assert.equal(none.status, 1);
+      assert.ok(none.stderr.includes("evals/cases/alpha.json: "), none.stderr);
+      assert.ok(none.stderr.includes("evals/cases/continuous-improvement.json: "), none.stderr);
+      assert.doesNotMatch(none.stderr, /^\s+at /m, "a stack trace was printed");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("check-generated-docs: the two files the build writes whole", () => {
+  it("one character changed by hand in either fails the check with the build command, and --write leaves the file alone", () => {
+    for (const file of [CATALOG_PAGE, BUNDLE_README]) {
+      const root = setupRepo(VALID_KEYS);
+      try {
+        editDoc(root, file, (text) => text.replace("alpha", "alphA"));
+        const edited = readDoc(root, file);
+        assert.deepEqual(checkGeneratedDocs(root), [buildLine(file)]);
+
+        const result = run(["--write", root]);
+        assert.equal(result.status, 1);
+        assert.equal(result.stdout, "");
+        assert.ok(result.stderr.includes(buildLine(file)), result.stderr);
+        const lines = result.stderr.trimEnd().split("\n");
+        assert.ok(lines[lines.length - 1]!.endsWith("npm run fix:counts"), lines[lines.length - 1]);
+        assert.equal(readDoc(root, file), edited);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    }
+  });
+
+  it("a description that changed makes both stale, since the build has not run", () => {
+    const root = setupRepo(VALID_KEYS);
+    try {
+      writeFileSync(
+        join(root, "skills", "alpha.md"),
+        skillText("alpha", '"2"', VALID_KEYS).replace("Has the agent do one thing.", "Has the agent do two things."),
+      );
+      const problems = checkGeneratedDocs(root).filter((line) => line.includes("npm run build"));
+      assert.deepEqual(problems, [buildLine(CATALOG_PAGE), buildLine(BUNDLE_README)]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("a build output that is not there fails with the build command", () => {
+    const root = setupRepo(VALID_KEYS);
+    try {
+      rmSync(join(root, CATALOG_PAGE));
+      assert.deepEqual(checkGeneratedDocs(root), [`${CATALOG_PAGE}: missing. Run: npm run build`]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("the live page and the live bundle README are what the check renders", () => {
+    // checkGeneratedDocs on the live repo is empty in the first test of this file. This one
+    // shows the comparison reads the two files: both are there and name every skill file.
+    const skillNames = readdirSync(join(REPO_ROOT, "skills"))
+      .filter((file) => file.endsWith(".md") && file !== "README.md")
+      .map((file) => file.slice(0, -".md".length));
+    for (const file of [CATALOG_PAGE, BUNDLE_README]) {
+      const text = readDoc(REPO_ROOT, file);
+      for (const name of skillNames) assert.ok(text.includes(name), `${file} names ${name}`);
+    }
+  });
+});
+
+/** Copy a file or a folder, with everything in it. */
+function copyInto(root: string, path: string): void {
+  const from = join(REPO_ROOT, path);
+  if (statSync(from).isDirectory()) {
+    mkdirSync(join(root, path), { recursive: true });
+    for (const entry of readdirSync(from)) copyInto(root, `${path}/${entry}`);
+    return;
+  }
+  mkdirSync(dirname(join(root, path)), { recursive: true });
+  copyFileSync(from, join(root, path));
+}
+
+/** Make an empty file for every file under a folder of the live repo: the names, without the code. */
+function copyNamesInto(root: string, path: string): void {
+  const from = join(REPO_ROOT, path);
+  mkdirSync(join(root, path), { recursive: true });
+  for (const entry of readdirSync(from)) {
+    if (statSync(join(from, entry)).isDirectory()) copyNamesInto(root, `${path}/${entry}`);
+    else writeFileSync(join(root, path, entry), "");
+  }
+}
+
+/** The numbers of the live repo, counted from directory listings and raw frontmatter lines. */
+function liveCounts(): Counts {
+  const skillFiles = [
+    "SKILL.md",
+    ...readdirSync(join(REPO_ROOT, "skills"))
+      .filter((file) => file.endsWith(".md") && file !== "README.md")
+      .map((file) => `skills/${file}`),
+  ];
+  const skillNames = skillFiles.map((file) => (file === "SKILL.md" ? "continuous-improvement" : file.slice("skills/".length, -".md".length)));
+  const commandNames = readdirSync(join(REPO_ROOT, "commands"))
+    .filter((file) => file.endsWith(".md") && file !== "README.md")
+    .map((file) => file.slice(0, -".md".length));
+  const shared = commandNames.filter((name) => skillNames.includes(name)).length;
+  const files = [...skillFiles, ...commandNames.map((name) => `commands/${name}.md`)];
+  return {
+    skills: skillFiles.length,
+    commands: commandNames.length,
+    names: new Set([...skillNames, ...commandNames]).size,
+    shared,
+    commandOnly: commandNames.length - shared,
+    files: files.length,
+    spine: skillFiles.filter((file) =>
+      /^tier:[ \t]*["']?(?:core|featured|1)["']?[ \t]*$/m.test(readFileSync(join(REPO_ROOT, file), "utf8")),
+    ).length,
+    agents: readdirSync(join(REPO_ROOT, "agents")).filter((file) => file.endsWith(".md") && file !== "README.md").length,
+    listingChars: files.reduce((sum, file) => {
+      const fields = parseFrontmatterFields(readFileSync(join(REPO_ROOT, file), "utf8"));
+      return sum + (fields.name ?? "").length + (fields.description ?? "").length;
+    }, 0),
+  };
+}
+
+const PROBE_DESCRIPTION =
+  "Has the agent probe the catalog and print what it found. Use when a probe of the catalog is needed. Not for real work. Guidance for Law 4 (Verify Before Reporting).";
+
+describe("check-generated-docs: adding a skill to a copy of the live repo", () => {
+  it("two new files and one --write put the skill in every table and every count, and only the build outputs are left", () => {
+    const root = mkdtempSync(join(tmpdir(), "generated-docs-live-"));
+    try {
+      for (const path of ["SKILL.md", "skills", "commands", "agents", "evals/cases", CATALOG_PAGE, BUNDLE_README, ...DOCS]) {
+        copyInto(root, path);
+      }
+      // The names of the files a `backed-by` key or a command body may point at.
+      for (const path of ["hooks", "scripts", "bin", "lib", "plugins/continuous-improvement/bin"]) copyNamesInto(root, path);
+      assert.deepEqual(checkGeneratedDocs(root), [], "the copy of the live repo passes before the skill is added");
+
+      writeFileSync(
+        join(root, "skills", "zz-probe.md"),
+        [
+          "---",
+          "name: zz-probe",
+          'tier: "1"',
+          `description: "${PROBE_DESCRIPTION}"`,
+          "summary: >-",
+          "  Probe the catalog and print the finding",
+          "does: >-",
+          "  Probe the catalog, print what was found, and stop",
+          "backed-by: >-",
+          "  The `ci_zz_probe` MCP tool, which is off by default",
+          "---",
+          "",
+          "# zz-probe",
+          "",
+        ].join("\n"),
+      );
+      writeFileSync(
+        join(root, "evals", "cases", "zz-probe.json"),
+        JSON.stringify({
+          skill: "zz-probe",
+          positive: ["qqzx probe the catalog first", "qqzx run a catalog probe now", "qqzx print the catalog finding"].map((prompt) => ({ prompt })),
+          negative: ["qqzx work the seven steps", "qqzx reflect on the session"].map((prompt) => ({ prompt, owner: "continuous-improvement" })),
+        }),
+      );
+
+      const before = liveCounts();
+      const after: Counts = {
+        ...before,
+        skills: before.skills + 1,
+        names: before.names + 1,
+        files: before.files + 1,
+        spine: before.spine + 1,
+        listingChars: before.listingChars + "zz-probe".length + PROBE_DESCRIPTION.length,
+      };
+      // The pins of docs/commands.md count commands only, and no command was added.
+      const written = DOCS.filter((doc) => doc !== COMMANDS_DOC);
+      assert.ok(checkGeneratedDocs(root).length > written.length, "the check fails before --write");
+      const result = writeGeneratedDocs(root);
+      assert.deepEqual(result.problems, []);
+      assert.deepEqual(result.written, written);
+
+      const skillsDoc = readDoc(root, SKILLS_DOC);
+      assert.ok(blockOf(skillsDoc, "skills-by-tier").includes("| 1 | `zz-probe` | Probe the catalog and print the finding | The `ci_zz_probe` MCP tool, which is off by default |"));
+      assert.match(blockOf(skillsDoc, "skills-full"), /^\| \d+ \| \[`zz-probe`\]\(\.\.\/skills\/zz-probe\.md\) \| 1 \| 4 \| Probe the catalog, print what was found, and stop \| /m);
+      const tiersDoc = readDoc(root, TIERS_DOC);
+      assert.ok(blockOf(tiersDoc, "tier-1").includes("| [`zz-probe`](zz-probe.md) | Probe the catalog, print what was found, and stop | A probe of the catalog is needed | Law 4 (Verify Before Reporting) |"));
+      for (const id of ["tier-featured", "tier-2", "tier-companion"]) assert.ok(!blockOf(tiersDoc, id).includes("zz-probe"), id);
+      const matrixRowsWithProbe = blockOf(readDoc(root, MATRIX_DOC), "law-matrix").split("\n").filter((line) => line.includes("`zz-probe`"));
+      assert.equal(matrixRowsWithProbe.length, 1, matrixRowsWithProbe.join("\n"));
+      assert.ok(matrixRowsWithProbe[0]!.startsWith("| **Law 4, "), matrixRowsWithProbe[0]);
+      const useCases = readDoc(root, USE_CASES_DOC);
+      assert.ok(blockOf(useCases, "spine-unplaced").split("\n").includes("| `zz-probe` | 1 | 4 | Probe the catalog and print the finding | A probe of the catalog is needed |"), blockOf(useCases, "spine-unplaced"));
+      assert.ok(blockOf(useCases, "use-cases-unplaced").split("\n").includes("| `zz-probe` | A probe of the catalog is needed | Real work |"), blockOf(useCases, "use-cases-unplaced"));
+
+      for (const [doc, texts] of Object.entries(PIN_TEXTS)) {
+        const text = readDoc(root, doc);
+        for (const pin of texts) {
+          assert.ok(text.includes(pin(after)), `${doc} states "${pin(after)}"`);
+          if (pin(after) !== pin(before)) assert.ok(!text.includes(pin(before)), `${doc} no longer states "${pin(before)}"`);
+        }
+      }
+      const caseFiles = readdirSync(join(root, "evals", "cases")).filter((file) => file.endsWith(".json")).length;
+      assert.ok(
+        blockOf(readDoc(root, ROUTING_DOC), "routing-stats").startsWith(`${after.skills} skills, ${caseFiles} case files, `),
+        blockOf(readDoc(root, ROUTING_DOC), "routing-stats"),
+      );
+
+      // The build writes these two, and no build ran on the copy.
+      assert.deepEqual(checkGeneratedDocs(root), [buildLine(CATALOG_PAGE), buildLine(BUNDLE_README)]);
+      assert.deepEqual(writeGeneratedDocs(root), { written: [], problems: [] });
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

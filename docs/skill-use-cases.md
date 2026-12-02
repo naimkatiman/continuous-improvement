@@ -12,7 +12,7 @@ These **9 skills are the minimum set**: the repo's tier-1, the featured orchestr
 
 | Skill | Tier | Law | The one job it does | You reach for it when… |
 |---|---|---|---|---|
-| `continuous-improvement` (core) | core | all 7 | The seven-step loop: research, plan, implement, review, contemplate, relearn and learn, iterate. Before the final report it has the agent reflect and save one rule as a lesson, when you corrected it, an approach was dropped or a check failed twice | Loads when a task edits files or runs commands. The other 23 are each tagged with the Law they serve. |
+| `continuous-improvement` (core) | core | all 7 | The seven-step loop: research, plan, implement, review, contemplate, relearn and learn, iterate. Before the final report it has the agent reflect and save one rule as a lesson, when you corrected it, an approach was dropped or a check failed twice | Loads when a task edits files or runs commands. Every other skill is tagged with the Law it serves. |
 | `proceed-with-the-recommendation` ⭐ | featured | all 7 | Execution arm — walks any numbered recommendation list top-to-bottom, one concern at a time, verifying per item | Any agent (or you) emits a list of next steps and you want them *done*, not just listed |
 | `gateguard` | 1 | 1 | Describes the hook `hooks/gateguard.mjs`, which refuses a destructive shell command that matches its rule list, and an edit of an existing file when the session's log shows no read of it. The four-fact list applies only under `CI_GATEGUARD_FILE_GATE=strict` | You do not invoke it. Where the hooks are installed, the hook runs before each tool call. After a blind-edit refusal the agent reads the file and retries. After a destructive-command refusal nothing the agent does clears it: it stops, shows you the command and waits |
 | `recall` | 1 | 1 | BM25 search over past sessions — "have I hit this before?" | The start of a task that smells familiar, *before* re-deriving a fix or repeating a mistake |
@@ -21,6 +21,10 @@ These **9 skills are the minimum set**: the repo's tier-1, the featured orchestr
 | `deploy-receipt` | 1 | 4 | "Merged ≠ live" — proves the deployed SHA matches merged HEAD + healthcheck 200 | The merge target **auto-deploys** (Railway, Vercel, Netlify, Cloudflare Workers, Fly.io). Skip it otherwise |
 | `ship` | 1 | 1 + 3 + 4 | One fix to one pull request with quoted test evidence: written test-first in a separate worktree, or shipped in place when the fix is already on the branch. Watches CI to a result, and merges only when you asked for a merge or the repository's rules allow it | A bug must ship while the checkout holds unrelated work, or a fix is already written and needs a PR with evidence. You run it with `/ship` |
 | `model-forward` | 1 | all 7 | Standing stance: go *with* the model; skills are scaffolding that fades as the model internalizes them | Background posture — not a per-task action |
+
+<!-- generated:spine-unplaced:start (written by npm run fix:counts from the skill and command files; edit the frontmatter, not this block) -->
+Every core, featured and tier-1 skill has a row above.
+<!-- generated:spine-unplaced:end -->
 
 **Read the spine as a loop:** `recall` (have I done this?) → `gateguard` (read before I edit) → `ship` (one fix, one PR) → `tdd-workflow` (build it test-first) → `verification-loop` (prove it) → `deploy-receipt` (prove it shipped) → `proceed-with-the-recommendation` keeps every item on that rail. `model-forward` is the attitude underneath all of it.
 
@@ -45,6 +49,12 @@ The marketplace ships **5 plugins**: 1 native + 4 vendored, pinned-SHA snapshots
 ## 3. Clear-cut use case for every skill
 
 Grouped by the job, not the tier. Each skill gets the **trigger** that is unique to it and the **boundary** that keeps it from being confused with a neighbor.
+
+### The loop itself (Law 1–7)
+
+| Skill | Reach for it when… | Not for… |
+|---|---|---|
+| `continuous-improvement` | A task edits files or runs commands. It is the seven-step loop every other skill serves | A question answered without edits |
 
 ### Alignment & research — *I do not yet understand the task* (Law 1)
 
@@ -107,7 +117,11 @@ No bundled skill covers this step since `ralph` was retired. For a PRD to work s
 
 | Skill | Reach for it when… | Not for… |
 |---|---|---|
-| `model-forward` | Never invoked per task — it is the background posture: go *with* the model, treat skills as scaffolding that fades as the model internalizes them | A concrete action; it frames *how* you use the other 23, it does not do work itself |
+| `model-forward` | Never invoked per task — it is the background posture: go *with* the model, treat skills as scaffolding that fades as the model internalizes them | A concrete action; it frames *how* you use every other skill, it does not do work itself |
+
+<!-- generated:use-cases-unplaced:start (written by npm run fix:counts from the skill and command files; edit the frontmatter, not this block) -->
+Every bundled skill has a row above.
+<!-- generated:use-cases-unplaced:end -->
 
 ---
 

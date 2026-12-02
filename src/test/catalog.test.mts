@@ -10,8 +10,10 @@ import {
   COMMAND_GROUP_IDS,
   COMMAND_SUMMARY_MAX_CHARS,
   SUMMARY_MAX_CHARS,
+  deriveCatalogCounts,
   loadCommands,
   loadSkills,
+  notForOf,
   useWhenOf,
   validateCommands,
   validateSkills,
@@ -19,6 +21,7 @@ import {
   type SkillEntry,
 } from "../lib/catalog.mjs";
 import { lawsOf } from "../lib/skill-catalog.mjs";
+import { parseFrontmatterFields } from "../lib/skill-tiers.mjs";
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -666,6 +669,114 @@ describe("catalog: validateCommands on a fixture", () => {
       assert.equal(problems.filter((line) => line.startsWith("commands/beta.md: ")).length, 1, JSON.stringify(problems));
       assert.equal(problems.length, 3);
       assert.ok(problems.every((line) => !line.includes("\n")));
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("catalog: notForOf", () => {
+  it("returns the sentence that starts with Not for, up to its first full stop before a space or the end", () => {
+    assert.equal(
+      notForOf("Does a thing. Use when a plan looks timid. Not for small edits. Guidance for Law 2 (Plan Is Sacred)."),
+      "Not for small edits.",
+    );
+    assert.equal(notForOf("Does a thing. Not for merging (use ship), force pushes or deploys."), "Not for merging (use ship), force pushes or deploys.");
+    assert.equal(notForOf("Does a thing. Not for task_plan.md edits. More."), "Not for task_plan.md edits.");
+  });
+
+  it("returns an empty string when there is no such sentence", () => {
+    assert.equal(notForOf("Does a thing. Use when a plan looks timid."), "");
+    assert.equal(notForOf(undefined), "");
+  });
+});
+
+describe("catalog: deriveCatalogCounts", () => {
+  it("counts the live repo as a directory listing and the raw frontmatter lines do", () => {
+    // Counted here without loadSkills, loadCommands or deriveCatalogCounts: directory
+    // listings for the files, and a regex on each skill file's raw `tier:` line for
+    // the spine. The run on 402f5a5 gave 22 skills, 26 commands, 33 names, 15
+    // shared, 11 command-only, 48 files, a spine of 9, 3 agents and 18,121
+    // characters. No number is written here, so adding a skill changes no test.
+    const skillNames = LIVE_SKILL_FILES.map((file) =>
+      file === "SKILL.md" ? "continuous-improvement" : file.slice("skills/".length, -".md".length),
+    );
+    const names = new Set([...skillNames, ...LIVE_COMMAND_NAMES]);
+    const shared = LIVE_COMMAND_NAMES.filter((name) => skillNames.includes(name));
+    const files = [...LIVE_SKILL_FILES, ...LIVE_COMMAND_NAMES.map((name) => `commands/${name}.md`)];
+    const spine = LIVE_SKILL_FILES.filter((file) => {
+      const tier = /^tier:[ \t]*["']?([A-Za-z0-9-]+)["']?[ \t]*$/m.exec(readFileSync(join(REPO_ROOT, file), "utf8"))?.[1];
+      return tier === "core" || tier === "featured" || tier === "1";
+    });
+    const agents = readdirSync(join(REPO_ROOT, "agents")).filter((file) => file.endsWith(".md") && file !== "README.md");
+    const listingChars = files.reduce((sum, file) => {
+      const fields = parseFrontmatterFields(readFileSync(join(REPO_ROOT, file), "utf8"));
+      return sum + (fields.name ?? "").length + (fields.description ?? "").length;
+    }, 0);
+
+    assert.ok(shared.length > 0 && shared.length < LIVE_COMMAND_NAMES.length, "the listing found no shared or no command-only name");
+    assert.ok(spine.length > 2 && agents.length > 0 && listingChars > 1000, "a count came out empty");
+    assert.deepEqual(deriveCatalogCounts(loadSkills(REPO_ROOT), loadCommands(REPO_ROOT), REPO_ROOT), {
+      skills: LIVE_SKILL_FILES.length,
+      commands: LIVE_COMMAND_NAMES.length,
+      names: names.size,
+      shared: shared.length,
+      commandOnly: LIVE_COMMAND_NAMES.length - shared.length,
+      files: files.length,
+      spine: spine.length,
+      agents: agents.length,
+      listingChars,
+    });
+  });
+
+  it("counts a fixture: names once, the spine by tier, agents without the README, and the name and description characters", () => {
+    const alphaDescription = "Has the agent do one thing. Use when the thing needs doing.";
+    const root = setupRepo({
+      alpha: skillText("alpha", { description: [`description: "${alphaDescription}"`] }),
+      beta: skillText("beta", { tier: ['tier: "1"'] }),
+      gamma: skillText("gamma", { tier: ["tier: featured"] }),
+    });
+    try {
+      mkdirSync(join(root, "commands"), { recursive: true });
+      mkdirSync(join(root, "agents"), { recursive: true });
+      writeFileSync(join(root, "commands", "alpha.md"), commandText("alpha"));
+      writeFileSync(join(root, "commands", "delta.md"), commandText("delta", { description: ["description: >-", "  Prints one", "  thing."] }));
+      writeFileSync(join(root, "commands", "README.md"), "# Commands\n");
+      writeFileSync(join(root, "agents", "reviewer.md"), "---\nname: reviewer\ndescription: Reviews.\n---\n");
+      writeFileSync(join(root, "agents", "README.md"), "# Agents\n");
+      writeFileSync(join(root, "agents", "notes.txt"), "not an agent\n");
+
+      const characters =
+        "continuous-improvement".length + GOOD_DESCRIPTION.length + // SKILL.md
+        "alpha".length + alphaDescription.length +
+        "beta".length + GOOD_DESCRIPTION.length +
+        "gamma".length + GOOD_DESCRIPTION.length +
+        "alpha".length + GOOD_COMMAND_DESCRIPTION.length + // commands/alpha.md
+        "delta".length + "Prints one thing.".length; // a folded block counts as the one line it reads as
+      assert.deepEqual(deriveCatalogCounts(loadSkills(root), loadCommands(root), root), {
+        skills: 4,
+        commands: 2,
+        names: 5,
+        shared: 1,
+        commandOnly: 1,
+        files: 6,
+        spine: 3,
+        agents: 1,
+        listingChars: characters,
+      });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("counts no agent in a repo with no agents folder", () => {
+    const root = setupRepo({});
+    try {
+      const counts = deriveCatalogCounts(loadSkills(root), loadCommands(root), root);
+      assert.equal(counts.agents, 0);
+      assert.equal(counts.skills, 1);
+      assert.equal(counts.commands, 0);
+      assert.equal(counts.spine, 1);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

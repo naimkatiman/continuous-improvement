@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -10,8 +10,10 @@ import {
   lawsOf,
   renderSkillCatalogHtml,
   summarize,
+  toCatalogSkills,
   type CatalogSkill,
 } from "../lib/skill-catalog.mjs";
+import { normalizeTier, parseSkillFrontmatter, type SkillMeta } from "../lib/skill-tiers.mjs";
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -201,5 +203,64 @@ describe("skill-catalog — generated docs/skill-catalog.html", () => {
 
   it("marks gateguard as hook-enforced", () => {
     assert.match(html, /gateguard<\/td><td class="law">1<\/td><td><span class="badge hook"/);
+  });
+});
+
+describe("skill-catalog: toCatalogSkills", () => {
+  it("adds the enforcement, the hook file and the Law tag to each skill, and keeps the order and the fields given", () => {
+    const skills: SkillMeta[] = [
+      { name: "continuous-improvement", tier: "core", description: "The 7 Laws." },
+      { name: "gateguard", tier: "1", description: "Describes the edit gate. Guidance for Law 1 (Research Before Executing)." },
+      { name: "audit", tier: "2", description: "Reviews a change. Guidance for Law 3 (A) and Law 4 (B)." },
+      { name: "some-future-skill", tier: "2", description: "Guidance for all 7 Laws." },
+      { name: "bare", tier: "unknown" },
+    ];
+    assert.deepEqual(toCatalogSkills(skills, new Set(["audit", "gateguard", "unrelated"])), [
+      { name: "continuous-improvement", tier: "core", description: "The 7 Laws.", enforcement: "prose", law: undefined },
+      {
+        name: "gateguard",
+        tier: "1",
+        description: "Describes the edit gate. Guidance for Law 1 (Research Before Executing).",
+        enforcement: "hook",
+        hookFile: "gateguard.mjs",
+        law: "1",
+      },
+      { name: "audit", tier: "2", description: "Reviews a change. Guidance for Law 3 (A) and Law 4 (B).", enforcement: "command", law: "3 + 4" },
+      { name: "some-future-skill", tier: "2", description: "Guidance for all 7 Laws.", enforcement: "prose", law: "all 7" },
+      { name: "bare", tier: "unknown", enforcement: "prose", law: undefined },
+    ]);
+  });
+
+  it("gives the live skills the enforcement and the Law the committed catalog page prints", () => {
+    // The rows of docs/skill-catalog.html, which the build wrote before this function existed
+    // and writes through it now: name, Law cell and badge of every skill.
+    const html = readFileSync(join(REPO_ROOT, "docs", "skill-catalog.html"), "utf8");
+    const printed = [...html.matchAll(/<td class="name">([^<]+)<\/td><td class="law">([^<]+)<\/td><td><span class="badge (hook|command|prose)"/g)].map(
+      (match) => ({ name: match[1]!, law: match[2]!, enforcement: match[3]! }),
+    );
+    const skillFiles = readdirSync(join(REPO_ROOT, "skills")).filter((file) => file.endsWith(".md") && file !== "README.md");
+    assert.equal(printed.length, skillFiles.length + 1, "the page has one row per skill file plus the core skill");
+
+    const metas: SkillMeta[] = [
+      { name: "continuous-improvement", tier: "core", description: parseSkillFrontmatter(readFileSync(join(REPO_ROOT, "SKILL.md"), "utf8")).description },
+      ...skillFiles.map((file) => {
+        const front = parseSkillFrontmatter(readFileSync(join(REPO_ROOT, "skills", file), "utf8"));
+        return { name: file.slice(0, -".md".length), tier: normalizeTier(front.tier), description: front.description };
+      }),
+    ];
+    const commandNames = new Set(
+      readdirSync(join(REPO_ROOT, "commands"))
+        .filter((file) => file.endsWith(".md") && file !== "README.md")
+        .map((file) => file.slice(0, -".md".length)),
+    );
+    const byName = (a: { name: string }, b: { name: string }): number => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+    // U+2014 is what the page prints in the Law cell of a skill with no Law tag.
+    const NO_LAW = String.fromCharCode(0x2014);
+    assert.deepEqual(
+      toCatalogSkills(metas, commandNames)
+        .map((skill) => ({ name: skill.name, law: skill.law ?? NO_LAW, enforcement: skill.enforcement as string }))
+        .sort(byName),
+      printed.sort(byName),
+    );
   });
 });

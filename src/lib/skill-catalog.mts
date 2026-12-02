@@ -109,6 +109,23 @@ export function enforcementOf(
   return { enforcement: "prose" };
 }
 
+/**
+ * The skills as the catalog page prints them: each with its enforcement
+ * surface and its Law tag, in the order given. `commandNames` are the names
+ * of the files under commands/. The build and bin/check-generated-docs.mjs
+ * both render the page from this list, so the two cannot disagree.
+ */
+export function toCatalogSkills(
+  skills: readonly SkillMeta[],
+  commandNames: ReadonlySet<string>,
+): CatalogSkill[] {
+  return skills.map((skill) => ({
+    ...skill,
+    ...enforcementOf(skill.name, commandNames),
+    law: lawOf(skill.description),
+  }));
+}
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")

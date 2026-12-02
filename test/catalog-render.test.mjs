@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { runRoutingEval } from "../bin/eval-routing.mjs";
 import { loadCatalog } from "../lib/catalog.mjs";
-import { COMMAND_GROUPS, renderCommandList, renderLawMatrix, renderSkillsByTier, renderSkillsFull, renderTierTable, } from "../lib/catalog-render.mjs";
+import { COMMAND_GROUPS, placedSkillNames, renderCommandList, renderLawMatrix, renderRoutingStats, renderSkillsByTier, renderSkillsFull, renderSpineUnplaced, renderTierTable, renderUseCasesUnplaced, } from "../lib/catalog-render.mjs";
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 function describeWith(useWhen, lawSentence) {
     return `Has the agent do one thing. Use when ${useWhen}. Not for the other thing. ${lawSentence}`;
@@ -452,5 +454,165 @@ describe("catalog-render: renderCommandList on the live repo", () => {
             const expected = entry.needs === "mcp" ? "MCP" : entry.needs === "clone" ? "clone" : undefined;
             assert.equal(flagOf(entry.name), expected, entry.name);
         }
+    });
+});
+/** A routing report with the totals given and nothing else a sentence reads. */
+function routingReport(over) {
+    return {
+        skills: Array.from({ length: over.skills }, (_, index) => ({ name: `skill-${index}`, description: "" })),
+        caseFiles: [],
+        problems: Array.from({ length: over.problems ?? 0 }, (_, index) => ({
+            kind: "missing-case-file",
+            skill: `skill-${index}`,
+            detail: `no evals/cases/skill-${index}.json`,
+        })),
+        evaluation: {
+            skills: Array.from({ length: over.caseFiles }, (_, index) => ({
+                skill: `skill-${index}`,
+                positives: [],
+                negatives: [],
+                positivesPassed: 0,
+                negativesPassed: 0,
+                rank1: 0,
+            })),
+            positiveTotal: over.positive,
+            negativeTotal: over.negative,
+            failed: over.failed ?? 0,
+            rank1Total: over.rank1,
+            rank1RatePct: over.positive === 0 ? 0 : (over.rank1 / over.positive) * 100,
+        },
+        similarPairs: over.pairs ?? [],
+    };
+}
+describe("catalog-render: renderRoutingStats (the numbers of evals/README.md)", () => {
+    it("states the skills, case files and prompts, that every prompt passes, the rank-1 rate with its fraction and the most similar pair", () => {
+        // The numbers evals/README.md stated by hand before this block was generated.
+        const report = routingReport({
+            skills: 22,
+            caseFiles: 22,
+            positive: 89,
+            negative: 61,
+            rank1: 66,
+            pairs: [
+                { a: "grill-me", b: "grill-with-docs", score: 0.34512 },
+                { a: "audit", b: "ship", score: 0.2 },
+            ],
+        });
+        assert.equal(renderRoutingStats(report), "22 skills, 22 case files, 89 positive and 61 negative prompts, every prompt passing. The rank-1 rate is 74.2% (66 of 89). The most similar pair of descriptions is `grill-me` and `grill-with-docs` at 0.345.");
+    });
+    it("states how many prompts fail when one does, and does not say every prompt passes", () => {
+        const base = { skills: 3, caseFiles: 3, positive: 9, negative: 6, rank1: 9 };
+        const three = renderRoutingStats(routingReport({ ...base, failed: 3 }));
+        assert.ok(three.startsWith("3 skills, 3 case files, 9 positive and 6 negative prompts, 3 prompts failing. "), three);
+        assert.ok(!three.includes("every prompt passing"), three);
+        assert.ok(renderRoutingStats(routingReport({ ...base, failed: 1 })).includes(" prompts, 1 prompt failing. "));
+    });
+    it("states the case file problems when there is one, and does not say every prompt passes", () => {
+        const base = { skills: 3, caseFiles: 2, positive: 6, negative: 4, rank1: 6 };
+        const one = renderRoutingStats(routingReport({ ...base, problems: 1 }));
+        assert.ok(one.startsWith("3 skills, 2 case files, 6 positive and 4 negative prompts, 1 case file problem. "), one);
+        const both = renderRoutingStats(routingReport({ ...base, problems: 2, failed: 4 }));
+        assert.ok(both.includes(" prompts, 4 prompts failing and 2 case file problems. "), both);
+        assert.ok(!one.includes("every prompt passing") && !both.includes("every prompt passing"));
+    });
+    it("writes the singular for one skill, one case file and one negative prompt, and no pair sentence when there is no pair", () => {
+        assert.equal(renderRoutingStats(routingReport({ skills: 1, caseFiles: 1, positive: 3, negative: 1, rank1: 2 })), "1 skill, 1 case file, 3 positive and 1 negative prompt, every prompt passing. The rank-1 rate is 66.7% (2 of 3).");
+    });
+    it("is one line", () => {
+        const text = renderRoutingStats(routingReport({ skills: 2, caseFiles: 2, positive: 6, negative: 4, rank1: 5, pairs: [{ a: "a", b: "b", score: 0.5 }] }));
+        assert.ok(!text.includes("\n"), text);
+        assert.ok(text.endsWith("`a` and `b` at 0.500."), text);
+    });
+});
+describe("catalog-render: renderRoutingStats on the live repo", () => {
+    it("states the skill files, the case files and the prompts in them, counted here from the files", () => {
+        // Counted without the routing code: directory listings, and the two arrays of
+        // each case file. On the commit that wrote this test the sentence stated 22
+        // skills, 22 case files, 89 positive and 61 negative prompts, 74.2% (66 of 89),
+        // and `grill-me` and `grill-with-docs` at 0.345. None of those is pinned here.
+        const skills = readdirSync(join(REPO_ROOT, "skills")).filter((file) => file.endsWith(".md") && file !== "README.md").length + 1;
+        const caseFiles = readdirSync(join(REPO_ROOT, "evals", "cases")).filter((file) => file.endsWith(".json"));
+        let positive = 0;
+        let negative = 0;
+        for (const file of caseFiles) {
+            const cases = JSON.parse(readFileSync(join(REPO_ROOT, "evals", "cases", file), "utf8"));
+            positive += cases.positive.length;
+            negative += cases.negative.length;
+        }
+        const sentence = renderRoutingStats(runRoutingEval(REPO_ROOT));
+        const opening = `${skills} skills, ${caseFiles.length} case files, ${positive} positive and ${negative} negative prompts, every prompt passing. The rank-1 rate is `;
+        assert.ok(sentence.startsWith(opening), sentence);
+        assert.match(sentence.slice(opening.length), new RegExp(`^\\d+\\.\\d% \\(\\d+ of ${positive}\\)\\. The most similar pair of descriptions is \`[a-z0-9-]+\` and \`[a-z0-9-]+\` at 0\\.\\d{3}\\.$`));
+    });
+});
+describe("catalog-render: placedSkillNames", () => {
+    it("returns the backticked name that opens a table row, and no name from any other place", () => {
+        const text = [
+            "Prose that names `zeta` is no row.",
+            "",
+            "| Skill | Tier |",
+            "|---|---|",
+            "| `continuous-improvement` (core) | core |",
+            "| `walker` ⭐ | featured |",
+            "|`beta`| 1 |",
+            "| **bold** | `alpha` |",
+            "  | `helper` | indented, so no row of a table at column 0 |",
+        ].join("\n");
+        assert.deepEqual([...placedSkillNames(text)].sort(), ["beta", "continuous-improvement", "walker"]);
+        assert.deepEqual([...placedSkillNames("")], []);
+    });
+    it("reads rows that end in CRLF", () => {
+        assert.deepEqual([...placedSkillNames("| `alpha` | a |\r\n| `beta` | b |\r\n")].sort(), ["alpha", "beta"]);
+    });
+});
+const UNPLACED_LEAD = "has a hand-written row above. These rows are written from the skill files until one is added:";
+describe("catalog-render: renderSpineUnplaced (after the spine table of docs/skill-use-cases.md)", () => {
+    it("prints one sentence when every core, featured and tier-1 skill has a row, whatever the other tiers have", () => {
+        assert.equal(renderSpineUnplaced(SKILLS, new Set(["continuous-improvement", "walker", "beta"])), "Every core, featured and tier-1 skill has a row above.");
+    });
+    it("prints a complete table of the spine skills with no row: name, tier, Law, summary and the Use when text", () => {
+        assert.deepEqual(rows(renderSpineUnplaced(SKILLS, new Set(["continuous-improvement", "alpha"]))), [
+            `Not every core, featured and tier-1 skill ${UNPLACED_LEAD}`,
+            "",
+            "| Skill | Tier | Law | The one job it does | Reach for it when |",
+            "|---|---|---|---|---|",
+            "| `walker` ⭐ | featured | all 7 | walker summary | The user approves the list |",
+            "| `beta` | 1 | 3 + 4 | beta summary | Adding behavior test-first, or fixing a bug in task_plan.md handling |",
+        ]);
+    });
+    it('prints "all 7" as the Law of the core skill', () => {
+        const lines = rows(renderSpineUnplaced(SKILLS, new Set()));
+        assert.equal(lines.length, 7, lines.join("\n"));
+        assert.equal(lines[4], "| `continuous-improvement` | core | all 7 | continuous-improvement summary | A task changes code (fix, refactor) or runs commands |");
+    });
+});
+describe("catalog-render: renderUseCasesUnplaced (the end of section 3 of docs/skill-use-cases.md)", () => {
+    it("prints one sentence when every skill has a row", () => {
+        assert.equal(renderUseCasesUnplaced(SKILLS, new Set(SKILLS.map((skill) => skill.name))), "Every bundled skill has a row above.");
+    });
+    it('prints a complete table of the skills with no row: name, the Use when text and the Not for text, or "none stated"', () => {
+        const placed = new Set(["walker", "beta", "zeta", "helper"]);
+        assert.deepEqual(rows(renderUseCasesUnplaced(SKILLS, placed)), [
+            `Not every bundled skill ${UNPLACED_LEAD}`,
+            "",
+            "| Skill | Reach for it when | Not for |",
+            "|---|---|---|",
+            "| `continuous-improvement` | A task changes code (fix, refactor) or runs commands | none stated |",
+            "| `alpha` | The thing needs doing | The other thing |",
+        ]);
+    });
+    it("escapes a pipe and joins a line break, so a row stays one line of the table", () => {
+        const awkward = entry("awkward", "2", {
+            description: "Does it. Use when a | b is typed. Not for c\n  or d. Guidance for Law 4 (Verify Before Reporting).",
+        });
+        assert.deepEqual(rows(renderUseCasesUnplaced([awkward], new Set())).slice(4), [
+            "| `awkward` | A \\| b is typed | C or d |",
+        ]);
+    });
+    it("does not change the list it is given", () => {
+        const before = SKILLS.map((skill) => skill.name);
+        renderSpineUnplaced(SKILLS, new Set());
+        renderUseCasesUnplaced(SKILLS, new Set());
+        assert.deepEqual(SKILLS.map((skill) => skill.name), before);
     });
 });

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { PACKAGE_NAME, PLUGIN_MODES, getPluginHooksConfig, getClaudePluginManifest, getClaudePluginMarketplaceManifest, getClaudeRepoMarketplaceManifest, getPluginManifest, getPluginMcpConfig, VERSION, } from "../lib/plugin-metadata.mjs";
 import { renderCloudplugin } from "../lib/agent-support.mjs";
 import { normalizeTier, parseSkillFrontmatter, renderBundledSkillsReadme, } from "../lib/skill-tiers.mjs";
-import { enforcementOf, lawOf, renderSkillCatalogHtml, } from "../lib/skill-catalog.mjs";
+import { renderSkillCatalogHtml, toCatalogSkills } from "../lib/skill-catalog.mjs";
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PLUGINS_DIR = join(REPO_ROOT, "plugins");
 const PLUGIN_BUNDLE_DIR = join(PLUGINS_DIR, PACKAGE_NAME);
@@ -83,12 +83,7 @@ async function writeSkillCatalogHtml(skills) {
     const commandNames = new Set((await readdir(join(REPO_ROOT, "commands")))
         .filter((f) => f.endsWith(".md") && f !== "README.md")
         .map((f) => basename(f, ".md")));
-    const catalog = skills.map((skill) => ({
-        ...skill,
-        ...enforcementOf(skill.name, commandNames),
-        law: lawOf(skill.description),
-    }));
-    await writeFile(join(REPO_ROOT, "docs", "skill-catalog.html"), renderSkillCatalogHtml(catalog));
+    await writeFile(join(REPO_ROOT, "docs", "skill-catalog.html"), renderSkillCatalogHtml(toCatalogSkills(skills, commandNames)));
 }
 async function writePluginBundleReadme() {
     const readme = [

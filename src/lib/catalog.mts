@@ -30,6 +30,10 @@
  * a doc can print them as they are. bin/check-generated-docs.mjs runs both
  * inside `npm run verify:skill-count-prose`.
  *
+ * deriveCatalogCounts counts what the docs state in a sentence: how many
+ * skills, commands, names and files there are. The same check pins each of
+ * those sentences to it.
+ *
  * This module imports lawsOf from skill-catalog.mjs. skill-catalog.mjs must
  * not import this module.
  */
@@ -172,6 +176,86 @@ const USE_WHEN_RE = /\bUse when\b[\s\S]*?(?:\.(?=\s|$)|$)/;
 export function useWhenOf(description: string | undefined): string {
   if (!description) return "";
   return USE_WHEN_RE.exec(description)?.[0] ?? "";
+}
+
+const NOT_FOR_RE = /\bNot for\b[\s\S]*?(?:\.(?=\s|$)|$)/;
+
+/**
+ * The sentence of a description that starts with "Not for", cut where
+ * useWhenOf cuts. "" when there is none: a description may leave it out.
+ */
+export function notForOf(description: string | undefined): string {
+  if (!description) return "";
+  return NOT_FOR_RE.exec(description)?.[0] ?? "";
+}
+
+/** The tiers of the must-use set that docs/skill-use-cases.md calls the spine. */
+export const SPINE_TIERS: readonly SkillTier[] = ["core", "featured", "1"];
+
+/** The numbers the docs state about the skills and commands, each counted from the files. */
+export interface CatalogCounts {
+  skills: number;
+  commands: number;
+  /** Skill names and command names, a name both have counted once. */
+  names: number;
+  /** Commands with a skill of the same name. */
+  shared: number;
+  /** Commands with no skill of the same name. */
+  commandOnly: number;
+  /** Skill files plus command files. */
+  files: number;
+  /** Skills in a tier of SPINE_TIERS. */
+  spine: number;
+  /** agents/<name>.md files. The README of that folder is not an agent. */
+  agents: number;
+  /** Characters of the `name` and `description` values in the frontmatter of the skill and command files. */
+  listingChars: number;
+}
+
+const AGENTS_DIR = "agents";
+
+/**
+ * Count what the docs state. The entries give every number but two: the
+ * agents are listed from repoRoot, and the characters are read again from
+ * each entry's file, because an entry does not keep the `name` its
+ * frontmatter writes. A file that cannot be read counts no character.
+ */
+export function deriveCatalogCounts(
+  skills: readonly SkillEntry[],
+  commands: readonly CommandEntry[],
+  repoRoot: string,
+): CatalogCounts {
+  const skillNames = new Set(skills.map((entry) => entry.name));
+  const shared = commands.filter((entry) => skillNames.has(entry.name)).length;
+
+  let agents = 0;
+  try {
+    agents = readdirSync(join(repoRoot, AGENTS_DIR)).filter((file) => file.endsWith(".md") && file !== "README.md").length;
+  } catch {
+    // No agents folder: no agent.
+  }
+
+  let listingChars = 0;
+  for (const entry of [...skills, ...commands]) {
+    try {
+      const fields = parseFrontmatterFields(readFileSync(join(repoRoot, entry.file), "utf8"));
+      listingChars += (fields.name ?? "").length + (fields.description ?? "").length;
+    } catch {
+      // validateSkills and validateCommands report a file that cannot be read.
+    }
+  }
+
+  return {
+    skills: skills.length,
+    commands: commands.length,
+    names: new Set([...skillNames, ...commands.map((entry) => entry.name)]).size,
+    shared,
+    commandOnly: commands.length - shared,
+    files: skills.length + commands.length,
+    spine: skills.filter((entry) => SPINE_TIERS.includes(entry.tier)).length,
+    agents,
+    listingChars,
+  };
 }
 
 /** An abbreviation whose full stop never ends a sentence. */

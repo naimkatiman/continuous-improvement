@@ -10,14 +10,21 @@
  *   renderTierTable     one table per tier in skills/README.md
  *   renderCommandList   the fenced command list of docs/commands.md
  *   renderLawMatrix     the Law Coverage Matrix of CONTRIBUTING.md
+ *   renderRoutingStats  the numbers of the routing eval in evals/README.md
+ *   renderSpineUnplaced, renderUseCasesUnplaced
+ *                       the rows docs/skill-use-cases.md prints for a skill
+ *                       that has no hand-written row there yet
  *
  * Pure: the functions read no file and change no list they are given. Every
  * table lists the tiers in TIER_ORDER and the skills of a tier by name.
  */
 
+import type { RoutingReport } from "../bin/eval-routing.mjs";
 import {
   COMMAND_GROUP_IDS,
   COMMAND_SUMMARY_MAX_CHARS,
+  SPINE_TIERS,
+  notForOf,
   useWhenOf,
   type CommandEntry,
   type CommandGroup,
@@ -272,6 +279,108 @@ export function renderLawMatrix(skills: readonly SkillEntry[], commands: readonl
     lines.push("", `This command carries no Law and has no skill of the same name, so no row lists it: ${unplaced[0]}.`);
   } else if (unplaced.length > 1) {
     lines.push("", `These commands carry no Law and have no skill of the same name, so no row lists them: ${listOf(unplaced)}.`);
+  }
+  return lines.join("\n");
+}
+
+/** "1 skill", "22 skills". */
+function counted(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}
+
+/**
+ * The numbers of the routing eval, as evals/README.md states them, on one
+ * line: the skills, the case files that parsed, the prompts in them, whether
+ * every prompt holds, the share of positive prompts whose skill ranks first,
+ * and the two descriptions most alike. It says "every prompt passing" only
+ * when no prompt fails and no case file has a problem. Otherwise it says how
+ * many fail and how many problems there are.
+ */
+export function renderRoutingStats(report: RoutingReport): string {
+  const { evaluation, problems, similarPairs } = report;
+  const wrong: string[] = [];
+  if (evaluation.failed > 0) wrong.push(`${counted(evaluation.failed, "prompt")} failing`);
+  if (problems.length > 0) wrong.push(counted(problems.length, "case file problem"));
+  const sentences = [
+    `${counted(report.skills.length, "skill")}, ${counted(evaluation.skills.length, "case file")}, ` +
+      `${evaluation.positiveTotal} positive and ${counted(evaluation.negativeTotal, "negative prompt")}, ` +
+      `${wrong.length === 0 ? "every prompt passing" : wrong.join(" and ")}.`,
+    `The rank-1 rate is ${evaluation.rank1RatePct.toFixed(1)}% (${evaluation.rank1Total} of ${evaluation.positiveTotal}).`,
+  ];
+  const closest = similarPairs[0];
+  if (closest !== undefined) {
+    sentences.push(
+      `The most similar pair of descriptions is \`${closest.a}\` and \`${closest.b}\` at ${closest.score.toFixed(3)}.`,
+    );
+  }
+  return sentences.join(" ");
+}
+
+/**
+ * The skills a stretch of Markdown has a table row for: the backticked name
+ * that opens a row at column 0, as in "| `recall` | 1 | ...". A name anywhere
+ * else in a row or in prose is not a row for that skill.
+ */
+export function placedSkillNames(text: string): Set<string> {
+  const names = new Set<string>();
+  for (const match of text.matchAll(/^\|[ \t]*`([a-z0-9]+(?:-[a-z0-9]+)*)`/gm)) names.add(match[1]!);
+  return names;
+}
+
+const UNPLACED_LEAD = "has a hand-written row above. These rows are written from the skill files until one is added:";
+
+/** What the "Not for" cell prints for a description with no such sentence. */
+const NO_BOUNDARY = "none stated";
+
+/** "Not for small edits." as a cell: "Small edits". */
+function notFor(description: string): string {
+  const boundary = notForOf(description).replace(/^Not for\s+/, "").replace(/\.$/, "");
+  return boundary === "" ? NO_BOUNDARY : boundary.charAt(0).toUpperCase() + boundary.slice(1);
+}
+
+/**
+ * What docs/skill-use-cases.md prints below its hand-written spine table: one
+ * sentence when every skill of SPINE_TIERS is in `placed`, otherwise a table
+ * of its own with a row per missing skill, written from the skill file. A
+ * comment line ends a Markdown table, so the rows cannot be added to the
+ * hand-written one.
+ */
+export function renderSpineUnplaced(skills: readonly SkillEntry[], placed: ReadonlySet<string>): string {
+  const missing = inTierOrder(skills).filter((skill) => SPINE_TIERS.includes(skill.tier) && !placed.has(skill.name));
+  if (missing.length === 0) return "Every core, featured and tier-1 skill has a row above.";
+  const lines = [
+    `Not every core, featured and tier-1 skill ${UNPLACED_LEAD}`,
+    "",
+    "| Skill | Tier | Law | The one job it does | Reach for it when |",
+    "|---|---|---|---|---|",
+  ];
+  for (const skill of missing) {
+    lines.push(
+      row([
+        `\`${skill.name}\`${star(skill)}`,
+        skill.tier,
+        skill.tier === "core" ? "all 7" : lawTag(skill.laws) ?? "",
+        cell(skill.summary),
+        cell(useItWhen(skill.description)),
+      ]),
+    );
+  }
+  return lines.join("\n");
+}
+
+/**
+ * What docs/skill-use-cases.md prints at the end of its section with a use
+ * case for every skill: one sentence when every skill is in `placed`,
+ * otherwise a table of its own with a row per missing skill. The row gives
+ * the situation of the description's "Use when" sentence and the boundary of
+ * its "Not for" sentence.
+ */
+export function renderUseCasesUnplaced(skills: readonly SkillEntry[], placed: ReadonlySet<string>): string {
+  const missing = inTierOrder(skills).filter((skill) => !placed.has(skill.name));
+  if (missing.length === 0) return "Every bundled skill has a row above.";
+  const lines = [`Not every bundled skill ${UNPLACED_LEAD}`, "", "| Skill | Reach for it when | Not for |", "|---|---|---|"];
+  for (const skill of missing) {
+    lines.push(row([`\`${skill.name}\``, cell(useItWhen(skill.description)), cell(notFor(skill.description))]));
   }
   return lines.join("\n");
 }
