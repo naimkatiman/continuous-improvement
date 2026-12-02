@@ -180,10 +180,16 @@ Seven steps. Each ends in something you can check.
 name: <your-skill>
 tier: "2"
 description: "<What the skill has the agent do>. Use when <the situation that should load it>. Not for <the nearby case it should stay out of>. Guidance for Law N (<law name>)."
+summary: >-
+  <What the skill describes, in at most 160 characters>
+does: >-
+  <What the skill tells the agent to do>
+backed-by: >-
+  <The script, hook or MCP tool behind the skill>
 ---
 ```
 
-Done when the file exists and the three keys are filled in. The rules for each key are under [Frontmatter rules](#frontmatter-rules).
+`name`, `tier`, `description`, `summary` and `does` are required. Delete the two `backed-by` lines when no code backs the skill. Done when the file exists, the five required keys are filled in, and `backed-by` is either filled in or gone. The rules for each key are under [Frontmatter rules](#frontmatter-rules). If `summary` or `does` is missing, `npm run verify:all` in step 3 fails and names the file and the key.
 
 **2. Build.**
 
@@ -279,7 +285,7 @@ On a tree whose counts are right it changes no file. When the phrase is missing 
 | `verify:skill-tiers` | a skill has a missing or unrecognized `tier:` value |
 | `verify:skill-law-tag` | a skill's description contains no Law tag (the core skill is exempt) |
 | `verify:skill-count` | the manifests, `package.json`, `llms.txt` or the landing page state a different "N bundled skills" than the bundle holds |
-| `verify:skill-count-prose` | `README.md`, `docs/skills.md`, `docs/skill-use-cases.md`, `CONTRIBUTING.md` or `docs/using-this-plugin.md` states a stale total, tier breakdown or next-skill ordinal |
+| `verify:skill-count-prose` | `README.md`, `docs/skills.md`, `docs/skill-use-cases.md`, `CONTRIBUTING.md` or `docs/using-this-plugin.md` states a stale total, tier breakdown or next-skill ordinal. Its second command, `node bin/check-generated-docs.mjs`, fails when a skill file has no `summary` or no `does`, when `summary`, `does` or `backed-by` breaks a rule under [Frontmatter rules](#frontmatter-rules), or when a description has no "Use when" sentence |
 | `verify:docs-substrings` | a doc lost a substring that a test asserts on |
 | `verify:doc-runtime-claims` | a line in `README.md`, `QUICKSTART.md` or `skills/*.md` says "PreToolUse hook", "physically block" or "runtime gate" with no `hooks/<name>.mjs` reference within five lines |
 | `verify:scripts-citation-drift` | a skill cites `scripts/<file>` and the inventory in `scripts/README.md` does not list that skill, or the reverse |

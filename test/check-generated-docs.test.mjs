@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
@@ -8,6 +8,13 @@ import { fileURLToPath } from "node:url";
 import { checkGeneratedDocs } from "../bin/check-generated-docs.mjs";
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CHECKER = join(REPO_ROOT, "bin", "check-generated-docs.mjs");
+/**
+ * The skill files of the live repo, counted here without the code under test:
+ * every skills/<name>.md plus the root SKILL.md. Adding a skill file changes
+ * the number the OK line must print, and no test.
+ */
+const LIVE_SKILL_COUNT = readdirSync(join(REPO_ROOT, "skills")).filter((file) => file.endsWith(".md") && file !== "README.md").length + 1;
+const LIVE_OK_LINE = `OK generated-docs: ${LIVE_SKILL_COUNT} skills carry the text their table rows print.\n`;
 const DESCRIPTION = "Has the agent do one thing. Use when the thing needs doing. Guidance for Law 4 (Verify Before Reporting).";
 function skillText(name, tier, keys) {
     return [
@@ -66,8 +73,8 @@ describe("check-generated-docs: CLI", () => {
     it("exits 0 on the live repo and prints an OK line with the skill count", () => {
         const result = run([]);
         assert.equal(result.status, 0, result.stderr);
-        assert.ok(result.stdout.startsWith("OK generated-docs"), result.stdout);
-        assert.match(result.stdout, /^OK generated-docs: 22 skills/);
+        assert.ok(LIVE_SKILL_COUNT > 1, "the listing found no file under skills/");
+        assert.equal(result.stdout, LIVE_OK_LINE);
         assert.equal(result.stderr, "");
     });
     it("defaults to the repository the script is in, whatever the working directory", () => {
@@ -75,7 +82,7 @@ describe("check-generated-docs: CLI", () => {
         try {
             const result = run([], elsewhere);
             assert.equal(result.status, 0, result.stderr);
-            assert.match(result.stdout, /^OK generated-docs: 22 skills/);
+            assert.equal(result.stdout, LIVE_OK_LINE);
         }
         finally {
             rmSync(elsewhere, { recursive: true, force: true });

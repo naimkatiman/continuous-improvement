@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
@@ -7,6 +7,27 @@ import { fileURLToPath } from "node:url";
 import { discoverSkillSources } from "../bin/check-skill-tiers.mjs";
 import { SUMMARY_MAX_CHARS, loadSkills, useWhenOf, validateSkills, } from "../lib/catalog.mjs";
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+/**
+ * The skill files of the live repo, listed here without the code under test:
+ * the root SKILL.md and every skills/<name>.md. A test that counts or names
+ * skills compares with this list, so adding a skill file changes no test.
+ */
+const LIVE_SKILL_FILES = [
+    "SKILL.md",
+    ...readdirSync(join(REPO_ROOT, "skills"))
+        .filter((file) => file.endsWith(".md") && file !== "README.md")
+        .map((file) => `skills/${file}`),
+];
+const LIVE_FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---/;
+/** Names of the live skills whose raw frontmatter holds a line the pattern matches, sorted. */
+function liveSkillsWithLine(line) {
+    return LIVE_SKILL_FILES.filter((file) => {
+        const text = readFileSync(join(REPO_ROOT, file), "utf8");
+        return line.test(LIVE_FRONTMATTER_RE.exec(text)?.[1] ?? "");
+    })
+        .map((file) => (file === "SKILL.md" ? "continuous-improvement" : file.slice("skills/".length, -".md".length)))
+        .sort();
+}
 const GOOD_DESCRIPTION = "Has the agent do one thing. Use when the thing needs doing. Not for the other thing. Guidance for Law 4 (Verify Before Reporting).";
 /** Frontmatter lines of a skill that breaks no rule. A test replaces or drops lines by key. */
 function goodFrontmatter(name) {
@@ -57,8 +78,10 @@ function assertOneProblem(problems, key, about) {
 describe("catalog: loadSkills on the live repo", () => {
     const entries = loadSkills(REPO_ROOT);
     const byName = new Map(entries.map((entry) => [entry.name, entry]));
-    it("returns 22 entries, the same names discoverSkillSources finds", () => {
-        assert.equal(entries.length, 22);
+    it("returns one entry per skill file on disk, the same names discoverSkillSources finds", () => {
+        assert.ok(LIVE_SKILL_FILES.length > 1, "the listing found no file under skills/");
+        assert.equal(entries.length, LIVE_SKILL_FILES.length);
+        assert.deepEqual(entries.map((entry) => entry.file).sort(), [...LIVE_SKILL_FILES].sort());
         assert.deepEqual(entries.map((entry) => entry.name).sort(), discoverSkillSources(REPO_ROOT).map((source) => source.name).sort());
     });
     it("names the source file of each entry", () => {
@@ -90,8 +113,9 @@ describe("catalog: loadSkills on the live repo", () => {
     it("reads who can invoke a skill from the frontmatter flags", () => {
         const userOnly = entries.filter((entry) => entry.userOnly).map((entry) => entry.name).sort();
         const modelOnly = entries.filter((entry) => entry.modelOnly).map((entry) => entry.name).sort();
-        assert.deepEqual(userOnly, ["deploy-receipt", "ship"]);
-        assert.deepEqual(modelOnly, ["gateguard", "wild-risa-balance"]);
+        // Compared with the flag lines of the files, read by a regex and not by the parser under test.
+        assert.deepEqual(userOnly, liveSkillsWithLine(/^disable-model-invocation:[ \t]*["']?true["']?[ \t]*$/m));
+        assert.deepEqual(modelOnly, liveSkillsWithLine(/^user-invocable:[ \t]*["']?false["']?[ \t]*$/m));
     });
     it("leaves backedBy undefined when no code backs the skill", () => {
         assert.equal(byName.get("model-forward")?.backedBy, undefined);
@@ -102,6 +126,25 @@ describe("catalog: loadSkills on the live repo", () => {
             const sentence = useWhenOf(entry.description);
             assert.match(sentence, /^Use when \S/, `${entry.file} has no Use when sentence`);
             assert.ok(sentence.endsWith("."), `${entry.file}: the sentence does not end at a full stop`);
+        }
+    });
+});
+describe("catalog: loadSkills on a fixture", () => {
+    it("sets userOnly and modelOnly from the two flags, and neither when a flag is absent or has the other value", () => {
+        const root = setupRepo({
+            alpha: skillText("alpha", { flags: ["disable-model-invocation: true"] }),
+            beta: skillText("beta", { flags: ["user-invocable: false"] }),
+            gamma: skillText("gamma", { flags: ["user-invocable: true", "disable-model-invocation: false"] }),
+            delta: skillText("delta"),
+        });
+        try {
+            const entries = loadSkills(root);
+            assert.deepEqual(entries.map((entry) => entry.name), ["alpha", "beta", "continuous-improvement", "delta", "gamma"]);
+            assert.deepEqual(entries.filter((entry) => entry.userOnly).map((entry) => entry.name), ["alpha"]);
+            assert.deepEqual(entries.filter((entry) => entry.modelOnly).map((entry) => entry.name), ["beta"]);
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
         }
     });
 });
