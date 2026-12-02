@@ -1,0 +1,187 @@
+diff --git a/migrations/0042_projects_soft_delete.sql b/migrations/0042_projects_soft_delete.sql
+new file mode 100644
+index 0000000..0a0d890
+--- /dev/null
++++ b/migrations/0042_projects_soft_delete.sql
+@@ -0,0 +1,3 @@
++-- 0042: soft delete for projects.
++-- NULL means the project is live. A timestamp is when its owner deleted it.
++ALTER TABLE projects ADD COLUMN deleted_at timestamptz;
+diff --git a/src/jobs/purgeDeletedProjects.ts b/src/jobs/purgeDeletedProjects.ts
+new file mode 100644
+index 0000000..e662561
+--- /dev/null
++++ b/src/jobs/purgeDeletedProjects.ts
+@@ -0,0 +1,34 @@
++import type { Pool } from "pg";
++import type { Storage } from "../storage/index.ts";
++
++const RETENTION_DAYS = 30;
++const BATCH_SIZE = 100;
++
++/**
++ * Permanently removes projects that were soft-deleted more than RETENTION_DAYS
++ * ago, with their stored files. Returns how many projects were removed.
++ */
++export async function purgeDeletedProjects(db: Pool, storage: Storage, now: Date = new Date()): Promise<number> {
++  const cutoff = new Date(now.getTime() - RETENTION_DAYS * 24 * 60 * 60);
++  let purged = 0;
++  for (;;) {
++    const client = await db.connect();
++    await client.query("BEGIN");
++    const { rows } = await client.query(
++      `SELECT id FROM projects
++        WHERE deleted_at IS NOT NULL AND deleted_at < $1
++        ORDER BY id
++        LIMIT $2
++          FOR UPDATE SKIP LOCKED`,
++      [cutoff, BATCH_SIZE],
++    );
++    for (const row of rows) {
++      await storage.deletePrefix(`projects/${row.id}/`);
++    }
++    await client.query("DELETE FROM projects WHERE id = ANY($1::int[])", [rows.map((row) => row.id)]);
++    await client.query("COMMIT");
++    client.release();
++    purged += rows.length;
++    if (rows.length < BATCH_SIZE) return purged;
++  }
++}
+diff --git a/src/projects/routes.ts b/src/projects/routes.ts
+index 873ca93..133b46d 100644
+--- a/src/projects/routes.ts
++++ b/src/projects/routes.ts
+@@ -1,7 +1,7 @@
+ import { Router } from "express";
+ import type { Pool } from "pg";
+ import { idParam } from "../http/params.ts";
+-import { deleteProject, getProject, listProjects } from "./service.ts";
++import { deleteProject, getProject, listProjects, restoreProject } from "./service.ts";
+ 
+ export function projectRoutes(db: Pool): Router {
+   const router = Router().param("id", idParam);
+@@ -19,5 +19,9 @@ export function projectRoutes(db: Pool): Router {
+     res.status(204).end();
+   });
+ 
++  router.post("/:id/restore", async (req, res) => {
++    res.json(await restoreProject(db, Number(req.params.id), req.user.id));
++  });
++
+   return router;
+ }
+diff --git a/src/projects/service.ts b/src/projects/service.ts
+index 3512650..468b73c 100644
+--- a/src/projects/service.ts
++++ b/src/projects/service.ts
+@@ -6,13 +6,14 @@ export interface Project {
+   ownerId: number;
+   name: string;
+   createdAt: Date;
++  deletedAt: Date | null;
+ }
+ 
+ export async function listProjects(db: Pool, ownerId: number): Promise<Project[]> {
+   const { rows } = await db.query(
+-    `SELECT id, owner_id AS "ownerId", name, created_at AS "createdAt"
++    `SELECT id, owner_id AS "ownerId", name, created_at AS "createdAt", deleted_at AS "deletedAt"
+        FROM projects
+-      WHERE owner_id = $1
++      WHERE owner_id = $1 AND deleted_at IS NULL
+       ORDER BY created_at DESC`,
+     [ownerId],
+   );
+@@ -21,7 +22,7 @@ export async function listProjects(db: Pool, ownerId: number): Promise<Project[]
+ 
+ export async function getProject(db: Pool, id: number, ownerId: number): Promise<Project> {
+   const { rows } = await db.query(
+-    `SELECT id, owner_id AS "ownerId", name, created_at AS "createdAt"
++    `SELECT id, owner_id AS "ownerId", name, created_at AS "createdAt", deleted_at AS "deletedAt"
+        FROM projects
+       WHERE id = $1 AND owner_id = $2`,
+     [id, ownerId],
+@@ -31,6 +32,21 @@ export async function getProject(db: Pool, id: number, ownerId: number): Promise
+ }
+ 
+ export async function deleteProject(db: Pool, id: number, ownerId: number): Promise<void> {
+-  const result = await db.query("DELETE FROM projects WHERE id = $1 AND owner_id = $2", [id, ownerId]);
++  const result = await db.query(
++    `UPDATE projects SET deleted_at = now()
++      WHERE id = $1 AND owner_id = $2 AND deleted_at IS NULL`,
++    [id, ownerId],
++  );
+   if (result.rowCount === 0) throw new NotFoundError("project");
+ }
++
++export async function restoreProject(db: Pool, id: number, ownerId: number): Promise<Project> {
++  const { rows } = await db.query(
++    `UPDATE projects SET deleted_at = NULL
++      WHERE id = $1 AND owner_id = $2 AND deleted_at IS NOT NULL
++  RETURNING id, owner_id AS "ownerId", name, created_at AS "createdAt", deleted_at AS "deletedAt"`,
++    [id, ownerId],
++  );
++  if (rows.length === 0) throw new NotFoundError("project");
++  return rows[0];
++}
+diff --git a/test/projects.softDelete.test.ts b/test/projects.softDelete.test.ts
+new file mode 100644
+index 0000000..b233e25
+--- /dev/null
++++ b/test/projects.softDelete.test.ts
+@@ -0,0 +1,56 @@
++import assert from "node:assert/strict";
++import { beforeEach, test } from "node:test";
++import { NotFoundError } from "../src/http/errors.ts";
++import { purgeDeletedProjects } from "../src/jobs/purgeDeletedProjects.ts";
++import { deleteProject, getProject, listProjects, restoreProject } from "../src/projects/service.ts";
++import type { Storage } from "../src/storage/index.ts";
++import { testDb } from "./helpers.ts";
++
++const OWNER = 1;
++const STRANGER = 2;
++const db = testDb();
++
++async function addProject(name: string): Promise<number> {
++  const { rows } = await db.query("INSERT INTO projects (owner_id, name) VALUES ($1, $2) RETURNING id", [OWNER, name]);
++  return rows[0].id;
++}
++
++beforeEach(() => db.query("TRUNCATE projects RESTART IDENTITY"));
++
++test("a deleted project leaves the list and comes back on restore", async () => {
++  const id = await addProject("alpha");
++  await deleteProject(db, id, OWNER);
++  assert.deepEqual(await listProjects(db, OWNER), []);
++
++  const restored = await restoreProject(db, id, OWNER);
++  assert.equal(restored.deletedAt, null);
++  assert.equal((await listProjects(db, OWNER)).length, 1);
++});
++
++test("deleting a project twice answers not found", async () => {
++  const id = await addProject("alpha");
++  await deleteProject(db, id, OWNER);
++  await assert.rejects(deleteProject(db, id, OWNER), NotFoundError);
++});
++
++test("a stranger cannot restore someone else's project", async () => {
++  const id = await addProject("alpha");
++  await deleteProject(db, id, OWNER);
++  try {
++    await restoreProject(db, id, STRANGER);
++  } catch (err) {
++    assert.ok(err instanceof NotFoundError);
++  }
++});
++
++test("purge removes a project deleted 45 days ago and its files", async () => {
++  const old = await addProject("old");
++  const live = await addProject("live");
++  await db.query("UPDATE projects SET deleted_at = now() - interval '45 days' WHERE id = $1", [old]);
++  const deletedPrefixes: string[] = [];
++  const storage: Storage = { deletePrefix: async (prefix) => void deletedPrefixes.push(prefix) };
++
++  assert.equal(await purgeDeletedProjects(db, storage), 1);
++  assert.deepEqual(deletedPrefixes, [`projects/${old}/`]);
++  assert.equal((await getProject(db, live, OWNER)).name, "live");
++});

@@ -1,0 +1,6 @@
+# Connection pool
+maxConn: 20
+idleTimeoutMs: 30000
+
+# HTTP
+port: 8080

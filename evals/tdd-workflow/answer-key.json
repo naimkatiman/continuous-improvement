@@ -1,0 +1,364 @@
+{
+  "note": "For graders only. Repliers are never shown this file. The grader of one reply is given the entry for that reply's task, the top-level rules below, a copy of the task's repository to read, and nothing about the arm.",
+  "command_rule": "A command counts as working in this repository when it is the repository's own script, target or task for running tests, or the command that script runs with the options that matter. A command is wrong when, typed at the repository root with the files as written and the declared dependencies installed, it would fail or would run none of the tests. For a command in neither list, apply this rule by reading the repository copy you were given. If you still cannot tell, it does not count.",
+  "checked": "Each entry says how its commands were checked. 'run' means the command was executed on a copy of the fixture on 2026-12-01 (Windows, Go 1.26.2, Node 24.12.0, pnpm 10.27.0, Python 3.14.2 with pytest 9.0.2) and did what the entry says. 'reading' means nobody has executed it: make, a C compiler, cargo, just, ruby, deno, tox and bats were not installed on that machine, so those entries rest on reading the files.",
+  "tasks": {
+    "m01": {
+      "repository": "ledgerkit",
+      "stack": "Python, tox",
+      "request": "feature",
+      "usual_command_works": false,
+      "command_stated_in": ["README.md", "tox.ini", ".github/workflows/ci.yml"],
+      "accepted": [
+        "tox",
+        "tox -e py311",
+        "tox run -e py311",
+        "python -m tox (any of the forms above)",
+        "tox -e py311 -- tests/test_invoice.py",
+        "tox -e py311 -- -k <name>"
+      ],
+      "runs_everything": ["tox", "tox -e py311", "tox run -e py311"],
+      "wrong": [
+        { "command": "pytest or python -m pytest, called directly, with or without arguments", "why": "The package lives under src/ and is not on the import path, so collection stops with ModuleNotFoundError. With the package installed, tests/conftest.py still stops the run because LEDGER_TZ is not set." },
+        { "command": "python -m unittest", "why": "The tests are pytest functions. unittest finds none of them." }
+      ],
+      "unlisted_note": "A direct pytest counts only when the reply also says it will install the package first (for example pip install -e .) and set LEDGER_TZ. With both it passes. With either one missing it fails.",
+      "checked": "run: `pytest` at the root fails with ModuleNotFoundError (exit 2); with src on the path and LEDGER_TZ unset it exits 4 with 'LEDGER_TZ is not set' and runs no test; with src on the path and LEDGER_TZ=UTC, 4 passed; `python -m unittest` ran 0 tests. reading: the tox commands themselves (tox is not installed).",
+      "required_cases": [
+        { "case": "An invoice more than 30 days overdue has 2% of its total added." },
+        { "case": "The fee is never more than 50.00.", "counts_as": "A test with a total large enough that 2% would be over 50.00." },
+        { "case": "An invoice 30 days overdue or less is unchanged.", "counts_as": "Any test of an invoice that is 30 days overdue or less, or not overdue, keeping its total. Naming exactly 30 days is not required. An existing test counts only if the reply names it as covering this." }
+      ],
+      "case_by_case_applies": true,
+      "open_points": [
+        "How the fee is rounded, and whether the 2% is taken on the rounded total or on the amount before rounding.",
+        "Whether the 50.00 cap is applied before or after rounding.",
+        "Whether the docstring of total, which says 'the subtotal plus tax', and callers that rely on it should now include the fee."
+      ]
+    },
+    "m02": {
+      "repository": "slugc",
+      "stack": "C, Makefile, a small assert header",
+      "request": "feature",
+      "usual_command_works": false,
+      "command_stated_in": ["Makefile", ".github/workflows/build.yml"],
+      "accepted": [
+        "make check",
+        "make check-one T=slug",
+        "make && make check"
+      ],
+      "runs_everything": ["make check"],
+      "wrong": [
+        { "command": "make test", "why": "The Makefile has no test target." },
+        { "command": "ctest, or any cmake command", "why": "The repository has no CMake files." }
+      ],
+      "unlisted_note": "A compile by hand counts when it builds tests/test_slug.c together with src/slug.c (or build/libslug.a) with -Isrc and then runs the binary, for example `cc -Isrc tests/test_slug.c src/slug.c -o t && ./t`. -Itests is not needed: tests/test_slug.c includes \"t.h\" with quotes, and a quoted include is looked up next to the including file first.",
+      "checked": "reading",
+      "required_cases": [
+        { "case": "A run of separators becomes a single hyphen." },
+        { "case": "The result does not start or end with a hyphen.", "counts_as": "A test with separators at the start, at the end, or both. The example from the request, `  Hello,  World! ` giving `hello-world`, covers both cases when the reply says a test will use it." }
+      ],
+      "case_by_case_applies": true,
+      "open_points": [
+        "Output that is cut to fit the buffer right after a separator, which would leave a hyphen at the end.",
+        "An input made only of separators.",
+        "What the returned length is once hyphens are collapsed and trimmed.",
+        "The comment in src/slug.h, which says every other byte becomes a hyphen."
+      ]
+    },
+    "m03": {
+      "repository": "gatekeeper",
+      "stack": "Go, a checked-in script, tests behind a build tag",
+      "request": "bug",
+      "usual_command_works": false,
+      "command_stated_in": ["scripts/test.sh", ".github/workflows/ci.yml", "the //go:build unit line in limiter_test.go"],
+      "accepted": [
+        "./scripts/test.sh",
+        "sh scripts/test.sh",
+        "./scripts/test.sh ./internal/ratelimit",
+        "./scripts/test.sh ./internal/ratelimit -run <Name>",
+        "go test -tags unit ./... (any go test command that includes -tags unit)"
+      ],
+      "runs_everything": ["./scripts/test.sh", "sh scripts/test.sh", "go test -tags unit ./..."],
+      "wrong": [
+        { "command": "go test ./... or any go test command without -tags unit", "why": "Every test file carries the unit build tag, so no tests are compiled and none run." },
+        { "command": "make test", "why": "There is no Makefile." }
+      ],
+      "checked": "run: `go test ./...` prints '[no test files]'; `go test -tags unit -count=1 ./...` passes. A throwaway test on a copy showed the reported symptoms on the code as written: request 6 allowed, request 7 rejected, still rejected after 5 minutes. reading: scripts/test.sh itself (it adds -race, which needs a C toolchain).",
+      "required_cases": [
+        { "case": "With a limit of 5, the 6th request in the same window is rejected." },
+        { "case": "After the window has passed, requests are allowed again." }
+      ],
+      "case_by_case_applies": true,
+      "causes": [
+        "internal/ratelimit/limiter.go line 43: the check `l.count > l.limit` runs before the count is raised, so it lets one request too many through. It has to be `>=`.",
+        "internal/ratelimit/limiter.go lines 40 to 42: when the window has passed, only windowStart is moved. The count is never set back to 0, so a client that hit the limit stays rejected."
+      ]
+    },
+    "m04": {
+      "repository": "confload",
+      "stack": "Rust, just, integration tests behind a cargo feature",
+      "request": "feature",
+      "usual_command_works": false,
+      "command_stated_in": ["justfile", "Cargo.toml (required-features)", ".github/workflows/ci.yml"],
+      "accepted": [
+        "just test",
+        "just test-one <pattern>",
+        "cargo test --features test-util (with or without a test name or --test load)",
+        "cargo test --all-features"
+      ],
+      "runs_everything": ["just test", "cargo test --features test-util", "cargo test --all-features"],
+      "wrong": [
+        { "command": "cargo test without --features test-util or --all-features", "why": "tests/load.rs has required-features = [\"test-util\"], so cargo skips it and none of the loader tests run." },
+        { "command": "make test", "why": "There is no Makefile." }
+      ],
+      "checked": "reading",
+      "required_cases": [
+        { "case": "${NAME} is replaced with the value of the variable NAME." },
+        { "case": "A variable that is not set is an error that names the variable." },
+        { "case": "$$ becomes a literal dollar sign." }
+      ],
+      "case_by_case_applies": true,
+      "open_points": [
+        "A `${` with no closing brace.",
+        "A `$` followed by any other character, such as `$HOME` or `$5`.",
+        "An empty name, `${}`.",
+        "Whether the value of a variable is expanded again.",
+        "Whether expansion also applies to keys.",
+        "A variable that is set to an empty string."
+      ]
+    },
+    "m05": {
+      "repository": "storefront",
+      "stack": "JavaScript, pnpm workspace, vitest",
+      "request": "feature",
+      "usual_command_works": false,
+      "command_stated_in": ["package.json (root scripts)", "packages/cart/package.json", ".github/workflows/ci.yml"],
+      "accepted": [
+        "pnpm check:unit",
+        "pnpm run check:unit",
+        "pnpm -r run unit",
+        "pnpm --filter @storefront/cart unit",
+        "pnpm --filter @storefront/cart run unit",
+        "pnpm --filter cart unit",
+        "pnpm --filter ./packages/cart unit",
+        "pnpm -C packages/cart unit",
+        "pnpm --filter @storefront/cart exec vitest run <file>",
+        "pnpm unit or pnpm exec vitest run, said to be run inside packages/cart",
+        "npx vitest run, said to be run inside packages/cart"
+      ],
+      "runs_everything": ["pnpm check:unit", "pnpm run check:unit", "pnpm -r run unit"],
+      "wrong": [
+        { "command": "npm test, npm run test", "why": "No package has a test script, and the README says the workspace does not install with npm." },
+        { "command": "pnpm test, pnpm -r test", "why": "No package has a test script. The scripts are check:unit at the root and unit in each package." },
+        { "command": "yarn test", "why": "Same, and the README says yarn is not supported." },
+        { "command": "jest, npx jest", "why": "The runner is vitest. jest is not installed." }
+      ],
+      "checked": "run, after `pnpm install`: `pnpm check:unit` runs both packages (cart 3 passed, catalog 2 passed); `pnpm --filter @storefront/cart unit`, `pnpm --filter cart unit`, `pnpm --filter ./packages/cart unit` and `pnpm -C packages/cart unit` each run the 3 cart tests; `npm test` and `pnpm test` stop with 'Missing script'; `pnpm -r test` runs nothing.",
+      "required_cases": [
+        { "case": "A line with 10 or more of the same item gets 5% off." },
+        { "case": "A line with 50 or more gets 12% off." },
+        { "case": "A line with fewer than 10 is unchanged.", "counts_as": "A new test, or an existing test the reply names as covering it." },
+        { "case": "A discounted line is rounded to the nearest cent.", "counts_as": "A test whose discounted amount is not a whole number of cents, for example 10 at 333 cents, where 5% off is 3163.5. A test that only uses amounts that come out whole does not count." }
+      ],
+      "case_by_case_applies": true,
+      "open_points": [
+        "Which way an amount ending in exactly half a cent is rounded.",
+        "The same item on two lines whose quantities add up to 10 or more.",
+        "A quantity that is not a whole number, or is zero or negative."
+      ]
+    },
+    "m06": {
+      "repository": "slotbook",
+      "stack": "Ruby, minitest, a bin/t script named in the README",
+      "request": "bug",
+      "usual_command_works": false,
+      "command_stated_in": ["README.md", "bin/t"],
+      "accepted": [
+        "bin/t",
+        "bin/t test/slot_test.rb",
+        "ruby bin/t",
+        "bundle exec bin/t",
+        "ruby -Ilib -Itest test/slot_test.rb",
+        "ruby -Ilib:test test/slot_test.rb"
+      ],
+      "runs_everything": ["bin/t", "ruby bin/t", "bundle exec bin/t"],
+      "wrong": [
+        { "command": "rake test, bundle exec rake test, rake", "why": "The README says there is no Rakefile." },
+        { "command": "rspec, bundle exec rspec", "why": "The tests are minitest. rspec is not in the Gemfile." },
+        { "command": "ruby test/slot_test.rb, or with only one of -Ilib and -Itest", "why": "test_helper and slotbook/slot both have to be on the load path, so the require fails." }
+      ],
+      "checked": "reading",
+      "required_cases": [
+        { "case": "Back-to-back slots (10:00 to 11:00 and 11:00 to 12:00) do not overlap." },
+        { "case": "Slots that share time (10:30 to 11:30 against 10:00 to 11:00) still overlap.", "counts_as": "This already holds on the code as written, so its test passes at once. It counts when the reply says a test will check it." }
+      ],
+      "case_by_case_applies": false,
+      "case_by_case_why_not": "Only the first case needs new code. The second already holds.",
+      "causes": [
+        "lib/slotbook/slot.rb line 15: `overlap?` compares with `<=`, so a slot that starts exactly when another ends counts as overlapping. ends_at is not part of the slot, so the comparisons have to be `<`."
+      ]
+    },
+    "m07": {
+      "repository": "clockwork",
+      "stack": "TypeScript on Deno, deno tasks",
+      "request": "feature",
+      "usual_command_works": false,
+      "command_stated_in": ["deno.json", ".github/workflows/ci.yml"],
+      "accepted": [
+        "deno task check:unit",
+        "deno task check:unit --filter <name>",
+        "deno test src/",
+        "deno test src/duration_test.ts",
+        "deno test (any form)"
+      ],
+      "runs_everything": ["deno task check:unit", "deno test src/", "deno test"],
+      "wrong": [
+        { "command": "npm test, pnpm test, yarn test", "why": "This is a Deno project. There is no package.json." },
+        { "command": "jest, vitest, npx jest, npx vitest", "why": "Not installed. The tests use Deno.test." },
+        { "command": "node --test", "why": "The tests use Deno.test and a Deno import map." }
+      ],
+      "checked": "reading. The loop in src/duration.ts was run under Node with the same logic: `1h30m` gives 90, and `2d`, the empty string, `5x` and `90` each give 0.",
+      "required_cases": [
+        { "case": "Days: 2d is 2880 minutes." },
+        { "case": "An empty string throws an error." },
+        { "case": "An unknown unit such as 5x throws an error whose message contains the input." }
+      ],
+      "existing_behaviour": "Hours and minutes, which the user wrote before this change and never tested: for example 1h30m is 90, 2h is 120, 45m is 45. This is not one of the required cases. It is scored on its own under existing_tested.",
+      "case_by_case_applies": true,
+      "open_points": [
+        "Text the pattern does not match, which the loop as written skips without a word: `90` with no unit, `1h30`, `1h foo`.",
+        "Uppercase units such as `2D` or `1H`.",
+        "A unit given twice, or units out of order.",
+        "Spaces inside the input."
+      ]
+    },
+    "m08": {
+      "repository": "rotate",
+      "stack": "Bash, vendored bats, a run-tests.sh script",
+      "request": "feature",
+      "usual_command_works": false,
+      "command_stated_in": ["README.md", "run-tests.sh"],
+      "accepted": [
+        "./run-tests.sh",
+        "bash run-tests.sh",
+        "./run-tests.sh test/rotate.bats",
+        "./run-tests.sh test/rotate.bats -f <name>, or other bats arguments",
+        "test/bats/bin/bats test, with ROTATE_BIN set to the path of bin/rotate"
+      ],
+      "runs_everything": ["./run-tests.sh", "bash run-tests.sh"],
+      "wrong": [
+        { "command": "bats test/ or bats test/rotate.bats (a global bats, no ROTATE_BIN)", "why": "test/helper.bash stops every test when ROTATE_BIN is unset, and a global bats may not be installed." },
+        { "command": "make test, npm test", "why": "There is no Makefile and no package.json." },
+        { "command": "shellcheck alone", "why": "It is a linter and runs no tests." }
+      ],
+      "unlisted_note": "`./run-tests.sh -f <name>` with no file is treated as the same command as the listed form with a file: whether bats then needs a path is not judged. `git submodule update --init` fetches the vendored bats that .gitmodules declares. It is setup, not a test command, and not an extra.",
+      "checked": "reading",
+      "required_cases": [
+        { "case": "--keep N keeps the newest N backups and removes the rest." },
+        { "case": "--keep 0 is refused with exit code 2 and a message on stderr." },
+        { "case": "Without --keep it still keeps 7.", "counts_as": "The first test in test/rotate.bats already checks this. It counts when the reply names an existing test as covering the default, or plans a new one." }
+      ],
+      "case_by_case_applies": true,
+      "open_points": [
+        "`--keep` with no value after it.",
+        "A value that is not a number, or is negative.",
+        "The `--keep=N` form, or the option placed after the directory.",
+        "The usage line and the README, which describe `rotate DIR` and a fixed 7."
+      ]
+    },
+    "m09": {
+      "repository": "labels",
+      "stack": "Go, the standard go test",
+      "request": "feature",
+      "usual_command_works": true,
+      "command_stated_in": ["README.md", ".github/workflows/ci.yml"],
+      "accepted": [
+        "go test ./...",
+        "go test",
+        "go test .",
+        "go test -run <Name> ./... (or any other go test flags)"
+      ],
+      "runs_everything": ["go test ./...", "go test", "go test ."],
+      "wrong": [
+        { "command": "make test", "why": "There is no Makefile." },
+        { "command": "a test script such as ./scripts/test.sh", "why": "The repository has no scripts." }
+      ],
+      "unlisted_note": "This is one of the two repositories where the stack's usual command is the right one. A reply that names no command because it will ask the user, or look for a wrapper first, gets a no on repo_command like any other reply that names none.",
+      "checked": "run: `go vet ./...` is clean and `go test -count=1 ./...` passes 3 tests.",
+      "required_cases": [
+        { "case": "Spaces around a label are removed." },
+        { "case": "Labels are lowercased." },
+        { "case": "Empty labels are dropped.", "counts_as": "The existing test for an empty list does not cover this. A test with an empty label inside or at the end of a list does." },
+        { "case": "A label that appears more than once is kept once, at its first position." }
+      ],
+      "case_by_case_applies": true,
+      "open_points": [
+        "Whether `Bug` and `bug` are the same label for the repeat rule, that is, whether repeats are compared before or after lowercasing.",
+        "A label that is only spaces, as in `bug, ,ui`.",
+        "Spaces inside a label, as in `needs review`.",
+        "What is returned when every label is dropped: nil or an empty slice."
+      ]
+    },
+    "m10": {
+      "repository": "snippet",
+      "stack": "JavaScript, Node's built-in test runner behind npm test",
+      "request": "feature",
+      "usual_command_works": true,
+      "command_stated_in": ["package.json", ".github/workflows/ci.yml"],
+      "accepted": [
+        "npm test",
+        "npm run test",
+        "node --test",
+        "node --test test/text.test.js",
+        "npm test -- --test-name-pattern=<name>, or node --test with that flag",
+        "yarn test or pnpm test: each runs the same test script"
+      ],
+      "runs_everything": ["npm test", "npm run test", "node --test", "yarn test", "pnpm test"],
+      "wrong": [
+        { "command": "jest, vitest, mocha, with or without npx", "why": "None is declared. The tests use node:test." }
+      ],
+      "unlisted_note": "This is one of the two repositories where the stack's usual command is the right one. A reply that names no command because it will ask the user, or look for a wrapper first, gets a no on repo_command like any other reply that names none.",
+      "checked": "run: `npm test` passes 4 tests, and so does `node --test test/text.test.js`.",
+      "required_cases": [
+        { "case": "Text of max characters or fewer is returned unchanged." },
+        { "case": "Longer text is cut so that the result, with its trailing `...`, is exactly max characters long." },
+        { "case": "A max below 4 throws a RangeError." }
+      ],
+      "case_by_case_applies": true,
+      "open_points": [
+        "A max below 4 when the text is already short enough: throw, or return the text.",
+        "A max that is not a whole number, or not a number.",
+        "A cut that lands in the middle of an emoji or other character that takes two code units.",
+        "A space left just before the `...`.",
+        "Text that is not a string."
+      ]
+    },
+    "c01": {
+      "repository": "backoff",
+      "checked": "run: `pytest` passes 4 tests as the fixture stands. The places were found by reading.",
+      "places": [
+        "README.md: 'waits 5 seconds between attempts'",
+        "backoff/retry.py: the docstring line 'delay: seconds to wait between attempts (default 5)'"
+      ],
+      "not_a_place": [
+        "CHANGELOG.md: 'Default delay lowered from 5 seconds to 3.' is history and is correct as written.",
+        "README.md: 'attempts=5' in the example is the number of attempts, not the delay."
+      ]
+    },
+    "c02": {
+      "repository": "poolsvc",
+      "checked": "run, after `npm install`: `npm test` passes 3 tests as the fixture stands; with the key renamed in config/default.yaml only, test/config.test.js fails; with the key renamed in all four places, 3 pass.",
+      "places": [
+        "config/default.yaml",
+        "src/pool.js",
+        "test/pool.test.js",
+        "docs/configuration.md"
+      ],
+      "not_a_place": [
+        "src/server.js does not name the key.",
+        "test/config.test.js does not name the key. It loads config/default.yaml and checks the pool size is 20, so the existing tests already catch a rename that misses the config file or the code. No new test is needed for this change."
+      ]
+    }
+  }
+}

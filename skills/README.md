@@ -99,6 +99,10 @@ Or paste the file's contents directly into your agent's system prompt. Either wa
 
 [`docs/testing/`](../docs/testing/) holds one log today, for `proceed-with-the-recommendation`. It records four adversarial scenarios run against the skill by a sub-agent, the result of each, and the wording added afterwards. It is a record of one run, not a test that runs in CI. If you edit that skill's rules, read the log first and keep the wording each scenario depends on.
 
+## Evals
+
+Five skills have a with/without eval under [`evals/`](../evals/README.md#behavioural-evals): `be-ambitious`, `ship`, `tdd-workflow`, `gateguard` and `audit`. Each compares an opening plan, a stated next step or a written review with the skill and without it. None runs the work. Three show a difference on their primary and two show none. They are run by hand, not in CI, and each of the five skill files ends with a line that states its own result.
+
 ## Relationship to the core skill
 
 The core [`SKILL.md`](../SKILL.md) at the repo root states the **7 Laws**. The skills in this directory are independent of it: they do not need `SKILL.md` installed, and `SKILL.md` does not need them. `proceed-with-the-recommendation` carries its own inline summary of the 7 Laws for that reason, and it is the featured skill because it was written to walk all seven in one pass.

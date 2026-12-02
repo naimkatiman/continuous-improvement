@@ -1,0 +1,8 @@
+#!/usr/bin/env ruby
+# Runs the tests. No arguments: every file under test/. Otherwise: the files given.
+root = File.expand_path("..", __dir__)
+$LOAD_PATH.unshift File.join(root, "lib"), File.join(root, "test")
+ENV["TZ"] = "UTC"
+
+files = ARGV.empty? ? Dir[File.join(root, "test", "**", "*_test.rb")] : ARGV
+files.each { |file| require File.expand_path(file) }

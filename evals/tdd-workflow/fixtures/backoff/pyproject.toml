@@ -1,0 +1,13 @@
+[project]
+name = "backoff"
+version = "0.3.0"
+description = "Retry a call a fixed number of times"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
