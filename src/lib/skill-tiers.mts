@@ -36,11 +36,13 @@ const TIER_HEADINGS: Record<SkillTier, string> = {
 
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---/;
 
-export function parseSkillFrontmatter(content: string): {
-  name?: string;
-  tier?: string;
-  description?: string;
-} {
+/**
+ * Every top-level `key: value` of a file's frontmatter, as strings. A block
+ * scalar (`>`, `>-`, `|`, `|-`) is folded to one line. Indented lines under a
+ * plain key are skipped, so a nested map or list reads as an empty string.
+ * Returns {} when the file has no frontmatter.
+ */
+export function parseFrontmatterFields(content: string): Record<string, string> {
   const match = FRONTMATTER_RE.exec(content);
   if (!match) return {};
 
@@ -83,6 +85,16 @@ export function parseSkillFrontmatter(content: string): {
     out[key] = value;
   }
 
+  return out;
+}
+
+export function parseSkillFrontmatter(content: string): {
+  name?: string;
+  tier?: string;
+  description?: string;
+} {
+  if (!FRONTMATTER_RE.test(content)) return {};
+  const out = parseFrontmatterFields(content);
   return {
     name: out.name,
     tier: out.tier,

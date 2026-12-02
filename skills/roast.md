@@ -5,6 +5,10 @@ description: "Runs five subagents in parallel as adversarial personas (Contraria
 origin: continuous-improvement
 user-invocable: true
 argument-hint: "[the idea to roast]"
+summary: >-
+  Adversarial council on an idea
+does: >-
+  Attack an idea as five personas (Contrarian, Expansionist, Logician, Researcher, Buyer), then give one GO / RESHAPE / KILL verdict and the cheapest 48-hour test
 ---
 
 # /roast — Convene the council before you build

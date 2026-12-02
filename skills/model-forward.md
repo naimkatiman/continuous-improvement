@@ -4,6 +4,10 @@ tier: "1"
 description: "A stance for deciding how much scaffolding to keep: prefer what the host agent has built in over a custom skill or hook that duplicates it, confirm the current model still has a weakness before adding a workaround for it, and propose retiring a stale guardrail to the user instead of removing it yourself. Use when deciding whether a skill, hook or wrapper is still needed, or when a skill's instructions conflict with harness docs or current practice. Not a license to skip verification or any other law. Guidance for all 7 Laws."
 origin: continuous-improvement
 user-invocable: true
+summary: >-
+  Go with the model; skills are scaffolding
+does: >-
+  Hold a stance: go with the model, treat skills as scaffolding, keep goal-driven execution and guardrails as the durable core
 ---
 
 # Model-Forward Skill

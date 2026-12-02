@@ -5,6 +5,10 @@ description: "Turns a vague ticket or high-impact change into scoped acceptance 
 origin: continuous-improvement
 user-invocable: true
 argument-hint: "[the change to scope into acceptance criteria]"
+summary: >-
+  Acceptance criteria before code
+does: >-
+  Turn an ambiguous or high-impact change into numbered acceptance criteria (AC-NNN) with a named check for each and explicit scope, before building
 ---
 
 # /intent-driven-development: scope the change before you build it

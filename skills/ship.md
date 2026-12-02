@@ -7,6 +7,10 @@ origin: continuous-improvement
 user-invocable: true
 disable-model-invocation: true
 argument-hint: "[one defect to fix, or the fix already on this branch]"
+summary: >-
+  One fix to one PR with quoted test evidence, test-first or already written; watch CI, merge only when the user asked or the repository's rules allow it
+does: >-
+  Take one fix to a pull request that carries quoted test evidence. The fix is written test-first in a separate worktree, or, when it is already on the current branch, shipped in place without discarding it. Unrelated uncommitted work is left alone. Watch CI to a result, and merge only when the user asked for a merge or the repository's rules allow it. The user invokes it
 ---
 
 # Ship

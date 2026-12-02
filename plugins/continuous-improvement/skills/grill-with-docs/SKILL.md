@@ -3,6 +3,10 @@ name: grill-with-docs
 tier: "2"
 description: "Has the agent interview the user about a plan one question at a time, check each answer against the project's glossary and code, and write resolved terms to CONTEXT.md and hard-to-reverse decisions to ADRs under docs/adr/ as they are settled. Use when the project has a CONTEXT.md or should start one and the decisions must outlast the session. Not for conversation-only grilling with nothing to record (use grill-me). Ported from mattpocock/skills under MIT. Guidance for Law 1 (Research Before Executing) and Law 7 (Learn From Every Session)."
 origin: https://github.com/mattpocock/skills
+summary: >-
+  Interview that updates `CONTEXT.md` and ADRs
+does: >-
+  Run the same interview against the project's `CONTEXT.md` glossary, and update `CONTEXT.md` and `docs/adr/` as decisions land. Carries the CONTEXT.md and ADR format specs. Ported from [mattpocock/skills](https://github.com/mattpocock/skills) under MIT
 ---
 
 # /grill-with-docs — Grill the plan AND update the docs as decisions land

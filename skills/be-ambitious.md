@@ -5,6 +5,10 @@ description: Takes one task and works it at three kinds of ambition (Altitude, t
 origin: continuous-improvement
 user-invocable: true
 argument-hint: "[task] | rewrite [prompt] | audit"
+summary: >-
+  Work the goal behind the task: climb to the outcome, set a number and an outside judge first, then do the work
+does: >-
+  Work one task at three kinds of ambition (Altitude, the goal behind the task; Depth, the way the best person in the field would do it; Range, other fields doing their real work), with a numeric target and an outside judge fixed before the work starts. Deliver the literal ask, and wait for a yes on anything hard to reverse. Method from Felix Rieseberg's "How to be more ambitious", restated
 ---
 
 # Be Ambitious: Work the Goal Behind the Task

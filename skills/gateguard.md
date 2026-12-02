@@ -4,6 +4,12 @@ tier: "1"
 description: "Describes hooks/gateguard.mjs, the hook that refuses destructive shell commands and blind edits (an edit of an existing file the session has not read), and tells the agent to stop, show the user the command and wait after a refusal. Use when about to run a command that deletes or overwrites data (rm -rf, git reset --hard, git clean, a force push, DROP TABLE, Remove-Item -Recurse), when a call comes back refused, or before editing a file not yet read. Not for getting a refused command to run (only the user can) and not a sandbox. Guidance for Law 1 (Research Before Executing)."
 origin: community
 user-invocable: false
+summary: >-
+  What `hooks/gateguard.mjs` refuses, and what the agent does after a refusal
+does: >-
+  Describes the hook `hooks/gateguard.mjs`: what it matches, and what the agent does after a refusal. The hook refuses a destructive shell command that matches its rule list, and nothing the agent does clears that refusal: the agent stops, shows the user the command and waits, and only the user can run it. In its default mode the hook also refuses an edit of an existing file when the session's log shows no read of it, and the agent reads the file and retries. The four-fact list on the first edit of every file applies only under `CI_GATEGUARD_FILE_GATE=strict`. The hook refuses; the skill is the text that explains it
+backed-by: >-
+  `hooks/gateguard.mjs` does the refusing, with the rule list in `lib/destructive-bash.mjs`
 ---
 
 # gateguard: destructive commands and blind edits

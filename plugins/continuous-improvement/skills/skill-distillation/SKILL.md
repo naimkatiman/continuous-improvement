@@ -4,6 +4,12 @@ tier: "2"
 description: "Mines the observation log for tool-call patterns that ended in a passing check and recurred across sessions, then walks a ladder: list candidates (ci_distill_candidates), write a draft (ci_distill_propose), edit its body by hand, promote it to a reusable instinct at 0.5 (ci_distill_promote). Use when a multi-step task succeeded the same way a second or third time, or in a retrospective. Nothing is promoted until you do it. An optional hook, hooks/workflow-distill.mjs, prints a one-line reminder after a verified Workflow run when CLAUDE_WORKFLOW_DISTILL_NUDGE=on. Guidance for Law 7 (Learn From Every Session)."
 origin: continuous-improvement
 user-invocable: true
+summary: >-
+  Repeated successful sequences into draft lessons
+does: >-
+  Turn tool sequences that recurred across successful sessions into draft lessons for the user to review
+backed-by: >-
+  The `ci_distill_*` MCP tools. `hooks/workflow-distill.mjs` is off by default
 ---
 
 # Skill Distillation — Turn Repeated Wins Into Reusable Instincts

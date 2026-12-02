@@ -68,15 +68,30 @@ const ENFORCEMENT_TITLE: Record<Enforcement, string> = {
   prose: "Model-side discipline only. Nothing blocks and nothing fires automatically.",
 };
 
-/** Lift the Law tag out of a Law-tagged description. */
-export function lawOf(description: string | undefined): string | undefined {
-  if (!description) return undefined;
-  if (/\ball\s+7\s+Laws\b/i.test(description)) return "all 7";
-  if (/\bLaw\s+activator\b/i.test(description)) return "activator";
+/**
+ * Every Law a description is tagged with. ["all"] for "all 7 Laws",
+ * ["activator"] for "Law activator", the two digits of "Law 3 + 4", and
+ * otherwise each distinct digit that follows the word "Law", sorted. A
+ * description that names several Laws ("Law 1 (A), Law 3 (B) and Law 4 (C)")
+ * gives all of them. [] when there is no tag.
+ */
+export function lawsOf(description: string | undefined): string[] {
+  if (!description) return [];
+  if (/\ball\s+7\s+Laws\b/i.test(description)) return ["all"];
+  if (/\bLaw\s+activator\b/i.test(description)) return ["activator"];
   const multi = description.match(/\bLaw\s*([1-7])\s*\+\s*([1-7])\b/i);
-  if (multi) return `${multi[1]} + ${multi[2]}`;
-  const single = description.match(/\bLaw\s*([1-7])\b/i);
-  return single ? single[1] : undefined;
+  if (multi) return [multi[1]!, multi[2]!];
+  const digits = new Set<string>();
+  for (const match of description.matchAll(/\bLaw\s*([1-7])\b/gi)) digits.add(match[1]!);
+  return [...digits].sort();
+}
+
+/** The Law tag of a description as the tables print it: "4", "1 + 3 + 4", "all 7", "activator". */
+export function lawOf(description: string | undefined): string | undefined {
+  const laws = lawsOf(description);
+  if (laws.length === 0) return undefined;
+  if (laws[0] === "all") return "all 7";
+  return laws.join(" + ");
 }
 
 /** Resolve the enforcement surface for one skill from the shipped file set. */

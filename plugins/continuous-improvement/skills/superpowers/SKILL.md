@@ -3,6 +3,12 @@ name: superpowers
 tier: companion
 description: "Routing table the agent reads to pick a skill for a task: test first, verify, debug, plan, review, isolate a branch, check a deploy. Rows name skills bundled in this plugin and in four optional companion plugins (Obra superpowers, addy agent-skills, ruflo-swarm, oh-my-claudecode), with inline steps for when none is installed. Use when unsure which skill fits a task. Not for doing the work itself. Law activator for the 7 Laws: guidance only. Its one hook, hooks/companion-preference.mjs, refuses a route only in strict-companions mode."
 origin: https://github.com/obra/superpowers
+summary: >-
+  Routing table the agent reads: which skill fits a task, in this plugin or in four companion plugins
+does: >-
+  A routing table the agent reads, not a peer skill and not a program. It names, for each kind of task, which skill to use in this plugin or in one of four optional companion plugins (brainstorming and writing-plans for Law 2, TDD for Laws 3 and 4, verification-before-completion for Law 4). When a companion is not installed, the skill tells the agent to use the next skill in the route, and after that an inline section of its own text. No skill starts by itself and no hook checks that a route was followed
+backed-by: >-
+  `hooks/companion-preference.mjs` logs some `Skill` calls and denies nothing by default
 ---
 
 # Superpowers: Routing Table for Agent Workflows (Four-Source Dispatcher)

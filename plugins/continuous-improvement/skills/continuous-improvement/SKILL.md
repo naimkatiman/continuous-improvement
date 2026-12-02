@@ -2,6 +2,12 @@
 name: continuous-improvement
 tier: core
 description: "The discipline pillar, beside the be-ambitious skill (ambition). Tells the agent to work a task in seven steps: research, plan, implement, review, contemplate, relearn and learn, iterate. Use when a task changes code (fix, refactor) or runs commands. Before the final report, if the user corrected you, an approach was dropped or a check failed twice, or when the user asks to reflect: read the session log, write the reflection and save its rule as a project instinct the next session can load. Not for a question answered without edits."
+summary: >-
+  The 7 Laws loop: research, plan, execute, verify, reflect, learn, iterate
+does: >-
+  Work a task in seven steps: research, plan, implement, review, contemplate, relearn and learn, iterate (in the words of the 7 Laws: research, plan, execute, verify, reflect, learn, iterate). Before the final report, when the user corrected the agent, an approach was dropped or a check failed twice, write a reflection and save its rule as a lesson the next session can load
+backed-by: >-
+  The logger `bin/observe.mjs`, the MCP server, and `hooks/session.mjs`, which prints saved lessons at session start. No code writes the reflection or saves the lesson
 ---
 
 # continuous-improvement

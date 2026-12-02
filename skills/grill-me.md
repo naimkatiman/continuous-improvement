@@ -3,6 +3,10 @@ name: grill-me
 tier: "2"
 description: "Has the agent interview the user about a plan or design one question at a time, each with a recommended answer, walking every branch of the decision tree and reading the codebase first when it can answer the question. Use when a goal is stated with no spec or details under it, before drafting an RFC or PRD, or when the user says ask me what you need, grill me or stress-test this plan. Not for open-ended ideation. Stop once a fresh agent could carry out the plan. Ported from mattpocock/skills under MIT. Guidance for Law 1 (Research Before Executing)."
 origin: https://github.com/mattpocock/skills
+summary: >-
+  Interview until the plan is understood
+does: >-
+  Interview the user about a plan one question at a time, with a recommended answer for each, until every branch is decided. Ported from [mattpocock/skills](https://github.com/mattpocock/skills) under MIT
 ---
 
 # /grill-me — Interrogate the plan before executing it

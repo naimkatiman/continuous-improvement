@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { HOOK_BY_SKILL, enforcementOf, lawOf, renderSkillCatalogHtml, summarize, } from "../lib/skill-catalog.mjs";
+import { HOOK_BY_SKILL, enforcementOf, lawOf, lawsOf, renderSkillCatalogHtml, summarize, } from "../lib/skill-catalog.mjs";
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 describe("skill-catalog — lawOf", () => {
     it("lifts a single Law tag", () => {
@@ -11,6 +11,15 @@ describe("skill-catalog — lawOf", () => {
     });
     it("lifts a combined Law tag", () => {
         assert.equal(lawOf("Guidance for Law 3 + 4 of the 7 Laws."), "3 + 4");
+        assert.equal(lawOf("Guidance for Law 1 (A), Law 3 (B) and Law 4 (C)."), "1 + 3 + 4");
+        assert.equal(lawOf("Law 3 (A) and Law 4 (B)"), "3 + 4");
+        assert.equal(lawOf("Law 1 (A) and Law 7 (B)"), "1 + 7");
+        assert.deepEqual(lawsOf("Guidance for Law 4 (C), Law 1 (A) and Law 4 (C) again."), ["1", "4"]);
+        assert.deepEqual(lawsOf("Guidance for Law 3 + 4 of the 7 Laws."), ["3", "4"]);
+        assert.deepEqual(lawsOf("Guidance for all 7 Laws as a standing stance."), ["all"]);
+        assert.deepEqual(lawsOf("Law activator: routes tasks."), ["activator"]);
+        assert.deepEqual(lawsOf("Just a description."), []);
+        assert.deepEqual(lawsOf(undefined), []);
     });
     it("recognizes the all-7 and activator forms", () => {
         assert.equal(lawOf("Guidance for all 7 Laws as a standing stance."), "all 7");

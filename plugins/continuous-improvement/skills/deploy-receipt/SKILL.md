@@ -4,6 +4,12 @@ tier: "1"
 description: "Has the agent prove a merge reached production: read the deployed commit SHA from the provider CLI, the GitHub Deployments API or a version endpoint, compare it with the merge SHA, check that a healthcheck returns 200, and print a COMPLETE or INCOMPLETE receipt. Use when a merge has just landed on a branch that deploys automatically (Railway, Cloudflare Workers, Vercel, Netlify, Fly.io). Not for libraries published as packages, manual deploys or branches that do not deploy. It never deploys, merges or rolls back. Guidance for Law 4 (Verify Before Reporting)."
 origin: https://github.com/naimkatiman/continuous-improvement
 disable-model-invocation: true
+summary: >-
+  A merge is done when the provider reports the merged SHA live and the healthcheck returns 200
+does: >-
+  Treat a merge into an auto-deploy branch as done only when the provider reports the merged SHA live and a healthcheck returns 200. The user invokes it; the model does not load it on its own
+backed-by: >-
+  bash scripts in `scripts/` (need `bash` and `jq`)
 ---
 
 # Deploy Receipt — Closing the Merge-to-Production Gap

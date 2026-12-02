@@ -71,7 +71,7 @@
     "verify:skill-tiers": "node bin/check-skill-tiers.mjs",
     "verify:skill-law-tag": "node bin/check-skill-law-tag.mjs",
     "verify:skill-count": "node bin/check-skill-count.mjs",
-    "verify:skill-count-prose": "node bin/check-skill-count-prose.mjs",
+    "verify:skill-count-prose": "node bin/check-skill-count-prose.mjs && node bin/check-generated-docs.mjs",
     "verify:command-count": "node bin/check-command-count.mjs",
     "verify:test-count": "node bin/check-test-count.mjs",
     "verify:invariant-count": "node bin/check-invariant-count.mjs",

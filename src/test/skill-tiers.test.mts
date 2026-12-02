@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import {
   groupSkillsByTier,
   normalizeTier,
+  parseFrontmatterFields,
   parseSkillFrontmatter,
   renderBundledSkillsReadme,
   type SkillMeta,
@@ -91,6 +92,92 @@ describe("parseSkillFrontmatter", () => {
     const out = parseSkillFrontmatter(md);
     assert.equal(out.name, "gateguard");
     assert.equal(out.description, "kept");
+  });
+
+  it("still returns exactly name, tier and description when other keys are present", () => {
+    const md = [
+      "---",
+      "name: gateguard",
+      "tier: \"1\"",
+      "description: kept",
+      "origin: community",
+      "summary: >-",
+      "  A short cell.",
+      "backed-by: >-",
+      "  `hooks/gateguard.mjs`",
+      "---",
+    ].join("\n");
+    assert.deepEqual(parseSkillFrontmatter(md), {
+      name: "gateguard",
+      tier: "1",
+      description: "kept",
+    });
+  });
+});
+
+describe("parseFrontmatterFields", () => {
+  it("returns an empty object when no frontmatter is present", () => {
+    assert.deepEqual(parseFrontmatterFields("# Just a heading\n\nNo frontmatter here.\n"), {});
+  });
+
+  it("returns every top-level key, not only name, tier and description", () => {
+    const md = [
+      "---",
+      "name: ship",
+      "tier: \"1\"",
+      "description: Takes one fix to a pull request.",
+      "origin: continuous-improvement",
+      "user-invocable: true",
+      "disable-model-invocation: true",
+      "argument-hint: \"[one defect to fix]\"",
+      "---",
+      "",
+      "# body",
+    ].join("\n");
+    assert.deepEqual(parseFrontmatterFields(md), {
+      name: "ship",
+      tier: "1",
+      description: "Takes one fix to a pull request.",
+      origin: "continuous-improvement",
+      "user-invocable": "true",
+      "disable-model-invocation": "true",
+      "argument-hint": "[one defect to fix]",
+    });
+  });
+
+  it("folds a >- block to one string", () => {
+    const md = [
+      "---",
+      "name: recall",
+      "does: >-",
+      "  Search the tool-call log (BM25 ranking)",
+      "  before re-deriving a fix",
+      "summary: >-",
+      "  Search the log before re-deriving a fix",
+      "---",
+    ].join("\n");
+    const out = parseFrontmatterFields(md);
+    assert.equal(out.does, "Search the tool-call log (BM25 ranking) before re-deriving a fix");
+    assert.equal(out.summary, "Search the log before re-deriving a fix");
+  });
+
+  it("reads the hyphenated key backed-by", () => {
+    const md = [
+      "---",
+      "name: recall",
+      "backed-by: >-",
+      "  The `ci_recall` MCP tool. `hooks/recall-briefing.mjs` is off by default",
+      "---",
+    ].join("\n");
+    assert.equal(
+      parseFrontmatterFields(md)["backed-by"],
+      "The `ci_recall` MCP tool. `hooks/recall-briefing.mjs` is off by default",
+    );
+  });
+
+  it("skips nested lines under a key that is not a block scalar", () => {
+    const md = ["---", "name: x", "nested:", "  child: ignored", "---"].join("\n");
+    assert.deepEqual(parseFrontmatterFields(md), { name: "x", nested: "" });
   });
 });
 

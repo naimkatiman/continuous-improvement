@@ -3,6 +3,10 @@ name: tdd-workflow
 tier: "1"
 description: "Has the agent find the repository's own test commands, then build one behavior per cycle with one failing test, seen failing for the expected reason, the smallest code that passes it, and the full suite before the next. Use when adding or changing behavior test-first, or fixing a bug that needs a reproducing test. Not for docs, config, generated files or throwaway spikes, and not for checking code that is already written (use verification-loop). Guidance for Law 3 (One Thing at a Time) and Law 4 (Verify Before Reporting)."
 origin: continuous-improvement
+summary: >-
+  One behavior per cycle: a failing test, the smallest code that passes it, the full suite
+does: >-
+  Find the repository's own test commands, then build one behavior per cycle: one failing test, seen failing for the expected reason, the smallest code that passes it, then the full suite before the next. It sets no coverage figure
 ---
 
 # Test-Driven Development Workflow

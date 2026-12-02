@@ -5,6 +5,10 @@ description: "Finds over-engineered or bloated code (a wrapper a standard librar
 origin: continuous-improvement
 user-invocable: true
 argument-hint: "[review | apply] [commit range or file list]"
+summary: >-
+  Find over-built code: review mode reports, apply mode simplifies one change at a time with the existing tests rerun after each
+does: >-
+  Find code that is more complicated than the job needs. Two modes: review reports TRIM findings or GO and edits nothing; apply simplifies one change at a time, reruns the existing tests unmodified after each, and undoes a change that fails
 ---
 
 # Simplicity Review: Make Working Code Smaller Without Changing What It Does

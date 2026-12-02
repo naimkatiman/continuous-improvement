@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
@@ -75,15 +75,31 @@ function goodDocs(): Record<string, string> {
 }
 
 describe("check-skill-count-prose — deriveCounts", () => {
-  it("derives 22 total / 7 tier-1 / 12 tier-2 / next 23 from the live repo", () => {
+  it("derives the total, the tier breakdown and the next ordinal from the live repo", () => {
+    // Counted here without the code under test: a directory listing for the
+    // total, and a regex on each file's raw `tier:` line for the breakdown.
+    const skillFiles = readdirSync(join(REPO_ROOT, "skills")).filter(
+      (file) => file.endsWith(".md") && file !== "README.md",
+    );
+    const total = skillFiles.length + 1; // plus the root SKILL.md
+    const tierLines = [
+      readFileSync(join(REPO_ROOT, "SKILL.md"), "utf8"),
+      ...skillFiles.map((file) => readFileSync(join(REPO_ROOT, "skills", file), "utf8")),
+    ].map((text) => /^tier:[ \t]*["']?([A-Za-z0-9-]+)["']?[ \t]*$/m.exec(text)?.[1] ?? "");
+    const tally = (tier: string): number => tierLines.filter((value) => value === tier).length;
+
     const c = deriveCounts(REPO_ROOT);
-    assert.equal(c.total, 22, `expected total 22, got ${c.total}`);
+    assert.equal(c.total, total, `expected total ${total}, got ${c.total}`);
     assert.equal(c.core, 1);
+    assert.equal(c.core, tally("core"));
     assert.equal(c.featured, 1);
-    assert.equal(c.tier1, 7);
-    assert.equal(c.tier2, 12);
-    assert.equal(c.companion, 1);
-    assert.equal(c.next, 23);
+    assert.equal(c.featured, tally("featured"));
+    assert.equal(c.tier1, tally("1"));
+    assert.equal(c.tier2, tally("2"));
+    assert.equal(c.companion, tally("companion"));
+    assert.equal(c.unknown, 0);
+    assert.equal(c.core + c.featured + c.tier1 + c.tier2 + c.companion, total);
+    assert.equal(c.next, total + 1);
   });
 
   it("derives the breakdown from frontmatter on a fixture", () => {

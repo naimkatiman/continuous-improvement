@@ -3,6 +3,12 @@ name: proceed-with-the-recommendation
 tier: featured
 description: "Walks the list of recommendations or suggestions the agent gave in its previous turn, in the original order: restate and tag each item, route it to a skill or an inline fallback, verify it before the next one, reflect at the end, and close with three sections (done, next, recommendation). Use when the user approves that list or plan or gives it the green light, for example go ahead, do all of it, or yes do it. Not when the previous turn held no list. It holds a destructive step the user has not named and asks. Standalone, with inline fallbacks. Guidance for all 7 Laws."
 origin: https://github.com/naimkatiman/continuous-improvement
+summary: >-
+  Walk a recommendation list top to bottom, verifying each item
+does: >-
+  Walk a recommendation list top to bottom: route each item to a specialist skill (`superpowers:*`, `simplify`, `security-review`, `schedule`, `loop`), follow the inline fallback written in the skill when that specialist is not installed, verify each item before the next, and stop at an item marked `needs-approval`
+backed-by: >-
+  `scripts/route-recommendation.mjs`
 ---
 
 # Proceed With The Recommendation
