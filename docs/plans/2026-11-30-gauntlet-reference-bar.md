@@ -208,7 +208,49 @@ S4 is run on both arms. The difference between them is what the retirements are 
 
 The README's closing comment, which named this plan as the reason for its structure, is removed in arm A (a reviewer read it as a sign the page was tuned for review). What it recorded: the first screen is one sentence for what and who, the quick start, the refusal, then the loop, on top of [2026-11-25-two-pillars.md](2026-11-25-two-pillars.md). Structures this replaced: [2026-11-22-readme-all-agents.md](2026-11-22-readme-all-agents.md), [2026-11-20-frontier-model-refresh.md](2026-11-20-frontier-model-refresh.md), [2026-08-22-readme-still-useful.md](2026-08-22-readme-still-useful.md), [2026-06-28-readme-progressive-disclosure.md](2026-06-28-readme-progressive-disclosure.md).
 
+### Round 4: build
+
+After the first S4 measurements the owner said to proceed, which lifts G5: everything below is a squash-merged pull request on green CI, 20 in all, `#368` to `#387`, between 2026-12-01 and 2026-12-02.
+
+- **Arm A, `#368` to `#377`:** the work of rounds 1 to 3; the README from 655 lines to 237, with the rest moved to `docs/` word for word; `CLAUDE.md` and `AGENTS.md` no longer say that a skill enforces, and a test keeps the two files in step; `npm run fix:counts`; the marketing files moved to `assets/marketing/`; a routing eval with cases for every skill (`npm run eval:routing`).
+- **Arm B, `#378` to `#385`, one pull request per retirement:** `token-budget-advisor`, `strategic-compact`, `state-reconciliation`, `recovery-classification`, `worktree-safety`, `workspace-surface-audit`, `ralph`, and the commands `/swarm` and `/learn-eval`. `main` went from 29 skills to 22 and now has 26 commands. Each retirement kept the part that still earned its place inside a surviving skill.
+- **Evals, `#386` and `#387`:** four more skills have a with/without eval, designed, criticised and hashed before any reply existed ([evals/README.md](../../evals/README.md)). `ship` and `gateguard` show a difference on their primary. `tdd-workflow` and `audit` show none. The `ship` eval found one criterion that came out worse with the skill, and `#387` changes step 3 for it without a new measurement.
+
+### Round 4: result
+
+S4 was measured after each step, two fresh reviewers per comparison:
+
+| Candidate | vs matt | vs addy | vs gstack |
+|---|---|---|---|
+| `d73e199`, before round 4 | loss 0-2 | loss 0-2 | win 2-0 |
+| README cut | loss 0-2 | loss 0-2 | win 2-0 |
+| and the rules files fixed | split 1-1 | loss 0-2 | win 2-0 |
+| and the sync test, `fix:counts`, the marketing move (the split did not repeat) | loss 0-2 | loss 0-2 | win 2-0 |
+| README cut and the eight retirements | loss 0-2 | loss 0-2 | win 2-0 |
+
+The other 15 open comparisons were run once after the README cut and all 15 held.
+
+The final run is on `main` at `958c9b9`, with everything above merged. 42 fresh reviewers, two per comparison, on all 18 open comparisons and a third sealed scenario, H3. An independent agent wrote H3 and the lead did not read it until the verdicts were in. SHA-256 of its definition: `d2000e5dd71b09e4acf439694be12b6a532295c9dab16126b0367fca1d776e3c`. H3 is "week three, a half-finished change changes hands": an engineer is off sick mid-change, and a second engineer has to carry on from her pushed branch on another laptop in a fresh session.
+
+| Scenario | vs matt | vs addy | vs gstack | Won |
+|---|---|---|---|---|
+| S1 first screen | win 2-0 | win 2-0 | win 2-0 | 3 of 3 |
+| S2 install to first value | win 2-0 | win 2-0 | win 2-0 | 3 of 3 |
+| S4 adopt for the team | loss 0-2 | loss 0-2 | win 2-0 | 1 of 3 |
+| S3 skills | 3 wins | 3 wins | 3 wins | 9 of 9 |
+| **H3, sealed** | split 1-1 | loss 0-2 | win 2-0 | **1 of 3** |
+
+**Round 4 missed both of its targets.** S4 is still 1 of 3, and the sealed scenario is 1 of 3 against a target of 2.
+
+What moved inside S4: against matt and addy, all four reviewers now give the candidate two of the four dimensions, evidence and honesty. All eight of those verdicts cite the evals, and the four on evidence cite the hook as well. Coherence and maintainability go to the reference four times of four. The reason is the same one as in round 3, stated more narrowly: the proven part (the hook and the five skills with an eval) sits inside 1,379 tracked files with four vendored plugins, the lessons system, the MCP server and the companion router, and a contributor has to run a build, a mirror and count checks to change one skill. Three of the four name the same reversal: a small default install of the hook and a handful of skills, with the rest optional. The fourth asks for one idea across the README, without the featured skill and the companion routing, and for the Laws renumbered to match the steps. The retirements were one of the changes the round-3 reviewers asked for, and the pick did not move after them.
+
+What H3 found, which the 18 open comparisons did not: the records that would carry a half-finished change to another person stay on the first person's machine. `planning-with-files` is opt-in and nothing says to commit its files, `/handoff` writes its note to a temporary path outside the repository, and lessons live in the home folder. The candidate was ahead in all three comparisons on reporting what was checked and what was not, and ahead of matt on what to do when the plan breaks. It still lost to addy and split with matt on whether the plan travels with the branch. Every losing reviewer names the same reversal: write the plan and its progress into the repository by default for a change of this size, commit them with each step, and write the handoff note into the repository.
+
+Eval fixture files (`evals/*/fixtures/`) were left out of the candidate's packet in this run, the same rule the packet builder already applied to the addy reference.
+
 ## Against the target
+
+Rounds 1 to 3, on `d73e199`:
 
 | Target | Result |
 |---|---|
@@ -221,22 +263,38 @@ The README's closing comment, which named this plan as the reason for its struct
 | G4 no unmeasured claim | Met: the one new number in the README is read from the eval's results file by a test |
 | G5 nothing pushed | Met: local commits only on `feat/gauntlet-reference-bar` |
 
+Round 4, on `main` at `958c9b9`:
+
+| Target | Result |
+|---|---|
+| S4, 3 of 3 | Not met: 1 of 3, the same two losses |
+| No comparison won on `d73e199` is lost | Met: the 16 open wins held |
+| H3, sealed, 2 of 3 | Not met: 1 of 3 (one win, one split, one loss) |
+| G1 `npm run verify:all` | Met: exit 0 on every pull request, locally and in CI |
+| G2 the full suite | Met in CI on Linux: each of the 20 pull requests merged on a green run. On this host the same time-budget tests still fail under load |
+| G5 nothing pushed | Lifted by the owner: 20 pull requests merged |
+
 ## What still loses, and whose call it is
 
-S4 against matt and addy, four reviewers, one reason each time: the repository ships more than its idea needs. Each names the same change that would reverse the pick: act on the project's own skills audit (retire the 10 skills marked for retirement, merge the 4), make the default bundle the hooks, `be-ambitious` and a handful of skills, and move the companion router out of the default. These are the owner's decisions and were not taken:
+S4 against matt and addy, four reviewers, one reason each time: the repository ships more than its proven part needs. Of the round-3 list, three items are done (the retirements the audit asked for, the marketing files, the rules files) and S4 did not move. What is left is the owner's decision:
 
-- Retiring or merging bundled skills, and what the default marketplace ships.
-- Removing the marketing files at the repository root (`carousel-*.png`, `memory-stack-*.html`, `schedule-board.html`, `portfolio/`) and `examples/x-thread.md`.
-- Renumbering the Laws so step 6 is not Law 7.
-- Editing `CLAUDE.md` and `AGENTS.md`, which still say a skill "enforces" and that "skills make the agent obey".
+- **What the default install holds.** The reviewers ask for the hook, `be-ambitious` and a handful of skills by default, with the companion router, the off-pillar skills and the vendored companions optional. An experiment branch, `experiment-ci-extras`, builds the first half of that as an optional second plugin. It is not merged and not yet measured; its plan is `docs/plans/2026-12-01-ci-extras-plugin.md` on that branch.
+- **Renumbering the Laws** so step 6 is not Law 7.
+- **The contributor path.** Changing one skill still means a build, a generated mirror and count checks. `npm run fix:counts` shortened it and reviewers still count it against the candidate.
+
+H3 against matt and addy, one reason: the plan and its progress do not travel with the branch. Two changes would answer it, and both change what the agent writes into a user's repository, so they are the owner's call too:
+
+- Make `planning-with-files` the default for a change above a stated size, and say to commit its files with each step.
+- Have `/handoff` write its note into the repository, where today it writes to a temporary path.
 
 ## How far to trust these numbers
 
 - The reviewers are models, and the blinding is partial. Names were scrubbed, the projects can still be recognised by their content, and one reference command kept a fragment of its author's name after scrubbing.
 - The skills were rewritten from reviewers' findings and judged again by reviewers of the same kind. 9 of 9 on skills is the weakest number in this file. The sealed results are the stronger ones, because nothing was built against them.
-- A reviewer preferring a document is not a user getting a better result. The one behavioural measurement here is the `be-ambitious` eval, and it measures the opening brief only.
+- A reviewer preferring a document is not a user getting a better result. The behavioural measurements here are the five with/without evals. They grade a plan, a stated next step or a written review, never the work, and two of the five show no difference.
+- S4 was measured five times in round 4 and gave the same two losses four times and one split once. Read a single split as noise.
 - The references were not installed or run. Install comparisons are a walk through the documentation on both sides.
 
 ## Rerun
 
-The packet builder, scenario files, keys, reviewer journals and scoring script are kept outside the repository at `D:\Ai\ci-gauntlet-20261130` on the owner's machine, with a README. Both sealed scenarios are now spent: write a new one before the next run.
+The packet builder, scenario files, keys, reviewer journals and scoring script are kept outside the repository at `D:\Ai\ci-gauntlet-20261130` on the owner's machine, with a README. All three sealed scenarios are now spent: write a new one before the next run.
