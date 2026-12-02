@@ -48,6 +48,14 @@ For Claude Code from npm, the tool-call log only, with no guard (add `--mode exp
 npx continuous-improvement install
 ```
 
+Optional: the ci-extras plugin of the same marketplace. The default install is the two pillars and nothing beside them. Four more skills (proceed-with-the-recommendation, wild-risa-balance, superpowers and model-forward), four commands and one hook are in ci-extras, which nothing installs unless you ask. In Claude Code it brings the default plugin with it as a dependency:
+
+```
+/plugin install ci-extras@continuous-improvement
+```
+
+On the npm paths the flag is `--extras`. `npx continuous-improvement install --extras` writes two of the commands for Claude Code, and `npx continuous-improvement install --target <agent> --hooks --extras` copies the four skills to another agent. Neither wires the extra hook. Details: extras/README.md.
+
 ## The 7 Laws
 
 1. Research Before Executing — search before writing

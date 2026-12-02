@@ -217,3 +217,4 @@ The hooks wrote nothing inside your repository. The `--target` install wrote you
 - Deny rules for unattended runs and the CI transcript linter: [docs/discipline.md, Unattended runs and CI](docs/discipline.md#unattended-runs-and-ci)
 - The hooks agent by agent: [docs/AGENT-SUPPORT.md](docs/AGENT-SUPPORT.md)
 - Claude Code without the plugin: [docs/claude-code.md, Two install paths](docs/claude-code.md#two-install-paths)
+- The four skills the default install leaves out, and the three commands that add them: [extras/README.md](extras/README.md)

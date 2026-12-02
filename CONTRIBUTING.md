@@ -72,7 +72,7 @@ Before opening a PR, verify:
 - [ ] **Size budget.** ≤15 hand-edited source files OR ≤500 LOC of hand-edited source. Generated artifacts (bundle regen, lockfiles, snapshots) don't count toward the budget but must ride with the source change that produced them: never separately, never alongside unrelated source.
 - [ ] **No drive-bys.** Edits unrelated to the stated concern get their own PR, even if they're small. "While I was here" is not a justification.
 - [ ] **Bundle regen rule.** If a source change requires `npm run build`, the regenerated `bin/*.mjs`, `hooks/*.mjs`, `lib/*.mjs`, `test/*.test.mjs`, `.claude-plugin/` and `plugins/` files ship in the same PR as the source. `npm run verify:generated` rebuilds and fails on any uncommitted diff in those paths. CI runs the same check and adds `docs/skill-catalog.html`.
-- [ ] **Skill mirror rule.** Edit a skill in `skills/<name>.md` (the core skill in the root `SKILL.md`), never in `plugins/`. `npm run build` deletes and rewrites `plugins/continuous-improvement/`, so an edit made there is lost. Commit the source and the regenerated `plugins/continuous-improvement/skills/<name>/SKILL.md` in the same PR. `npm run verify:skill-mirror` fails when the two copies differ.
+- [ ] **Skill mirror rule.** Edit a skill in `skills/<name>.md` (the core skill in the root `SKILL.md`), never in `plugins/`. `npm run build` deletes and rewrites `plugins/continuous-improvement/`, so an edit made there is lost. Commit the source and the regenerated `plugins/continuous-improvement/skills/<name>/SKILL.md` in the same PR. `npm run verify:skill-mirror` fails when the two copies differ. A skill of the optional `ci-extras` plugin is edited in `extras/skills/<name>.md`, and the build rewrites `plugins/ci-extras/` the same way ([extras/README.md](extras/README.md)).
 - [ ] **Test/docs sync rule.** Tests that assert on prose content (`assert.match` against a `*.md` file like `README.md`, `CHANGELOG.md`, or any skill markdown) must ship in the same PR as the docs change adding the asserted substring. A rewrite of a docs file must keep every substring the tests assert on, or update the tests in the same PR. `npm run verify:docs-substrings` checks the manifest in `src/bin/check-docs-substrings.mts` and names the file and the missing string.
 
 #### When you have multiple concerns
@@ -244,7 +244,7 @@ A slash command is optional. If you also add `commands/<your-skill>.md`, write i
 
 ### What the build does for you automatically
 
-- **Mirrors source → bundle** (`bin/generate-plugin-manifests.mjs`): copies `skills/<name>.md` to `plugins/continuous-improvement/skills/<name>/SKILL.md`
+- **Mirrors source → bundle** (`bin/generate-plugin-manifests.mjs`): copies `skills/<name>.md` to `plugins/continuous-improvement/skills/<name>/SKILL.md`, and `extras/skills/<name>.md` to `plugins/ci-extras/skills/<name>/SKILL.md`
 - **Regenerates plugin manifests** from `package.json` and `src/lib/plugin-metadata.mts`
 - **Re-renders** [`plugins/continuous-improvement/skills/README.md`](plugins/continuous-improvement/skills/README.md) and `docs/skill-catalog.html` from each skill's frontmatter (do not edit either by hand)
 
@@ -269,7 +269,7 @@ On a tree whose counts are right it changes no file. When the phrase is missing 
 
 | Lint | Fails when |
 |------|------------|
-| `verify:skill-mirror` | `skills/<name>.md` and `plugins/continuous-improvement/skills/<name>/SKILL.md` differ, or one is missing |
+| `verify:skill-mirror` | `skills/<name>.md` and `plugins/continuous-improvement/skills/<name>/SKILL.md` differ, or one is missing. The same for `extras/skills/<name>.md` and `plugins/ci-extras/skills/<name>/SKILL.md`. It also fails when either plugin was not built |
 | `verify:skill-tiers` | a skill has a missing or unrecognized `tier:` value |
 | `verify:skill-law-tag` | a skill's description contains no Law tag (the core skill is exempt) |
 | `verify:skill-count` | the manifests, `package.json`, `llms.txt` or the landing page state a different "N bundled skills" than the bundle holds |
@@ -278,7 +278,7 @@ On a tree whose counts are right it changes no file. When the phrase is missing 
 | `verify:doc-runtime-claims` | a line in `README.md`, `QUICKSTART.md` or `skills/*.md` says "PreToolUse hook", "physically block" or "runtime gate" with no `hooks/<name>.mjs` reference within five lines |
 | `verify:scripts-citation-drift` | a skill cites `scripts/<file>` and the inventory in `scripts/README.md` does not list that skill, or the reverse. It runs on the repository root, on `extras/` and on both built plugins |
 | `verify:routing-targets` | `proceed-with-the-recommendation` (`extras/skills/`) names a routing target that is neither bundled nor declared in `optional-companions.json` |
-| `verify:everything-mirror` | a non-skill file in `plugins/continuous-improvement/` differs from its root-level source |
+| `verify:everything-mirror` | a non-skill file in `plugins/continuous-improvement/` differs from its root-level source, or one in `plugins/ci-extras/` differs from its source under `extras/` (the repository root for the hook and the `lib/` files it imports) |
 
 `verify:generated` is separate from the chain: it runs the build and fails when the output differs from what is committed.
 

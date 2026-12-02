@@ -1,7 +1,7 @@
 # ci-extras: an optional plugin, so the default bundle is the two pillars
 
 - Date: design judged 2026-12-01, this file written 2026-12-02.
-- Status: **experiment.** Branch `experiment-ci-extras`, local only, off `origin/main` at `2e77c87`. It is not to be merged, pushed, released or version-bumped without the owner's decision. Every commit on it is there so the owner can see what the split costs and buys before deciding.
+- Status: **experiment.** Branch `experiment-ci-extras`, local only, off `origin/main` at `2e77c87`. It is not to be merged, pushed, released or version-bumped without the owner's decision. Every commit on it is there so the owner can see what the split costs and buys before deciding. All eight planned commits have landed, with one repair commit between 5 and 6: nine commits, nothing pushed. What it measured is under [Result](#result).
 - Why: in [2026-11-30-gauntlet-reference-bar.md](2026-11-30-gauntlet-reference-bar.md) the reviewers who picked a reference repository over this one gave one reason, that the default bundle ships more than its idea needs. The idea is the two pillars in [2026-11-25-two-pillars.md](2026-11-25-two-pillars.md).
 - Source: three designs were written and judged. The judged plan and the scouts' reports are kept outside the repository at `D:\Ai\ci-gauntlet-20261130\briefs\bundle-split\` on the owner's machine (`judge_designs.txt` is the binding one). This file is that plan, corrected for the base it is built on.
 
@@ -110,17 +110,17 @@ Gates that belong to one commit:
 
 Each one passes the gates above. `.mts` under `src/` is the source, and the `.mjs` the build writes is committed with it. `plugins/` is never edited by hand.
 
-1. `docs(plan)`: this file.
-2. `refactor(build)`: a `BUNDLES` list holding the default bundle only (`CORE_BUNDLE`), and a skill writer that takes a bundle as its argument. `skill-mirror` and `everything-mirror` loop the list, and their commands exit 1 when a configured bundle yields no pairs. `routing-targets` unions every bundle's generated skills, and `superpowers-companion-table` looks in every bundle's skill sources. The tier breakdown drops terms that are zero. Generated output is unchanged. **Landed**, with two things the judged plan did not have:
+1. `docs(plan)`, `57eb50b`: this file. **Landed.**
+2. `refactor(build)`, `a5d7317`: a `BUNDLES` list holding the default bundle only (`CORE_BUNDLE`), and a skill writer that takes a bundle as its argument. `skill-mirror` and `everything-mirror` loop the list, and their commands exit 1 when a configured bundle yields no pairs. `routing-targets` unions every bundle's generated skills, and `superpowers-companion-table` looks in every bundle's skill sources. The tier breakdown drops terms that are zero. Generated output is unchanged. **Landed**, with two things the judged plan did not have:
    - The breakdown check compares a whole run of terms and no longer searches for a substring. With a zero term dropped, `1 core + 6 tier-1 + 11 tier-2` is the start of the stale `1 core + 6 tier-1 + 11 tier-2 + 1 always-bundled`, so a substring test would pass commit 6 with the docs unchanged.
    - `plugins/continuous-improvement/lib/plugin-metadata.mjs` changes, because the bundle carries a copy of the compiled file that now holds `BUNDLES`. It is the one path the commit-2 gate prints.
-3. `feat(install)`: `--extras` on both installers. It does nothing when there is no extras bundle yet, and is tested on fixture roots. **Landed**, with what the judged plan left open:
+3. `feat(install)`, `5d4973e`: `--extras` on both installers. It does nothing when there is no extras bundle yet, and is tested on fixture roots. **Landed**, with what the judged plan left open:
    - `EXTRAS_COMMAND_FILES` already names the two commands that will move, `proceed-with-the-recommendation.md` and `superpowers.md`, and `COMMAND_FILES` still has all 10. A name on the optional list does nothing until `plugins/ci-extras/commands/` carries its file, so commits 5 and 6 only take the name out of `COMMAND_FILES`.
    - A plain install from a package with no optional plugin prints nothing new, so no captured output changes in this commit. From commit 4 a plain `--target <agent> --hooks` install prints `Optional skills (ci-extras) not installed: ...`, and that line is in the dry-run demo commit 4 captures again.
    - Every `--hooks` install copies the optional plugin's scripts into the runtime's one `scripts/` folder, asked for or not, because a runtime is shared by every install of its version. A script name that is in both `scripts/` folders stops the install.
    - A skill or command name that is in both plugins stops a `--hooks` install before anything is written.
    - There is no flag that removes the optional copies alone (the judged plan left `--no-extras` out). Delete the copy, and a later install without `--extras` does not bring it back.
-4. `feat(extras)`: the pilot. `ci-extras` exists with `model-forward` and its command. Counts go 22 to 21 and 26 to 25. The installer demo is captured again, here and in commits 5 and 6, because a test pins it to the skill count. **Landed**, and the [smoke test](#smoke-test) passed. What the judged plan did not have:
+4. `feat(extras)`, `cbc6de6`: the pilot. `ci-extras` exists with `model-forward` and its command. Counts go 22 to 21 and 26 to 25. The installer demo is captured again, here and in commits 5 and 6, because a test pins it to the skill count. **Landed**, and the [smoke test](#smoke-test) passed. What the judged plan did not have:
    - The routing eval reads every bundle's skill sources, `extras/skills/` included. `evals/cases/` keeps one file per skill, and with the root `skills/` alone the suite failed five ways: a case file for a skill that was not found, two negative prompts owned by it, and a rank-1 rate of 70.8% under the 72% floor. The eval still ranks 22 skills and still measures 74.2%.
    - `verify:scripts-citation-drift` does not get its `extras` and `plugins/ci-extras` runs yet. The checker fails on a root with no `scripts/` directory, and the scripts move in commit 5, which adds both runs.
    - The command lines of `check-skill-mirror` and `check-everything-mirror` now fail on a repository that has no `plugins/ci-extras`. Their two "clean synthetic repo" tests each got one optional-bundle pair, and each file got a test for the missing optional bundle.
@@ -129,7 +129,7 @@ Each one passes the gates above. `.mts` under `src/` is the source, and the `.mj
    - `npx continuous-improvement install --extras` adds nothing for Claude Code yet. That installer never wrote `/model-forward`, and its optional list names only the two commands that move in commits 5 and 6.
    - `docs/claude-code.md` said about 16,700 characters over 46 files after this commit, from a measurement of 16,738. That measurement was 678 too low: the script read the `ship` description, a YAML block scalar (`description: >-`), as the 2 characters of its indicator. With the block folded the figures are 18,121 over 48 files at the base and 17,416 over 46 files after this commit. So the page's 18,100 at the base was right, and this line was wrong to call it stale. The page is corrected in the repair after commit 5.
    - Unpinned lines edited here, beside the ones `fix:counts` rewrites: `README.md` alt text; `docs/claude-code.md` table row (`21 / 25` and `2 / 10`), listing sentence (32 names, 21 and 25, 14 shared, 46 files), "the other 21" and "six plugins"; `docs/commands.md` fenced list; `docs/skills.md` heading, both tables and the row numbers; `docs/skill-use-cases.md` "the other 20", the spine ("9 skills" and "9-skill spine" are 8 now, two lines the table below did not have), the plugin count and table, and the stance rows; `docs/using-this-plugin.md`; landing "21 skills, 25 commands" and "32 names"; `skills/README.md`; `CONTRIBUTING.md` law table; `llms.txt` path; `evals/README.md`.
-5. `feat(extras)`: `wild-risa-balance`, `proceed-with-the-recommendation` (skill and command) and the three scripts. Counts go to 19 and 24, the installer list to 9. **Landed.** What the judged plan did not have:
+5. `feat(extras)`, `f15f92f`, repaired by `fix(extras)`, `1e8de42`: `wild-risa-balance`, `proceed-with-the-recommendation` (skill and command) and the three scripts. Counts go to 19 and 24, the installer list to 9. **Landed.** What the judged plan did not have:
    - `extras/scripts/README.md` is a new file with the two inventory rows. The root `scripts/README.md` stays, without them, and points there. `verify:scripts-citation-drift` now runs four times: the root, the default bundle, `extras` and `plugins/ci-extras`.
    - The scripts are in `ci-extras` because the skill runs them as `${CLAUDE_PLUGIN_ROOT}/scripts/<name>`, and Claude Code sets that to the root of the plugin the skill came from. `test/extras-bundle.test.mjs` checks, for both plugins, that every script a skill or command names that way is in the same plugin, runs both scripts from the bundle, and checks that a runtime copy of this package has them beside the default scripts.
    - `verify:routing-targets` reads the orchestrator skill from `extras/skills/` only. A copy left under the root `skills/` is not read.
@@ -145,7 +145,7 @@ Each one passes the gates above. `.mts` under `src/` is the source, and the `.mj
      - `evals/README.md:51` still said 21 skills in the default plugin and 1 in `ci-extras`. It is 19 and 3.
      - The listing size in `docs/claude-code.md` was 678 characters too low (15,400, now 16,100).
    - For commit 6: after the moves, compare every relative markdown link outside `third-party/` with the tree before and after, update `evals/README.md:51` (18 and 4), and measure the listing with block scalars folded.
-6. `feat(extras)`: `superpowers` (skill and command), `/companion-preference`, the hook registration, the `release-train` wording and the `superpowers` entries in `.cloudplugin/marketplace.json`. Counts go to 18 and 22, the installer list to 8. **Landed**, and a [second smoke run](#smoke-test) passed. What the judged plan did not have:
+6. `feat(extras)`, `a5b0bbc`: `superpowers` (skill and command), `/companion-preference`, the hook registration, the `release-train` wording and the `superpowers` entries in `.cloudplugin/marketplace.json`. Counts go to 18 and 22, the installer list to 8. **Landed**, and a [second smoke run](#smoke-test) passed. What the judged plan did not have:
    - The bundled-hook test was written and seen failing before anything moved (`Cannot find module ...plugins\ci-extras\hooks\companion-preference.mjs`). It runs the hook twice: in place under `plugins/ci-extras/`, and from a copy of that folder alone in a temp directory, which is how an installed plugin is kept. Each run sends a `Skill` call for `tdd-workflow` under `strict-companions` and must get a deny on stdout, nothing on stderr and one telemetry row. A second test walks the hook's imports from the built files and requires `lib/` in the bundle to be exactly those five.
    - `getExtrasHooksConfig()` is the optional plugin's whole `hooks.json`: one `PreToolUse` group, matcher `Skill`. The default plugin's table has no `Skill` group, so on Claude Code a Skill call starts one process (the logger) where it started two. `hooks/` at the repository root still has 12 scripts and `src/hooks/companion-preference.mts` is untouched, so the golden fixtures did not change. The golden test reads both `hooks.json` files to know what is wired.
    - The generator copies `hooks/` into the default bundle without `companion-preference.mjs`, and copies that script and the five `lib/` files into `plugins/ci-extras/`. The list of five is in the generator and in the test. A sixth import added to the hook without a list entry fails the closure test and the two runs.
@@ -159,14 +159,23 @@ Each one passes the gates above. `.mts` under `src/` is the source, and the `.mj
    - Unpinned lines edited here, beside the ones `fix:counts` rewrites: `README.md` alt text, the trailing word "companion" after the breakdown, and the clone note; `QUICKSTART.md` (the companion-preference bullet under "What is on after this step" is gone); `CONTRIBUTING.md` activator row; `docs/claude-code.md` table row (`18 / 22` and `2 / 8`), the uninstall sentence, process starts, the listing sentence, "17 still ship" and the `ci-extras` sentence; `docs/commands.md` fenced list, both installer sentences and the optional-commands paragraph (four commands); `docs/skills.md` heading, both tables, the optional table and the tier paragraph; `docs/skill-use-cases.md` "the other 17", the plugin table and each row that names `superpowers`; `docs/using-this-plugin.md`; `docs/discipline.md`; the landing lines above plus "18 skills, 22 commands", "28 names" and "8 commands"; `skills/README.md`; `extras/README.md`; `evals/README.md` (18 and 4).
    - One relative link was repaired: `docs/plans/2026-05-13-dispatcher-companion-override-and-once-mode.md:6` pointed at `skills/superpowers.md`. The link in `extras/commands/superpowers.md` to `docs/THIRD_PARTY.md` is right in the source and wrong in the generated bundle, as it was in the default bundle before the move (see the owner's list).
    - Not done here, by the plan: `.github/workflows/skills-drift.yml` still names `plugins/continuous-improvement/skills/superpowers/SKILL.md`, which is gone. That is commit 7, and until it lands the workflow's dispatcher path does not exist.
-7. `ci`: the paths in `.github/workflows/skills-drift.yml`. **Landed.** What the judged plan did not have:
+7. `ci`, `35942c7`: the paths in `.github/workflows/skills-drift.yml`. **Landed.** What the judged plan did not have:
    - The workflow runs on a pull request that touches `third-party/superpowers/**`, `extras/skills/superpowers.md` or `plugins/ci-extras/skills/superpowers/SKILL.md`. It reads the bundled copy, as it did before the move.
    - One check is new. The step that reads the dispatcher stops when `extras/skills/superpowers.md` is missing or is not byte for byte the bundled copy. Without it, a pull request that edited the source and did not rebuild would start the workflow and have the old bundled text checked. `verify:skill-mirror` in `ci.yml` makes the same comparison, so this fails nothing that workflow passes.
    - The failure text names the source file and `npm run build`, because the bundled copy is generated.
    - How it was checked: the workflow's own three `run:` blocks were run with bash from the repository root, with only `/tmp/` pointed at a scratch folder. Before the edit the second step stopped with `ERROR: plugins/continuous-improvement/skills/superpowers/SKILL.md does not exist`. After it: `14 dispatcher skills, 14 upstream skills, exact match`. Eight scratch copies with one defect each gave the expected result: source and bundle differing either way, either file missing, a name the snapshot lacks, a snapshot skill the dispatcher does not name, and a stale copy left at the old path, which is not read.
    - Not checked: a run on GitHub. Nothing is pushed. The file parses as YAML and the two renamed files are in this branch's diff against `origin/main`, so a pull request of this branch would start the workflow.
    - The other three workflows name no moved path. The generated-diff line in `ci.yml` and `release.yml` lists `plugins`, which covers `plugins/ci-extras`, and `extras/` holds sources only.
-8. `docs`: README, CHANGELOG, the unpinned counts listed below, and the landing test count.
+8. `docs`, the commit that carries this line: README, CHANGELOG, the docs pages, the landing page and this file. **Landed.** What it did:
+   - `README.md` has a new part under Install, "What the default install holds, and the optional plugin", with the three restore commands. Its first 59 lines, the reviewed first screen, are byte for byte what they were at the base: no count and no skill name on them went false.
+   - `CHANGELOG.md` has two entries under Unreleased: the optional plugin and `--extras` (Added), and the move itself (Changed), with the `strict-companions` warning and what was and was not checked.
+   - `docs/claude-code.md` says what the optional plugin is and what each install path adds, what an update from a release up to 3.28.0 does, and that `strict-companions` denies nothing without `ci-extras`. `docs/discipline.md` says the same of the setting.
+   - The always-on projection is the one the second smoke run printed: about 4,175 tokens for the default plugin and about 780 for `ci-extras`, on Claude Code 2.1.330. It is in the README, `docs/claude-code.md`, the landing page and the changelog. The earlier figure (about 4,500 at 41 names, on 2.1.325) stays in `docs/claude-code.md` and on the landing page as the earlier one.
+   - The landing page names the optional plugin in the bundle list and in the install drawer.
+   - `docs/commands.md` lists `--extras` among the installer's flags, and `docs/using-this-plugin.md` explains "Optional plugin" in its legend.
+   - The landing test count is 5,251, in the strip and in the tape. It is the `tests 5251` line of one full run of `node --test "test/*.test.mjs"` made for this commit, with 5,231 passing, 20 skipped and none failing. `node bin/check-test-count.mjs --actual-from <that log>` passes, which is the line CI runs. A second full run, after the count and this file were edited, counted 5,251 again and failed one time budget under load: "completes within 2000ms" in `test/hook.test.mjs` took 2,039 ms, and 993 ms when that file was run alone. This paragraph was added after that run.
+   - Every row of the count table below was read again. Each one holds its "after" value. One row ended differently from what the table says: the `model-forward` row of `docs/skill-use-cases.md` did not leave. It stays under a heading that says the skill is in the optional plugin.
+   - No test was added or changed, and no `.mts` was touched, so the build wrote nothing new.
 
 What the pieces are, for commits 2 to 6:
 
@@ -176,6 +185,29 @@ What the pieces are, for commits 2 to 6:
 - **`check-docs-substrings`.** 83 `file:` strings point at the moved files or their mirrors and are repathed as each file moves.
 - **Installers.** A fresh install gets the default set. `--extras` adds the rest. What an earlier install wrote is kept and refreshed. One printed line says which happened. Uninstall removes both lists.
 - **New test `extras-bundle.test.mts`.** Exactly these 4 skills and 4 commands, none shared with the default bundle. Every relative import of the bundled hook exists in the tree and the hook runs. `git ls-files -s` shows 100755 for `.mjs` and `.sh` in both bundles. No script name is shared between `scripts/` and `extras/scripts/`.
+
+## Result
+
+Read from the tree at commit 8, against the base `2e77c87`.
+
+| | Base | After |
+|---|---|---|
+| Skills in the default plugin | 22 | 18 |
+| Commands in the default plugin | 26 | 22 |
+| Hook registrations in the default plugin, and scripts | 14 over 13 | 13 over 12 |
+| Process starts for a Skill call on the default plugin | 2 | 1 |
+| Commands the npm installer writes | 10 | 8, and 2 more with `--extras` |
+| Listed names, and characters of names and descriptions | 33, about 18,100 | 28, about 15,100 |
+| Always-on listing Claude Code projects for the default plugin | not measured | about 4,175 tokens |
+| The same for `ci-extras` | none | about 780 tokens |
+| Marketplace entries | 5 | 6 |
+| Tracked files | 1,254 | 1,272 |
+| Tests in the suite | 5,133 | 5,251 |
+
+- **The projection has no measured base.** The first smoke run, on the commit-4 tree, printed about 4,780 tokens for the default plugin and about 182 for `ci-extras`, which then held only `model-forward`. Their sum, about 4,960, stands in for the base. On that reading the default listing is about 785 tokens lighter, 16%.
+- **The repository is larger, not smaller.** The branch changes 175 files against the base: 18 added, 23 renamed, 134 edited, about 7,950 lines added and 1,170 removed. Most of the added lines are tests, the five `lib/` copies in `plugins/ci-extras/` and this file. Nothing was deleted.
+- **What an existing user sees** is not measured. No update across the split was run, and nothing tells a user that four skills left.
+- **`origin/main` has moved.** It is two commits past the base (`0eb84a9`, `958c9b9`). The branch was not rebased, by the plan. Every number here is of this branch alone.
 
 ## Smoke test
 
@@ -230,12 +262,111 @@ The real `~/.claude` was not used: its `installed_plugins.json` and `known_marke
 - **The comparison harness.** `extras/skills/*.md` will be in the reviewers' packet, where they read as optional. The split also adds about 25 to 35 tracked files. It does not lower the total reviewers quote.
 - **Wording.** The "mandatory workflow" text in `superpowers.md` is unchanged by the move.
 - **Open decisions.** Promote `be-ambitious` to featured, now that the only `featured` skill leaves the default plugin. Move `/release-train` to `ci-extras`.
-- **Rules files.** These lines go stale and the builder may not edit them: `CLAUDE.md` and `AGENTS.md` line 8 (five marketplace plugins becomes six), line 9 (the source layout gains `extras/` and `plugins/ci-extras/`), lines 73 and 74 (links to `skills/proceed-with-the-recommendation.md` and `skills/wild-risa-balance.md`, which move to `extras/skills/`). A test keeps `AGENTS.md` equal to `CLAUDE.md` with the names swapped, so edit `CLAUDE.md` and regenerate the other. Since commit 5 the four links on lines 73 and 74 of both files point at files that are gone.
+- **Rules files.** The builder may not edit `CLAUDE.md` or `AGENTS.md`. Both are 77 lines at commit 8 and the same lines are stale in each:
+  - Line 8: "ships 5 plugins: 1 native + 4 vendored companions". It is 6, with `ci-extras`.
+  - Line 9: the source layout has no `extras/` and no `plugins/ci-extras/`.
+  - Line 54: the generated plugin manifests are listed as two files. `plugins/ci-extras/.claude-plugin/plugin.json` is a third.
+  - Line 73: the link to `skills/proceed-with-the-recommendation.md`. The file is `extras/skills/proceed-with-the-recommendation.md`.
+  - Line 74: the link to `skills/wild-risa-balance.md`. The file is `extras/skills/wild-risa-balance.md`.
+
+  Both links have been dead since commit 5. A test keeps `AGENTS.md` equal to `CLAUDE.md` with the names swapped, so edit `CLAUDE.md` and regenerate the other.
+- **Before a pull request.** `origin/main` is two commits past the base. Merge or rebase, run the build and the suite again, and take the landing test count from that run: 5,251 is this branch's count and will not be the merged tree's.
+- **The version.** There is no bump. Claude Code keeps a cached plugin until the version changes, so nobody on 3.28.0 gets the split until a release raises it. The docs say "releases up to 3.28.0" for the plugin that still held the four skills.
+- **The drift workflow has not run on GitHub.** `skills-drift.yml` was run block by block on this machine only. Its first real run is the pull request.
+- **Wording of a dry run.** `install --target <agent> --hooks --dry-run --extras` prints "optional skills (ci-extras) written" and then "Dry run: nothing was written". Seen again at commit 8. The line is commit 3's.
+- **Old paths in dated records.** `CHANGELOG.md` entries before this one, `docs/audits/`, `docs/testing/`, dated files under `docs/plans/` and `reports/` give `skills/` and `scripts/` paths for the moved files in backticks. They are records and were left. Markdown links among them were repaired (commits 5 and 6).
+- **`docs/deferred.md`.** Its 2026-06-18 and 2026-11-20 sections still list `superpowers` and `/companion-preference` as open retirement decisions. A new section at the end of that file says where the split leaves them.
+- **Small things seen and left.** The header comment of `extras/scripts/route-recommendation.mjs` says a 26-row table and the table has 29 rows. The curl URLs inside the moved `proceed-with-the-recommendation` skill and command point at `main/extras/skills/`, which resolves only after a merge. `reports/actions-security.md:48` cites line 10 of the drift workflow for a job that is on line 11. The generated-diff line in `ci.yml` uses `git diff` and cannot see an untracked generated file. The README links to `extras/README.md`, and the npm package does not pack `extras/`, so that link works on GitHub and not inside the tarball.
 - **Relative links inside the generated bundles.** A bundle file is a byte copy of its flat source, but a bundled skill sits one folder deeper (`skills/<name>/SKILL.md`), so a relative link that is right in the source is wrong in the bundle. This was so before the split (`roast`'s links to sibling skills). The split adds links to `../extras/...` from the default bundle's `roast` skill and `scripts/README.md`, and to `../../scripts/README.md` from the optional bundle's `scripts/README.md`. An installed plugin has no `extras/` folder. Nothing was changed for this. Since commit 6 the `/superpowers` command's link to `docs/THIRD_PARTY.md` is one of them: right from `extras/commands/`, wrong from `plugins/ci-extras/commands/`, as it was wrong from the default bundle before.
 - **A comment in the hook source.** `src/hooks/companion-preference.mts` says twice, in its header comment, that its contract is in `skills/superpowers.md`. The file is `extras/skills/superpowers.md` since commit 6. The builder left the hook source byte for byte as it was, as this plan requires, so the comment is the owner's to change.
 - **The hook's install hint and probe.** Under `strict-companions` the deny reason says `/plugin install <plugin>@continuous-improvement`, and the hook treats a companion as installed when `~/.claude/plugins/<plugin>` exists. Both are unchanged, and both were side findings before the split.
 
+## Deviations, by commit
+
+Everything a commit did that the judged plan, or the task it was given, did not say. "Not seen failing" means a test that passed before the code it guards was written.
+
+**Commit 1, `57eb50b`**
+- The judged plan's list of 10 unpinned lines was replaced by a tested one. 67 single-number changes were tried against the checkers and the suite. Three of the judged plan's lines turned out to be pinned.
+- To test them, tracked doc and asset files were changed for a moment, one number at a time, and written back byte for byte. Nothing from the probes was staged.
+- The stale rules-file lines were 8, 9, 73 and 74 at this base, not the judged plan's numbers, and the tracked-file total was 1,254, not 1,218.
+- This file was 240 lines where the task asked for short.
+- The commit message says three unguarded counts were already wrong. Precisely: three lines, in two rows. Not amended.
+
+**Commit 2, `a5d7317`**
+- The commit-2 gate prints one path where the task said none: the bundled copy of the compiled `plugin-metadata.mjs`.
+- The breakdown check compares a whole run of terms. The plan had only zero elision, which a substring test would have let through commit 6 with stale docs.
+- A run of terms with a further ` + ` on either side is not read as a count, so the template in `CONTRIBUTING.md` is left alone. Its test was written after the code.
+- `check-routing-targets` and `check-superpowers-companion-table` were made list-aware here, not later.
+- The zero-pairs guard is in the two commands, through a new `emptyBundles()`. The functions under them still return no drift for a missing tree, because existing tests pin that.
+- A bundle has one `sourceRoot` string, not a list of roots. A file is looked for under it first, then under the repository root.
+- When every tier is zero the breakdown is `0 core`, not an empty string.
+- `CONTRIBUTING.md` got one sentence.
+- The commit was amended once, message only (`6267de4` became `a5d7317`): the first message said all 28 tests were seen failing, and 23 were.
+- 27 files, over the owner's 15-file guideline.
+
+**Commit 3, `5d4973e`**
+- `EXTRAS_COMMAND_FILES` named the two commands from the start. An empty list would have left the Claude Code path untestable.
+- One existing test was edited: the parsed install object gained `extras: false`.
+- A plain install prints no line about the optional plugin when the package has none. "One printed line either way" was read as: once there is something optional.
+- The planner for the Claude Code path and the shared line live in `skill-export.mts`. No lib file was added.
+- A script name in both `scripts/` folders stops the install. The plan said only "overlay".
+- A name is rejected when it is a skill in one plugin and a command in the other, not only skill against skill.
+- The help text named `ci-extras` one commit before the plugin existed.
+- 10 of the 46 new tests were not seen failing: they guard behaviour that already held.
+- 16 files.
+
+**Commit 4, `cbc6de6`**
+- `verify:scripts-citation-drift` did not get its two new runs until commit 5, because the checker fails on a root with no `scripts/` folder.
+- The routing eval reads every bundle's skill sources. The judged plan did not have this coupling. The other way out was to delete eval cases.
+- Four existing tests of the mirror commands got one optional-bundle pair in their fixtures, and their expected counts went from 2 to 3.
+- The README renderer for bundled skills takes the source text as an argument.
+- The hooks getter for the optional plugin waited for commit 6.
+- The marketplace description names the optional plugin, the manifest type gained `dependencies`, and the optional plugin has its own keyword list.
+- The listing size written to `docs/claude-code.md` was 678 characters too low, and the commit called the base figure stale when it was right. Repaired in `1e8de42`.
+- Two counts that were wrong at the base were corrected and not only moved: the `22 / 28` table row and "the other 23".
+- Docs beyond counts were edited so they say `model-forward` is optional.
+- The smoke test ran on the working tree before the commit.
+- 3 of the 16 new tests were not seen failing: they had nothing to look at yet. Two were made to fail with throwaway probe files.
+- 57 files.
+
+**Commit 5, `f15f92f`, and its repair, `1e8de42`**
+- `verify:routing-targets` reads the orchestrator skill under `extras/skills/` only, and throws when it is not there.
+- The floor of more than 20 skills is on the two catalogs together, with more than 15 on the default plugin alone. The plan said to update the pin, not to what.
+- `/superpowers`, the `superpowers` skill and `/release-train` were edited one commit early where they named a skill that moved here.
+- The default bundle's generated README lost its "Required vs Optional companions" section.
+- Header comments in the moved scripts and two `_doc` strings give the new paths.
+- The single-file install examples use `tdd-workflow`, because the old example's URL would be dead after a merge.
+- Two routing-checker tests were not seen failing, and two more new tests passed before the move.
+- A repair commit that no plan had: three links, the eval README counts and the listing size.
+- 107 files.
+
+**Commit 6, `a5b0bbc`**
+- One of the 12 new tests was not seen failing in the repository. The same scenario was run against a scratch copy of the old checker, which threw.
+- Prose in the three moved files was edited beyond paths: each "this plugin" that meant `continuous-improvement` now names it. That is 51 more listing characters.
+- `/release-train` got a closing paragraph beside the lines the plan named.
+- The landing page lost a hook row and was renumbered, and "Every switch but one is an environment variable" became "Every switch is".
+- `docs/discipline.md` keeps the companion-preference row, marked as the optional plugin's. `QUICKSTART.md` lost its bullet.
+- `.cloudplugin/marketplace.json` lost the `superpowers` tag as well as the two entries.
+- Comments in `agent-install-plans.mts` and `hook-bridge.mts` were updated.
+- One line and the alt text of the README were edited here, though the README was commit 8's.
+- A second smoke install was run though the task did not ask for one.
+- 83 files.
+
+**Commit 7, `35942c7`**
+- One check beyond the paths: the workflow stops when the source and the bundled dispatcher differ.
+- The trigger gained the source file, and the failure text was reworded.
+- This file was edited too.
+- The workflow was run with bash on this machine, not on GitHub.
+
+**Commit 8**
+- Files the task did not name were edited, each for a sentence the split left wrong or short: `CONTRIBUTING.md`, `llms.txt`, `QUICKSTART.md`, `docs/THIRD_PARTY.md` and `docs/deferred.md`.
+- The token projection was changed from the 4,500 of an earlier set to the 4,175 and 780 the second smoke run printed. That run read the commit-6 tree. `plugins/` has not changed since.
+- `docs/deferred.md` got a new section, where the task asked only for sentences that had gone false.
+- The count table below still shows the text at the base. It was not rewritten: a note above it says what holds now.
+
 ## Unpinned counts at this base
+
+**State at commit 8.** Every pinned line, every captured line and every row of the table below was read again, and each holds its "after" value. Line numbers have moved, so find a line by its words. Two rows differ from the table: the `model-forward` row of `docs/skill-use-cases.md` stays, under an optional heading, and the character count on `docs/claude-code.md` is about 15,100. `evals/README.md` says 18 and 4.
 
 Found at `2e77c87` on 2026-12-02 by grepping the docs, the landing page and the non-test sources for the skill, command, hook, plugin and listing counts, then testing each number two ways.
 

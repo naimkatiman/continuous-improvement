@@ -107,7 +107,7 @@ Set a switch where your agent starts. An unrecognized value falls back to the de
 | `CI_INSTINCT_LOAD` | | `off`, `0`, `false`, `no` | on | Disables the lesson load at session start (`hooks/session.mjs`) |
 | `CI_UPDATE_CHECK` | `CLAUDE_CI_UPDATE_CHECK` | `off` | on | npm installer only: skips the registry read |
 
-Not an environment variable: the companion preference is the key `continuous_improvement.companion_preference` in `~/.claude/settings.json`, with the values `ci-first` (default), `companions-first` and `strict-companions`. Only the hook of the optional `ci-extras` plugin reads it.
+Not an environment variable: the companion preference is the key `continuous_improvement.companion_preference` in `~/.claude/settings.json`, with the values `ci-first` (default), `companions-first` and `strict-companions`. Only the hook of the optional `ci-extras` plugin reads it. Without that plugin installed in Claude Code the setting does nothing: `strict-companions` denies nothing, and neither npm installer wires the hook.
 
 Also read: `CI_INSTINCTS_HOME` (the instincts root, default `~/.claude/instincts`), `CLAUDE_PROJECT_DIR` (set by Claude Code; the project root used for the per-repository directory, with each agent's own project variable read the same way), `HOME` and `USERPROFILE` (where state is written), `GATEGUARD_SESSION_DIR` (test use), and `GITHUB_OUTPUT` plus the `INPUT_*` variables that GitHub Actions sets for the linter.
 

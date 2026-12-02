@@ -66,4 +66,4 @@ The `prioritize-features` skill in `pm-product-discovery` references the `priori
 
 ### Routing in `/superpowers`
 
-The unified `/superpowers` dispatcher mentions PM coverage as a single routing target rather than enumerating every PM skill name. Because phuryn's plugins use plugin-namespaced skill IDs (`pm-execution:prd`, `pm-product-discovery:hypothesis`, etc.) that you only see after install, the dispatcher does not pre-resolve them — install the plugins and let Claude Code's host resolve the namespace at runtime.
+The unified `/superpowers` dispatcher, a command of the optional `ci-extras` plugin, mentions PM coverage as a single routing target rather than enumerating every PM skill name. Because phuryn's plugins use plugin-namespaced skill IDs (`pm-execution:prd`, `pm-product-discovery:hypothesis`, etc.) that you only see after install, the dispatcher does not pre-resolve them: install the plugins and let Claude Code's host resolve the namespace at runtime.

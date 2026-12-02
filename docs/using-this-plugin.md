@@ -37,6 +37,7 @@ The last column of each table says where the thing comes from:
 
 - **Ships**: in this plugin after the two `/plugin` commands in the [README](../README.md).
 - **npm**: a command-line tool in the npm package. Run it as `npx -p continuous-improvement <command>`.
+- **Optional plugin**: `ci-extras`, this project's second plugin in the same marketplace. It holds the four skills the default install leaves out (`proceed-with-the-recommendation`, `wild-risa-balance`, `superpowers` and `model-forward`). Install it with the command shown.
 - **Companion**: an optional plugin from the same marketplace, a pinned snapshot of another project. Install it with the command shown. Nothing here requires it.
 - **Clone**: the command runs a script the plugin bundle does not carry, so run it from inside a clone of this repository.
 

@@ -52,7 +52,7 @@ Run them after `npm i -g continuous-improvement`, or as `npx -p continuous-impro
 
 | Command | What it does |
 |---|---|
-| `npx continuous-improvement install` | The npm installer. Flags: `--mode expert`, `--pack <name>`, `--target <agents>`, `--hooks`, `--scope user`, `--dry-run`, `--uninstall` |
+| `npx continuous-improvement install` | The npm installer. Flags: `--mode expert`, `--pack <name>`, `--target <agents>`, `--hooks`, `--scope user`, `--dry-run`, `--uninstall`, and `--extras`, which adds what the optional `ci-extras` plugin holds for that install path ([extras/README.md](../extras/README.md)) |
 | `ci-reconcile` | Git ground truth with exit codes. Flags: `--json`, `--snapshot`, `--verify-push <branch>`, `--explain`, `--cwd <dir>` |
 | `ci-lint-transcript` | The transcript linter. Flags: `--stdin`, `--json`, `--strict` |
 | `ci-plan-pack <plan.md>` | Writes `<plan>.review.md`, a review packet |

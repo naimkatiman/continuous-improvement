@@ -113,3 +113,13 @@ Owner decisions the train leaves open. Each is logged with its evidence so it ca
 
 - **`ci generate` wrapper prints nothing on Windows (LOW):** the wrapper template in `src/lib/cli-anything.mts` (lines 401 and 480) runs its main only when ``import.meta.url === `file://${process.argv[1]}` ``, which never matches a Windows path, so the generated CLI exits silently there. The fix is the `pathToFileURL(process.argv[1]).href` comparison that `src/bin/plan-pack.mts` uses. Open.
 - **`verify:agent-matrix` scans only `## [Unreleased]` (LOW):** `changelogClaims` in `src/bin/check-agent-matrix.mts` returns no claims once a release renames that heading, so the leads of the newest release are not checked after the cut. The v3.28.0 leads were checked by hand and are clean. Have the check also scan the newest released section. Open.
+
+## 2026-12-03 ci-extras split (`docs/plans/2026-12-01-ci-extras-plugin.md`)
+
+Logged by the split that moves four skills, four commands and one hook registration to the optional `ci-extras` plugin (branch `experiment-ci-extras`). The branch is an experiment and merging it is the owner's decision. The full list is in the plan, under "For the owner, not built". The items that touch entries above, and the ones a release waits on:
+
+- **`superpowers` and `/companion-preference`** (the 2026-06-18 and 2026-11-20 sections): the split moves both to `ci-extras`. Neither is retired, so both retirement decisions stay open.
+- **`proceed-with-the-recommendation` trigger claim** (the 2026-11-20 section): the skill is at `extras/skills/proceed-with-the-recommendation.md` after the split. The claim is unchanged. Open.
+- **No notice on update:** a user who updates the default plugin loses the four skills, and a user who set `strict-companions` loses the deny, with nothing printed. Decide the notice before a version bump. Open.
+- **Rules files:** `CLAUDE.md` and `AGENTS.md` lines 8, 9, 54, 73 and 74 are stale after the split, and the builder was not allowed to edit them. Open.
+- **Wording of a dry run with `--extras`:** it prints "written" for the optional skills although a dry run writes nothing. Open.

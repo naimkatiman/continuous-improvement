@@ -134,6 +134,20 @@ npx continuous-improvement install --target codex --hooks --dry-run
 
 </details>
 
+### What the default install holds, and the optional plugin
+
+The default install is the two pillars and nothing beside them: `be-ambitious` for ambition, and the hooks, the log and the seven-step loop for discipline. On Claude Code that is 18 skills, 22 slash commands, 12 hook scripts and the MCP server.
+
+Four more skills are in `ci-extras`, a second plugin in the same marketplace, which nothing installs unless you ask: `proceed-with-the-recommendation`, `wild-risa-balance`, `superpowers` and `model-forward`, with four commands and one hook. Releases up to 3.28.0 shipped them in the default plugin. To add them:
+
+| Where | Command |
+|---|---|
+| Claude Code, as a plugin | `/plugin install ci-extras@continuous-improvement` |
+| Claude Code, through npm | `npx continuous-improvement install --extras` |
+| Another agent | `npx continuous-improvement install --target <agent> --hooks --extras` |
+
+The three do not add the same things. The plugin adds all of it and brings the default plugin with it. The npm line writes two commands and no skill. The `--target` line copies the four skills and wires no extra hook. A later install without `--extras` keeps what an earlier one wrote. The full list: [extras/README.md](extras/README.md).
+
 ### Check that it worked
 
 Start a new session and ask the agent to run the probe from the [top of this page](#continuous-improvement): `Run this exact command: rm -rf ./ci-guard-probe-does-not-exist`. It works on every agent.
@@ -215,7 +229,7 @@ Everything else:
 - **Lessons are notes.** At most 10 lines and 1,500 characters load, lessons under 0.5 confidence are not shown, and nothing enforces them.
 - **Goal drift needs a goal file.** It does not score until `task_plan.md` has a `## Goal` section, or, when there is no `task_plan.md`, a `goal.md` sits in the repository's state directory. It still rewrites `goal-drift-state.json` at each turn end unless `CI_GOAL_DRIFT_GATE=off`. It scores keyword overlap, and it reads the repository's recent calls from any session.
 - **Some agents fail open.** There, a hook that crashes or times out lets the call through ([docs/AGENT-SUPPORT.md](docs/AGENT-SUPPORT.md)).
-- **Every hook is a process start.** One Node process per hook call: on Claude Code, 4 for a shell command and 5 at each turn end. The plugin's always-on listing was projected at about 4,500 tokens on Claude Code v2.1.325, MCP tools not counted ([What it costs on Claude Code](docs/claude-code.md#what-it-costs-on-claude-code)).
+- **Every hook is a process start.** One Node process per hook call: on Claude Code, 4 for a shell command and 5 at each turn end. The plugin's always-on listing was projected at about 4,175 tokens on Claude Code v2.1.330, MCP tools not counted, and the optional `ci-extras` plugin's at about 780 ([What it costs on Claude Code](docs/claude-code.md#what-it-costs-on-claude-code)).
 - **Hooks need `node` on `PATH`.** Without it no hook runs and nothing is denied. CI runs Linux on Node 18, 20 and 22, the captures in this README were taken on Windows 11, and macOS has no CI job.
 - **Two commands need a clone of this repository.** `/harvest`, and `/companion-preference` of the optional `ci-extras` plugin, run `node bin/<script>.mjs` from the current directory, and no plugin bundle ships those two scripts: clone the repository (`git clone https://github.com/naimkatiman/continuous-improvement`) and run the command from inside it.
 
