@@ -248,6 +248,52 @@ What H3 found, which the 18 open comparisons did not: the records that would car
 
 Eval fixture files (`evals/*/fixtures/`) were left out of the candidate's packet in this run, the same rule the packet builder already applied to the addy reference.
 
+### Round 5: the two experiments, measured with a control (2026-12-03)
+
+Round 4 left two changes as the owner's call: a smaller default install, and Laws renumbered to match the steps. The owner asked for both to be built on a branch and measured before deciding. Neither is merged.
+
+What was built:
+
+- **`experiment-ci-extras`** (draft pull request #389, `d346ba1`). `proceed-with-the-recommendation`, `wild-risa-balance`, `superpowers` and `model-forward` move to an optional second plugin, `ci-extras`, with four commands and the companion-preference hook registration. The default plugin goes from 22 skills to 18 and from 26 commands to 22. Eight commits, each checked by a separate agent that reran the gates, then `main` merged in so the branch carries the evals. Its plan and the list of what it leaves for the owner are in `docs/plans/2026-12-01-ci-extras-plugin.md` on that branch.
+- **`experiment-ci-extras-laws`**, stacked on it. Law 6 is Learn From Every Session and Law 7 is Iterate Means One Thing, so step n is Law n (`13c8f1d`). The transcript linter's finding for more than 8 files edited reports Law 7 where it reported Law 6, which changes that tool's output. A third commit (`aaafdd2`) corrects two things reviewers of the first branch counted against it: `CLAUDE.md` still said 5 plugins and linked two moved skills, and the README said the default install is "the two pillars and nothing beside them" beside a marketplace that lists four vendored plugins it never named.
+
+How it was measured: every arm on the same day, two fresh reviewers per comparison, each packet set built separately so the A and B sides are drawn again. The control is `main` at `402f5a5`. The first branch also got one run of all 18 open comparisons. 74 reviewers in all. No sealed scenario was run: all three are spent.
+
+All 18 on `experiment-ci-extras`: S1 3 of 3, S2 3 of 3, S3 9 of 9, S4 one win (gstack), one split (matt), one loss (addy). Nothing that was won on `main` is lost.
+
+S4, reviewers who picked the candidate:
+
+| Arm | Packet sets | vs matt | vs addy |
+|---|---|---|---|
+| Control: `main` | 2 | 4 of 4 | 0 of 4 |
+| Smaller default plugin | 4 | 5 of 8 | 0 of 8 |
+| and the Laws renumbered | 2 | 2 of 4 | 0 of 4 |
+| and the two doc corrections | 2 | 3 of 4 | 0 of 4 |
+
+Against gstack the first branch held 4 of 4.
+
+**Neither experiment moved S4.**
+
+- **Against addy, nothing changes.** 20 of 20 reviewers pick addy, on every arm. All 20 give the candidate evidence and honesty and give addy coherence and maintainability, the same split as round 4.
+- **Against matt, `main` wins some of the time on its own.** The control took both comparisons today, where round 4's final run on the same content lost both. Across the three experiment arms the candidate got 10 of 16 votes. The reviewers who pick the candidate cite the evals and the tested hook, and the ones who pick matt cite the size of the repository. The comparison is close on every arm, and no arm is better than the control.
+- **Renumbering removed a complaint and not a loss.** On the first branch, 16 of 16 verdicts against matt and addy listed the out-of-order Laws among the candidate's problems, and four asked for the renumbering in their reversal. After it, 0 of 16 named the order. The picks did not change.
+
+What the 20 reviewers who picked addy say would reverse it, counted from their "smallest change" answers (a verdict can name more than one):
+
+| Reversal | Verdicts naming it |
+|---|---|
+| Adding or editing a skill touches one or two files, with every table and stated count generated | 15 |
+| The vendored `third-party/` plugins leave the repository or the marketplace | 11 |
+| Dated plan docs, logs and marketing files leave the tracked tree | 10 |
+| The generated plugin mirror is no longer committed, or a skill edit needs no build | 6 |
+| A smaller default install | 3 |
+| Renumbered Laws | 1 |
+
+Two more things reviewers found on `main`, outside the experiments:
+
+- `docs/deferred.md` still said six retirements sat on an unmerged branch awaiting a decision. They merged in #378 to #385. One reviewer read it as unfinished work and gave it as the deciding evidence. Corrected in #390.
+- `docs/ai-improvement/` is a baseline an agent wrote on a schedule: 8 files, last updated 2026-06-22. Its README names a local path and a person, and gives the package version as 3.14.0. Reviewers in seven of the ten packet sets name the folder, most as something to move out, and two quote it as agent churn. Removing it deletes files, so it is left to the owner.
+
 ## Against the target
 
 Rounds 1 to 3, on `d73e199`:
@@ -274,13 +320,24 @@ Round 4, on `main` at `958c9b9`:
 | G2 the full suite | Met in CI on Linux: each of the 20 pull requests merged on a green run. On this host the same time-budget tests still fail under load |
 | G5 nothing pushed | Lifted by the owner: 20 pull requests merged |
 
+Round 5 had no numeric target. It was a measurement of two changes, and its result is that neither is a reason to merge:
+
+| Question | Result |
+|---|---|
+| Does a smaller default plugin change S4? | No: addy 0 of 8 against 0 of 4 on the control, matt 5 of 8 against 4 of 4 |
+| Does renumbering the Laws change S4? | No: addy 0 of 4, matt 2 of 4. The complaint about the order stops |
+| Is anything won on `main` lost on the experiment branch? | No: 16 of 18, with S4 against matt a split |
+| G1 and G2 on the experiment branches | `verify:all` exit 0 on each. 5,282 tests: the only failure in any run on this host was one elapsed-time test under load, which passes alone. CI on Linux passed all 11 checks on #389. The second branch is not pushed |
+
 ## What still loses, and whose call it is
 
-S4 against matt and addy, four reviewers, one reason each time: the repository ships more than its proven part needs. Of the round-3 list, three items are done (the retirements the audit asked for, the marketing files, the rules files) and S4 did not move. What is left is the owner's decision:
+S4 against addy is the comparison that has never been won: 0 of 20 reviewers in round 5, on every arm. S4 against matt is now close, and `main` wins it some of the time. The reason in both is the one from rounds 3 and 4: the proven part sits inside a large repository that is costly to contribute to. Round 5 tested two of the three answers the reviewers had given and found that neither is the one that decides it.
 
-- **What the default install holds.** The reviewers ask for the hook, `be-ambitious` and a handful of skills by default, with the companion router, the off-pillar skills and the vendored companions optional. An experiment branch, `experiment-ci-extras`, builds the first half of that as an optional second plugin. It is not merged and not yet measured; its plan is `docs/plans/2026-12-01-ci-extras-plugin.md` on that branch.
-- **Renumbering the Laws** so step 6 is not Law 7.
-- **The contributor path.** Changing one skill still means a build, a generated mirror and count checks. `npm run fix:counts` shortened it and reviewers still count it against the candidate.
+- **What the default install holds.** Built and measured in round 5 as the optional `ci-extras` plugin (#389). It did not move a verdict, and it costs existing users four skills and, for anyone who set `strict-companions`, a deny that goes away without notice. The measurement does not support merging it.
+- **Renumbering the Laws.** Built and measured in round 5 on `experiment-ci-extras-laws`. Reviewers stop naming the order, and no pick changes. It changes the transcript linter's output and the meaning of "Law 6" and "Law 7" in notes users have already saved. Whether a cleaner README table is worth that is the owner's call.
+- **The contributor path.** The reversal named most often, in 15 of the 20 verdicts for addy: adding a skill should touch the skill file and its case file, with the tables and the stated counts generated. Today step 4 of the add-a-skill path is four hand-kept tables and three count sentences no lint reads. Generating them removes hand work and deletes nothing a user has, so it is the next thing to build.
+- **What the repository holds beside the product.** Named in 11 and 10 of the 20: the vendored `third-party/` trees (379 files) with their four marketplace entries, and the dated plan docs, logs and marketing files. Both mean deleting or moving tracked files, and three checkers read `third-party/`, so both are the owner's call.
+- **The committed plugin mirror.** Named in 6 of the 20. The marketplace serves `plugins/` from the repository, so the mirror cannot simply stop being committed. It would need the plugin to read `skills/` directly, which changes the layout every install depends on.
 
 H3 against matt and addy, one reason: the plan and its progress do not travel with the branch. Two changes would answer it, and both change what the agent writes into a user's repository, so they are the owner's call too:
 
@@ -293,8 +350,10 @@ H3 against matt and addy, one reason: the plan and its progress do not travel wi
 - The skills were rewritten from reviewers' findings and judged again by reviewers of the same kind. 9 of 9 on skills is the weakest number in this file. The sealed results are the stronger ones, because nothing was built against them.
 - A reviewer preferring a document is not a user getting a better result. The behavioural measurements here are the five with/without evals. They grade a plan, a stated next step or a written review, never the work, and two of the five show no difference.
 - S4 was measured five times in round 4 and gave the same two losses four times and one split once. Read a single split as noise.
+- S4 against matt moves between runs of the same content: `main` lost it 0 of 2 in round 4's final run and won it 4 of 4 as round 5's control a day later. Round 5 compares arms run on the same day for that reason, and reads 5 of 8 against 4 of 4 as no difference. S4 against addy does not move: 0 of 2 in round 4 and 0 of 20 in round 5.
+- The round-5 packets left out the experiment's own plan doc, because it says the branch was built to be measured by these reviewers. `docs/deferred.md` on that branch still calls it an experiment, and stayed in.
 - The references were not installed or run. Install comparisons are a walk through the documentation on both sides.
 
 ## Rerun
 
-The packet builder, scenario files, keys, reviewer journals and scoring script are kept outside the repository at `D:\Ai\ci-gauntlet-20261130` on the owner's machine, with a README. All three sealed scenarios are now spent: write a new one before the next run.
+The packet builder, scenario files, keys, reviewer journals and scoring script are kept outside the repository at `D:\Ai\ci-gauntlet-20261130` on the owner's machine, with a README. All three sealed scenarios are now spent: write a new one before the next run. Round 5's keys and journals are the files named `r5a` to `r5d`, `r5ctl1`, `r5ctl2`, `r6a`, `r6b`, `r7a` and `r7b` there.
