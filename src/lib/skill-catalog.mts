@@ -86,12 +86,16 @@ export function lawsOf(description: string | undefined): string[] {
   return [...digits].sort();
 }
 
-/** The Law tag of a description as the tables print it: "4", "1 + 3 + 4", "all 7", "activator". */
-export function lawOf(description: string | undefined): string | undefined {
-  const laws = lawsOf(description);
+/** A list from lawsOf as the tables print it: "4", "1 + 3 + 4", "all 7", "activator". Undefined for an empty list. */
+export function lawTag(laws: readonly string[]): string | undefined {
   if (laws.length === 0) return undefined;
   if (laws[0] === "all") return "all 7";
   return laws.join(" + ");
+}
+
+/** The Law tag of a description as the tables print it: "4", "1 + 3 + 4", "all 7", "activator". */
+export function lawOf(description: string | undefined): string | undefined {
+  return lawTag(lawsOf(description));
 }
 
 /** Resolve the enforcement surface for one skill from the shipped file set. */

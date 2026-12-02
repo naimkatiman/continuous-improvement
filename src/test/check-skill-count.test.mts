@@ -315,6 +315,18 @@ describe("fix:counts — the npm script", () => {
     assert.match(fix, /check-command-count\.mjs --write/);
   });
 
+  it("builds first, writes the generated tables before the counts, and builds last", () => {
+    const fix = scripts["fix:counts"] ?? "";
+    const steps = fix.split(" && ");
+    assert.ok(fix.startsWith("npm run build && "), fix);
+    assert.equal(steps[steps.length - 1], "npm run build", fix);
+    const tables = fix.indexOf("check-generated-docs.mjs --write");
+    assert.ok(tables > 0, "fix:counts does not run check-generated-docs.mjs --write");
+    for (const counts of ["check-skill-count.mjs --write", "check-skill-count-prose.mjs --write", "check-command-count.mjs --write"]) {
+      assert.ok(tables < fix.indexOf(counts), `check-generated-docs.mjs --write must come before ${counts}`);
+    }
+  });
+
   it("is not part of verify:all", () => {
     assert.doesNotMatch(scripts["verify:all"], /fix:counts/);
   });

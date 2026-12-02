@@ -23,7 +23,8 @@ export interface SkillMeta {
   description?: string;
 }
 
-const TIER_ORDER: SkillTier[] = ["core", "featured", "1", "2", "companion", "unknown"];
+/** The order the tiers are listed in: every catalogue and table prints them this way. */
+export const TIER_ORDER: readonly SkillTier[] = ["core", "featured", "1", "2", "companion", "unknown"];
 
 const TIER_HEADINGS: Record<SkillTier, string> = {
   core: "## Core skill",
@@ -113,8 +114,9 @@ export function normalizeTier(rawTier: string | undefined): SkillTier {
   return "unknown";
 }
 
-export function groupSkillsByTier(skills: SkillMeta[]): Record<SkillTier, SkillMeta[]> {
-  const groups: Record<SkillTier, SkillMeta[]> = {
+/** The skills of each tier, sorted by name. The list given is not changed. */
+export function groupSkillsByTier<T extends SkillMeta>(skills: readonly T[]): Record<SkillTier, T[]> {
+  const groups: Record<SkillTier, T[]> = {
     core: [],
     featured: [],
     "1": [],

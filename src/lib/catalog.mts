@@ -75,6 +75,15 @@ export function loadSkills(repoRoot: string): SkillEntry[] {
   });
 }
 
+/** What the generated doc blocks are rendered from. */
+export interface Catalog {
+  skills: readonly SkillEntry[];
+}
+
+export function loadCatalog(repoRoot: string): Catalog {
+  return { skills: loadSkills(repoRoot) };
+}
+
 /**
  * The sentence of a description that starts with "Use when", up to and
  * including its first full stop that a space or the end follows. A full stop
