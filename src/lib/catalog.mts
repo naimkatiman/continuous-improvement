@@ -84,6 +84,8 @@ export function loadCatalog(repoRoot: string): Catalog {
   return { skills: loadSkills(repoRoot) };
 }
 
+const USE_WHEN_RE = /\bUse when\b[\s\S]*?(?:\.(?=\s|$)|$)/;
+
 /**
  * The sentence of a description that starts with "Use when", up to and
  * including its first full stop that a space or the end follows. A full stop
@@ -91,7 +93,33 @@ export function loadCatalog(repoRoot: string): Catalog {
  */
 export function useWhenOf(description: string | undefined): string {
   if (!description) return "";
-  return /\bUse when\b[\s\S]*?(?:\.(?=\s|$)|$)/.exec(description)?.[0] ?? "";
+  return USE_WHEN_RE.exec(description)?.[0] ?? "";
+}
+
+/** An abbreviation whose full stop never ends a sentence. */
+const ENDS_ON_ABBREVIATION = /\b(?:e\.g|i\.e)\.$/i;
+
+function count(text: string, char: string): number {
+  return text.split(char).length - 1;
+}
+
+/**
+ * True when the sentence useWhenOf returns is visibly not the whole sentence:
+ * it ends on "e.g." or "i.e.", it leaves a round bracket or a backtick open,
+ * or the description goes on in lower case after it. A table would print the
+ * cut text, so validateSkills reports it.
+ */
+function useWhenIsCut(description: string): boolean {
+  const match = USE_WHEN_RE.exec(description);
+  if (!match) return false;
+  const sentence = match[0];
+  const rest = description.slice(match.index + sentence.length);
+  return (
+    ENDS_ON_ABBREVIATION.test(sentence) ||
+    count(sentence, "(") !== count(sentence, ")") ||
+    count(sentence, "`") % 2 === 1 ||
+    /^\s+[a-z]/.test(rest)
+  );
 }
 
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---/;
@@ -179,8 +207,14 @@ export function validateSkills(entries: readonly SkillEntry[], repoRoot: string)
       }
     }
 
-    if (useWhenOf(entry.description) === "") {
+    const useWhen = useWhenOf(entry.description);
+    if (useWhen === "") {
       say("description", 'has no sentence that starts with "Use when".');
+    } else if (useWhenIsCut(entry.description)) {
+      say(
+        "description",
+        `has a "Use when" sentence that is cut short: "${useWhen}" skills/README.md prints that sentence up to its first full stop that a space follows. Write an abbreviation out ("for example") or reword, so that full stop ends the sentence.`,
+      );
     }
   }
   return problems;

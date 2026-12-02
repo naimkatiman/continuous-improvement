@@ -12,7 +12,7 @@ On Claude Code, the plugin and `npx continuous-improvement install` without `--t
 |---|---|---|
 | Guards: destructive deny, blind-edit gate, push gate, config guard, wrong-repository lock | Yes | No |
 | Turn-end hooks and prompt hooks | Yes | No |
-| Skills / commands | 22 / 28 | 2 / 12 |
+| Skills / commands | 22 / 26 | 2 / 10 |
 | Tool-call log | 1 row per successful call | 2 rows per call (start and complete) |
 | Lesson hook at session start and end | Registered | `--mode expert` only |
 | MCP server | Registered, 19 tools | `--mode expert` writes an `mcpServers` entry to `~/.claude/settings.json`. Not verified: that current Claude Code loads a server from that file (its docs name `~/.claude.json`) |

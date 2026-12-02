@@ -218,6 +218,32 @@ describe("catalog: validateSkills on a fixture", () => {
     it("reports a description with no Use when sentence", () => {
         assertOneProblem(problemsFor({ description: ['description: "Has the agent do one thing. Guidance for Law 4 (Verify Before Reporting)."'] }), "description", /Use when/);
     });
+    it("reports a Use when sentence that a full stop cuts short, and prints what is left of it", () => {
+        const withUseWhen = (useWhen) => ({
+            description: [`description: "Has the agent do one thing. ${useWhen} Guidance for Law 4 (Verify Before Reporting)."`],
+        });
+        // The text goes on in lower case after the full stop, and a bracket is left open.
+        const problems = problemsFor(withUseWhen("Use when a release (e.g. a patch or a minor) is being cut."));
+        assertOneProblem(problems, "description", /cut short/);
+        assert.ok(problems[0].includes('"Use when a release (e.g."'), problems[0]);
+        // The sentence ends on an abbreviation that never ends one.
+        assertOneProblem(problemsFor(withUseWhen("Use when a command, e.g. `npm test`, fails twice.")), "description", /cut short/);
+        assertOneProblem(problemsFor(withUseWhen("Use when the base moved, i.e. `main` has new commits.")), "description", /cut short/);
+        // A backtick is left open, and the next word starts with a capital.
+        assertOneProblem(problemsFor(withUseWhen("Use when the run prints `v1. Done` twice.")), "description", /cut short/);
+    });
+    it("accepts a Use when sentence whose full stops and brackets do not cut it", () => {
+        const withDescription = (description) => ({
+            description: [`description: "${description}"`],
+        });
+        for (const description of [
+            "Has the agent do one thing. Use when task_plan.md is stale (or missing), or when v1.2 ships. Not for more.",
+            "Has the agent do one thing. Use when a task changes code (fix, refactor), runs `npm test`, etc. Not for more.",
+            "Has the agent do one thing. Use when the work is done.",
+        ]) {
+            assert.deepEqual(problemsFor(withDescription(description)), [], description);
+        }
+    });
     it("reports every problem of every skill, each on its own line", () => {
         const root = setupRepo({
             alpha: skillText("alpha", { summary: null, does: ["does: >-", "  Ask you first | then run `scripts/x.mjs`"] }),
