@@ -103,7 +103,7 @@ import { MANAGED_BEGIN, MANAGED_END, TARGET_IDS } from "./install-targets.mjs";
 import { PACKAGE_NAME, getPluginHooksConfig } from "./plugin-metadata.mjs";
 import { renderAmpPlugin } from "./plugin-shim-amp.mjs";
 import { renderOpenCodePlugin } from "./plugin-shim-opencode.mjs";
-import { type SkillCatalog, planSkillExport } from "./skill-export.mjs";
+import { type ExtrasExport, type SkillCatalog, planSkillExport } from "./skill-export.mjs";
 
 export const HOOK_AGENT_IDS: readonly string[] = [
   "codex", "qwen", "grok", "devin", "droid", "gemini", "cursor", "copilot", "kiro", "auggie", "junie", "goose", "cline",
@@ -140,6 +140,12 @@ export interface PlanContext {
    * agent also gets them as SKILL.md copies in its skills dir (skill-export.mjs).
    */
   catalog?: SkillCatalog;
+  /**
+   * The optional plugin's skills and commands (readExtrasCatalog), and whether
+   * `--extras` asked for them. Without the flag only the copies an earlier
+   * install wrote are kept. Read only when `catalog` is given.
+   */
+  extras?: ExtrasExport;
 }
 
 export interface McpEntry {
@@ -846,7 +852,7 @@ function claudeImportWarnings(spec: AgentSpec, ctx: PlanContext): string[] {
 // PR 15: the agent's SKILL.md copies, each a whole file we own (removed only while unchanged).
 function addSkills(plan: InstallPlan, agent: string, ctx: PlanContext): void {
   if (ctx.catalog === undefined) return;
-  const skills = planSkillExport(agent, ctx, ctx.catalog);
+  const skills = planSkillExport(agent, ctx, ctx.catalog, ctx.extras);
   for (const file of skills.files) {
     plan.writes.push({
       path: file.path, content: file.content, created: file.created, hooksAt: null, hookCommands: [], mcpAt: null, mcp: null,
@@ -1124,6 +1130,8 @@ export type HookArgs =
       dryRun: boolean;
       run: boolean;
       failClosed: boolean;
+      /** `--extras`: also copy the optional plugin's skills. */
+      extras: boolean;
     };
 
 // Like resolveTargets, but unknown names keep their place in the list.
@@ -1142,7 +1150,9 @@ function flagValue(args: readonly string[], flag: string): { present: boolean; v
 /**
  * The hook-install request in an installer argv, or `none` when it has none of
  * the new flags, so every older invocation (`--target <id>` alone included)
- * keeps the existing installer path byte for byte.
+ * keeps the existing installer path byte for byte. `--extras` is read here and
+ * is not one of those flags: the Claude Code install takes it too, so
+ * `install --extras` alone must stay `none` and not be told it needs --hooks.
  */
 export function parseHookArgs(args: readonly string[]): HookArgs {
   const has = (flag: string): boolean => args.includes(flag);
@@ -1181,5 +1191,6 @@ export function parseHookArgs(args: readonly string[]): HookArgs {
     dryRun: has("--dry-run"),
     run: has("--run"),
     failClosed: has("--fail-closed"),
+    extras: has("--extras"),
   };
 }

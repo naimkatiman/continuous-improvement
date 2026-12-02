@@ -36,7 +36,8 @@ import {
   toLedgerFile,
 } from "./agent-install-plans.mjs";
 import { MANAGED_BEGIN, planTargetWrites } from "./install-targets.mjs";
-import { type SkillCatalog, readSkillCatalog } from "./skill-export.mjs";
+import { EXTRAS_PLUGIN_NAME } from "./plugin-metadata.mjs";
+import { type SkillCatalog, readExtrasCatalog, readSkillCatalog } from "./skill-export.mjs";
 
 /**
  * What a runtime needs: the hooks, the bins and their lib, what the MCP server
@@ -44,6 +45,15 @@ import { type SkillCatalog, readSkillCatalog } from "./skill-export.mjs";
  * `${CLAUDE_PLUGIN_ROOT}/scripts/...` paths point at (PR 15).
  */
 const RUNTIME_PARTS: readonly string[] = ["hooks", "bin", "lib", "instinct-packs", join("templates", "planning-with-files"), "scripts", "package.json"];
+/**
+ * The optional plugin's scripts, when the package has that plugin. They are
+ * copied into the runtime's one scripts/ dir on every install, asked for or
+ * not: an exported optional skill names `<runtime>/scripts/<file>` like any
+ * other, and a runtime is shared by every install of its version, so one made
+ * without `--extras` must still serve a copy another install wrote or kept.
+ * The plugin's own scripts/README.md stays behind; the package's is the index.
+ */
+const EXTRAS_SCRIPTS = join("plugins", EXTRAS_PLUGIN_NAME, "scripts");
 
 const slash = (path: string): string => path.replace(/\\/g, "/");
 
@@ -63,6 +73,12 @@ export function installRuntime(packageRoot: string, instinctsRoot: string, versi
       const source = join(packageRoot, part);
       if (!existsSync(source)) throw new Error(`The package has no ${part} to copy (${source})`);
       cpSync(source, join(staging, part), { recursive: true });
+    }
+    for (const name of listDir(join(packageRoot, EXTRAS_SCRIPTS))) {
+      if (name === "README.md") continue;
+      const target = join(staging, "scripts", name);
+      if (existsSync(target)) throw new Error(`The package has scripts/${name} twice (scripts and ${slash(EXTRAS_SCRIPTS)}); the runtime keeps one scripts dir.`);
+      cpSync(join(packageRoot, EXTRAS_SCRIPTS, name), target, { recursive: true });
     }
     if (!existsSync(dest)) {
       renameSync(staging, dest);
@@ -310,8 +326,10 @@ export function runHookInstall(args: ParsedArgs, io: HookRunIo): number {
   if (ledger === null) return 1;
   const documentsDir = once(io.documentsDir);
   let catalog: SkillCatalog;
+  let optional: SkillCatalog;
   try {
     catalog = readSkillCatalog(io.packageRoot);
+    optional = readExtrasCatalog(io.packageRoot, catalog);
   } catch (error) {
     io.err(`  ✗ The package's skills cannot be read: ${error instanceof Error ? error.message : String(error)}`);
     io.err("Nothing was written.");
@@ -319,7 +337,7 @@ export function runHookInstall(args: ParsedArgs, io: HookRunIo): number {
   }
   const planned = args.agents.map((agent) => planAgentInstall(agent, {
     scope: args.scope, runtimeDir: rt, projectRoot: io.projectRoot, home: io.home, platform: io.platform, env: io.env,
-    failClosed: args.failClosed, read: readText, listDir, documentsDir, catalog,
+    failClosed: args.failClosed, read: readText, listDir, documentsDir, catalog, extras: { catalog: optional, add: args.extras },
   }));
   const failed = planned.filter((plan) => plan.error !== undefined);
   if (failed.length > 0) {

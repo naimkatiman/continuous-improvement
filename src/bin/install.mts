@@ -9,6 +9,7 @@
  *   npx continuous-improvement install                # Claude Code: the tool-call log, no guard
  *   npx continuous-improvement install --mode expert  # + MCP server + session hooks
  *   npx continuous-improvement install --pack react   # load starter instinct pack
+ *   npx continuous-improvement install --extras       # + the optional commands (ci-extras)
  *   npx continuous-improvement install --uninstall    # remove the Claude Code install
  */
 
@@ -31,7 +32,7 @@ import { execSync } from "node:child_process";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PACKAGE_NAME, VERSION, getToolNames } from "../lib/plugin-metadata.mjs";
+import { EXTRAS_PLUGIN_NAME, PACKAGE_NAME, VERSION, getToolNames } from "../lib/plugin-metadata.mjs";
 import { hashProjectRoot, resolveProjectRoot } from "../lib/gateguard-state.mjs";
 import { resolveInstinctsRoot } from "../lib/agent-paths.mjs";
 import { readKnob } from "../lib/agent-env.mjs";
@@ -40,6 +41,7 @@ import { parseHookArgs } from "../lib/agent-install-plans.mjs";
 import { AGENT_SUPPORT, blocksPreTool, installFlags } from "../lib/agent-support.mjs";
 import { HEADLINE, LOOP_STAGES, PILLARS } from "../lib/loop-stages.mjs";
 import { resolveDocumentsDir, runHookInstall, runHookUninstall } from "../lib/install-runtime.mjs";
+import { planExtrasCommands } from "../lib/skill-export.mjs";
 import {
   type UpdateCache,
   evaluateUpdateCheck,
@@ -103,6 +105,19 @@ const COMMAND_FILES = [
   "superpowers.md",
   "verify-install.md",
 ] as const;
+// The commands of this installer that belong to the optional plugin
+// (docs/plans/2026-12-01-ci-extras-plugin.md). A name here is copied from
+// plugins/ci-extras/commands when --extras is given, or when the file is
+// already in ~/.claude/commands from an earlier install; a fresh install
+// leaves it out. A name does nothing here until the optional plugin carries
+// its file, so one that is also in COMMAND_FILES has not moved yet: the commit
+// that moves the command takes it out of COMMAND_FILES and leaves it here.
+// A moved name never goes in RETIRED_COMMAND_FILES, which every install deletes.
+const EXTRAS_COMMAND_FILES = [
+  "proceed-with-the-recommendation.md",
+  "superpowers.md",
+] as const;
+const EXTRAS_COMMANDS_DIR = join(REPO_ROOT, "plugins", EXTRAS_PLUGIN_NAME, "commands");
 // Commands an earlier version copied into ~/.claude/commands and this version
 // no longer ships. Install and --uninstall both remove them by name, because
 // nothing else would: a name that leaves COMMAND_FILES is otherwise never
@@ -252,6 +267,9 @@ const rawArgs = process.argv.slice(2);
 const modeIndex = rawArgs.indexOf("--mode");
 const requestedMode = modeIndex !== -1 ? rawArgs[modeIndex + 1] : undefined;
 const INSTALL_MODE: InstallMode = isInstallMode(requestedMode) ? requestedMode : "beginner";
+// --extras: also install what the optional plugin carries (EXTRAS_COMMAND_FILES
+// here, the optional skills with --target <agent> --hooks).
+const WITH_EXTRAS = rawArgs.includes("--extras");
 
 const SKILL_DIR = join(getHomeDir(), ".claude", "skills", SKILL_NAME);
 const SHIP_SKILL_DIR = join(getHomeDir(), ".claude", "skills", "ship");
@@ -473,6 +491,11 @@ function setupMulahazah(): void {
 
   const commandsDir = join(home, ".claude", "commands");
   mkdirSync(commandsDir, { recursive: true });
+  // Planned before the default commands are copied, so "already there" means an earlier install.
+  const extras = planExtrasCommands(EXTRAS_COMMAND_FILES, WITH_EXTRAS, {
+    bundled: (file) => existsSync(join(EXTRAS_COMMANDS_DIR, file)),
+    installed: (file) => existsSync(join(commandsDir, file)),
+  });
   for (const commandFile of COMMAND_FILES) {
     const commandSource = join(REPO_ROOT, "commands", commandFile);
     const commandDest = join(commandsDir, commandFile);
@@ -481,6 +504,8 @@ function setupMulahazah(): void {
       console.log(`  ✓ /${commandFile.replace(".md", "")} command → ${commandDest}`);
     }
   }
+  for (const commandFile of extras.copy) copyFileSync(join(EXTRAS_COMMANDS_DIR, commandFile), join(commandsDir, commandFile));
+  if (extras.line !== null) console.log(`  ℹ ${extras.line}`);
   for (const retiredFile of RETIRED_COMMAND_FILES) {
     const retiredDest = join(commandsDir, retiredFile);
     if (existsSync(retiredDest)) {
@@ -705,7 +730,7 @@ function uninstallAll(): boolean {
     }
   }
 
-  for (const commandName of [...COMMAND_FILES, ...RETIRED_COMMAND_FILES]) {
+  for (const commandName of new Set<string>([...COMMAND_FILES, ...EXTRAS_COMMAND_FILES, ...RETIRED_COMMAND_FILES])) {
     const commandFile = join(home, ".claude", "commands", commandName);
     if (!existsSync(commandFile)) {
       continue;
@@ -902,6 +927,9 @@ Options for 'install':
                       beginner  tool-call log + skills + commands (default)
                       expert    beginner + MCP server + session hooks
   --pack <name>     Load a starter instinct pack (react, python, go, meta)
+  --extras          Also install the optional skills and commands (the ci-extras
+                    plugin), for the claude target and with --hooks. A later
+                    install without it keeps and refreshes what it wrote
   --hooks           Install the agent's hooks, skills and MCP server, pointing
                     at a stable runtime copy under the instincts dir. For
                     opencode and amp: write the agent's local plugin file, which
@@ -932,6 +960,7 @@ Examples:
   npx continuous-improvement install --target gemini,codex             # rules files only
   npx continuous-improvement install                # Claude Code: the tool-call log, no guard
   npx continuous-improvement install --mode expert  # the same + MCP server + session hooks
+  npx continuous-improvement install --extras       # Claude Code + the optional commands
   npx continuous-improvement install --pack react   # load React instincts
   npx continuous-improvement install --uninstall    # remove the Claude Code install
   npx continuous-improvement backfill --dry-run     # report thin/rich row counts

@@ -34,6 +34,12 @@ export const CORE_BUNDLE: BundleSpec = {
 
 export const BUNDLES: readonly BundleSpec[] = [CORE_BUNDLE];
 
+// The optional plugin. Nothing installs it unless asked: `/plugin install`
+// by name in Claude Code, `--extras` on the npm installers, which read its
+// built tree at plugins/<this name>. It joins BUNDLES in the commit that
+// builds that tree; until then a package has none and `--extras` adds nothing.
+export const EXTRAS_PLUGIN_NAME = "ci-extras";
+
 // package.json sits beside lib/ in the repository and in the npm package. The
 // plugin bundle ships no package.json, so there the version comes from the
 // generated .claude-plugin/plugin.json, which carries the same value.

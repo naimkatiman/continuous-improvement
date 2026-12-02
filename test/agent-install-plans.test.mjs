@@ -68,7 +68,7 @@ describe("parseHookArgs", () => {
     it("parses an install with the defaults: project scope, no dry run, no runs, vendor fail behaviour", () => {
         assert.deepEqual(parseHookArgs(["install", "--target", "codex,Windsurf, qwen,codex", "--hooks"]), {
             mode: "install", agents: ["codex", "devin", "qwen"], rulesTargets: ["codex", "windsurf"], scope: "project",
-            scopeGiven: false, dryRun: false, run: false, failClosed: false,
+            scopeGiven: false, dryRun: false, run: false, failClosed: false, extras: false,
         });
         const parsed = parseHookArgs(["install", "--target=droid", "--hooks", "--scope=user", "--dry-run", "--run", "--fail-closed"]);
         assert.equal(parsed.mode, "install");
