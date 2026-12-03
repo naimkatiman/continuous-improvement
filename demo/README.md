@@ -58,4 +58,8 @@ node bin/render-readme-assets.mjs --write # draws the terminal cards and diagram
 node bin/check-agent-matrix.mjs --write   # draws assets/readme/agents-map.svg from src/lib/agent-support.mts
 ```
 
+`npm run fix:counts` runs the first three of these lines as part of its chain, so after adding a skill or a command you do not run them yourself. Each of the two picture commands writes only the files that changed and prints one `wrote <file>` line per file.
+
+The dry-run image states how many skills the installer would write, in the card, in its caption and in its alt text in `README.md`. All three come from the captured line `would write N skills`, and `node bin/render-readme-assets.mjs --write` sets the count in the alt text.
+
 `src/test/render-readme-assets.test.mts` fails when a committed image differs from what its data draws, when a card shows a line the capture does not hold, and when the capture no longer matches what the hooks print. GitHub and npm load these images from the default branch, so merge an image change before the release that needs it.

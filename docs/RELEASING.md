@@ -43,6 +43,8 @@ gh pr create --title "chore(release): cut vX.Y.Z" --body "Release bump for X.Y.Z
 
 The README images are drawn from `demo/captures/demos.json`, which records the package version it ran on. Skip the capture and `src/test/render-readme-assets.test.mts` fails: the capture's version is not the one in `package.json`.
 
+`npm run fix:counts` can stand in for `npm run build` and the two picture commands in the block above: it builds, records the demos, draws the images and builds again. Run on a copy with only the version bumped, it wrote `demo/captures/demos.json` and `assets/readme/demo-install-dry-run.svg`, the image that shows the runtime path, beside the manifests the build writes, and `test/render-readme-assets.test.mjs` then passed. It does not run `npm run verify:landing-version`, and the four markers in `docs/landing/index.html` are still set by hand.
+
 If you forget `npm run build`, CI fails at `git diff --exit-code -- .claude-plugin bin test lib plugins`. Loud failure, not silent — just rebuild, restage the regenerated files, and push a new commit.
 
 ### 2. Merge the PR
