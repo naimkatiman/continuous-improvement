@@ -394,7 +394,7 @@ The two steps add about four seconds to the command. On a tree whose recording i
 
 ### What the lints check on a skill change
 
-`npm run verify:all` (20 invariants + typecheck) is the single gate. The chain is the `verify:all` script in [`package.json`](package.json). These are the lints a skill change usually meets:
+`npm run verify:all` (20 invariants + typecheck) is the gate for the lints. `npm run eval:routing` and `npm test` are the other two checks of step 4. The chain is the `verify:all` script in [`package.json`](package.json). These are the lints a skill change usually meets:
 
 | Lint | Fails when |
 |------|------------|

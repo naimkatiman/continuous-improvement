@@ -1,6 +1,6 @@
 # Review log: 2026-12-03-generated-skill-tables
 
-Rounds: 1 · Result: Needs decision
+Rounds: 2 · Result: Needs decision
 
 Four isolated reviewers read the plan with no context from the lead: zoom-out, critic, fresh-reader, implementer. All four returned `fail`. The lead checked each finding against the branch before acting. Sev: B blocker, M major, N nit. This review is one of the merge gates of round 6 in [2026-11-30-gauntlet-reference-bar.md](2026-11-30-gauntlet-reference-bar.md).
 
@@ -29,6 +29,31 @@ Four isolated reviewers read the plan with no context from the lead: zoom-out, c
 | 19 | zoom-out | N | Installer parity is mirrored key by key, the glob matcher serves no shipped skill, and the checker sits under a lint named for something else to hold a count at 20 | Not done, listed | The same section. The merge-gates table says the placement exists only for the count |
 
 Counts: 19 merged findings. 11 fixed, 1 rejected, 4 listed as proposed and not done, and 3 escalated as one question (finding 1 is also fixed in part).
+
+## Round 2
+
+All four ran again on the restructured plan and all four returned `fail`, with no blocker. No round-1 fix came back as unfixed.
+
+| # | Reviewer | Sev | Finding | Action | Evidence / change |
+|---|----------|-----|---------|--------|-------------------|
+| 1 | critic, implementer, fresh-reader | M | Gate results are for `3379d5f` and the candidate is the head, `444226c`, which changed CONTRIBUTING.md, a file the lints read. G2 and the review gate carry no verdict | FIX | Every row says Met or Pending. `npm run verify:all` ran on the tree of `444226c` (22 OK lines) and CI passed 11 of 11 checks on it. The review gate is Pending the owner's answer |
+| 2 | zoom-out, critic, implementer | M | The recommendation ships keys a follow-up may remove, three alternatives have no verdict, and the case-file variant, the only one cheaper before the merge, is lumped with the sidecar | FIX and ESCALATE | The table has a "cheaper before the merge" column and judges the case file apart from the sidecar. The decision is now three options, and it says the reviewers did not agree with the lead's recommendation |
+| 3 | zoom-out | M | The cheapest fix was never weighed: keep the hand rows and add a lint that fails on a missing one. The branch adds about 2,100 lines of source and 3,900 of tests (`git diff --numstat origin/main...HEAD`) | FIX and ESCALATE | A row in the table and option 3 of the decision. The plan says the lead did not apply the repository's rule to take the boring approach first |
+| 4 | implementer | M | Two rows of the alternatives table were wrong: deleting the short table does not remove `summary` (the spine block prints it), and dropping the routing numbers must keep the eval call, which is what stops the command on a missing case file | FIX | Both rows corrected. Checked: `renderSpineUnplaced` prints `skill.summary`, and `caseProblems` comes from `runRoutingEval` |
+| 5 | zoom-out | M | Render the short cell from `summarize(description)`, which exists | FIX in the table, not recommended | Checked: `summarize` strips only the Law sentence, so the cell would be the whole description. Listed with that cost |
+| 6 | implementer | M | The gate as run is narrower than the gauntlet plan words it: the skill did not cite a script, and two read-only eval commands were run | FIX | Recorded in the gate's row as two readings the owner is asked to accept |
+| 7 | fresh-reader | M | "Checker", "check" and "probe" each name a program and a reviewer, and the two round numberings overlap | FIX | The header defines "the check", "reviewer", "pass" and "gauntlet round" |
+| 8 | fresh-reader | M | The routing eval's terms are used before they are defined and the floor has no value. The "Use when" rule reads two ways | FIX | A paragraph says what the eval ranks, when a prompt passes and that the floor is 72%. The rule on "Use when" is stated directly |
+| 9 | fresh-reader | M | "Every stated count" is claimed while the installer's "10 commands" is kept by hand | FIX | The pins paragraph names what is not pinned |
+| 10 | critic | N | One stated reason for letting `verify:all` pass on a failing prompt does not hold, and CONTRIBUTING.md calls `verify:all` "the single gate" | FIX | The reason is now the fixture cost alone. CONTRIBUTING.md names the three checks |
+| 11 | critic | N | The two-pull-request case rests on a setting the plan does not name. No evidence that agents' loaders accept the new keys. No statement on backing out. The real size of a change is not in the plan | FIX | Each has a sentence: the branch-protection setting and what catches the state without it, the keys that already ship and that no loader was run, the revert, and 22 tracked files plus three new paths |
+| 12 | critic, implementer | N | "Six keys" against ten known keys, and `rewritePin` named without its file | FIX | Both corrected |
+| 13 | fresh-reader | M | Bundle, installer, `needs`, tier, spine and Law activator are not defined | REJECT | Same call as round 1, row 12: CONTRIBUTING.md defines them and the plan points there |
+| 14 | zoom-out | M / N | Do before the merge: one pins table, a `law` key for skills, the check as its own chain entry, no eval inside a lint, no capture step, simpler `backed-by` rules, one source for what backs a skill. Cut the commits table and the key rules from the plan | Not done, listed | Each is in "What the review proposed and is not done" or the alternatives table. Which of them happen before a merge is the owner's decision. The commits table and the key rules stay: two other reviewers asked for exactly those to be complete |
+
+Counts: 14 merged findings. 10 fixed, 1 rejected, 1 listed, and 2 fixed and escalated as part of the one decision.
+
+A third round was not run. Every major left turns on the owner's decision, and the plan changes with the answer.
 
 ## The contributor-path gate
 
@@ -61,4 +86,10 @@ The section in CONTRIBUTING.md was rewritten from this run: which files conflict
 
 ## Escalations
 
-1. Merge the branch as built, or simplify it first? · Recommended: merge as built, then one follow-up change that deletes where a reader loses nothing (the routing numbers in `evals/README.md`, the four tier tables of `skills/README.md`, and the short table of `docs/skills.md` with its `summary` key if the owner agrees it is redundant) · Why: the built design passes its gates and removes the hand work now, each deletion is a small diff on top of it, and removing reader-facing tables is an editorial call the owner should see on its own. The case against: 22 shipped skill files gain a key the follow-up may remove.
+1. Which way does the branch go? Three options, set out under "Decision for the owner" in the plan:
+   - Merge as built, with the simplifications as later changes.
+   - Settle where the row text lives first (move the three keys to the case files, or drop `summary`), then merge.
+   - Replace the branch with a small lint that fails on a missing hand-written row.
+
+   Recommended: merge as built · Why: it works, is tested and is green, the keys are harmless to an agent that loads them, and skills are added rarely, so another pass on contributor tooling buys little against the adoption work. The reviewers argued for the second option in both rounds, because it is the one change that is cheaper before the merge than after, and one of them for the third.
+2. The contributor-path gate was run with two readings of its words: the skill did not cite a script, and the two read-only eval commands of step 2 were run. Accept them? · Recommended: yes · Why: a script-backed skill has one documented hand edit, which the steps name, and the eval commands write nothing.
