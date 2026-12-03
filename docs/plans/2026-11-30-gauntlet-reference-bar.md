@@ -2,11 +2,11 @@
 
 - Date: 2026-11-30
 - Status: Reviewed on 2026-12-03, and the owner answered its seven questions the same day. Log in [2026-11-30-gauntlet-reference-bar.review.md](2026-11-30-gauntlet-reference-bar.review.md).
-- Where it stands: five rounds run. Rounds 1 to 4 are merged to `main` in #368 to #387. Round 5's two experiments are not merged (#389 is a draft, the second branch is local). 16 of 18 open comparisons are won (baseline 5): S4 against matt and against addy are not. Sealed scenarios: H 1 of 3, H2 3 of 3, H3 1 of 3 as run (a third vote taken late would make it 2 of 3). Round 6 is running, with its target under "Round 6" below.
+- Where it stands: six rounds run, and the reviewer target is closed (2026-12-03). 16 of 18 open comparisons are won (baseline 5). S4 against addy is recorded as a difference in kind: 0 of 32 reviewer votes since round 5, the last 8 with the name scrub corrected. S4 against matt is recorded as even. Sealed scenarios: H 1 of 3, H2 3 of 3, H3 1 of 3 as run (a third vote taken late would make it 2 of 3), H4 still sealed. Rounds 1 to 4 are merged to `main` in #368 to #387. Round 5's experiments are not merged and its draft is closed. Round 6's change is pull request #396, a draft waiting on the owner.
 - This file is a record and a set of targets. It specifies no build: each build has its own plan, linked from its round.
 - Owner's ask: "improve the level of continuous improvement like the level of mattpocock, addyosmani, garry tan yc famous repo", run with `be-ambitious` ([skills/be-ambitious.md](../../skills/be-ambitious.md)), `gauntlet-loop` and `decide`. The last two are skills on the owner's machine and are not in this repository: the first sets the blind A/B method used here, the second sends closed choices to a small decisions model.
 - Positioning stays as decided in [2026-11-25-two-pillars.md](2026-11-25-two-pillars.md): two pillars and the loop lead every surface.
-- What ends this work: round 6 closes the reviewer target, as decision 1 below sets out. The original target could not end it: it asks for comparisons "won", and since round 5 the method counts votes against a same-day control, with no rule that turns votes into a win. After round 6 the work is judged by adoption, against the baseline and target in decision 7.
+- What ended the reviewer work: round 6, as decision 1 below sets out. The original target could not end it: it asks for comparisons "won", and since round 5 the method counts votes against a same-day control, with no rule that turns votes into a win. From here the work is judged by adoption, against the baseline and target in decision 7.
 
 ## Decisions the owner took on 2026-12-03
 
@@ -379,6 +379,18 @@ What gates the merge:
 
 The candidate's commit and its merge-base with `origin/main` are written here before any packet is built, from a clean tree.
 
+**Pinned on 2026-12-03, before any candidate packet was built.** The candidate is `86a3bff`, the head of pull request #396, with a clean tree. Its merge-base with `origin/main` is `928978f`. Where the gates stood at the pin:
+
+| Gate | At the pin |
+|---|---|
+| The contributor path | Met on `3379d5f`, by an agent that did not build the branch: a fresh clone, `npm ci`, a tier-2 skill of its own (`workflow-hardening`) and its case file, `npm run fix:counts`, then all three checks passing on the first run (`npm test`: 5,372 tests, 0 failures), with no other hand edit and no other writing command. Two readings of the gate's words were made: the agent ran the two read-only eval commands the steps name, and its skill cited a `bin/` file, not a script. The two commits since `3379d5f` change no code |
+| The skills are unchanged where reviewers read them | Met: 0 removed lines, 0 changed `description:` lines, every added line a new frontmatter key or its text. S3 is not run |
+| No new step for a contributor | Met: 20 entries in the chain, `verify:invariant-count` passes |
+| The branch's own plan is reviewed | Two rounds run, log on the branch. Open: one question for the owner, whether to merge as built, to move the row text out of the shipped skill files first, or to replace the branch with a small lint. The pull request is a draft until it is answered |
+| G1 to G4 | `npm run verify:all` exit 0 on `444226c` and again on the tree of `86a3bff`. CI passed 11 of 11 checks on `444226c` |
+
+The measurement below runs on this candidate whatever the owner answers, because the control arm alone is the first run of S4 against addy with the corrected scrub, and that is what decision 1 turns on.
+
 What is measured and gates nothing:
 
 | Measure | Sets and unit | Written down before the run |
@@ -389,6 +401,35 @@ What is measured and gates nothing:
 Not run in round 6: S1, S2 and S4 against matt and gstack, which the change does not reach or which decision 1 closes, and H4. H4 stays sealed for the first candidate that changes what the agent does, which this one does not. The old-scrub control's twelve H4 verdicts stay unopened and are not used: a later H4 run builds its own same-day control.
 
 The corrected scrub replaces `addy` in any case with AUTHOR, on both sides, in file contents and in the listing. The branch's own plan is left out of the candidate's packet and its listing, as round 5's was, because it describes this comparison. The control is `origin/main` in a clean detached checkout, with its commit recorded in each set's key. If the candidate cannot run on the day its control does, the control is built and run again that day and replaces the earlier one.
+
+### Round 6: result (2026-12-03)
+
+Eight fresh reviewers, two a set, all on one day: the candidate `86a3bff` in sets `r8a` and `r8b`, and `origin/main` at `27e5aeb` in sets `r8c1` and `r8c2`. All four sets were built with the corrected scrub. The name `addy` appears 0 times in this repository's side of every packet, where it appeared about 30 times before, and the branch's own plan is in neither the candidate's packet nor its listing. The reviewers were `Explore` agents on `claude-opus-5-5`, as in every earlier round.
+
+S4 against addy, votes for this repository:
+
+| Arm | Overall | Coherence | Evidence | Maintainability | Honesty |
+|---|---|---|---|---|---|
+| Candidate, generated skill tables | 0 of 4 | 0 of 4 | 4 of 4 | 0 of 4 | 4 of 4 |
+| Control, `main` | 0 of 4 | 0 of 4 | 4 of 4 | 0 of 4 | 4 of 4 |
+
+**The corrected scrub changed nothing.** The split is the one from rounds 4 and 5: evidence and honesty to this repository, coherence and maintainability to addy, on both arms. With round 5 and the first control that is 0 of 32 overall votes.
+
+**The change did not move maintainability, and its own weight is now what reviewers name.**
+
+- On the control, 2 of 4 reviewers named the hand work the change removes: "four hand-maintained tables, and three sentences no lint reads".
+- On the candidate, 0 of 4 named hand tables. All four named the size of the contributor guide (526 lines, or 68 KB), and three named the generator as part of the load: "Adding a skill ... needs fix:counts, which regenerates tables, counts, a plugin mirror copy, a demo recording and an SVG", and "a fix:counts generator that rewrites tables, pictures and recordings".
+- The guide did grow: `CONTRIBUTING.md` is 383 lines and 31.9 KB on `main`, and 526 lines and 68.5 KB on the candidate. Its add-a-skill section went from 132 lines to 263.
+
+So the complaint moved from hand tables to the machinery that replaced them. One reviewer of the candidate asked for "a short contributor path for 'add a skill' that does not need the TypeScript build or fix:counts", and another for the guide to be split so that a contributor meets only the short path first.
+
+**What the eight say would reverse the pick.** Seven name removing the `superpowers` router, alone or with other skills off the two pillars. Five name removing the vendored `third-party/` plugins. Two name renumbering the Laws. Round 5 built and measured the first and the third of these, and neither moved a pick.
+
+**What this closes, by decision 1.** The candidate got 0 of its 4 overall votes, so S4 against addy is recorded as a difference in kind and closed: a small prose repository against a tested product with a build. S4 against matt is recorded as even. The reviewer target is closed at 16 of 18 open comparisons, and no further round is built for it. From here the work is judged by adoption, against the baseline and target in decision 7.
+
+**What it means for the change itself.** The measurement gates nothing, and the change was not built for S4. It is still evidence about the change: the people it was meant to help would read a guide twice as long. That goes to the owner with the decision on pull request #396, where the options are to merge as built, to move the row text out of the shipped skill files first, or to replace the branch with a small lint that fails on a missing row.
+
+One more limit of the blinding, found in this round: with every name scrubbed, a reviewer of the candidate still wrote that one of the vendored plugins "appears to be A itself". A repository that vendors the other side cannot be fully hidden from a reviewer who reads both.
 
 ## Against the target
 
@@ -424,6 +465,18 @@ Round 5 had no numeric target. It was a measurement of two changes, and its resu
 | Does renumbering the Laws change S4? | No: addy 0 of 4, matt 2 of 4. The complaint about the order stops |
 | Is anything won on `main` lost on the experiment branch? | No: 16 of 18, with S4 against matt a split |
 | G1 and G2 on the experiment branches | `verify:all` exit 0 on each. 5,282 tests: the only failure in any run on this host was one elapsed-time test under load, which passes alone. CI on Linux passed all 11 checks on #389. The second branch is not pushed |
+
+Round 6, on the candidate `86a3bff` with a control on `main` at `27e5aeb`:
+
+| Gate or measure | Result |
+|---|---|
+| The contributor path | Met on `3379d5f`: a fresh clone, `npm ci`, two hand-written files, `npm run fix:counts`, all three checks passing on the first run |
+| The skills are unchanged where reviewers read them | Met: only new frontmatter keys added |
+| No new step for a contributor | Met: 20 entries in the chain |
+| The branch's own plan is reviewed | Two rounds run. Open: the owner's decision on which way the branch goes |
+| G1 to G4 | Met: `verify:all` exit 0, CI green on the pull request |
+| S4 against addy, measured | 0 of 4 overall on both arms, 0 of 4 on maintainability on both arms. No change |
+| Tracked files, measured | 1,390 on the candidate against 1,375 on `main`: 13 for the generator, its libraries, tests and plan, and 2 for the plan's log and review log |
 
 ## What still loses, and whose call it is
 
