@@ -88,6 +88,23 @@ The "Two install paths" table in [claude-code.md](claude-code.md#two-install-pat
 
 The orchestrator skill `proceed-with-the-recommendation` also routes to optional companion skills from other plugins (for example `superpowers:*`, `code-review`, `frontend-design`, `commit-commands`). None is required: each routing target has an inline fallback written into the orchestrator, which the agent follows when the companion is not installed. The declared list is [`optional-companions.json`](../optional-companions.json). The fallbacks are in the orchestrator's [routing table](../skills/proceed-with-the-recommendation.md#routing-table-with-inline-fallbacks), and each target's source plugin and risk if absent are in the [table of the routing-target audit](audits/2026-05-06-routing-target-gap.md#table) (2026-05-06).
 
+## A skill of your own, in your team's repository
+
+A house procedure (how your team changes the database schema, how it cuts a release) is not a skill for this plugin. It is a skill for your repository. Five things to get right:
+
+**1. Where it lives.** `.claude/skills/<name>/SKILL.md` in the team's repository, committed. Everyone who clones the repository gets it in Claude Code. Other agents read their own skills folder: [AGENT-SUPPORT.md](AGENT-SUPPORT.md) says which agents read skills at all.
+
+**2. An update never touches it.** Claude Code keeps this plugin in its own cache, `~/.claude/plugins/cache/`, and an update writes a new version folder there. The npm installer writes only the bundled skills, each with a marker line after the frontmatter, and it skips any path that already holds a `SKILL.md` it did not write.
+
+**3. Which skill is followed.** A plugin's skills carry the plugin's name, so this plugin's `ship` is `continuous-improvement:ship` and yours is the bare `ship`: both load. Between two skills with different names that both fit a request, nothing ranks them. The agent chooses from the descriptions. So write "Use when" narrowly, and where your procedure overlaps a bundled skill, say in your skill's body which one governs what ("this skill's six steps govern the schema change; `tdd-workflow` still governs the code").
+
+**4. Make the steps hard to skip.** Use the frontmatter and the body rules in [CONTRIBUTING.md](../CONTRIBUTING.md#frontmatter-rules): `name`, and a `description` that says what the agent does, then "Use when", then "Not for". The `tier` key and the Law tag are this repository's catalogue labels, and your skill needs neither. End each step with "Done when" and the evidence to quote (the command, its exit code, the path of the file). For the steps people skip, add the table [tdd-workflow](../skills/tdd-workflow.md) has under "Excuses you will make, and the answers". A skill is still text the agent reads, and nothing checks that it was followed. A step that must never happen, such as the agent applying a change to the live database, needs a permission rule or a hook, not a sentence.
+
+**5. Check that it loads before you rely on it.** Two checks, and neither replaces the other:
+
+- *The words.* In a clone of this repository, copy your file to `skills/<name>.md` and write `evals/cases/<name>.json` with at least three prompts a teammate would type and two that belong to another skill ([evals/README.md](../evals/README.md) has the format). Then run `node bin/eval-routing.mjs --skill <name>`. It prints, for each prompt, where your skill ranks against every bundled one and which skills sit above it. It runs no model: it shows whether your description shares words with the requests, and which bundled skill would compete. Do not commit the two files.
+- *The agent.* Open a fresh Claude Code session in the team repository, ask "What skills are available?" to see that yours is listed, then type a teammate's request without naming the skill and watch whether it loads. Claude Code cuts a description at 1,536 characters in that listing, so lead with the trigger.
+
 ## Drop-in single-file install
 
 Want one skill without the whole plugin? Copy the `.md` file into `~/.claude/skills/<name>/SKILL.md`:
