@@ -6,4 +6,4 @@
 - {{date}}: Initialized planning files.
 
 ## Verification Notes
-- Record commands, tests, outputs, and checkpoints here.
+- Record each command and one line of its outcome here.

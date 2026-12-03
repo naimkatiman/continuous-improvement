@@ -4,7 +4,8 @@
 // With planning in use, the files of a branch live in .plans/<branch-slug>/
 // under the project root, so they can be committed with the work and reach
 // whoever checks the branch out. Two branches never write the same path
-// (unless their names differ only in characters the slug replaces), and a
+// (unless their names differ only in characters the slug replaces, or only in
+// letter case on a filesystem that ignores case), and a
 // folder that reaches the default branch through a merge belongs to another
 // branch, so nothing reads it.
 //
@@ -17,6 +18,7 @@
 // subfolder of a repository has no .git of its own, and uses the root files as
 // before, as does a detached HEAD, a folder outside any repository, and
 // CI_PLAN_TRAVEL=off.
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 /** The folder under the project root that holds one folder per branch. */
@@ -28,6 +30,8 @@ export const PLAN_FILES = {
     progress: "progress.md",
     handoff: "handoff.md",
 };
+/** The longest folder name a branch is given. */
+const MAX_SLUG_LENGTH = 100;
 /**
  * The folder name for a branch: every character outside `A-Z a-z 0-9 . _ -`
  * becomes a hyphen (`feat/new-store` gives `feat-new-store`), and so does each
@@ -37,7 +41,14 @@ export function branchSlug(branch) {
     const slug = branch
         .replace(/[^A-Za-z0-9._-]/gu, "-")
         .replace(/^\.+/, (dots) => "-".repeat(dots.length));
-    return slug === "" ? null : slug;
+    if (slug === "")
+        return null;
+    if (slug.length <= MAX_SLUG_LENGTH)
+        return slug;
+    // A folder name is limited to 255 bytes on most filesystems. A longer name
+    // is cut, and seven characters of its hash keep two long names apart.
+    const hash = createHash("sha1").update(branch).digest("hex").slice(0, 7);
+    return `${slug.slice(0, MAX_SLUG_LENGTH - hash.length - 1)}-${hash}`;
 }
 // The git directory of the checkout at `root`: <root>/.git when it is a
 // directory, or the path on the `gitdir:` line when .git is a file, as it is

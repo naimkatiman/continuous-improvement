@@ -63,6 +63,16 @@ describe("plan-paths", () => {
     it("gives null for an empty name", () => {
       assert.equal(branchSlug(""), null);
     });
+
+    it("keeps a long name inside one folder name, and tells two long names apart", () => {
+      const first = branchSlug(`feat/${"a".repeat(300)}-one`)!;
+      const second = branchSlug(`feat/${"a".repeat(300)}-two`)!;
+      assert.equal(first.length, 100);
+      assert.match(first, /^feat-a+-[0-9a-f]{7}$/);
+      assert.notEqual(first, second);
+      assert.equal(first, branchSlug(`feat/${"a".repeat(300)}-one`), "the same name gives the same folder");
+      assert.equal(branchSlug("b".repeat(100)), "b".repeat(100), "a name that fits is left as it is");
+    });
   });
 
   describe("currentBranch", () => {

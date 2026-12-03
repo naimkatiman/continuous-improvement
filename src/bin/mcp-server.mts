@@ -545,7 +545,7 @@ function renderProgress(): string {
 - {{date}}: Initialized planning files.
 
 ## Verification Notes
-- Record commands, tests, outputs, and checkpoints here.
+- Record each command and one line of its outcome here.
 `;
 
   let template = readPlanningTemplate(PLANNING_FILES.progress, fallback);
@@ -1029,6 +1029,8 @@ function handleTool(name: string, params: Record<string, unknown>): ToolResult {
         ? hasMeaningfulContent(progressContent, [
             NEVER_WRITTEN_MARK,
             "Initialized planning files.",
+            "Record each command and one line of its outcome here.",
+            // The placeholder of files created before 2026-12-03.
             "Record commands, tests, outputs, and checkpoints here.",
           ])
           ? "has entries"

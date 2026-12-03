@@ -43,12 +43,18 @@ describe("plan travel: /planning-with-files", () => {
         assert.match(text, /CI_PLAN_TRAVEL=off/);
         assert.match(text, /detached HEAD/);
     });
-    it("says to commit the files in the same commit as the work they describe", () => {
-        assert.match(text, /same commit as the work/);
+    it("says to include the files when the work is committed, and asks for no commit of its own", () => {
+        assert.match(text, /you commit the work, include them in that commit/);
+        assert.match(text, /asks for no commit of its own/);
     });
-    it("leaves the commit to the user where the project's rules say the agent does not commit", () => {
-        assert.match(text, /agent does not commit/);
-        assert.match(text, /leave the commit to the user/);
+    it("leaves the commit and the removal to the user where the project's rules or the user say the agent does not commit", () => {
+        assert.match(text, /rules or the user say the agent does not commit/);
+        assert.match(text, /leave the commit and the later removal to the user/);
+        assert.match(text, /leave its removal to the user/);
+    });
+    it("sends the agent to the folder the tools print, and gives a way in when no folder matches the branch", () => {
+        assert.match(text, /use the folder it prints/);
+        assert.match(text, /holds exactly one folder, read that one and say so/);
     });
     it("says the folder is removed before the merge, and that a folder left on the default branch is not read", () => {
         assert.match(text, /last commit before it merges/);
