@@ -211,6 +211,18 @@ export function frontmatterNameOf(text: string): string | null {
   return front ? field(front[1]!, "name") : null;
 }
 
+/**
+ * The `description` of a skill or command file as parseSkillSource reads it:
+ * what follows the key on its own line, without quotes. Null when the file
+ * has no frontmatter or no `description` line, and "" when nothing follows
+ * the key on that line. lib/catalog.mjs checks a command file with this, for
+ * the reason given at frontmatterNameOf.
+ */
+export function frontmatterDescriptionOf(text: string): string | null {
+  const front = FRONTMATTER.exec(text);
+  return front ? field(front[1]!, "description") : null;
+}
+
 /** A skill or command whose frontmatter names it `name` and describes it; anything else throws. */
 export function parseSkillSource(name: string, text: string): SkillSource {
   if (!isSkillName(name)) throw new Error(`Skill name ${JSON.stringify(name)} is not lowercase letters, digits and hyphens (at most ${SKILL_NAME_MAX_CHARS}).`);

@@ -742,6 +742,53 @@ describe("check-generated-docs: --write", () => {
     }
   });
 
+  it("writes a skill tagged 'Guidance for Law 5' into the Law 5 row when its description also says 'all 7 Laws'", () => {
+    // The phrase put the skill in the All 7 row and printed "all 7" as its Law, and nothing failed.
+    const root = setupRepo(VALID_KEYS);
+    try {
+      const skill = join(root, "skills", "alpha.md");
+      writeFileSync(
+        skill,
+        readFileSync(skill, "utf8").replace(
+          DESCRIPTION,
+          "Has the agent score a run against all 7 Laws. Use when the thing needs doing. Guidance for Law 5 (Reflect After Every Session).",
+        ),
+      );
+      const { written } = writeGeneratedDocs(root);
+      assert.ok(written.includes(MATRIX_DOC) && written.includes(SKILLS_DOC), JSON.stringify(written));
+
+      const rowOf = (start: string): string => readDoc(root, MATRIX_DOC).split("\n").find((line) => line.startsWith(start)) ?? "";
+      assert.ok(rowOf("| **Law 5, Reflect After Every Session** |").includes("`alpha`"), rowOf("| **Law 5,"));
+      assert.ok(rowOf("| **All 7** |").length > 0, "the matrix has no All 7 row");
+      assert.ok(!rowOf("| **All 7** |").includes("`alpha`"), rowOf("| **All 7** |"));
+      assert.ok(readDoc(root, SKILLS_DOC).includes(FULL_ROW_ALPHA.replace("| 2 | 4 |", "| 2 | 5 |")), readDoc(root, SKILLS_DOC));
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("writes nothing and exits 1 when a command file has no description, and names the file and the key", () => {
+    // The installer refuses the whole package for such a file, so the capture step of fix:counts stopped after the tables were written.
+    const root = setupRepo(VALID_KEYS);
+    try {
+      writeFileSync(
+        join(root, "commands", "gamma.md"),
+        commandText("gamma", ["summary: >-", "  Print a second thing", "group: reference"]).replace(`description: "${COMMAND_DESCRIPTION}"\n`, ""),
+      );
+      const before = DOCS.map((doc) => readDoc(root, doc));
+
+      const result = run(["--write", root]);
+      assert.equal(result.status, 1);
+      assert.equal(result.stdout, "");
+      const problemLine = result.stderr.split("\n").find((line) => line.includes("commands/gamma.md"));
+      assert.ok(problemLine?.includes("`description` is missing or empty."), result.stderr);
+      assert.match(result.stderr, /npm run fix:counts does not repair a frontmatter key, and it writes nothing while one is wrong\./);
+      assert.deepEqual(DOCS.map((doc) => readDoc(root, doc)), before);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("a new command appears in the list and the matrix after --write, and the check fails until then", () => {
     const root = setupRepo(VALID_KEYS);
     try {

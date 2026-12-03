@@ -177,6 +177,31 @@ describe("catalog: loadSkills on a fixture", () => {
             rmSync(root, { recursive: true, force: true });
         }
     });
+    it("reads the Law of the tag sentence for a skill whose description also says 'all 7 Laws'", () => {
+        // Such a skill was listed under All 7 and not under the Law it is tagged with.
+        const root = setupRepo({
+            scorer: skillText("scorer", {
+                description: [
+                    'description: "Has the agent score the transcript against all 7 Laws. Use when a run is over. Not for an old fix. Guidance for Law 5 (Reflect After Every Session)."',
+                ],
+            }),
+            whole: skillText("whole", {
+                description: [
+                    'description: "Has the agent walk a list. Use when the user approves it. Guidance for all 7 Laws, from Law 1 (Research Before Executing) on."',
+                ],
+            }),
+        });
+        try {
+            const entries = loadSkills(root);
+            const laws = new Map(entries.map((entry) => [entry.name, entry.laws]));
+            assert.deepEqual(laws.get("scorer"), ["5"]);
+            assert.deepEqual(laws.get("whole"), ["all"]);
+            assert.deepEqual(validateSkills(entries, root), []);
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
 });
 describe("catalog: useWhenOf", () => {
     it("returns the sentence up to its first full stop before a space or the end", () => {
@@ -564,6 +589,41 @@ describe("catalog: validateCommands on a fixture", () => {
         assert.deepEqual(commandProblemsFor({}), []);
         assert.deepEqual(commandProblemsFor({ law: ['law: "5"'] }), []);
         assert.deepEqual(commandProblemsFor({ law: ['law: "5 + 7"'] }), []);
+    });
+    it("reports a command with no description, an empty one, and one that starts on the line after the key", () => {
+        // The installer refuses the whole package for one such file, so the check has to name it first.
+        for (const description of [null, ["description:"], ['description: ""'], ["description:", "  Does one thing on request."]]) {
+            const problems = commandProblemsFor({ description });
+            assertOneProblem(problems, "description", /is missing or empty\. Write it on the key's own line/, COMMAND_FILE);
+            assert.ok(problems[0].includes("The installer"), problems[0]);
+        }
+    });
+    it("takes a description line exactly when the installer takes it", () => {
+        // parseSkillSource is the check `install --target <agent> --hooks` runs on every bundled command.
+        for (const lines of [
+            ['description: "Does one thing on request."'],
+            ["description: Does one thing on request."],
+            ["description: 'Does one thing on request.'"],
+            ["description:   Does one thing on request.  "],
+            ["description: >-", "  Does one thing on request."],
+            ["description:"],
+            ['description: ""'],
+            ['description: "  "'],
+            ["description:", "  Does one thing on request."],
+            ["Description: Does one thing on request."],
+            [],
+        ]) {
+            const text = commandText("alpha", { description: lines });
+            let installerTakesIt = true;
+            try {
+                parseSkillSource("alpha", text);
+            }
+            catch {
+                installerTakesIt = false;
+            }
+            const descriptionProblems = commandProblemsFor({ description: lines }).filter((line) => line.startsWith(`${COMMAND_FILE}: \`description\` `));
+            assert.equal(descriptionProblems.length === 0, installerTakesIt, `${JSON.stringify(lines)}: ${JSON.stringify(descriptionProblems)}`);
+        }
     });
     it("reports a missing summary, and a summary key with no text", () => {
         assertOneProblem(commandProblemsFor({ summary: null }), "summary", /missing/, COMMAND_FILE);

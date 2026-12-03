@@ -26,6 +26,22 @@ describe("skill-catalog — lawOf", () => {
         assert.equal(lawOf("Guidance for all 7 Laws as a standing stance."), "all 7");
         assert.equal(lawOf("Law activator — routes tasks."), "activator");
     });
+    it("reads the numbered Law of a tag sentence when the description says 'all 7 Laws' somewhere else", () => {
+        // "Guidance for Law N (name)" is the tag CONTRIBUTING.md asks for. "Enforces Law N" is the older opening.
+        const scored = "Has the agent score the transcript against all 7 Laws. Use when a run is over. Guidance for Law 5 (Reflect After Every Session).";
+        assert.deepEqual(lawsOf(scored), ["5"]);
+        assert.equal(lawOf(scored), "5");
+        assert.deepEqual(lawsOf("Guidance for Law 5 (Reflect After Every Session). Has the agent score the transcript against all 7 Laws."), ["5"]);
+        assert.deepEqual(lawsOf("Scores a run against all 7 Laws. Enforces Law 4 through hooks/x.mjs."), ["4"]);
+        assert.deepEqual(lawsOf("Checks a plan against all 7 Laws. Guidance for Law 2 (Plan Is Sacred) and Law 4 (Verify Before Reporting)."), ["2", "4"]);
+    });
+    it("keeps 'all 7 Laws' as the tag when the tag sentence names it, or when no tag sentence names a numbered Law", () => {
+        assert.deepEqual(lawsOf("Guidance for all 7 Laws, from Law 1 (Research Before Executing) to Law 7 (Learn From Every Session)."), ["all"]);
+        assert.deepEqual(lawsOf("Guidance for all 7 Laws. Enforces Law 4 through hooks/x.mjs."), ["all"]);
+        assert.deepEqual(lawsOf("Orchestrator for all 7 Laws of AI Agent Discipline."), ["all"]);
+        // A numbered Law that no tag sentence opens with does not outrank the phrase.
+        assert.deepEqual(lawsOf("Scores a run against all 7 Laws and covers Law 5."), ["all"]);
+    });
     it("returns undefined when no Law tag is present", () => {
         assert.equal(lawOf("Just a description."), undefined);
         assert.equal(lawOf(undefined), undefined);
