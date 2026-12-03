@@ -371,6 +371,33 @@ describe("check-skill-count-prose — fixProseSurfaces", () => {
             rmSync(root, { recursive: true, force: true });
         }
     });
+    // `npm run fix:counts` runs check-generated-docs --write first, and that sets
+    // the new total in one sentence of docs/skills.md ("N skills and M slash
+    // commands"). The other sentences of the file still state the old total.
+    it("rewrites the stale total in every sentence of a file where one sentence already states the new total", () => {
+        const stale = "# the full 25-skill catalog\n" +
+            "The 26 skills and 30 slash commands are prose. 1 core + 1 featured + 6 tier-1 + 14 tier-2 + 3 always-bundled = 25 skills.\n" +
+            "All 25 skills ship. How to add a 27th skill: the steps for a 26th skill, written before it was added. These 9 skills are the minimum set.\n";
+        const fixed = "# the full 26-skill catalog\n" +
+            "The 26 skills and 30 slash commands are prose. 1 core + 1 featured + 6 tier-1 + 15 tier-2 + 3 always-bundled = 26 skills.\n" +
+            "All 26 skills ship. How to add a 27th skill: the steps for a 27th skill, written before it was added. These 9 skills are the minimum set.\n";
+        const root = setupDocsRepo({ "docs/skills.md": stale });
+        try {
+            const surfaces = [
+                { file: "docs/skills.md", checks: ["breakdown", "total-skills", "total-catalog", "next-ordinal"] },
+            ];
+            const result = fixProseSurfaces(root, COUNTS, surfaces);
+            assert.equal(readFileSync(join(root, "docs/skills.md"), "utf8"), fixed);
+            assert.deepEqual(result.remaining, []);
+            assert.ok(result.fixes.some((f) => f.check === "total-skills" && f.from === "25 skills" && f.places === 2), JSON.stringify(result.fixes));
+            // A second run finds nothing stale and changes no byte.
+            assert.deepEqual(fixProseSurfaces(root, COUNTS, surfaces).fixes, []);
+            assert.equal(readFileSync(join(root, "docs/skills.md"), "utf8"), fixed);
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
     // The next skill's ordinal, written with the right English suffix.
     const ORDINALS = [
         { next: 21, stale: "20th", want: "21st" },

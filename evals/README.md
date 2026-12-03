@@ -48,7 +48,7 @@ The same checks run in `npm test`, in `test/skill-routing.test.mjs`. `--skill` j
 
 ### Current numbers
 
-<!-- generated:routing-stats:start (written by npm run fix:counts from the skill and command files; edit the frontmatter, not this block) -->
+<!-- generated:routing-stats:start (written by npm run fix:counts from a run of the routing eval; edit a skill description or a case file under evals/cases/, not this block) -->
 22 skills, 22 case files, 89 positive and 61 negative prompts, every prompt passing. The rank-1 rate is 74.2% (66 of 89). The most similar pair of descriptions is `grill-me` and `grill-with-docs` at 0.345.
 <!-- generated:routing-stats:end -->
 

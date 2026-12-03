@@ -16,7 +16,7 @@ The plugin install bundles every skill on this page, and each one loads when you
 
 `proceed-with-the-recommendation` was written to run the 7 Laws end to end on a list of recommendations. If you adopt one skill beside the core skill, adopt this one.
 
-<!-- generated:tier-featured:start (written by npm run fix:counts from the skill and command files; edit the frontmatter, not this block) -->
+<!-- generated:tier-featured:start (written by npm run fix:counts from the skill files; edit the frontmatter of a skill file, not this block) -->
 | Skill | What it tells the agent to do | Use it when | Law |
 |-------|-------------------------------|-------------|-----|
 | [`proceed-with-the-recommendation`](proceed-with-the-recommendation.md) ⭐ | Walk a recommendation list top to bottom: route each item to a specialist skill (`superpowers:*`, `simplify`, `security-review`, `schedule`, `loop`), follow the inline fallback written in the skill when that specialist is not installed, verify each item before the next, and stop at an item marked `needs-approval` | The user approves that list or plan or gives it the green light, for example go ahead, do all of it, or yes do it | All 7 Laws |
@@ -24,7 +24,7 @@ The plugin install bundles every skill on this page, and each one loads when you
 
 ## Tier 1
 
-<!-- generated:tier-1:start (written by npm run fix:counts from the skill and command files; edit the frontmatter, not this block) -->
+<!-- generated:tier-1:start (written by npm run fix:counts from the skill files; edit the frontmatter of a skill file, not this block) -->
 | Skill | What it tells the agent to do | Use it when | Law |
 |-------|-------------------------------|-------------|-----|
 | [`deploy-receipt`](deploy-receipt.md) | Treat a merge into an auto-deploy branch as done only when the provider reports the merged SHA live and a healthcheck returns 200. The user invokes it; the model does not load it on its own | A merge has just landed on a branch that deploys automatically (Railway, Cloudflare Workers, Vercel, Netlify, Fly.io) | Law 4 (Verify Before Reporting) |
@@ -38,7 +38,7 @@ The plugin install bundles every skill on this page, and each one loads when you
 
 ## Tier 2
 
-<!-- generated:tier-2:start (written by npm run fix:counts from the skill and command files; edit the frontmatter, not this block) -->
+<!-- generated:tier-2:start (written by npm run fix:counts from the skill files; edit the frontmatter of a skill file, not this block) -->
 | Skill | What it tells the agent to do | Use it when | Law |
 |-------|-------------------------------|-------------|-----|
 | [`audit`](audit.md) | Review a branch or pull request before it merges, or audit a window of commits that already landed: log every changed file in a coverage ledger, run one find pass per defect class, and confirm each finding against the code at the cited lines. It reports only, unless the user asks for fixes | Asked to review a branch or pull request (PR) for broken code before it merges, or to audit commits that already merged | Law 4 (Verify Before Reporting) |
@@ -61,7 +61,7 @@ Write safety for autonomous runs is not a tier-2 skill. It is a switch on the ti
 
 Frontmatter `tier: companion`. One skill carries it, and it ships in the same plugin bundle as everything above. The largest companion plugin it routes to is [obra/superpowers](https://github.com/obra/superpowers).
 
-<!-- generated:tier-companion:start (written by npm run fix:counts from the skill and command files; edit the frontmatter, not this block) -->
+<!-- generated:tier-companion:start (written by npm run fix:counts from the skill files; edit the frontmatter of a skill file, not this block) -->
 | Skill | What it tells the agent to do | Use it when | Law |
 |-------|-------------------------------|-------------|-----|
 | [`superpowers`](superpowers.md) | A routing table the agent reads, not a peer skill and not a program. It names, for each kind of task, which skill to use in this plugin or in one of four optional companion plugins (brainstorming and writing-plans for Law 2, TDD for Laws 3 and 4, verification-before-completion for Law 4). When a companion is not installed, the skill tells the agent to use the next skill in the route, and after that an inline section of its own text. No skill starts by itself and no hook checks that a route was followed | Unsure which skill fits a task | Activator |

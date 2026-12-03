@@ -12,7 +12,7 @@ This page is the full catalog: a short table by tier first, then the full table.
 
 The plugin ships **22 skills**: 1 core + 1 featured + 7 tier-1 + 12 tier-2 + 1 always-bundled companion (frontmatter `tier: companion`). The tier is a catalogue label from each skill's frontmatter: every skill ships in the plugin bundle regardless of tier, and the tier does not change what is loaded. A skill is a Markdown file the model reads when it is invoked. "Prose" in the last column means no code backs it. A slash command of the same name is not code here, because the command is a Markdown file too: the column prints "Prose" unless the skill file has a `backed-by` key. The generated [docs/skill-catalog.html](skill-catalog.html) labels differently: it marks a skill `command` when a command file of the same name exists and it maps no hook to the skill. So a skill that is `command` there is "Prose" in this table when its file has no `backed-by` key, and names its code here when it has one. U marks a skill only you can invoke, M one only the model can.
 
-<!-- generated:skills-by-tier:start (written by npm run fix:counts from the skill and command files; edit the frontmatter, not this block) -->
+<!-- generated:skills-by-tier:start (written by npm run fix:counts from the skill files; edit the frontmatter of a skill file, not this block) -->
 | Tier | Skill | What it describes | Backed by |
 |---|---|---|---|
 | core | `continuous-improvement` | The 7 Laws loop: research, plan, execute, verify, reflect, learn, iterate | The logger `bin/observe.mjs`, the MCP server, and `hooks/session.mjs`, which prints saved lessons at session start. No code writes the reflection or saves the lesson |
@@ -45,7 +45,7 @@ Source files are in [`skills/`](../skills/), plus [SKILL.md](../SKILL.md) for th
 
 Sorted by tier, then by name. The Law column is the Law tag in each skill's `description:`.
 
-<!-- generated:skills-full:start (written by npm run fix:counts from the skill and command files; edit the frontmatter, not this block) -->
+<!-- generated:skills-full:start (written by npm run fix:counts from the skill files; edit the frontmatter of a skill file, not this block) -->
 | # | Skill | Tier | Law | What it tells the agent to do | Code behind it |
 |---|-------|------|-----|-------------------------------|----------------|
 | 1 | [`continuous-improvement`](../SKILL.md) | core | all 7 (the spec) | Work a task in seven steps: research, plan, implement, review, contemplate, relearn and learn, iterate (in the words of the 7 Laws: research, plan, execute, verify, reflect, learn, iterate). Before the final report, when the user corrected the agent, an approach was dropped or a check failed twice, write a reflection and save its rule as a lesson the next session can load | The logger `bin/observe.mjs`, the MCP server, and `hooks/session.mjs`, which prints saved lessons at session start. No code writes the reflection or saves the lesson |

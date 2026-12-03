@@ -244,7 +244,12 @@ function staleTotal(contents: Map<string, string>, current: number): number | nu
  * value is found. "N skills" and "Nth skill" are common words, so they are
  * rewritten only where N is the stale total (or the stale next ordinal) that a
  * breakdown or a catalog title states: "9 skills are the minimum set" and "the
- * 1st skill to read" are never candidates. Neither is a count inside an HTML
+ * 1st skill to read" are never candidates. Where the stale total is known,
+ * they are rewritten in every sentence of a surface, also when another
+ * sentence of it already states the new total: check-generated-docs --write
+ * runs first in `npm run fix:counts` and sets "N skills and M slash commands"
+ * in docs/skills.md, and the other sentences of that file must follow.
+ * Neither is a count inside an HTML
  * tag: the README's alt text for the installer dry run states how many skills
  * the captured picture lists, and bin/render-readme-assets.mjs writes it from
  * the capture. A claim that cannot be located this way is left alone and comes
@@ -273,7 +278,10 @@ export function fixProseSurfaces(
     let content = original;
     for (const check of surface.checks) {
       const expected = expectedFor(check, c);
-      if (states(content, expected)) continue;
+      // A breakdown or a catalog title that is stated is done. A total or an ordinal can be
+      // stated in one sentence and stale in the next, so those are looked for either way.
+      const commonWords = check === "total-skills" || check === "next-ordinal";
+      if (states(content, expected) && !(commonWords && was !== null)) continue;
       const text = content;
       const isNumber = (n: number) => (match: string, index: number) =>
         Number.parseInt(match, 10) === n && !insideHtmlTag(text, index);

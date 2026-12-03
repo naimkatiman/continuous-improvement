@@ -455,7 +455,7 @@ Guidance is text the agent reads, and nothing checks that the agent followed it.
 
 The user-facing version of this table is the loop table in the [README](README.md), rendered from `src/lib/loop-stages.mts`. If the two disagree, that file is right and this table needs the fix.
 
-<!-- generated:law-matrix:start (written by npm run fix:counts from the skill and command files; edit the frontmatter, not this block) -->
+<!-- generated:law-matrix:start (written by npm run fix:counts from the Law tags of the skill and command files, with the last column from LAW_CODE in src/lib/catalog-render.mts; edit those, not this block) -->
 | Law | Guidance the agent reads (skills, `/commands`) | Code that runs |
 |-----|------------------------------------------------|----------------|
 | **Law 1, Research Before Executing** | `gateguard`, `recall`, `ship`, `grill-me`, `grill-with-docs`, `reconcile`, `roast` | `hooks/gateguard.mjs` denies an edit of an existing file the session has not read. On by default; `CI_GATEGUARD_FILE_GATE=off` turns it off |

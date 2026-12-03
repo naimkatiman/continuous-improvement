@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { PINS, checkGeneratedDocs, writeGeneratedDocs } from "../bin/check-generated-docs.mjs";
+import { BLOCKS, PINS, checkGeneratedDocs, endMarker, startMarker, writeGeneratedDocs } from "../bin/check-generated-docs.mjs";
 import { renderSkillCatalogHtml, toCatalogSkills } from "../lib/skill-catalog.mjs";
 import { parseFrontmatterFields, renderBundledSkillsReadme, type SkillMeta } from "../lib/skill-tiers.mjs";
 
@@ -41,10 +41,35 @@ const CATALOG_PAGE = "docs/skill-catalog.html";
 const BUNDLE_README = "plugins/continuous-improvement/skills/README.md";
 const buildLine = (file: string): string => `${file}: differs from its render. Run: npm run build`;
 
-/** The marker lines, written out here so a reworded marker in the code fails a test. */
-const MARKER_NOTE =
-  "(written by npm run fix:counts from the skill and command files; edit the frontmatter, not this block)";
-const startOf = (id: string): string => `<!-- generated:${id}:start ${MARKER_NOTE} -->`;
+/**
+ * The marker lines, written out here so a reworded marker in the code fails a
+ * test. Each names what its block is written from and what a person edits to
+ * change it, which is a skill file for some blocks and a case file or a
+ * hand-written row for others.
+ */
+const NOTE_SKILL_FILES = "(written by npm run fix:counts from the skill files; edit the frontmatter of a skill file, not this block)";
+const MARKER_NOTES: Record<string, string> = {
+  "skills-by-tier": NOTE_SKILL_FILES,
+  "skills-full": NOTE_SKILL_FILES,
+  "tier-featured": NOTE_SKILL_FILES,
+  "tier-1": NOTE_SKILL_FILES,
+  "tier-2": NOTE_SKILL_FILES,
+  "tier-companion": NOTE_SKILL_FILES,
+  "command-list": "(written by npm run fix:counts from the command files; edit the frontmatter of a command file, not this block)",
+  "law-matrix":
+    "(written by npm run fix:counts from the Law tags of the skill and command files, with the last column from LAW_CODE in src/lib/catalog-render.mts; edit those, not this block)",
+  "routing-stats":
+    "(written by npm run fix:counts from a run of the routing eval; edit a skill description or a case file under evals/cases/, not this block)",
+  "spine-unplaced":
+    "(written by npm run fix:counts for each core, featured or tier-1 skill with no hand-written row above it in this section; write that row or edit the frontmatter of the skill file, not this block)",
+  "use-cases-unplaced":
+    "(written by npm run fix:counts for each skill with no hand-written row above it in this section; write that row or edit the description in the skill file, not this block)",
+};
+function startOf(id: string): string {
+  const note = MARKER_NOTES[id];
+  assert.ok(note, `no marker note written out for the block ${id}`);
+  return `<!-- generated:${id}:start ${note} -->`;
+}
 const endOf = (id: string): string => `<!-- generated:${id}:end -->`;
 
 /** The generated blocks each doc holds, in the order they appear. */
@@ -83,13 +108,15 @@ const aboutChars = (chars: number): string => (Math.round(chars / 100) * 100).to
 /**
  * Every pinned count, written out here so a reworded pin in the code fails a
  * test: the doc, and the whole string it states for the counts given. The pin
- * of docs/skills.md is the command half of "N skills and M slash commands":
- * check-skill-count-prose owns every "N skills" of that file. The pin of
- * README.md is the one count that comes from the capture, not the catalog.
+ * of docs/skills.md is the whole of "N skills and M slash commands": a stale N
+ * there passed while only the command half was pinned, because
+ * check-skill-count-prose asks a file to state the total once and other
+ * sentences of that file do. The pin of README.md is the one count that comes
+ * from the capture, not the catalog.
  */
 const PIN_TEXTS: Record<string, ((c: Counts) => string)[]> = {
   [SKILLS_DOC]: [
-    (c) => `${c.commands} slash commands`,
+    (c) => `${c.skills} skills and ${c.commands} slash commands`,
     (c) => `${c.commandOnly} commands without a same-name skill`,
   ],
   [COMMANDS_DOC]: [(c) => `${c.commandOnly} commands without a same-name skill`],
@@ -351,7 +378,108 @@ describe("check-generated-docs: CLI", () => {
   });
 });
 
+/** The closing lines of a failing run, written out here so a reworded line in the code fails a test. */
+const KEY_FIX_LINE = "Fix: a frontmatter key named above is corrected by hand, in the skill or command file its line starts with.";
+const CASE_FIX_LINE = "Fix: a case file named above is written or corrected by hand. evals/README.md has the format.";
+const notRepairedLine = (kinds: string): string =>
+  `npm run fix:counts does not repair ${kinds}, and it writes nothing while one is wrong. Fix what is named above first, then write the blocks and counts with: npm run fix:counts`;
+const WRITTEN_AGAIN_LINE =
+  "A block, a count or a build output that differs from the skill and command files is written again by: npm run fix:counts";
+
+/** The lines of stderr below the last empty line: what the run says fixes the problems it listed. */
+function closingLines(stderr: string): string[] {
+  const lines = stderr.trimEnd().split("\n");
+  return lines.slice(lines.lastIndexOf("") + 1);
+}
+
+describe("check-generated-docs: the closing lines say what fixes the problems listed", () => {
+  it("a frontmatter key alone: the key is corrected by hand, and the command is named as the step after it", () => {
+    const root = setupRepo(SUMMARY);
+    try {
+      const result = run([root]);
+      assert.equal(result.status, 1);
+      assert.deepEqual(closingLines(result.stderr), [KEY_FIX_LINE, notRepairedLine("a frontmatter key")]);
+      assert.ok(!result.stderr.includes("case file"), result.stderr);
+      assert.deepEqual(closingLines(run(["--write", root]).stderr), [KEY_FIX_LINE, notRepairedLine("a frontmatter key")]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("a case file alone: the case file is written by hand, and no line speaks of a frontmatter key", () => {
+    const root = setupRepo(VALID_KEYS);
+    try {
+      rmSync(join(root, "evals", "cases", "alpha.json"));
+      const result = run([root]);
+      assert.equal(result.status, 1);
+      assert.deepEqual(closingLines(result.stderr), [CASE_FIX_LINE, notRepairedLine("a case file")]);
+      assert.ok(!result.stderr.includes("frontmatter key"), result.stderr);
+      assert.ok(!result.stderr.includes("edited by hand in that file"), result.stderr);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("a key and a case file: one line each, and the last line names both", () => {
+    const root = setupRepo(SUMMARY);
+    try {
+      rmSync(join(root, "evals", "cases", "alpha.json"));
+      const result = run([root]);
+      assert.equal(result.status, 1);
+      assert.deepEqual(closingLines(result.stderr), [KEY_FIX_LINE, CASE_FIX_LINE, notRepairedLine("a frontmatter key or a case file")]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("a doc that lost a marker pair, and a capture that is gone, are named in the last line too", () => {
+    const root = setupRepo(VALID_KEYS);
+    try {
+      editDoc(root, TIERS_DOC, (text) => text.replace(`${endOf("tier-2")}\n`, ""));
+      const lost = closingLines(run([root]).stderr);
+      assert.equal(lost.length, 2, JSON.stringify(lost));
+      assert.ok(lost[0]!.startsWith("Fix: a missing doc or marker pair named above is put back by hand."), lost[0]);
+      assert.equal(lost[1], notRepairedLine("a doc that lost a marker pair or a count phrase"));
+
+      rmSync(join(root, CAPTURE_FILE));
+      const both = closingLines(run([root]).stderr);
+      assert.equal(both[both.length - 1], notRepairedLine("the capture or a doc that lost a marker pair or a count phrase"));
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("only a stale block: one line, which names the command as the fix and no hand work", () => {
+    const root = setupRepo(VALID_KEYS);
+    try {
+      editDoc(root, SKILLS_DOC, (text) => text.replace(`${SHORT_ROW_ALPHA}\n`, ""));
+      const result = run([root]);
+      assert.equal(result.status, 1);
+      assert.deepEqual(closingLines(result.stderr), [WRITTEN_AGAIN_LINE]);
+      assert.ok(!result.stderr.includes("Fix:"), result.stderr);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("check-generated-docs: the generated blocks", () => {
+  it("the marker of each block names what the block is written from and what to edit", () => {
+    assert.deepEqual(BLOCKS.map((block) => block.id).sort(), Object.keys(MARKER_NOTES).sort());
+    for (const block of BLOCKS) {
+      assert.equal(startMarker(block.id), startOf(block.id));
+      assert.equal(endMarker(block.id), endOf(block.id));
+      // A marker is one HTML comment on one line.
+      assert.doesNotMatch(MARKER_NOTES[block.id]!, /--|>|\n/, block.id);
+    }
+    // The routing numbers come from the case files, and the unplaced rows go away when a row is written by hand.
+    assert.match(MARKER_NOTES["routing-stats"]!, /a case file under evals\/cases\//);
+    for (const id of ["spine-unplaced", "use-cases-unplaced"]) assert.match(MARKER_NOTES[id]!, /write that row/, id);
+    for (const id of ["routing-stats", "spine-unplaced", "use-cases-unplaced"]) {
+      assert.ok(!MARKER_NOTES[id]!.includes("edit the frontmatter, not this block"), id);
+    }
+  });
+
   it("the live docs hold one marker pair per block", () => {
     for (const [doc, ids] of Object.entries(BLOCK_IDS)) {
       const text = readDoc(REPO_ROOT, doc);
@@ -723,7 +851,7 @@ describe("check-generated-docs: the pinned counts", () => {
         "docs/skill-use-cases.md: 9 skills are the minimum set",
         "docs/skill-use-cases.md: 9-skill spine",
         "docs/skills.md: 11 commands without a same-name skill",
-        "docs/skills.md: 26 slash commands",
+        "docs/skills.md: 22 skills and 26 slash commands",
         "docs/using-this-plugin.md: 22 skills and 26 slash commands",
       ],
     );
@@ -788,6 +916,24 @@ describe("check-generated-docs: the pinned counts", () => {
       assert.equal(write.stdout, `wrote ${USING_DOC}\n${okLine(2, 1, 11)}`);
       assert.equal(readDoc(root, USING_DOC), good);
       assert.deepEqual(DOCS.filter((doc) => doc !== USING_DOC).map((doc) => readDoc(root, doc)), others);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("a stale skill total in the 'N skills and M slash commands' of docs/skills.md fails, and --write puts it back", () => {
+    const root = setupRepo(VALID_KEYS);
+    try {
+      const good = readDoc(root, SKILLS_DOC);
+      // Only the skill half is wrong: the command count beside it is the fixture's.
+      editDoc(root, SKILLS_DOC, (text) => text.replace("2 skills and 1 slash commands", "9 skills and 1 slash commands"));
+      const problems = checkGeneratedDocs(root);
+      assert.equal(problems.length, 1, JSON.stringify(problems));
+      assert.ok(problems[0]!.startsWith(`${SKILLS_DOC}: `), problems[0]);
+      assert.ok(problems[0]!.includes('"9 skills and 1 slash commands"'), problems[0]);
+      assert.ok(problems[0]!.includes('"2 skills and 1 slash commands"'), problems[0]);
+      assert.deepEqual(writeGeneratedDocs(root), { written: [SKILLS_DOC], problems: [] });
+      assert.equal(readDoc(root, SKILLS_DOC), good);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

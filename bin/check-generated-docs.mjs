@@ -11,8 +11,10 @@
  *
  * It reads every skill file (the root SKILL.md and skills/<name>.md) and
  * every command file (commands/<name>.md) and fails when one of those keys is
- * missing or breaks a rule that lets a doc print it as it is. The rules are
- * in lib/catalog.mjs (validateSkills and validateCommands).
+ * missing or breaks a rule that lets a doc print it as it is, or when a key
+ * of the frontmatter is a near miss of a known key (`backed_by`), which
+ * nothing would read. The rules are in lib/catalog.mjs (validateSkills and
+ * validateCommands).
  *
  * It runs the routing eval (bin/eval-routing.mjs, no model and no network)
  * and fails when a skill has no case file under evals/cases/ or a case file
@@ -20,7 +22,9 @@
  * eval:routing` and the test suite report it, and the block states the number.
  *
  * It renders each block in BLOCKS (lib/catalog-render.mjs) and fails when
- * the doc holds something else between the block's marker pair.
+ * the doc holds something else between the block's marker pair. The start
+ * marker of a block names what the block is written from and what a person
+ * edits to change it.
  *
  * It derives the counts (deriveCatalogCounts in lib/catalog.mjs) and fails
  * when a doc states another number in one of the strings in PINS, or does
@@ -71,10 +75,16 @@ import { runRoutingEval } from "./eval-routing.mjs";
 import { DRY_RUN_COUNT, README_FILE, dryRunCountText, findDryRunSkillCount, readCapture } from "./render-readme-assets.mjs";
 /** The repository this script sits in: the folder above bin/. */
 const DEFAULT_REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const MARKER_NOTE = "(written by npm run fix:counts from the skill and command files; edit the frontmatter, not this block)";
-/** The line above a generated block. It goes directly above the block's first line. */
+/**
+ * The line above a generated block. It goes directly above the block's first
+ * line, and its note says what the block is written from and what a person
+ * edits to change it. Throws for an id no block has.
+ */
 export function startMarker(id) {
-    return `<!-- generated:${id}:start ${MARKER_NOTE} -->`;
+    const block = BLOCKS.find((candidate) => candidate.id === id);
+    if (block === undefined)
+        throw new Error(`no generated block has the id "${id}"`);
+    return `<!-- generated:${id}:start (written by npm run fix:counts ${block.note}, not this block) -->`;
 }
 /** The line below a generated block. It goes directly below the block's last line. */
 export function endMarker(id) {
@@ -94,19 +104,27 @@ const FROM_COMMANDS = "command files";
 const FROM_BOTH = "skill and command files";
 const FROM_ROUTING = "skill files and the case files under evals/cases/";
 const FROM_ROWS = "skill files and the hand-written rows above it";
+// The source of each block as its marker names it. A block is not always changed in a skill file:
+// the routing numbers follow the case files, and an unplaced row goes away when a row is written by hand.
+const NOTE_SKILLS = "from the skill files; edit the frontmatter of a skill file";
+const NOTE_COMMANDS = "from the command files; edit the frontmatter of a command file";
+const NOTE_MATRIX = "from the Law tags of the skill and command files, with the last column from LAW_CODE in src/lib/catalog-render.mts; edit those";
+const NOTE_ROUTING = "from a run of the routing eval; edit a skill description or a case file under evals/cases/";
+const NOTE_SPINE_ROWS = "for each core, featured or tier-1 skill with no hand-written row above it in this section; write that row or edit the frontmatter of the skill file";
+const NOTE_USE_CASE_ROWS = "for each skill with no hand-written row above it in this section; write that row or edit the description in the skill file";
 /** Every block a doc carries between a marker pair, in the order the docs print them. */
 export const BLOCKS = [
-    { file: SKILLS_DOC, id: "skills-by-tier", what: "short skill table", from: FROM_SKILLS, render: ({ catalog }) => renderSkillsByTier(catalog.skills) },
-    { file: SKILLS_DOC, id: "skills-full", what: "full skill table", from: FROM_SKILLS, render: ({ catalog }) => renderSkillsFull(catalog.skills) },
-    { file: TIERS_DOC, id: "tier-featured", what: "Featured table", from: FROM_SKILLS, render: ({ catalog }) => renderTierTable(catalog.skills, "featured") },
-    { file: TIERS_DOC, id: "tier-1", what: "Tier 1 table", from: FROM_SKILLS, render: ({ catalog }) => renderTierTable(catalog.skills, "1") },
-    { file: TIERS_DOC, id: "tier-2", what: "Tier 2 table", from: FROM_SKILLS, render: ({ catalog }) => renderTierTable(catalog.skills, "2") },
-    { file: TIERS_DOC, id: "tier-companion", what: "companions table", from: FROM_SKILLS, render: ({ catalog }) => renderTierTable(catalog.skills, "companion") },
-    { file: COMMANDS_DOC, id: "command-list", what: "slash-command list", from: FROM_COMMANDS, render: ({ catalog }) => renderCommandList(catalog.commands) },
-    { file: MATRIX_DOC, id: "law-matrix", what: "Law Coverage Matrix", from: FROM_BOTH, render: ({ catalog }) => renderLawMatrix(catalog.skills, catalog.commands) },
-    { file: ROUTING_DOC, id: "routing-stats", what: "routing numbers", from: FROM_ROUTING, render: ({ routing }) => (routing === null ? "" : renderRoutingStats(routing)) },
-    { file: USE_CASES_DOC, id: "spine-unplaced", what: "rows for spine skills with no row", from: FROM_ROWS, render: ({ catalog, above }) => renderSpineUnplaced(catalog.skills, placedSkillNames(above)) },
-    { file: USE_CASES_DOC, id: "use-cases-unplaced", what: "rows for skills with no use-case row", from: FROM_ROWS, render: ({ catalog, above }) => renderUseCasesUnplaced(catalog.skills, placedSkillNames(above)) },
+    { file: SKILLS_DOC, id: "skills-by-tier", what: "short skill table", from: FROM_SKILLS, note: NOTE_SKILLS, render: ({ catalog }) => renderSkillsByTier(catalog.skills) },
+    { file: SKILLS_DOC, id: "skills-full", what: "full skill table", from: FROM_SKILLS, note: NOTE_SKILLS, render: ({ catalog }) => renderSkillsFull(catalog.skills) },
+    { file: TIERS_DOC, id: "tier-featured", what: "Featured table", from: FROM_SKILLS, note: NOTE_SKILLS, render: ({ catalog }) => renderTierTable(catalog.skills, "featured") },
+    { file: TIERS_DOC, id: "tier-1", what: "Tier 1 table", from: FROM_SKILLS, note: NOTE_SKILLS, render: ({ catalog }) => renderTierTable(catalog.skills, "1") },
+    { file: TIERS_DOC, id: "tier-2", what: "Tier 2 table", from: FROM_SKILLS, note: NOTE_SKILLS, render: ({ catalog }) => renderTierTable(catalog.skills, "2") },
+    { file: TIERS_DOC, id: "tier-companion", what: "companions table", from: FROM_SKILLS, note: NOTE_SKILLS, render: ({ catalog }) => renderTierTable(catalog.skills, "companion") },
+    { file: COMMANDS_DOC, id: "command-list", what: "slash-command list", from: FROM_COMMANDS, note: NOTE_COMMANDS, render: ({ catalog }) => renderCommandList(catalog.commands) },
+    { file: MATRIX_DOC, id: "law-matrix", what: "Law Coverage Matrix", from: FROM_BOTH, note: NOTE_MATRIX, render: ({ catalog }) => renderLawMatrix(catalog.skills, catalog.commands) },
+    { file: ROUTING_DOC, id: "routing-stats", what: "routing numbers", from: FROM_ROUTING, note: NOTE_ROUTING, render: ({ routing }) => (routing === null ? "" : renderRoutingStats(routing)) },
+    { file: USE_CASES_DOC, id: "spine-unplaced", what: "rows for spine skills with no row", from: FROM_ROWS, note: NOTE_SPINE_ROWS, render: ({ catalog, above }) => renderSpineUnplaced(catalog.skills, placedSkillNames(above)) },
+    { file: USE_CASES_DOC, id: "use-cases-unplaced", what: "rows for skills with no use-case row", from: FROM_ROWS, note: NOTE_USE_CASE_ROWS, render: ({ catalog, above }) => renderUseCasesUnplaced(catalog.skills, placedSkillNames(above)) },
 ];
 /** A number as a sentence writes it: 18100 is "18,100". */
 function withThousands(value) {
@@ -123,14 +141,16 @@ const commandsWithoutSkill = (file) => ({
  * lines print them. Each is found by the words around its numbers, never by
  * a number alone, and never inside an HTML tag or a generated block.
  *
- * No pin writes the total skill count into a file check-skill-count-prose
- * rewrites (README.md, docs/skills.md, docs/skill-use-cases.md,
- * CONTRIBUTING.md). That lint's --write skips a file that already states the
- * new total once, so a second writer of one "N skills" there would leave the
- * others stale. This is why the pin of docs/skills.md is the command half of
- * "N skills and M slash commands" only. The two pins of
- * docs/skill-use-cases.md state the size of the spine, which equals the
- * total only in a repository where every skill is core, featured or tier 1.
+ * One pin states the total skill count in a file check-skill-count-prose
+ * also rewrites: "N skills and M slash commands" in docs/skills.md. That lint
+ * asks a file to state the total once, so with only the command half pinned a
+ * stale N in this sentence passed whenever another sentence of the file was
+ * right. The --write mode here runs first in `npm run fix:counts` and sets
+ * this one sentence. The --write of that lint then rewrites the old total in
+ * every other sentence of the file, whether or not one sentence already
+ * states the new total. The two pins of docs/skill-use-cases.md state the
+ * size of the spine, which equals the total only in a repository where every
+ * skill is core, featured or tier 1.
  *
  * The pin of README.md is inside an HTML tag, where that lint reads and
  * writes nothing, and its number is the capture's, which is the total only
@@ -139,9 +159,9 @@ const commandsWithoutSkill = (file) => ({
 export const PINS = [
     {
         file: SKILLS_DOC,
-        shape: "M slash commands",
-        candidates: /(?<![\w.,-])\d+ slash commands/g,
-        expected: (c) => `${c.commands} slash commands`,
+        shape: "N skills and M slash commands",
+        candidates: /(?<![\w.,-])\d+ skills and \d+ slash commands/g,
+        expected: (c) => `${c.skills} skills and ${c.commands} slash commands`,
     },
     commandsWithoutSkill(SKILLS_DOC),
     commandsWithoutSkill(COMMANDS_DOC),
@@ -375,13 +395,14 @@ function readDryRunSkills(repoRoot) {
 function inspect(repoRoot) {
     const catalog = loadCatalog(repoRoot);
     const keyProblems = [...validateSkills(catalog.skills, repoRoot), ...validateCommands(catalog.commands, repoRoot)];
+    const caseProblems = [];
     let routing = null;
     try {
         routing = runRoutingEval(repoRoot);
-        keyProblems.push(...routingProblems(routing));
+        caseProblems.push(...routingProblems(routing));
     }
     catch (error) {
-        keyProblems.push(`evals/cases: the routing eval could not run: ${error instanceof Error ? error.message : String(error)}`);
+        caseProblems.push(`evals/cases: the routing eval could not run: ${error instanceof Error ? error.message : String(error)}`);
     }
     const picture = readDryRunSkills(repoRoot);
     // With no number from the capture the pin of the picture is not planned: the capture is the problem, not the doc.
@@ -391,6 +412,7 @@ function inspect(repoRoot) {
         skillCount: catalog.skills.length,
         commandCount: catalog.commands.length,
         keyProblems,
+        caseProblems,
         captureProblems: picture.problems,
         docs: DOC_FILES.map((file) => planDoc(repoRoot, file, { catalog, routing }, counts, pins)),
         buildProblems: buildProblems(repoRoot, catalog),
@@ -405,15 +427,46 @@ function handProblems(inspection) {
  * doc for that reason alone, and the key problem already names what to fix.
  */
 function staleProblems(inspection) {
-    if (inspection.keyProblems.length > 0)
+    if (inspection.keyProblems.length + inspection.caseProblems.length > 0)
         return [];
     return inspection.docs.flatMap((doc) => doc.staleProblems);
+}
+/**
+ * The lines below the problems: what fixes the kinds of problem that were
+ * listed, and no other kind. The last line always ends with the command,
+ * because every fix by hand is followed by a run of it. --write refuses to
+ * run while a key, a case file, the capture, a marker pair or a count is
+ * wrong that way, so the last line then says the command repairs none of
+ * them and names it as the second step.
+ */
+function closingLines(inspection, byHand) {
+    const lines = [];
+    const notRepaired = [];
+    if (inspection.keyProblems.length > 0) {
+        lines.push("Fix: a frontmatter key named above is corrected by hand, in the skill or command file its line starts with.");
+        notRepaired.push("a frontmatter key");
+    }
+    if (inspection.caseProblems.length > 0) {
+        lines.push("Fix: a case file named above is written or corrected by hand. evals/README.md has the format.");
+        notRepaired.push("a case file");
+    }
+    if (inspection.captureProblems.length > 0)
+        notRepaired.push("the capture");
+    if (byHand.length > 0) {
+        lines.push("Fix: a missing doc or marker pair named above is put back by hand. The start marker goes on the line above the block and the end marker on the line below it. A count the doc does not state, or states with more than one stale value, is written by hand: put the expected string into that doc.");
+        notRepaired.push("a doc that lost a marker pair or a count phrase");
+    }
+    lines.push(notRepaired.length > 0
+        ? `npm run fix:counts does not repair ${notRepaired.join(" or ")}, and it writes nothing while one is wrong. Fix what is named above first, then write the blocks and counts with: npm run fix:counts`
+        : "A block, a count or a build output that differs from the skill and command files is written again by: npm run fix:counts");
+    return lines;
 }
 /** Every problem found under repoRoot, one line each. An empty list means the check passes. */
 export function checkGeneratedDocs(repoRoot) {
     const inspection = inspect(repoRoot);
     return [
         ...inspection.keyProblems,
+        ...inspection.caseProblems,
         ...inspection.captureProblems,
         ...handProblems(inspection),
         ...staleProblems(inspection),
@@ -432,7 +485,7 @@ export function checkGeneratedDocs(repoRoot) {
  */
 export function writeGeneratedDocs(repoRoot) {
     const inspection = inspect(repoRoot);
-    const problems = [...inspection.keyProblems, ...inspection.captureProblems, ...handProblems(inspection)];
+    const problems = [...inspection.keyProblems, ...inspection.caseProblems, ...inspection.captureProblems, ...handProblems(inspection)];
     if (problems.length > 0)
         return { written: [], problems };
     const written = [];
@@ -455,7 +508,14 @@ function main() {
     const inspection = inspect(repoRoot);
     const byHand = handProblems(inspection);
     const stale = staleProblems(inspection);
-    const problems = [...inspection.keyProblems, ...inspection.captureProblems, ...byHand, ...stale, ...inspection.buildProblems];
+    const problems = [
+        ...inspection.keyProblems,
+        ...inspection.caseProblems,
+        ...inspection.captureProblems,
+        ...byHand,
+        ...stale,
+        ...inspection.buildProblems,
+    ];
     if (problems.length === 0) {
         console.log(`OK generated-docs: ${inspection.skillCount} skills and ${inspection.commandCount} commands carry the text their rows print. The ${BLOCKS.length} generated blocks, the ${PINS.length} pinned counts and the ${BUILD_OUTPUTS.length} build outputs match them.`);
         process.exit(0);
@@ -465,16 +525,8 @@ function main() {
     for (const problem of problems)
         console.error(`  ${problem}`);
     console.error("");
-    if (inspection.keyProblems.length > 0) {
-        console.error("Fix: a frontmatter key or a case file named above is edited by hand in that file.");
-    }
-    if (byHand.length > 0) {
-        console.error("Fix: a missing doc or marker pair named above is put back by hand. The start marker goes on the line above the block and the end marker on the line below it. A count the doc does not state, or states with more than one stale value, is written by hand: put the expected string into that doc.");
-    }
-    // --write refuses to run while a key, a case file, the capture, a marker pair or a count is wrong that way, so the command is named as the second step then.
-    console.error(inspection.keyProblems.length + inspection.captureProblems.length + byHand.length > 0
-        ? "Once those are fixed, write the blocks and counts with: npm run fix:counts"
-        : "A block, a count or a build output that differs from the skill and command files is written again by: npm run fix:counts");
+    for (const line of closingLines(inspection, byHand))
+        console.error(line);
     process.exit(1);
 }
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {

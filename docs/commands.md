@@ -8,7 +8,7 @@ This page lists every Claude Code slash command and every command-line tool in t
 
 They are Claude Code commands: they ship in the plugin, and the npm installer writes 10 of them for Claude Code. Other agents get the skills, not these commands. The agents with no command files (Codex, GitHub Copilot CLI, Devin, Kiro, Goose and Amp) get the 11 commands without a same-name skill as skills. Each command's full name is `/continuous-improvement:<name>`. Type it when another plugin has a command with the same short name. "The 7 Laws" is the plugin's name for its research, plan, execute, verify, reflect, learn, iterate loop, written out in [SKILL.md](../SKILL.md).
 
-<!-- generated:command-list:start (written by npm run fix:counts from the skill and command files; edit the frontmatter, not this block) -->
+<!-- generated:command-list:start (written by npm run fix:counts from the command files; edit the frontmatter of a command file, not this block) -->
 ```
 Memory and lessons
 /continuous-improvement           Reflect on the session, analyze the log, show lesson status

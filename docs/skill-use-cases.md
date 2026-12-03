@@ -22,7 +22,7 @@ These **9 skills are the minimum set**: the repo's tier-1, the featured orchestr
 | `ship` | 1 | 1 + 3 + 4 | One fix to one pull request with quoted test evidence: written test-first in a separate worktree, or shipped in place when the fix is already on the branch. Watches CI to a result, and merges only when you asked for a merge or the repository's rules allow it | A bug must ship while the checkout holds unrelated work, or a fix is already written and needs a PR with evidence. You run it with `/ship` |
 | `model-forward` | 1 | all 7 | Standing stance: go *with* the model; skills are scaffolding that fades as the model internalizes them | Background posture — not a per-task action |
 
-<!-- generated:spine-unplaced:start (written by npm run fix:counts from the skill and command files; edit the frontmatter, not this block) -->
+<!-- generated:spine-unplaced:start (written by npm run fix:counts for each core, featured or tier-1 skill with no hand-written row above it in this section; write that row or edit the frontmatter of the skill file, not this block) -->
 Every core, featured and tier-1 skill has a row above.
 <!-- generated:spine-unplaced:end -->
 
@@ -119,7 +119,7 @@ No bundled skill covers this step since `ralph` was retired. For a PRD to work s
 |---|---|---|
 | `model-forward` | Never invoked per task — it is the background posture: go *with* the model, treat skills as scaffolding that fades as the model internalizes them | A concrete action; it frames *how* you use every other skill, it does not do work itself |
 
-<!-- generated:use-cases-unplaced:start (written by npm run fix:counts from the skill and command files; edit the frontmatter, not this block) -->
+<!-- generated:use-cases-unplaced:start (written by npm run fix:counts for each skill with no hand-written row above it in this section; write that row or edit the description in the skill file, not this block) -->
 Every bundled skill has a row above.
 <!-- generated:use-cases-unplaced:end -->
 

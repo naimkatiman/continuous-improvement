@@ -244,6 +244,71 @@ describe("catalog: validateSkills on a fixture", () => {
         // Backticked text that is not a path under hooks/, scripts/, bin/ or lib/ is not checked.
         assert.deepEqual(problemsFor({ "backed-by": ["backed-by: >-", "  The `ci_alpha` MCP tool, until `CI_ALPHA=block`. Needs `jq`"] }), []);
     });
+    it("checks a path that is one word of a backticked command", () => {
+        assertOneProblem(problemsFor({ "backed-by": ["backed-by: >-", "  Run `node bin/no-such.mjs --write` after an edit"] }), "backed-by", /`bin\/no-such\.mjs`/);
+        // The word may be quoted, and may start with ./
+        assertOneProblem(problemsFor({ "backed-by": ["backed-by: >-", '  Run `node "./hooks/missing.mjs" --check`'] }), "backed-by", /`hooks\/missing\.mjs`/);
+        assert.deepEqual(problemsFor({ "backed-by": ["backed-by: >-", "  Run `node hooks/alpha.mjs --check`, then `ls scripts/`"] }), []);
+        // A path the check cannot resolve is not checked: one behind a variable or a home folder, or with a brace.
+        assert.deepEqual(problemsFor({
+            "backed-by": ["backed-by: >-", "  `node ${CLAUDE_PLUGIN_ROOT}/bin/no-such.mjs`, `~/.claude/hooks/no-such.mjs` and `hooks/{a,b}.mjs`"],
+        }), []);
+    });
+    it("reports a glob in backed-by that matches no file, and accepts one that matches", () => {
+        const noMatch = problemsFor({ "backed-by": ["backed-by: >-", "  The helpers `scripts/no-such-*.sh`"] });
+        assertOneProblem(noMatch, "backed-by", /`scripts\/no-such-\*\.sh`/);
+        assert.match(noMatch[0], /matches no file/);
+        assertOneProblem(problemsFor({ "backed-by": ["backed-by: >-", "  `hooks/alph?.sh`"] }), "backed-by", /matches no file/);
+        // A glob with a trailing slash must match a directory, and hooks/ holds only a file.
+        assertOneProblem(problemsFor({ "backed-by": ["backed-by: >-", "  `hooks/al*/`"] }), "backed-by", /matches no directory/);
+        for (const glob of ["hooks/*.mjs", "hooks/alph?.mjs", "hooks/**/alpha.mjs", "hooks/alpha.*", "scripts/"]) {
+            assert.deepEqual(problemsFor({ "backed-by": ["backed-by: >-", `  The hooks \`${glob}\``] }), [], glob);
+        }
+        // One word of a command can be a glob too.
+        assertOneProblem(problemsFor({ "backed-by": ["backed-by: >-", "  Run `bash scripts/check-*.sh --all`"] }), "backed-by", /`scripts\/check-\*\.sh`/);
+    });
+    it("reports a key that is a near miss of a known key, and names the key it probably meant", () => {
+        const backedBy = "  `hooks/alpha.mjs` is off by default";
+        // An underscore for the hyphen, another letter case, one character too many.
+        for (const key of ["backed_by", "Backed-By", "backed-bye"]) {
+            const problems = problemsFor({ "backed-by": [`${key}: >-`, backedBy] });
+            assertOneProblem(problems, key, /`backed-by`/);
+        }
+        // A required key that is misspelt is also reported as missing: one character short, two swapped.
+        for (const [key, meant] of [["sumary", "summary"], ["dose", "does"]]) {
+            const lines = goodFrontmatter("alpha")[meant];
+            const problems = problemsFor({ [meant]: [`${key}: >-`, lines[1]] });
+            assert.equal(problems.length, 2, JSON.stringify(problems));
+            assertOneProblem(problems.filter((line) => line.includes(`\`${key}\``)), key, new RegExp(`\`${meant}\``));
+            assertOneProblem(problems.filter((line) => !line.includes(`\`${key}\``)), meant, /missing/);
+        }
+        // The flags that say who can invoke a skill are read by name too.
+        assertOneProblem(problemsFor({ flag: ["user_invocable: false"] }), "user_invocable", /`user-invocable`/);
+        assertOneProblem(problemsFor({ flag: ["Disable-Model-Invocation: true"] }), "Disable-Model-Invocation", /`disable-model-invocation`/);
+        assertOneProblem(problemsFor({ flag: ["teir: core"] }), "teir", /`tier`/);
+    });
+    it("accepts a key it does not know when it is no near miss of a known one", () => {
+        // Keys the live skill files carry, and keys other agents' loaders read.
+        for (const line of [
+            "origin: continuous-improvement",
+            'argument-hint: "[topic]"',
+            "user-invocable: false",
+            "disable-model-invocation: true",
+            "allowed-tools: Read, Grep",
+            "model: inherit",
+            "license: MIT",
+            "when_to_use: The thing needs doing",
+            "version: 1",
+            "context: fork",
+            "agent: general-purpose",
+            "paths: src/**",
+            "globs: src/**",
+            "alwaysApply: false",
+            "metadata: none",
+        ]) {
+            assert.deepEqual(problemsFor({ extra: [line] }), [], line);
+        }
+    });
     it("reports a description with no Use when sentence", () => {
         assertOneProblem(problemsFor({ description: ['description: "Has the agent do one thing. Guidance for Law 4 (Verify Before Reporting)."'] }), "description", /Use when/);
     });
@@ -492,6 +557,46 @@ describe("catalog: validateCommands on a fixture", () => {
     it("reports a law key that is not one digit from 1 to 7, or several joined by ' + '", () => {
         for (const law of ["8", "5+7", "5 + 8", "all", "5, 7"]) {
             assertOneProblem(commandProblemsFor({ law: [`law: "${law}"`] }), "law", /1 to 7/, COMMAND_FILE);
+        }
+    });
+    it("reports a law key that names one Law twice", () => {
+        for (const law of ["5 + 5", "2 + 7 + 2"]) {
+            const problems = commandProblemsFor({ law: [`law: "${law}"`] });
+            assertOneProblem(problems, "law", /twice/, COMMAND_FILE);
+            assert.ok(problems[0].includes(`"${law}"`), problems[0]);
+        }
+    });
+    it("asks for needs: clone when node takes flags before the path of the bin script", () => {
+        for (const body of [
+            "Run `node --no-warnings bin/alpha-report.mjs` first.",
+            "Run it:\n\n```bash\nnode --no-warnings --enable-source-maps bin/alpha-report.mjs --all\n```",
+            'Run `node --no-warnings "${CLAUDE_PLUGIN_ROOT}/bin/alpha-report.mjs"` first.',
+        ]) {
+            const problems = commandProblemsFor({}, body);
+            assertOneProblem(problems, "needs", /clone/, COMMAND_FILE);
+            assert.ok(problems[0].includes("bin/alpha-report.mjs"), problems[0]);
+            assert.deepEqual(commandProblemsFor({ needs: ["needs: clone"] }, body), [], body);
+            assert.deepEqual(commandProblemsFor({}, body, ["alpha-report.mjs"]), [], body);
+        }
+    });
+    it("reports a key that is a near miss of a known key, and names the key it probably meant", () => {
+        // An optional key that is misspelt is read by nothing, so the list and the matrix print as if it were absent.
+        assertOneProblem(commandProblemsFor({ needs: ["Needs: mcp"] }, "Call the `ci_alpha` tool."), "Needs", /`needs`/, COMMAND_FILE);
+        assertOneProblem(commandProblemsFor({ law: ['laws: "5"'] }), "laws", /`law`/, COMMAND_FILE);
+        assertOneProblem(commandProblemsFor({ hint: ['argument_hint: "[topic]"'] }), "argument_hint", /`argument-hint`/, COMMAND_FILE);
+        // A required key that is misspelt is also reported as missing.
+        for (const [lines, key, meant] of [
+            [["sumary: >-", "  Do one thing and print the result"], "sumary", "summary"],
+            [["grup: planning"], "grup", "group"],
+        ]) {
+            const problems = commandProblemsFor({ [meant]: [...lines] });
+            assert.equal(problems.length, 2, JSON.stringify(problems));
+            assertOneProblem(problems.filter((line) => line.includes(`\`${key}\``)), key, new RegExp(`\`${meant}\``), COMMAND_FILE);
+            assertOneProblem(problems.filter((line) => !line.includes(`\`${key}\``)), meant, /missing/, COMMAND_FILE);
+        }
+        // A key of another agent's loader, and a skill key that is no command key, are no near miss.
+        for (const line of ["allowed-tools: Read", "model: inherit", "tier: core", "origin: continuous-improvement"]) {
+            assert.deepEqual(commandProblemsFor({ extra: [line] }), [], line);
         }
     });
     it("reports every problem of every command, each on its own line", () => {
