@@ -1,7 +1,7 @@
 # Generated skill tables: adding a skill is two hand-written files and one command
 
 - Date: 2026-12-03
-- Status: built on `feat/generated-skill-tables`, based on `402f5a5`. The branch has 15 commits of its own, this one included (`git rev-list --count --first-parent 402f5a5..HEAD`): five planned, five repairs, one merge of `main`, two of round 2 and two of round 3. The merge brought in the two commits `main` had gained, so `git rev-list --count 402f5a5..HEAD` says 17. [The commits](#the-commits) lists them. Not pushed, no pull request.
+- Status: built on `feat/generated-skill-tables`, based on `402f5a5`. The branch has 17 commits of its own, this one included (`git rev-list --count --first-parent 402f5a5..HEAD`): five planned, five repairs, one merge of `main`, and two each of rounds 2, 3 and 4. The merge brought in the two commits `main` had gained, so `git rev-list --count 402f5a5..HEAD` says 19. [The commits](#the-commits) lists them. Not pushed, no pull request.
 - Contributor text: [CONTRIBUTING.md](../../CONTRIBUTING.md#evolution--adding-a-new-skill)
 
 ## Goal
@@ -24,10 +24,13 @@ This is the state at the head of the branch. The rounds that led to it are under
 
 **The rules on the keys.** Beside the form of each key (a `>-` block, no `|`, no second person, no relative link, the length limits, a "Use when" sentence that no full stop cuts short), the check fails on:
 
+- a `name` that is missing, is not the file name without `.md` (`continuous-improvement` for the root `SKILL.md`), or holds anything but lowercase letters, digits and single hyphens, or more than 64 characters. The rule holds for skill files and command files. The installer refuses a whole package for one such file, and the check reads the name with the installer's own reader, exported from `src/lib/skill-export.mts`. Two files cannot both carry one name, so a copied skill file that kept the other skill's name fails.
 - a key that is a near miss of a known key: another letter case, an underscore for the hyphen, or one slip (`backed_by`, `Needs`, `sumary`, `backed-bye`, `dose`). It names the file, the key and the key it probably meant. A key that is no near miss is left alone, because agents' loaders read keys of their own. The known keys are `SKILL_KEYS` and `COMMAND_KEYS` in `src/lib/catalog.mts`.
 - a path under `hooks/`, `scripts/`, `bin/` or `lib/` that `backed-by` names in backticks and that is not there. A path that is one word of a backticked command is read (`node bin/x.mjs --write`), and a glob must match at least one file.
 - a `law` key that is not digits from 1 to 7 joined by " + ", or that names one Law twice.
 - a command whose body runs `node bin/<script>.mjs`, with or without flags before the path, for a script the plugin bundle does not ship, and that does not say `needs: clone`.
+
+Two rules of a skill file are not read here: `tier` and the Law tag. `verify:skill-tiers` and `verify:skill-law-tag` check them inside `verify:all`. `npm run fix:counts` exits 0 and writes with either wrong, and CONTRIBUTING.md says so.
 
 **The blocks.** Eleven blocks sit between `generated:<id>` marker pairs. The start marker of each names what that block is written from and what a person edits to change it: the frontmatter of a skill or command file for most, a description or a case file for the routing numbers, a hand-written row or the skill file for the two blocks of the use-case guide.
 
@@ -44,7 +47,7 @@ This is the state at the head of the branch. The rounds that led to it are under
 
 **The fix:counts chain.** `npm run fix:counts` is: build, `check-generated-docs --write`, `check-skill-count --write`, `check-skill-count-prose --write`, `check-command-count --write`, `capture-readme-demos`, `render-readme-assets --write`, build. Its name did not change, and the three older writers run in the order they ran before.
 
-**The dry-run picture.** The command records the README's demo runs again and draws the pictures, each writing only the files that changed. The caption of the dry-run picture and its alt text in `README.md` take the skill count from the recorded line `would write N skills`. The renderer stops with an error when the recording holds no such line.
+**The dry-run picture.** The command records the README's demo runs again and draws the pictures, each writing only the files that changed. The caption of the dry-run picture and its alt text in `README.md` take the skill count from the recorded line `would write N skills`. The renderer stops with an error when the recording holds no such line. The capture step never writes an installer dry run that did not exit 0: it prints one `FAIL readme-demos` line with what the installer printed, leaves the recording as it was, and exits 1.
 
 **The chained lint.** `verify:skill-count-prose` runs `check-skill-count-prose` and then `check-generated-docs`. The `verify:all` chain has the same entries in the same order, and is still 20 invariants plus typecheck. The check also fails when `docs/skill-catalog.html` or the bundled skills README differs from its render.
 
@@ -57,6 +60,8 @@ This is the state at the head of the branch. The rounds that led to it are under
 - The last stderr line of `check-skill-count`, `check-skill-count-prose` and `check-command-count` still names `npm run fix:counts`, as their tests pin.
 
 **A failing routing prompt.** `check-generated-docs` writes the number of failing prompts into `evals/README.md` and compares it. It does not fail on one, so `npm run verify:all` passes with a line that says "1 prompt failing". This was decided in round 3 and left as it is: `npm run eval:routing` exits 1 on a failing prompt, and so does the test suite (`skill routing: this repository` in `test/skill-routing.test.mjs`), which CI runs on every pull request (the shard jobs of `.github/workflows/ci.yml`). Making the check fail would also stop `npm run fix:counts` at its second step while a description is still being settled. And the fixture the check's own tests are built on, set up about 50 times in `src/test/check-generated-docs.test.mts`, has two skills with one description and 4 failing prompts, so the rule would need a new fixture under every one of those tests. Step 2 of the contributor path now runs the full eval before the tables are written.
+
+**A rank-1 rate below the floor.** `npm run eval:routing` can fail with every prompt passing, because a prompt passes inside the top three and the floor counts first places. The run then says how many prompts the floor needs and lists every positive prompt whose skill is not first, with the skill that is. A new skill's prompts are added to the total, so a skill that is first on few of its own prompts lowers the rate.
 
 **The contributor text.** CONTRIBUTING.md has a four-step path for a skill, a three-step path for a slash command, the rules of the keys, the blocks and pins by file, and the list of what is still by hand.
 
@@ -80,11 +85,13 @@ From `git log --first-parent 402f5a5..HEAD`, oldest first.
 | `0241455` | round 2 | `fix:counts` records the README demos and draws the dry-run picture |
 | `5106d08` | round 2 | CONTRIBUTING.md, the changelog and this document follow round 2 |
 | `365066b` | round 3 | The check fails on a misspelt key, a missing path inside a command or a glob, a Law named twice and a stale total in one more sentence. Markers and closing lines name the real source and the real fix |
-| this commit | round 3 | CONTRIBUTING.md, the changelog, `evals/README.md` and this document follow round 3 |
+| `9490163` | round 3 | CONTRIBUTING.md, the changelog, `evals/README.md` and this document follow round 3 |
+| `f8329cc` | round 4 | A wrong `name` stops `fix:counts` before it writes, the capture step refuses a failed installer run, and the routing eval lists the prompts that are not first when only the floor fails |
+| this commit | round 4 | CONTRIBUTING.md, the changelog, `evals/README.md` and this document follow round 4 |
 
 ## Gates
 
-Run on 2026-12-03 in the worktree, on the tree that became `365066b`, before it was committed. The suite count at the start of the work was 5,162. It is 5,356 now: the work added 194 tests, 15 of them in round 3.
+Run on 2026-12-03 in the worktree, on the tree that became `f8329cc`, before it was committed. The suite count at the start of the work was 5,162. It is 5,365 now: the work added 203 tests, 9 of them in round 4.
 
 1. `npm run build` exits 0. Afterwards `git status --porcelain` lists only the files of the commit about to be made, and nothing once it is committed.
 2. `npm run verify:all` exits 0. Among its lines:
@@ -92,13 +99,48 @@ Run on 2026-12-03 in the worktree, on the tree that became `365066b`, before it 
    - `OK generated-docs: 22 skills and 26 commands carry the text their rows print. The 11 generated blocks, the 14 pinned counts and the 2 build outputs match them.`
    - `OK invariant-count: all 4 doc surface(s) state 20 invariants + typecheck, matching the verify:all chain.`
    - `OK docs-substrings: all 194 substring assertion(s) match their target files.`
-3. `npm test`: `tests 5356`, `pass 5336`, `fail 0`, `skipped 20`, on the first run.
-4. `node bin/check-test-count.mjs --actual-from <log>`: `OK test-count: all 3 claim(s) state 5356 tests, matching each other and the actual run.`
+3. `npm test`: `tests 5365`, `pass 5345`, `fail 0`, `skipped 20`, on the first run.
+4. `node bin/check-test-count.mjs --actual-from <log>`: `OK test-count: all 3 claim(s) state 5365 tests, matching each other and the actual run.`
 5. `npm run eval:routing`: `OK routing: every prompt reaches its skill.`
 
-The same five gates ran again on the tree of this commit, which changes docs only, with the same results.
+The same five gates ran again on the tree of this commit, which changes docs only: `tests 5365`, `pass 5345`, `fail 0`, `skipped 20` on the first run, and the other four as above.
 
 Also checked: `git diff 402f5a5 -- SKILL.md skills commands` holds no changed `description:` line.
+
+## Round 4: the checker findings
+
+Run on 2026-12-03. An independent checker followed the add-a-skill steps on `9490163` and reported one blocking item and four smaller ones. Each was first tried on a `git archive` copy of `9490163` (`node_modules` copied in, `git init` and one commit) with the checker's probe skill: `skills/hook-telemetry-review.md` (tier 2, a Law 4 tag, `backed-by` naming `bin/hook-stats.mjs`) and `evals/cases/hook-telemetry-review.json` (4 positive and 2 negative prompts). Every item reproduced. The code and its tests are commit `f8329cc`. The docs, this section among them, are the commit after it.
+
+| Item | At `9490163` | What changed | Test |
+|---|---|---|---|
+| A. A slip in `name` sends the one command into a dead end | Reproduced three ways: `name: hook-telemetry`, no `name` key, and a file and a name that are both `hook_telemetry_review`. Each time `npm run fix:counts` exited 1 after 27 `wrote` and `fixed` lines, had written the installer's failed dry run (exit 1, nothing on stdout) over `demo/captures/demos.json`, and ended in a stack trace of the renderer. With the name corrected it exited 1 twice more, at its second step, on the recording it had just written. For the underscore name the command the message names exited 0 with `OK readme-demos`, and the next `fix:counts` failed with the same line | `validateSkills` and `validateCommands` report a `name` that is missing, is not the file name, or holds a character the installer refuses, so the command stops at its second step with the file and the key, before any table, count or recording is written. `writeCapture` refuses a capture whose installer dry run did not exit 0 | `reports a name that is not the file name, and a file with no name`, `holds the core skill to the name the bundle ships it under`, `reports a file name the installer refuses, and accepts 64 characters, digits and single hyphens`, `takes a name line exactly when the installer takes it`, the same rule under `validateCommands`, `writes nothing and exits 1 when a skill's name is not its file name, and names the file and the key`, and `refuses to record an installer dry run that did not exit 0, says what the installer printed, and leaves the file as it was` |
+| B. A file that keeps another skill's `name` passes every check | Reproduced: with the skill written in and its `name` then set to `reconcile`, `npm run build`, `npm run verify:all`, `node bin/check-generated-docs.mjs` and `npm run eval:routing` all exited 0, and `docs/skill-catalog.html` and the bundled skills README named `reconcile` twice and the new skill never | The rule of item A: a name must be its file name, so two files cannot carry one name. `verify:all` now exits 1 there and names the file and the key | The tests of item A |
+| C. A run that fails only on the rank-1 floor names no prompt | Reproduced on the unchanged tree with `node bin/eval-routing.mjs --min-rank1 80`: exit 1, `FAIL routing: 0 failing prompt(s), 0 case file problem(s), 0 description pair(s) too similar, rank-1 rate below the floor.`, and no prompt quoted | Below the floor the runner now says how many prompts the floor needs and lists every positive prompt whose skill is not first, with the skill that is. Step 2 of CONTRIBUTING.md and a new section of `evals/README.md` say how to read the list | `lists every positive prompt whose skill is not first, with the skill that is, and says how many the floor needs` and `prints no such list at or above the floor, and rounds the number the floor needs up` |
+| D. Step 3 said every broken key stops the command | Reproduced: with `tier: "3"` and with no Law tag `fix:counts` exited 0 and wrote (25 and 28 lines), and `verify:all` then exited 1 in `verify:skill-tiers` and in `verify:skill-law-tag`, naming the file | CONTRIBUTING.md names the rules that stop the command and the two that only `verify:all` catches. The command is unchanged: see "Not done" below | Docs only |
+| E. The opening sentence put the picture file under `verify:all` | Reproduced: with the count in the caption of `assets/readme/demo-install-dry-run.svg` edited by hand, `verify:all` exited 0 and `node --test test/render-readme-assets.test.mjs` exited 1 | The opening of the section says what `verify:all` reads (the tables, the counts, the alt text) and what only `npm test` reads (the picture file and a fresh run of the installer). The changelog sentence that said the same was corrected | Docs only |
+| F. A skill tagged Law 6 leaves a hand-written sentence untrue | Reproduced: with the probe skill tagged Law 4 and Law 6, the Law 6 row of the matrix listed it, `verify:all` exited 0, and line 100 of `docs/skill-use-cases.md` still said no bundled skill covers the step | The sentence is named under "What is not automated" in CONTRIBUTING.md. It was not generated: see "Not done" below | Docs only |
+
+**The cause of A and B.** `validateSkills` in `src/lib/catalog.mts` had no rule for `name` (lines 448 to 522 at `9490163`), while `parseSkillSource` in `src/lib/skill-export.mts` (lines 197 to 204 there) refuses a skill whose `name` is not the name of its folder or holds an underscore, and the installer then exits 1 for the whole package. `writeCapture` in `src/bin/capture-readme-demos.mts` wrote whatever the run returned. Round 2 put the capture into `fix:counts` (`0241455`), so from that commit a wrong `name` replaced the good recording with a failed one. The note of round 2 that a broken capture "is a state no step of the add-a-skill path produces", kept under History as it was written, was wrong.
+
+**How the two halves fit.** The check reads the name with the installer's own reader: `frontmatterNameOf` and `isSkillName` are exported from `src/lib/skill-export.mts` and `parseSkillSource` uses them too. One test runs twelve `name` lines through both and asserts that the check accepts a line exactly when the installer does. The refusal in `writeCapture` is the backstop for a cause the check does not read. A command file with no `description` is one: the check passes it and the installer refuses it.
+
+**The same probes on the copy with the fix applied.**
+
+- `name: hook-telemetry`: `fix:counts` exit 1 with no `wrote` or `fixed` line and ``skills/hook-telemetry-review.md: `name` is "hook-telemetry". Write `name: hook-telemetry-review`.`` The recording was untouched. Two tracked files differed, both written by the build that runs first. With the name corrected the first `fix:counts` exited 0 with 29 lines, a second printed none, and `verify:all` exited 0.
+- No `name` key: exit 1 at the same step, `` `name` is missing. Write `name: hook-telemetry-review` ``.
+- `hook_telemetry_review`: exit 1 at the same step, `` `name` cannot be "hook_telemetry_review". A skill or command name is lowercase letters, digits and single hyphens, at most 64 characters. Rename the file``.
+- `name: reconcile` in a skill already written in: `verify:all` exit 1 and `node bin/check-generated-docs.mjs` exit 1, both with `` `name` is "reconcile"``.
+- A new command file with no `description`: the check passes it, the tables and counts are written (7 `wrote` and `fixed` lines), and the capture step then exits 1 with `FAIL readme-demos: demo/captures/demos.json was not written`, quoting the installer's `hook-stats: its frontmatter has no description.` The recording was unchanged. With the description added, `fix:counts` exited 0 and `verify:all` exited 0.
+- `node bin/eval-routing.mjs --min-rank1 80` on the unchanged tree: exit 1, `The floor needs 72 of the 89 positive prompts to rank their skill first, and 66 do.`, then 23 lines of the form `<skill> rank N, first is <other skill>: "<prompt>"`.
+- The whole path with the probe skill: `node bin/eval-routing.mjs --skill hook-telemetry-review` exit 0 with `positive 4/4, negative 2/2, rank-1 4/4`, `npm run eval:routing` exit 0, `npm run fix:counts` exit 0 with 29 `wrote` and `fixed` lines, `npm run verify:all` exit 0, `npm run eval:routing` exit 0 again, and five test files (`render-readme-assets`, `check-generated-docs`, `catalog`, `skill-routing`, `check-skill-count-prose`) with `tests 252`, `fail 0`. The change was 22 tracked files and three new paths. A second `fix:counts` printed no `wrote` and no `fixed` line. The full suite was not run on this copy. It ran on the worktree, under [Gates](#gates).
+- Then the skill was retired on the same copy, by deleting its two files and the bundle copy and running `npm run fix:counts` once: exit 0, `verify:all` exit 0, and no path differed from the commit of the copy.
+
+**Not done, with the reason.**
+
+- `fix:counts` still exits 0 with a wrong `tier` or no Law tag (item D). The checker asked for the text to say so, and it now does. Stopping the command there is a small change: `validateSkills` can call `normalizeTier` and `descriptionHasLawTag`, the predicates of the two lints. It was left out because three fixture descriptions of an existing test (`accepts a Use when sentence whose full stops and brackets do not cut it`) carry no Law tag and would have to change, and `verify:all` already fails on both and names the file.
+- The Law 6 sentence of `docs/skill-use-cases.md` is not generated (item F). A twelfth block would add a renderer, a marker pair and their tests for one sentence. The sentence is listed by name where a contributor reads what is by hand.
+- The picture file is still outside `verify:all` (item E). The chain could not gain an entry, and the suite, which CI runs on every pull request, fails on it.
+- The renderer still stops with a stack trace when a recording holds no `would write N skills` line. A wrong `name` no longer leads there. A recording edited or deleted by hand does, and the message names the command that records it.
 
 ## Round 3: the checker findings
 
@@ -289,7 +331,7 @@ For the owner. None of these is done in this work. CONTRIBUTING.md lists the sam
 1. **The two source files.** `skills/<name>.md` with its keys, and `evals/cases/<name>.json`. No lint checks that `summary`, `does` or `backed-by` say what the skill and the code do, or that a Law tag fits.
 2. **The words around the pictures.** The caption and the alt text of each README picture are hand-written. One number in them is read from the recording, the skill count of the dry-run picture. Any other number is corrected by hand.
 3. **The npm installer's command list.** `COMMAND_FILES` in `src/bin/install.mts` is by hand, and so are the sentences that say "10 commands" in `docs/commands.md`, `docs/claude-code.md` and the landing page.
-4. **Editorial tables.** `docs/skill-use-cases.md` (a generated row covers a new skill until someone writes one), the README job table, the habit tables in `docs/using-this-plugin.md` and the ported-skills table in `skills/README.md`.
+4. **Editorial tables.** `docs/skill-use-cases.md` (a generated row covers a new skill until someone writes one), the README job table, the habit tables in `docs/using-this-plugin.md` and the ported-skills table in `skills/README.md`. One sentence of `docs/skill-use-cases.md` follows a tag by hand: under "Iterate at scale (Law 6)" it says no bundled skill covers the step, which a skill tagged Law 6 makes untrue.
 5. **Rename and retirement.** There is no one command. CONTRIBUTING.md lists the files such a change touches. Retiring the probe skill in round 3 took the deletion of its two files and one `npm run fix:counts`, but that skill was named in no other file.
 6. **The "Cited by" cell in `scripts/README.md`** for a skill whose `backed-by` names a script. `verify:scripts-citation-drift` fails until it is written.
 7. **Numbers on the landing page.** The four version markers in `docs/landing/index.html` at a release, and the test count in its two spots when a change adds tests. `verify:landing-version` checks the markers, and CI checks the test count against the run.
@@ -307,7 +349,11 @@ Defects and loose ends found on the way and left alone, because they are outside
 - **Hard-coded skill names** in the bundle README text of `src/bin/generate-plugin-manifests.mts`. A retirement of one of them leaves stale text.
 - **Wording of two problem lines of `check-generated-docs`.** "the routing numbers differs" and "the rows for ... differs" put a singular verb after a plural subject. The marker wording and the Fix line for a case file, logged here before, were fixed in round 3.
 - **Context cost of the new keys.** The three keys are part of each skill file an agent loads. The added characters were not counted against a budget.
-- **A capture that is missing or broken stops `fix:counts` at its second step**, with the capture command named, though a later step of the same command would record it. No step of the add-a-skill path produces that state.
+- **A capture that is missing or broken stops `fix:counts` at its second step**, with the capture command named, though a later step of the same command would record it. Round 4 found that a wrong `name` produced that state, and closed that route. A recording deleted or edited by hand still stops the command there.
+- **`fix:counts` does not stop on a wrong `tier` or a missing Law tag.** `verify:all` fails on both and names the file. `validateSkills` could reuse `normalizeTier` and `descriptionHasLawTag` to stop the command first. Three fixture descriptions of one existing test would then need a Law tag.
+- **No check asks a command file for a `description`.** The installer refuses a command without one. Since round 4 the capture step of `fix:counts` then stops with the installer's own line, after the tables and counts are written.
+- **The Law 6 sentence of `docs/skill-use-cases.md`** is hand-written and no lint reads it. CONTRIBUTING.md names it.
+- **The picture files are outside `verify:all`.** A count edited by hand in the caption of the dry-run picture passes `verify:all` and fails `npm test`.
 - **The message of the capture test** still names the two picture commands. It is right, and `npm run fix:counts` is the shorter fix. The test was left as it is on purpose.
 - **`fix:counts` is about four seconds slower** since round 2, because the capture starts about 30 node processes on every run.
 - **The release checklist in CONTRIBUTING.md** (the short version) does not mention the capture step. `docs/RELEASING.md` does, and says `fix:counts` covers it.

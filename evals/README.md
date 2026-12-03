@@ -44,7 +44,7 @@ node bin/eval-routing.mjs --min-rank1 80      # the same run with a different ra
 
 `bin/eval-routing.mjs` is generated: run `npm run build` first if you changed anything under `src/`. A description edit needs no build, because the eval reads `skills/*.md` and the root `SKILL.md` directly.
 
-The same checks run in `npm test`, in `test/skill-routing.test.mjs`. `--skill` judges that one skill only and ignores the rank-1 floor. It cannot show that a changed description took a prompt from another skill, so run the full eval after any description edit.
+The same checks run in `npm test`, in `test/skill-routing.test.mjs`. `--skill` judges that one skill only and ignores the rank-1 floor. It cannot show that a changed description took a prompt from another skill, so run the full eval after any description edit. The full eval can fail on the floor alone, with every prompt passing: [When the rank-1 rate is below the floor](#when-the-rank-1-rate-is-below-the-floor) covers that case.
 
 ### Current numbers
 
@@ -93,6 +93,25 @@ Run `node bin/eval-routing.mjs --skill <name>` and read the top three for the fa
 | The prompt reads oddly, or really is another skill's job | The case is wrong. | The case file, and say why in the commit. Do not delete a realistic prompt because it fails. |
 
 A real defect in the stemmer or the tokenizer gets a unit test in `src/test/skill-routing.test.mts` first, then the fix.
+
+### When the rank-1 rate is below the floor
+
+The full run can end with `FAIL routing: 0 failing prompt(s)` and `rank-1 rate below the floor`. No prompt failed: each still has its skill inside `top_k`. Too few have it first. Under the `FAIL rank-1 rate` line the run says how many prompts the floor needs and how many are first now, then lists every positive prompt whose skill is not first, with the skill that is:
+
+```
+    <skill> rank 2, first is <other skill>: "<the prompt>"
+```
+
+The list holds every such prompt, also the ones that were not first before the change. To see what one edit did, read the list for the skill that was added or edited:
+
+| Where the skill's name is | What it means | What to change |
+|---|---|---|
+| After `first is` | Its description comes first on a prompt that belongs to another skill. | That description: it is broad. Say what the skill is not for without the other skill's trigger word, as in the second row of the table above. |
+| At the start of the line | One of its own prompts passes at rank 2 or 3. | That description: give it the words the prompt uses, where they are true of the skill, as in the first row of the table above. |
+
+A new skill adds its positive prompts to the total. The rate falls when the skill is first on few of its own prompts, or takes first place on another skill's prompt. To see which other skill lost a first place, compare the `rank-1` column of the summary with a run on the commit before the change.
+
+Do not lower `RANK1_RATE_FLOOR_PCT` to let a change through, and do not reword a realistic prompt only to gain a first place.
 
 Descriptions are loaded into every session, so keep the total length about the same when you edit one.
 
