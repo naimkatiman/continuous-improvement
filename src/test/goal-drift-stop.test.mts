@@ -49,14 +49,16 @@ function seedObservations(projectRoot: string, inputs: string[]): void {
   writeFileSync(join(dir, "observations.jsonl"), rows + "\n");
 }
 
-function runHook(mode: string): { status: number | null; stdout: string; stderr: string } {
+function runHook(mode: string, extra: Record<string, string> = {}): { status: number | null; stdout: string; stderr: string } {
   const env: NodeJS.ProcessEnv = { ...process.env };
+  delete env.CI_PLAN_TRAVEL;
   delete env.HOME;
   delete env.USERPROFILE;
   env.HOME = home;
   env.USERPROFILE = home;
   env.CLAUDE_PROJECT_DIR = project;
   env.CLAUDE_GOAL_DRIFT_GATE = mode;
+  Object.assign(env, extra);
   const result = spawnSync(process.execPath, [HOOK_PATH], {
     input: JSON.stringify({ transcript_path: transcriptPath }),
     env,
@@ -116,5 +118,79 @@ describe("goal-drift-stop hook", () => {
     const { status, stdout } = runHook("block");
     assert.equal(status, 0);
     assert.equal(stdout.trim(), "", "on-goal work must not be blocked");
+  });
+
+  // The plan of a branch lives in .plans/<branch>/ (lib/plan-paths.mjs). The
+  // hook reads .git/HEAD for the branch, so a HEAD file is the whole fixture.
+  describe("a plan that travels with its branch", () => {
+    const OFF_GOAL = ["src/marketing/banner.ts", "src/dashboard/widget.ts", "docs/roadmap.md"];
+    const ON_GOAL = ["src/auth/oauth-login.ts", "src/auth/session.ts", "src/auth/jwt.ts"];
+    const BILLING_PLAN = [
+      "# Task Plan",
+      "",
+      "## Goal",
+      "Move invoice export to the billing queue.",
+      "",
+      "## Goal Keywords",
+      "invoice, billing, queue, export",
+      "",
+    ].join("\n");
+
+    function onBranch(branch: string): void {
+      mkdirSync(join(project, ".git"), { recursive: true });
+      writeFileSync(join(project, ".git", "HEAD"), `ref: refs/heads/${branch}\n`);
+    }
+
+    function planIn(folder: string, plan: string): void {
+      mkdirSync(join(project, ".plans", folder), { recursive: true });
+      writeFileSync(join(project, ".plans", folder, "task_plan.md"), plan);
+    }
+
+    it("reads the plan in the folder of the current branch", () => {
+      rmSync(join(project, "task_plan.md"));
+      onBranch("feat/oauth-login");
+      planIn("feat-oauth-login", GOAL_PLAN);
+      seedObservations(project, OFF_GOAL);
+      const decision = JSON.parse(runHook("block").stdout.trim());
+      assert.equal(decision.decision, "block");
+      assert.match(decision.reason, /DRIFT/i);
+    });
+
+    it("reads it before a plan in the root, so a finished plan left in the root is not the goal", () => {
+      // The root plan is about OAuth and the log is all OAuth work: scored
+      // against the root plan this turn is on goal. The branch's plan is about
+      // billing, so the same log has drifted.
+      onBranch("feat/billing-queue");
+      planIn("feat-billing-queue", BILLING_PLAN);
+      seedObservations(project, ON_GOAL);
+      const decision = JSON.parse(runHook("block").stdout.trim());
+      assert.equal(decision.decision, "block");
+    });
+
+    it("still reads a plan in the root when the branch has no folder", () => {
+      onBranch("feat/oauth-login");
+      seedObservations(project, OFF_GOAL);
+      const decision = JSON.parse(runHook("block").stdout.trim());
+      assert.equal(decision.decision, "block");
+    });
+
+    it("does not read the folder of another branch", () => {
+      rmSync(join(project, "task_plan.md"));
+      onBranch("feat/oauth-login");
+      planIn("feat-billing-queue", GOAL_PLAN);
+      seedObservations(project, OFF_GOAL);
+      const { status, stdout } = runHook("block");
+      assert.equal(status, 0);
+      assert.equal(stdout.trim(), "", "with no goal for this branch there is nothing to drift from");
+    });
+
+    it("reads only the root with CI_PLAN_TRAVEL=off", () => {
+      onBranch("feat/billing-queue");
+      planIn("feat-billing-queue", BILLING_PLAN);
+      seedObservations(project, ON_GOAL);
+      const { status, stdout } = runHook("block", { CI_PLAN_TRAVEL: "off" });
+      assert.equal(status, 0);
+      assert.equal(stdout.trim(), "", "the root plan is about OAuth, and the log is OAuth work");
+    });
   });
 });

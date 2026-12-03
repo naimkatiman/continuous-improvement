@@ -12,7 +12,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { PACKAGE_NAME, VERSION, getToolDefinitions, isPluginMode, } from "../lib/plugin-metadata.mjs";
@@ -21,6 +21,7 @@ import { flatten, parseYamlInstinct } from "../lib/instinct-yaml.mjs";
 import { buildIndex, formatRecallHits, parseSince, query as queryRecall, } from "../lib/recall-index.mjs";
 import { draftFromCandidate, draftFromWorkflowRun, extractTrajectories, findCandidates, formatCandidates, serializeDraft, workflowRunFromObservations, } from "../lib/skill-distill.mjs";
 import { mcpRootsPayload, resolveInstinctsRoot, resolveProjectRoot, resolveWorkspaceDir } from "../lib/agent-paths.mjs";
+import { PLANS_DIR, PLAN_FILES, currentBranch, goalFileCandidates, otherPlanFolders, planReadDir, planWriteDir, } from "../lib/plan-paths.mjs";
 import { MAX_CLEARED_FILES, canonicalizeFileKey, clearFiles, hashProjectRoot, projectYamlFiles, resolveSessionDir, } from "../lib/gateguard-state.mjs";
 function getHomeDir() {
     return process.env.HOME || process.env.USERPROFILE || homedir();
@@ -116,11 +117,10 @@ const GLOBAL_DIR = join(INSTINCTS_DIR, "global");
 const PACKS_DIR = join(REPO_ROOT, "instinct-packs");
 const PLANNING_TEMPLATES_DIR = join(REPO_ROOT, "templates", "planning-with-files");
 const DEFAULT_PLANNING_PHASES = ["Research", "Plan", "Execute", "Verify", "Reflect"];
-const PLANNING_FILES = {
-    taskPlan: "task_plan.md",
-    findings: "findings.md",
-    progress: "progress.md",
-};
+const PLANNING_FILES = PLAN_FILES;
+// The first words of the rule every planning template states. ci_plan_status
+// leaves a line that holds them out when it decides whether a file has notes.
+const NEVER_WRITTEN_MARK = "Never write a secret";
 const args = process.argv.slice(2);
 const modeIndex = args.indexOf("--mode");
 const requestedMode = args[modeIndex + 1];
@@ -338,6 +338,8 @@ function formatPhaseChecklist(phases) {
 function renderTaskPlan(goal, phases) {
     const fallback = `# Task Plan
 
+> Never write a secret, token, password, key or environment value here, nor customer or personal data, nor full command output.
+
 ## Goal
 {{goal}}
 
@@ -370,6 +372,8 @@ function renderTaskPlan(goal, phases) {
 function renderFindings() {
     const fallback = `# Findings
 
+> Never write a secret, token, password, key or environment value here, nor customer or personal data, nor full command output.
+
 ## Research Notes
 - Created on {{date}}.
 - Record source links, code references, and synthesized findings here.
@@ -384,6 +388,8 @@ function renderFindings() {
 function renderProgress() {
     const fallback = `# Progress
 
+> Never write a secret, token, password, key or environment value here, nor customer or personal data, nor full command output. Record the command and one line of outcome.
+
 ## Session Log
 - {{date}}: Initialized planning files.
 
@@ -393,6 +399,12 @@ function renderProgress() {
     let template = readPlanningTemplate(PLANNING_FILES.progress, fallback);
     template = replaceTemplateToken(template, "date", getToday());
     return template.endsWith("\n") ? template : `${template}\n`;
+}
+// The line that says which folder under the root holds the plan, when it is
+// not the root itself: the folder with forward slashes, and its branch.
+function planFolderLine(workspaceRoot, planDir) {
+    const folder = relative(workspaceRoot, planDir).split("\\").join("/");
+    return `**Plan folder:** ${folder} (branch ${currentBranch(workspaceRoot) ?? "unknown"})`;
 }
 function writePlanningFile(filePath, content, force) {
     const alreadyExists = existsSync(filePath);
@@ -723,13 +735,20 @@ function handleTool(name, params) {
             const phases = normalizePhases(params.phases);
             const force = getBoolean(params.force, false);
             const workspaceRoot = workspaceRootOf(project);
-            const taskPlanStatus = writePlanningFile(join(workspaceRoot, PLANNING_FILES.taskPlan), renderTaskPlan(goal, phases), force);
-            const findingsStatus = writePlanningFile(join(workspaceRoot, PLANNING_FILES.findings), renderFindings(), force);
-            const progressStatus = writePlanningFile(join(workspaceRoot, PLANNING_FILES.progress), renderProgress(), force);
+            // The folder of the current branch, or the root with no branch to name
+            // one after and with CI_PLAN_TRAVEL=off (lib/plan-paths.mjs).
+            const planDir = planWriteDir(workspaceRoot);
+            const travels = planDir !== workspaceRoot;
+            if (travels)
+                mkdirSync(planDir, { recursive: true });
+            const taskPlanStatus = writePlanningFile(join(planDir, PLANNING_FILES.taskPlan), renderTaskPlan(goal, phases), force);
+            const findingsStatus = writePlanningFile(join(planDir, PLANNING_FILES.findings), renderFindings(), force);
+            const progressStatus = writePlanningFile(join(planDir, PLANNING_FILES.progress), renderProgress(), force);
             return text([
                 "## Planning-With-Files Initialized",
                 "",
                 `**Project root:** ${workspaceRoot}`,
+                ...(travels ? [planFolderLine(workspaceRoot, planDir)] : []),
                 `**Goal:** ${goal}`,
                 `**Force overwrite:** ${force ? "yes" : "no"}`,
                 "",
@@ -740,6 +759,12 @@ function handleTool(name, params) {
                 "",
                 "**Phases:**",
                 ...phases.map((phase) => `- [ ] ${phase}`),
+                ...(travels
+                    ? [
+                        "",
+                        "Commit these files with the work they describe, unless this project's rules say the agent does not commit: then say where they are and leave the commit to the user. Remove the folder in the branch's last commit before it merges.",
+                    ]
+                    : []),
             ].join("\n"));
         }
         case "ci_plan_status": {
@@ -748,14 +773,20 @@ function handleTool(name, params) {
             }
             const workspaceRoot = workspaceRootOf(project);
             const includeContents = getBoolean(params.include_contents, false);
-            const taskPlanPath = join(workspaceRoot, PLANNING_FILES.taskPlan);
-            const findingsPath = join(workspaceRoot, PLANNING_FILES.findings);
-            const progressPath = join(workspaceRoot, PLANNING_FILES.progress);
+            // The folder of the current branch once it holds a planning file, else
+            // the root, where a plan from before the folders existed still is.
+            const planDir = planReadDir(workspaceRoot);
+            const others = otherPlanFolders(workspaceRoot);
+            const othersNote = `Folders of other branches under ${PLANS_DIR}/ are not read: ${others.join(", ")}.`;
+            const taskPlanPath = join(planDir, PLANNING_FILES.taskPlan);
+            const findingsPath = join(planDir, PLANNING_FILES.findings);
+            const progressPath = join(planDir, PLANNING_FILES.progress);
             const taskPlanExists = existsSync(taskPlanPath);
             const findingsExists = existsSync(findingsPath);
             const progressExists = existsSync(progressPath);
             if (!taskPlanExists && !findingsExists && !progressExists) {
-                return text(`No planning files found in ${workspaceRoot}. Run ci_plan_init or /planning-with-files to create ${PLANNING_FILES.taskPlan}, ${PLANNING_FILES.findings}, and ${PLANNING_FILES.progress}.`);
+                return text(`No planning files found in ${workspaceRoot}. Run ci_plan_init or /planning-with-files to create ${PLANNING_FILES.taskPlan}, ${PLANNING_FILES.findings}, and ${PLANNING_FILES.progress}.` +
+                    (others.length > 0 ? ` ${othersNote}` : ""));
             }
             const taskPlanContent = taskPlanExists ? readFileSync(taskPlanPath, "utf8") : "";
             const findingsContent = findingsExists ? readFileSync(findingsPath, "utf8") : "";
@@ -765,6 +796,7 @@ function handleTool(name, params) {
                 : { status: "No task plan yet", checkedPhases: [], uncheckedPhases: [] };
             const findingsState = findingsExists
                 ? hasMeaningfulContent(findingsContent, [
+                    NEVER_WRITTEN_MARK,
                     "Created on",
                     "Record source links, code references, and synthesized findings here.",
                     "Add links and short summaries here.",
@@ -774,6 +806,7 @@ function handleTool(name, params) {
                 : "missing";
             const progressState = progressExists
                 ? hasMeaningfulContent(progressContent, [
+                    NEVER_WRITTEN_MARK,
                     "Initialized planning files.",
                     "Record commands, tests, outputs, and checkpoints here.",
                 ])
@@ -784,6 +817,8 @@ function handleTool(name, params) {
                 "## Planning-With-Files Status",
                 "",
                 `**Project root:** ${workspaceRoot}`,
+                ...(planDir !== workspaceRoot ? [planFolderLine(workspaceRoot, planDir)] : []),
+                ...(others.length > 0 ? [othersNote] : []),
                 "",
                 "**Files:**",
                 `- ${PLANNING_FILES.taskPlan}: ${taskPlanExists ? "present" : "missing"}`,
@@ -823,7 +858,9 @@ function handleTool(name, params) {
             const candidates = explicit
                 ? [explicit]
                 : [
-                    join(workspaceRoot, PLANNING_FILES.taskPlan),
+                    // The same order the goal-drift hook reads: the plan of the
+                    // current branch, then the one in the root.
+                    ...goalFileCandidates(workspaceRoot),
                     join(INSTINCTS_DIR, project.hash, "goal.md"),
                 ];
             let goalContent = "";

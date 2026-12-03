@@ -42,7 +42,7 @@
     },
     {
       "name": "ci_plan_init",
-      "what": "Create project-root planning files for persistent task memory"
+      "what": "Create planning files for persistent task memory, in the current branch's folder"
     },
     {
       "name": "ci_plan_status",

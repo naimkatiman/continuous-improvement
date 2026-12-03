@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // goal-drift-stop.mts — Stop hook that scores the turn's activity against the
-// stated goal (task_plan.md ## Goal) and, when the session has DRIFTed on a
+// stated goal (task_plan.md ## Goal: the plan in the current branch's folder,
+// else the one in the project root, lib/plan-paths.mjs) and, when the session has DRIFTed on a
 // substantive wrap-up, warns or (opt-in) blocks the close. This is the runtime
 // arm of goal-monitor: it auto-fires the drift check at the Stop phase boundary
 // instead of waiting for someone to run /goal-check.
@@ -29,6 +30,7 @@ import { evaluateGoalDrift, type GoalDriftMode } from "../lib/goal-drift-gate.mj
 import type { GoalObservation } from "../lib/goal-state.mjs";
 import { hashProjectRoot } from "../lib/gateguard-state.mjs";
 import { emit, encode, hookAgent, normalizeEvent, readStdin, settleHook, skipsStopGate, type Decision } from "../lib/hook-io.mjs";
+import { goalFileCandidates } from "../lib/plan-paths.mjs";
 import { resolveHomeDir } from "../lib/resolve-home-dir.mjs";
 
 const EVENT = "Stop";
@@ -58,7 +60,7 @@ function projectHash(root: string): string {
 }
 
 function readGoalMarkdown(projectRoot: string, instinctsProjectDir: string): string {
-  const candidates = [join(projectRoot, "task_plan.md"), join(instinctsProjectDir, "goal.md")];
+  const candidates = [...goalFileCandidates(projectRoot), join(instinctsProjectDir, "goal.md")];
   for (const file of candidates) {
     try {
       if (existsSync(file)) return readFileSync(file, "utf8");
