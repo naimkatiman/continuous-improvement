@@ -16,9 +16,20 @@
  * between the demo-force-push markers in docs/landing/index.html is written
  * from the capture here, under the same rule.
  *
+ * The dry-run picture shows the installer's line "would write N skills". Its
+ * caption states N, and so does its alt text in README.md. Both are written
+ * from that line of the capture (dryRunSkillCount), so a new skill moves the
+ * card, the caption and the alt text together once the capture is recorded
+ * again. bin/check-generated-docs.mjs reads the same number for its pin of
+ * README.md, which `npm run verify:all` checks.
+ *
+ * `--write` writes only the files that changed and prints one `wrote <file>`
+ * line for each: `npm run fix:counts` runs it every time, after
+ * bin/capture-readme-demos.mjs.
+ *
  * Usage:
- *   node bin/render-readme-assets.mjs            # exit 1 when a committed image or the landing panel differs
- *   node bin/render-readme-assets.mjs --write    # redraw every image and the landing panel
+ *   node bin/render-readme-assets.mjs            # exit 1 when a committed image, the landing panel or the alt-text count differs
+ *   node bin/render-readme-assets.mjs --write    # redraw what differs: the images, the landing panel, the count in the alt text
  *
  * GitHub and npm load these files by relative path from the default branch, so
  * an image must be merged before the release that references it.
@@ -31,6 +42,7 @@ import { pathToFileURL } from "node:url";
 
 import { CAPTURE_FILE, type Capture, type Demo, type Step } from "./capture-readme-demos.mjs";
 import { spliceBlock } from "./check-agent-matrix.mjs";
+import { rewritePin } from "../lib/count-pins.mjs";
 import { LOOP_STAGES, PILLARS, type LoopMark, type LoopStage, markCounts } from "../lib/loop-stages.mjs";
 import { IMAGE_WIDTH, PAD, type Span, arrow, charsFit, rect, richText, svgDocument, text, wrap, wrapRanges } from "../lib/readme-svg.mjs";
 
@@ -38,6 +50,7 @@ export const ASSET_DIR = "assets/readme";
 export const LANDING_PAGE = "docs/landing/index.html";
 export const LANDING_DEMO_START = "<!-- demo-force-push:start -->";
 export const LANDING_DEMO_END = "<!-- demo-force-push:end -->";
+export const README_FILE = "README.md";
 
 type Tone = "tx" | "mute" | "deny" | "ok" | "accent" | "warn";
 
@@ -295,11 +308,40 @@ function forcePushCard(capture: Capture): Asset {
   };
 }
 
+/** The words that state how many skills the dry-run picture shows, wherever a file states them: one match is the whole string. */
+export const DRY_RUN_COUNT = /(?<![\w.,-])\d+ skills it would write/g;
+
+/** Those words for a count: the caption of the picture and its alt text in README.md both hold this string. */
+export function dryRunCountText(skills: number): string {
+  return `${skills} skills it would write`;
+}
+
+/**
+ * How many skills the captured dry run of the installer says it would write:
+ * the N of its line "would write N skills". Null when the capture holds no
+ * such line, whatever else it holds.
+ */
+export function findDryRunSkillCount(capture: Capture): number | null {
+  const demos = (capture as Partial<Capture> | null)?.demos;
+  const step = Array.isArray(demos) ? demos.find((demo) => demo?.id === "install-dry-run")?.steps?.find((s) => s?.label === "dry run") : undefined;
+  const match = /would write (\d+) skills\b/.exec(typeof step?.stdout === "string" ? step.stdout : "");
+  return match ? Number(match[1]) : null;
+}
+
+/** That count, for drawing. Throws when the capture holds no such line, so the picture never states a number nobody ran. */
+export function dryRunSkillCount(capture: Capture): number {
+  const skills = findDryRunSkillCount(capture);
+  if (skills === null) {
+    throw new Error(`the install-dry-run demo in ${CAPTURE_FILE} prints no "would write N skills" line; run \`npm run build && node bin/capture-readme-demos.mjs\``);
+  }
+  return skills;
+}
+
 function installCard(capture: Capture): Asset {
   const demo = demoById(capture, "install-dry-run");
   const step = stepOf(demo, "dry run");
   const lines = step.stdout.split("\n").filter((l) => l.trim() !== "");
-  return card(`${ASSET_DIR}/demo-install-dry-run.svg`, demo, "What --dry-run prints for Gemini CLI", "The installer's dry run for --target gemini --hooks, run through npx: the runtime copy, settings.json, GEMINI.md and 22 skills it would write, two notes on Gemini CLI, and nothing written.", [
+  return card(`${ASSET_DIR}/demo-install-dry-run.svg`, demo, "What --dry-run prints for Gemini CLI", `The installer's dry run for --target gemini --hooks, run through npx: the runtime copy, settings.json, GEMINI.md and ${dryRunCountText(dryRunSkillCount(capture))}, two notes on Gemini CLI, and nothing written.`, [
     { lines: [out(step.run, "tx", { prefix: "$ ", bold: true })] },
     { lines: lines.map((l) => out(l, l.includes("would") ? "tx" : l.startsWith("Dry run") ? "ok" : "mute")) },
     { lines: [label("Files in the project afterwards:", "mute"), out((step.files ?? []).join(", "), "ok")] },
@@ -679,36 +721,65 @@ function landingWithDemo(repoRoot: string, capture: Capture): string | null {
   return page === null ? null : spliceBlock(page, renderLandingForcePush(capture), LANDING_DEMO_START, LANDING_DEMO_END);
 }
 
-/** Images, and the landing page for its cross-agent panel, whose committed file is missing or differs from what the capture draws now. */
+/**
+ * README.md with the count in the alt text of the dry-run picture set to the
+ * capture's. Null when the README is missing, does not state the count, or
+ * states two different stale counts: a person writes the string in then, as
+ * for any pinned count (lib/count-pins.mjs).
+ */
+function readmeWithDryRunCount(repoRoot: string, capture: Capture): string | null {
+  const readme = readText(repoRoot, README_FILE);
+  if (readme === null) return null;
+  const expected = dryRunCountText(dryRunSkillCount(capture));
+  const stated = [...readme.matchAll(DRY_RUN_COUNT)].map((match) => match[0]);
+  if (stated.length === 0) return null;
+  if (stated.every((text) => text === expected)) return readme;
+  const rewritten = rewritePin(readme, expected, DRY_RUN_COUNT);
+  return rewritten.from === null ? null : rewritten.content;
+}
+
+/**
+ * Images, the landing page for its cross-agent panel, and the README for the
+ * count in the alt text of the dry-run picture, whose committed file is
+ * missing or differs from what the capture draws now.
+ */
 export function staleAssets(repoRoot: string): string[] {
   const capture = readCapture(repoRoot);
-  const images = renderReadmeAssets(capture).flatMap((asset) => (readText(repoRoot, asset.file) === asset.svg ? [] : [asset.file]));
+  const stale = renderReadmeAssets(capture).flatMap((asset) => (readText(repoRoot, asset.file) === asset.svg ? [] : [asset.file]));
   const page = landingWithDemo(repoRoot, capture);
-  return page !== null && page === readText(repoRoot, LANDING_PAGE) ? images : [...images, LANDING_PAGE];
+  if (page === null || page !== readText(repoRoot, LANDING_PAGE)) stale.push(LANDING_PAGE);
+  const readme = readmeWithDryRunCount(repoRoot, capture);
+  if (readme === null || readme !== readText(repoRoot, README_FILE)) stale.push(README_FILE);
+  return stale;
 }
 
 function main(): void {
   const args = argv.slice(2);
   const repoRoot = args.find((arg) => !arg.startsWith("--")) ?? cwd();
-  if (args.includes("--write")) {
+  const write = args.includes("--write");
+  if (write) {
     const capture = readCapture(repoRoot);
-    for (const asset of renderReadmeAssets(capture)) {
-      mkdirSync(dirname(join(repoRoot, asset.file)), { recursive: true });
-      writeFileSync(join(repoRoot, asset.file), asset.svg);
-      console.log(`wrote ${asset.file}`);
-    }
-    const page = landingWithDemo(repoRoot, capture);
-    if (page !== null) {
-      writeFileSync(join(repoRoot, LANDING_PAGE), page);
-      console.log(`wrote ${LANDING_PAGE}`);
-    }
+    // A file that already holds what the capture draws is left alone and not named.
+    const writeChanged = (file: string, next: string | null): void => {
+      if (next === null || next === readText(repoRoot, file)) return;
+      mkdirSync(dirname(join(repoRoot, file)), { recursive: true });
+      writeFileSync(join(repoRoot, file), next);
+      console.log(`wrote ${file}`);
+    };
+    for (const asset of renderReadmeAssets(capture)) writeChanged(asset.file, asset.svg);
+    writeChanged(LANDING_PAGE, landingWithDemo(repoRoot, capture));
+    writeChanged(README_FILE, readmeWithDryRunCount(repoRoot, capture));
   }
   const stale = staleAssets(repoRoot);
   if (stale.length === 0) {
-    console.log(`OK readme-assets: every image under ${ASSET_DIR}/, and the cross-agent panel in ${LANDING_PAGE}, match what ${CAPTURE_FILE} draws.`);
+    console.log(`OK readme-assets: every image under ${ASSET_DIR}/, the cross-agent panel in ${LANDING_PAGE} and the count in the alt text of the dry-run picture in ${README_FILE} match what ${CAPTURE_FILE} draws.`);
     exit(0);
   }
   console.error(`FAIL readme-assets: ${stale.join(", ")} differ; run \`node bin/render-readme-assets.mjs --write\`.`);
+  // --write cannot place a count the README does not state, or states with two different stale values.
+  if (write && stale.includes(README_FILE)) {
+    console.error(`${README_FILE} must state "${dryRunCountText(dryRunSkillCount(readCapture(repoRoot)))}" in the alt text of the dry-run picture, and no other count in those words. Write it in by hand.`);
+  }
   exit(1);
 }
 

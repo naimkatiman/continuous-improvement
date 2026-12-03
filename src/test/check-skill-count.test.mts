@@ -327,6 +327,21 @@ describe("fix:counts — the npm script", () => {
     }
   });
 
+  // The dry-run picture shows how many skills the installer would write, so a
+  // new skill changes it. The capture runs the built code, and the count
+  // writers have by then rewritten the sentences beside the picture.
+  it("records the demos and draws the pictures after the count writers, and before the last build", () => {
+    const steps = (scripts["fix:counts"] ?? "").split(" && ");
+    const capture = steps.indexOf("node bin/capture-readme-demos.mjs");
+    assert.ok(capture > 0, "fix:counts does not run bin/capture-readme-demos.mjs");
+    assert.equal(steps[capture + 1], "node bin/render-readme-assets.mjs --write", "the pictures are drawn directly after the capture");
+    assert.equal(capture + 2, steps.length - 1, "only the last build follows the pictures");
+    for (const writer of ["check-generated-docs.mjs", "check-skill-count.mjs", "check-skill-count-prose.mjs", "check-command-count.mjs"]) {
+      const at = steps.indexOf(`node bin/${writer} --write`);
+      assert.ok(at > 0 && at < capture, `${writer} --write runs before the capture`);
+    }
+  });
+
   it("is not part of verify:all", () => {
     assert.doesNotMatch(scripts["verify:all"], /fix:counts/);
   });

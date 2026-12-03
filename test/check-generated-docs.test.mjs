@@ -27,6 +27,9 @@ const USE_CASES_DOC = "docs/skill-use-cases.md";
 const USING_DOC = "docs/using-this-plugin.md";
 const CLAUDE_DOC = "docs/claude-code.md";
 const LANDING_DOC = "docs/landing/index.html";
+const README_DOC = "README.md";
+/** The recorded runs the README pictures are drawn from. The pin of README.md is read from it. */
+const CAPTURE_FILE = "demo/captures/demos.json";
 /** The two files `npm run build` writes whole, which the check compares and --write leaves alone. */
 const CATALOG_PAGE = "docs/skill-catalog.html";
 const BUNDLE_README = "plugins/continuous-improvement/skills/README.md";
@@ -50,7 +53,8 @@ const aboutChars = (chars) => (Math.round(chars / 100) * 100).toLocaleString("en
  * Every pinned count, written out here so a reworded pin in the code fails a
  * test: the doc, and the whole string it states for the counts given. The pin
  * of docs/skills.md is the command half of "N skills and M slash commands":
- * check-skill-count-prose owns every "N skills" of that file.
+ * check-skill-count-prose owns every "N skills" of that file. The pin of
+ * README.md is the one count that comes from the capture, not the catalog.
  */
 const PIN_TEXTS = {
     [SKILLS_DOC]: [
@@ -71,6 +75,7 @@ const PIN_TEXTS = {
         (c) => `${c.skills} skills, ${c.commands} commands, ${c.agents} agents`,
         (c) => `listing:</b> ${c.names} names`,
     ],
+    [README_DOC]: [(c) => `${c.dryRunSkills} skills it would write`],
 };
 const PIN_COUNT = Object.values(PIN_TEXTS).reduce((sum, texts) => sum + texts.length, 0);
 /** Every doc the check reads a block or a pinned count in: the docs with a block first. */
@@ -94,6 +99,7 @@ const FIXTURE_COUNTS = {
     spine: 1,
     agents: 1,
     listingChars: "continuous-improvement".length + "alpha".length + 2 * DESCRIPTION.length + "beta".length + COMMAND_DESCRIPTION.length,
+    dryRunSkills: 2,
 };
 function skillText(name, tier, keys) {
     return [
@@ -150,6 +156,15 @@ function caseFileText(skill, owner) {
         negative: [1, 2].map((n) => ({ prompt: `leave the ${skill} thing alone, request ${n}`, owner })),
     }, null, 2)}\n`;
 }
+/**
+ * A capture that holds what the check reads from it: the line of the
+ * installer's dry run that states how many skills it would write. Null gives
+ * a dry run that prints no such line.
+ */
+function captureText(skills) {
+    const stdout = skills === null ? "Dry run: nothing was written.\n" : `  · would write ${skills} skills to ~/project/.gemini/skills (gemini)\n\nDry run: nothing was written.\n`;
+    return `${JSON.stringify({ demos: [{ id: "install-dry-run", title: "Installer dry run", how: "A fixture.", steps: [{ label: "dry run", run: "install --dry-run", exit: 0, stdout, stderr: "" }] }] }, null, 2)}\n`;
+}
 /** The fixture's two skills as the build lists them: the core skill first. */
 const FIXTURE_METAS = [
     { name: "continuous-improvement", tier: "core", description: DESCRIPTION },
@@ -158,13 +173,14 @@ const FIXTURE_METAS = [
 /**
  * A repo with a valid core skill, one skill, alpha, built from the keys
  * given, one command, beta, built from the command keys given, one agent, a
- * routing case file per skill, the two files the build writes whole, and the
- * docs with their marker pairs and pinned counts. The blocks are written when
+ * routing case file per skill, the two files the build writes whole, a
+ * capture whose dry run would write both skills, and the docs with their
+ * marker pairs and pinned counts. The blocks are written when
  * every key is there; otherwise they stay empty.
  */
 function setupRepo(alphaKeys, betaKeys = VALID_COMMAND_KEYS) {
     const root = mkdtempSync(join(tmpdir(), "generated-docs-"));
-    for (const dir of ["skills", "commands", "agents", "docs/landing", "evals/cases", dirname(BUNDLE_README)]) {
+    for (const dir of ["skills", "commands", "agents", "docs/landing", "evals/cases", dirname(BUNDLE_README), dirname(CAPTURE_FILE)]) {
         mkdirSync(join(root, dir), { recursive: true });
     }
     writeFileSync(join(root, "SKILL.md"), skillText("continuous-improvement", "core", [...SUMMARY, ...DOES]));
@@ -176,6 +192,7 @@ function setupRepo(alphaKeys, betaKeys = VALID_COMMAND_KEYS) {
     writeFileSync(join(root, "evals", "cases", "alpha.json"), caseFileText("alpha", "continuous-improvement"));
     writeFileSync(join(root, CATALOG_PAGE), renderSkillCatalogHtml(toCatalogSkills(FIXTURE_METAS, new Set(["beta"]))));
     writeFileSync(join(root, BUNDLE_README), renderBundledSkillsReadme(FIXTURE_METAS));
+    writeFileSync(join(root, CAPTURE_FILE), captureText(FIXTURE_COUNTS.dryRunSkills));
     for (const doc of DOCS)
         writeFileSync(join(root, doc), emptyDoc(doc));
     writeGeneratedDocs(root);
@@ -589,8 +606,9 @@ function blockOf(text, id) {
 describe("check-generated-docs: the pinned counts", () => {
     it("words every pin as the docs do, with a thousands comma in the character total", () => {
         // The numbers the docs stated when the pins were written.
-        const counts = { skills: 22, commands: 26, names: 33, shared: 15, commandOnly: 11, files: 48, spine: 9, agents: 3, listingChars: 18121 };
+        const counts = { skills: 22, commands: 26, names: 33, shared: 15, commandOnly: 11, files: 48, spine: 9, agents: 3, listingChars: 18121, dryRunSkills: 22 };
         assert.deepEqual(PINS.map((pin) => `${pin.file}: ${pin.expected(counts)}`).sort(), [
+            "README.md: 22 skills it would write",
             "docs/claude-code.md: 22 skills and 26 commands, 15 of which share a name",
             "docs/claude-code.md: about 18,100 characters of names and descriptions",
             "docs/claude-code.md: adds 33 names to the listing",
@@ -771,6 +789,84 @@ describe("check-generated-docs: the pinned counts", () => {
         finally {
             rmSync(root, { recursive: true, force: true });
         }
+    });
+});
+// The README's dry-run picture shows a recorded run of the installer, and its
+// alt text states how many skills that run would write. The number is read
+// from the capture, the same place the caption of the picture reads it.
+describe("check-generated-docs: the count the dry-run picture states", () => {
+    const altOf = (skills) => `<p><img src="dry-run.svg" alt="The dry run lists the ${skills} skills it would write."></p>`;
+    it("is the number the recorded dry run printed, not the number of skill files", () => {
+        const root = setupRepo(VALID_KEYS);
+        try {
+            writeFileSync(join(root, CAPTURE_FILE), captureText(5));
+            const problems = checkGeneratedDocs(root);
+            assert.equal(problems.length, 1, JSON.stringify(problems));
+            assert.ok(problems[0].startsWith(`${README_DOC}: `), problems[0]);
+            assert.ok(problems[0].includes('"2 skills it would write"'), problems[0]);
+            assert.ok(problems[0].includes('"5 skills it would write"'), problems[0]);
+            assert.deepEqual(writeGeneratedDocs(root), { written: [README_DOC], problems: [] });
+            assert.ok(readDoc(root, README_DOC).includes(pinSentence("5 skills it would write")));
+            assert.deepEqual(checkGeneratedDocs(root), []);
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+    it("is read and written inside the alt text of the picture, where no other pin is", () => {
+        const root = setupRepo(VALID_KEYS);
+        try {
+            editDoc(root, README_DOC, (text) => text.replace(pinSentence("2 skills it would write"), altOf(2)));
+            assert.deepEqual(checkGeneratedDocs(root), []);
+            writeFileSync(join(root, CAPTURE_FILE), captureText(5));
+            const problems = checkGeneratedDocs(root);
+            assert.equal(problems.length, 1, JSON.stringify(problems));
+            assert.ok(problems[0].startsWith(`${README_DOC}: `), problems[0]);
+            const write = run(["--write", root]);
+            assert.equal(write.status, 0, write.stderr);
+            assert.equal(write.stdout, `wrote ${README_DOC}\n${okLine(2, 1, 11)}`);
+            assert.ok(readDoc(root, README_DOC).includes(altOf(5)), readDoc(root, README_DOC));
+            assert.equal(run(["--write", root]).stdout, okLine(2, 1, 11), "a second --write names no file");
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+    it("a capture that is not there, is not JSON or holds no such line is one problem line that names it and the command that records it, and --write changes no file", () => {
+        const broken = [
+            ["missing", (file) => rmSync(file)],
+            ["not JSON", (file) => writeFileSync(file, "{ not json")],
+            ["no line", (file) => writeFileSync(file, captureText(null))],
+        ];
+        for (const [state, breakIt] of broken) {
+            const root = setupRepo(VALID_KEYS);
+            try {
+                breakIt(join(root, CAPTURE_FILE));
+                // A stale block in another doc, which --write would otherwise rewrite.
+                editDoc(root, SKILLS_DOC, (text) => text.replace(`${SHORT_ROW_ALPHA}\n`, ""));
+                const before = DOCS.map((doc) => readDoc(root, doc));
+                const named = checkGeneratedDocs(root).filter((line) => line.startsWith(`${CAPTURE_FILE}: `));
+                assert.equal(named.length, 1, `${state}: ${JSON.stringify(checkGeneratedDocs(root))}`);
+                assert.ok(named[0].endsWith("Run: npm run build && node bin/capture-readme-demos.mjs"), named[0]);
+                assert.ok(!/[A-Za-z]:[\\/]|\n/.test(named[0]), `${state}: one line with no path of this machine: ${named[0]}`);
+                const result = run(["--write", root]);
+                assert.equal(result.status, 1, state);
+                assert.equal(result.stdout, "", state);
+                assert.ok(result.stderr.includes(`${CAPTURE_FILE}: `), result.stderr);
+                assert.deepEqual(DOCS.map((doc) => readDoc(root, doc)), before, state);
+            }
+            finally {
+                rmSync(root, { recursive: true, force: true });
+            }
+        }
+    });
+    it("the live README states it once, in the alt text of the dry-run picture", () => {
+        const readme = readDoc(REPO_ROOT, README_DOC);
+        const stated = [...readme.matchAll(/\d+ skills it would write/g)];
+        assert.equal(stated.length, 1, "README.md states the count once");
+        const line = readme.split("\n").find((entry) => entry.includes(stated[0][0]));
+        assert.match(line, /<img src="assets\/readme\/demo-install-dry-run\.svg"[^>]* alt="[^"]*\d+ skills it would write[^"]*">/);
+        assert.equal(stated[0][0], `${liveCounts().dryRunSkills} skills it would write`);
     });
 });
 describe("check-generated-docs: the rows a skill has no hand-written row for", () => {
@@ -1017,6 +1113,7 @@ function liveCounts() {
             const fields = parseFrontmatterFields(readFileSync(join(REPO_ROOT, file), "utf8"));
             return sum + (fields.name ?? "").length + (fields.description ?? "").length;
         }, 0),
+        dryRunSkills: Number(/would write (\d+) skills/.exec(readFileSync(join(REPO_ROOT, CAPTURE_FILE), "utf8"))?.[1]),
     };
 }
 const PROBE_DESCRIPTION = "Has the agent probe the catalog and print what it found. Use when a probe of the catalog is needed. Not for real work. Guidance for Law 4 (Verify Before Reporting).";
@@ -1024,7 +1121,7 @@ describe("check-generated-docs: adding a skill to a copy of the live repo", () =
     it("two new files and one --write put the skill in every table and every count, and only the build outputs are left", () => {
         const root = mkdtempSync(join(tmpdir(), "generated-docs-live-"));
         try {
-            for (const path of ["SKILL.md", "skills", "commands", "agents", "evals/cases", CATALOG_PAGE, BUNDLE_README, ...DOCS]) {
+            for (const path of ["SKILL.md", "skills", "commands", "agents", "evals/cases", CATALOG_PAGE, BUNDLE_README, CAPTURE_FILE, ...DOCS]) {
                 copyInto(root, path);
             }
             // The names of the files a `backed-by` key or a command body may point at.
@@ -1061,8 +1158,9 @@ describe("check-generated-docs: adding a skill to a copy of the live repo", () =
                 spine: before.spine + 1,
                 listingChars: before.listingChars + "zz-probe".length + PROBE_DESCRIPTION.length,
             };
-            // The pins of docs/commands.md count commands only, and no command was added.
-            const written = DOCS.filter((doc) => doc !== COMMANDS_DOC);
+            // The pins of docs/commands.md count commands only, and no command was added. The pin of
+            // README.md states what the recorded dry run printed, and no run was recorded on the copy.
+            const written = DOCS.filter((doc) => doc !== COMMANDS_DOC && doc !== README_DOC);
             assert.ok(checkGeneratedDocs(root).length > written.length, "the check fails before --write");
             const result = writeGeneratedDocs(root);
             assert.deepEqual(result.problems, []);

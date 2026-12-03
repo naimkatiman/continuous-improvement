@@ -150,9 +150,23 @@ export interface ProseFailure {
 }
 
 /**
- * Assert every surface contains every derived claim it owns. `counts` defaults
- * to the value derived from `repoRoot`; pass it explicitly to test the
- * surface-matching logic in isolation.
+ * True when `content` states `expected` outside an HTML tag. The alt text of
+ * the README's dry-run picture states how many skills the captured picture
+ * lists, and `npm run fix:counts` writes that number from the capture. It can
+ * be the new total while every sentence of the file still states the old one,
+ * so it is no place the file states the count.
+ */
+function states(content: string, expected: string): boolean {
+  for (let at = content.indexOf(expected); at !== -1; at = content.indexOf(expected, at + 1)) {
+    if (!insideHtmlTag(content, at)) return true;
+  }
+  return false;
+}
+
+/**
+ * Assert every surface states every derived claim it owns, outside an HTML
+ * tag. `counts` defaults to the value derived from `repoRoot`; pass it
+ * explicitly to test the surface-matching logic in isolation.
  */
 export function checkProseSurfaces(
   repoRoot: string,
@@ -174,7 +188,7 @@ export function checkProseSurfaces(
         failures.push({ file: surface.file, check, expected, reason: "target-missing" });
         continue;
       }
-      if (!content.includes(expected)) {
+      if (!states(content, expected)) {
         failures.push({ file: surface.file, check, expected, reason: "stale" });
       }
     }
@@ -232,8 +246,9 @@ function staleTotal(contents: Map<string, string>, current: number): number | nu
  * breakdown or a catalog title states: "9 skills are the minimum set" and "the
  * 1st skill to read" are never candidates. Neither is a count inside an HTML
  * tag: the README's alt text for the installer dry run states how many skills
- * the captured picture lists. A claim that cannot be located this way is left
- * alone and comes back in `remaining`, as the plain check reports it.
+ * the captured picture lists, and bin/render-readme-assets.mjs writes it from
+ * the capture. A claim that cannot be located this way is left alone and comes
+ * back in `remaining`, as the plain check reports it.
  */
 export function fixProseSurfaces(
   repoRoot: string,
@@ -258,7 +273,7 @@ export function fixProseSurfaces(
     let content = original;
     for (const check of surface.checks) {
       const expected = expectedFor(check, c);
-      if (content.includes(expected)) continue;
+      if (states(content, expected)) continue;
       const text = content;
       const isNumber = (n: number) => (match: string, index: number) =>
         Number.parseInt(match, 10) === n && !insideHtmlTag(text, index);

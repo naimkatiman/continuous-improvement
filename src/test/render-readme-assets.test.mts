@@ -4,10 +4,13 @@
  * two pillars and the loop from lib/loop-stages.mjs. These
  * tests fail when a committed image differs from what the data draws now, when
  * a card shows output the capture does not hold, and when the capture no
- * longer matches what this checkout's hooks print.
+ * longer matches what this checkout's hooks print. The dry-run picture states
+ * how many skills the installer would write: its caption and its alt text in
+ * the README read that number from the capture.
  */
 
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -15,11 +18,12 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { AGENT_MAP_SVG } from "../bin/check-agent-matrix.mjs";
-import { CAPTURE_FILE, capture, type Capture } from "../bin/capture-readme-demos.mjs";
-import { ASSET_DIR, LANDING_DEMO_END, LANDING_DEMO_START, LANDING_PAGE, demoCorpus, readCapture, renderLandingForcePush, renderReadmeAssets, staleAssets } from "../bin/render-readme-assets.mjs";
+import { CAPTURE_FILE, capture, writeCapture, type Capture } from "../bin/capture-readme-demos.mjs";
+import { ASSET_DIR, LANDING_DEMO_END, LANDING_DEMO_START, LANDING_PAGE, README_FILE, demoCorpus, dryRunSkillCount, readCapture, renderLandingForcePush, renderReadmeAssets, staleAssets } from "../bin/render-readme-assets.mjs";
 import { DARK, IMAGE_WIDTH, LIGHT, MIN_PHONE_PX, smallestPhonePx } from "../lib/readme-svg.mjs";
 
 const REPO_ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
+const RENDERER = join(REPO_ROOT, "bin", "render-readme-assets.mjs");
 const committed = readCapture(REPO_ROOT);
 
 describe("README images", () => {
@@ -230,6 +234,7 @@ describe("the landing page's cross-agent panel", () => {
       for (const dir of [ASSET_DIR, dirname(CAPTURE_FILE), dirname(LANDING_PAGE)]) mkdirSync(join(root, dir), { recursive: true });
       for (const file of readdirSync(join(REPO_ROOT, ASSET_DIR))) copyFileSync(join(REPO_ROOT, ASSET_DIR, file), join(root, ASSET_DIR, file));
       copyFileSync(join(REPO_ROOT, CAPTURE_FILE), join(root, CAPTURE_FILE));
+      copyFileSync(join(REPO_ROOT, README_FILE), join(root, README_FILE));
       writeFileSync(join(root, LANDING_PAGE), page);
       assert.deepEqual(staleAssets(root), []);
       const edited = page.replace('"decision":<b>"deny"</b>', '"decision":<b>"allow"</b>');
@@ -238,6 +243,142 @@ describe("the landing page's cross-agent panel", () => {
       assert.deepEqual(staleAssets(root), [LANDING_PAGE]);
       writeFileSync(join(root, LANDING_PAGE), page.replace(LANDING_DEMO_END, ""));
       assert.deepEqual(staleAssets(root), [LANDING_PAGE]);
+    } finally {
+      rmSync(root, { recursive: true, force: true, maxRetries: 3 });
+    }
+  });
+});
+
+// The dry-run picture shows the installer's own line "would write N skills".
+// The caption of the image and the alt text in the README state N in words of
+// their own, and both read it from the capture, so a new skill changes all
+// three when the capture is recorded again.
+describe("the count the dry-run picture states", () => {
+  const DRY_RUN_SVG = `${ASSET_DIR}/demo-install-dry-run.svg`;
+  const live = dryRunSkillCount(committed);
+  const withCount = (skills: number | null): Capture => {
+    const copy = JSON.parse(JSON.stringify(committed)) as Capture;
+    const step = copy.demos.find((d) => d.id === "install-dry-run")!.steps[0]!;
+    assert.match(step.stdout, /would write \d+ skills to/);
+    step.stdout = step.stdout.replace(/would write \d+ skills to/, skills === null ? "would write the skills to" : `would write ${skills} skills to`);
+    return copy;
+  };
+  const caption = (from: Capture): string => /<desc id="desc">([^<]+)<\/desc>/.exec(renderReadmeAssets(from).find((a) => a.file === DRY_RUN_SVG)!.svg)![1]!;
+  const wroteLines = (stdout: string): string[] => stdout.split("\n").filter((line) => line.startsWith("wrote "));
+  const render = (root: string): { status: number | null; stdout: string; stderr: string } => {
+    const result = spawnSync(process.execPath, [RENDERER, "--write", root], { encoding: "utf8" });
+    return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+  };
+  /** A folder with what the renderer reads and writes: the images, the capture, the landing page and the README. */
+  const pictureRoot = (): string => {
+    const root = mkdtempSync(join(tmpdir(), "dry-run-picture-"));
+    for (const dir of [ASSET_DIR, dirname(CAPTURE_FILE), dirname(LANDING_PAGE)]) mkdirSync(join(root, dir), { recursive: true });
+    for (const file of readdirSync(join(REPO_ROOT, ASSET_DIR))) copyFileSync(join(REPO_ROOT, ASSET_DIR, file), join(root, ASSET_DIR, file));
+    for (const file of [CAPTURE_FILE, LANDING_PAGE, README_FILE]) copyFileSync(join(REPO_ROOT, file), join(root, file));
+    return root;
+  };
+
+  it("is the number in the line the installer printed, and the caption of the image states it", () => {
+    assert.ok(readFileSync(join(REPO_ROOT, CAPTURE_FILE), "utf8").includes(`would write ${live} skills to`));
+    assert.ok(caption(committed).includes(`GEMINI.md and ${live} skills it would write`), caption(committed));
+    const more = withCount(live + 9);
+    assert.equal(dryRunSkillCount(more), live + 9);
+    assert.ok(caption(more).includes(`GEMINI.md and ${live + 9} skills it would write`), caption(more));
+    assert.ok(!caption(more).includes(`${live} skills`), "the caption states no other count");
+  });
+
+  it("refuses to draw the picture when the captured dry run prints no such line, and --write then writes no file", () => {
+    assert.throws(() => dryRunSkillCount(withCount(null)), /would write N skills/);
+    assert.throws(() => renderReadmeAssets(withCount(null)), /capture-readme-demos\.mjs/);
+    const root = pictureRoot();
+    try {
+      writeFileSync(join(root, CAPTURE_FILE), JSON.stringify(withCount(null)));
+      const svg = readFileSync(join(root, DRY_RUN_SVG), "utf8");
+      const write = render(root);
+      assert.notEqual(write.status, 0);
+      assert.deepEqual(wroteLines(write.stdout), []);
+      assert.match(write.stderr, /prints no "would write N skills" line; run `npm run build && node bin\/capture-readme-demos\.mjs`/);
+      assert.equal(readFileSync(join(root, DRY_RUN_SVG), "utf8"), svg);
+    } finally {
+      rmSync(root, { recursive: true, force: true, maxRetries: 3 });
+    }
+  });
+
+  it("is the number the README states once, in the alt text of the picture", () => {
+    const readme = readFileSync(join(REPO_ROOT, README_FILE), "utf8");
+    const tag = /<img\b[^>]*demo-install-dry-run\.svg[^>]*>/.exec(readme)![0];
+    assert.ok(tag.includes(`the ${live} skills it would write`), tag);
+    assert.equal(readme.split("skills it would write").length, 2);
+  });
+
+  it("the drift check reports a README whose alt text states another count, and --write puts the count back and names only the file it changed", () => {
+    const root = pictureRoot();
+    try {
+      assert.deepEqual(staleAssets(root), []);
+      const readme = readFileSync(join(root, README_FILE), "utf8");
+      writeFileSync(join(root, README_FILE), readme.replace(`${live} skills it would write`, `${live + 9} skills it would write`));
+      assert.deepEqual(staleAssets(root), [README_FILE]);
+      const write = render(root);
+      assert.equal(write.status, 0, write.stderr);
+      assert.deepEqual(wroteLines(write.stdout), [`wrote ${README_FILE}`]);
+      assert.equal(readFileSync(join(root, README_FILE), "utf8"), readme);
+    } finally {
+      rmSync(root, { recursive: true, force: true, maxRetries: 3 });
+    }
+  });
+
+  it("a capture that would write more skills moves the image and the README together in one --write, and a second --write names no file", () => {
+    const root = pictureRoot();
+    try {
+      writeFileSync(join(root, CAPTURE_FILE), JSON.stringify(withCount(live + 9)));
+      assert.deepEqual(staleAssets(root), [DRY_RUN_SVG, README_FILE]);
+      const write = render(root);
+      assert.equal(write.status, 0, write.stderr);
+      assert.deepEqual(wroteLines(write.stdout), [`wrote ${DRY_RUN_SVG}`, `wrote ${README_FILE}`]);
+      const svg = readFileSync(join(root, DRY_RUN_SVG), "utf8");
+      assert.ok(svg.includes(`would write ${live + 9} skills to`), "the line of the card");
+      assert.ok(svg.includes(`GEMINI.md and ${live + 9} skills it would write`), "the caption");
+      assert.ok(readFileSync(join(root, README_FILE), "utf8").includes(`the ${live + 9} skills it would write`), "the alt text");
+      const again = render(root);
+      assert.equal(again.status, 0, again.stderr);
+      assert.deepEqual(wroteLines(again.stdout), []);
+      assert.match(again.stdout, /^OK readme-assets: /);
+    } finally {
+      rmSync(root, { recursive: true, force: true, maxRetries: 3 });
+    }
+  });
+
+  it("a README that does not state the count fails, and --write says what the README must state", () => {
+    const root = pictureRoot();
+    try {
+      const readme = readFileSync(join(root, README_FILE), "utf8").replace(`the ${live} skills it would write`, "the skills it would write");
+      writeFileSync(join(root, README_FILE), readme);
+      assert.deepEqual(staleAssets(root), [README_FILE]);
+      const write = render(root);
+      assert.equal(write.status, 1);
+      assert.deepEqual(wroteLines(write.stdout), []);
+      assert.ok(write.stderr.includes(`${README_FILE} must state "${live} skills it would write"`), write.stderr);
+      assert.equal(readFileSync(join(root, README_FILE), "utf8"), readme);
+    } finally {
+      rmSync(root, { recursive: true, force: true, maxRetries: 3 });
+    }
+  });
+});
+
+// `npm run fix:counts` records the demos on every run. On a tree whose hooks
+// print what the capture holds it must write nothing and name no file.
+describe("writing the capture", () => {
+  it("writes the file when it is missing or holds something else, and leaves a file that holds the capture alone", () => {
+    const root = mkdtempSync(join(tmpdir(), "capture-write-"));
+    try {
+      assert.equal(writeCapture(root, committed), true);
+      const written = readFileSync(join(root, CAPTURE_FILE), "utf8");
+      assert.equal(written, readFileSync(join(REPO_ROOT, CAPTURE_FILE), "utf8").replace(/\r\n/g, "\n"), "the committed file is what the writer writes");
+      assert.equal(writeCapture(root, committed), false);
+      writeFileSync(join(root, CAPTURE_FILE), written.replace(/\n/g, "\r\n"));
+      assert.equal(writeCapture(root, committed), false, "a checkout with CRLF line ends holds the same capture");
+      assert.equal(writeCapture(root, { ...committed, unreleased: !committed.unreleased }), true);
+      assert.equal((JSON.parse(readFileSync(join(root, CAPTURE_FILE), "utf8")) as Capture).unreleased, !committed.unreleased);
     } finally {
       rmSync(root, { recursive: true, force: true, maxRetries: 3 });
     }

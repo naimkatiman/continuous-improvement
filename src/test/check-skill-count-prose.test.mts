@@ -377,6 +377,30 @@ describe("check-skill-count-prose — fixProseSurfaces", () => {
     }
   });
 
+  // The alt text of the README's dry-run picture states the count the capture
+  // shows, and `npm run fix:counts` writes it from the capture. A capture taken
+  // before the counts are written puts the new total there first.
+  it("a total stated only inside an HTML tag is not the file stating it: the check fails and --write still rewrites the sentence", () => {
+    const picture = '<p><img src="dry-run.svg" alt="The dry run lists the 26 skills it would write."></p>\n';
+    const stale =
+      picture + "The plugin ships **25 skills**: 1 core + 1 featured + 6 tier-1 + 14 tier-2 + 3 always-bundled.\n";
+    const fixed =
+      picture + "The plugin ships **26 skills**: 1 core + 1 featured + 6 tier-1 + 15 tier-2 + 3 always-bundled.\n";
+    const root = setupDocsRepo({ "README.md": stale });
+    try {
+      const surfaces: ProseSurface[] = [{ file: "README.md", checks: ["breakdown", "total-skills"] }];
+      assert.deepEqual(
+        checkProseSurfaces(root, COUNTS, surfaces).map((failure) => `${failure.check}: ${failure.reason}`),
+        ["breakdown: stale", "total-skills: stale"],
+      );
+      const result = fixProseSurfaces(root, COUNTS, surfaces);
+      assert.equal(readFileSync(join(root, "README.md"), "utf8"), fixed);
+      assert.deepEqual(result.remaining, []);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("leaves a bare 'N skills' alone when no tier breakdown or catalog title says which number is stale", () => {
     const text = "A pull request that touches 3 skills is three concerns.\n";
     const root = setupDocsRepo({ "CONTRIBUTING.md": text });

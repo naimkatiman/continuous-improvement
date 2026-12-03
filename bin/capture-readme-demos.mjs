@@ -14,13 +14,15 @@
  * Every agent's payload comes from fixtures/agent-matrix/<id>.json. The output
  * is normalised so it reads the same on any host: each temp root becomes "~",
  * this checkout "<plugin>", the 12-hex project bucket "<hash>" and a git SHA
- * "<sha>". Two runs on one checkout give the same file byte for byte.
+ * "<sha>". Two runs on one checkout give the same file byte for byte, and the
+ * second run writes nothing and prints no `wrote` line: `npm run fix:counts`
+ * runs this script every time, before `bin/render-readme-assets.mjs --write`.
  *
  * Destructive commands are assembled from parts here, so no shell line or file
  * in the repository spells one out for a host guard to trip on.
  *
  * Usage:
- *   npm run build && node bin/capture-readme-demos.mjs          # writes demo/captures/demos.json
+ *   npm run build && node bin/capture-readme-demos.mjs          # writes demo/captures/demos.json when it changed
  *   node bin/capture-readme-demos.mjs --stdout                  # prints it instead
  *   node bin/render-readme-assets.mjs --write                   # then redraw the images
  */
@@ -393,18 +395,42 @@ export async function capture(repoArg) {
         demos,
     };
 }
+/** The capture as the file holds it. */
+function captureText(result) {
+    return `${JSON.stringify(result, null, 2)}\n`;
+}
+/**
+ * Write the capture to demo/captures/demos.json under repoRoot, unless the
+ * file already holds it. Returns true when it wrote. A file checked out with
+ * CRLF line ends holds the same capture.
+ */
+export function writeCapture(repoRoot, result) {
+    const out = join(repoRoot, CAPTURE_FILE);
+    const next = captureText(result);
+    let current = null;
+    try {
+        current = readFileSync(out, "utf8").replace(/\r\n/g, "\n");
+    }
+    catch {
+        // No file yet: write it.
+    }
+    if (current === next)
+        return false;
+    mkdirSync(dirname(out), { recursive: true });
+    writeFileSync(out, next);
+    return true;
+}
 async function main() {
     const args = argv.slice(2);
     const repo = args.find((arg) => !arg.startsWith("--")) ?? cwd();
-    const result = `${JSON.stringify(await capture(repo), null, 2)}\n`;
+    const result = await capture(repo);
     if (args.includes("--stdout")) {
-        stdout.write(result);
+        stdout.write(captureText(result));
         return;
     }
-    const out = join(repo, CAPTURE_FILE);
-    mkdirSync(dirname(out), { recursive: true });
-    writeFileSync(out, result);
-    console.log(`wrote ${CAPTURE_FILE}`);
+    console.log(writeCapture(repo, result)
+        ? `wrote ${CAPTURE_FILE}`
+        : `OK readme-demos: ${CAPTURE_FILE} holds what this checkout's hooks and tools print now.`);
 }
 if (argv[1] !== undefined && import.meta.url === pathToFileURL(argv[1]).href) {
     main().catch((error) => {

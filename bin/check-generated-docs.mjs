@@ -24,17 +24,26 @@
  *
  * It derives the counts (deriveCatalogCounts in lib/catalog.mjs) and fails
  * when a doc states another number in one of the strings in PINS, or does
- * not state the string at all.
+ * not state the string at all. One pin is not a count of the catalog: the
+ * alt text of the dry-run picture in README.md states how many skills the
+ * recorded dry run of the installer would write. That number is read from
+ * demo/captures/demos.json, where the caption of the picture reads it
+ * (bin/render-readme-assets.mjs), and the check fails when the capture is
+ * missing or holds no such line.
  *
  * It renders the two files in BUILD_OUTPUTS, which `npm run build` writes
  * whole, and fails when one differs from its render.
  *
  * `--write` puts the rendered blocks and the derived counts into the docs. It
- * does not write the two build outputs: the build does.
+ * does not write the two build outputs: the build does. It does not record
+ * the capture either: it sets the pin of README.md from the capture on disk.
  *
  * It is the second command of `npm run verify:skill-count-prose`, so it runs
  * inside `npm run verify:all` without adding to the invariant count.
- * `npm run fix:counts` runs the `--write` mode between two builds.
+ * `npm run fix:counts` runs the `--write` mode between two builds. After a
+ * skill is added the capture is still the old one then, so the same command
+ * goes on to record it and to run `bin/render-readme-assets.mjs --write`,
+ * which sets the count in the alt text from the new capture.
  *
  * Usage:
  *   node bin/check-generated-docs.mjs                      # Check the repository this script is in
@@ -56,8 +65,10 @@ import { PACKAGE_NAME } from "../lib/plugin-metadata.mjs";
 import { renderSkillCatalogHtml, toCatalogSkills } from "../lib/skill-catalog.mjs";
 import { MIN_NEGATIVE_PROMPTS, MIN_POSITIVE_PROMPTS } from "../lib/skill-routing-cases.mjs";
 import { normalizeTier, parseSkillFrontmatter, renderBundledSkillsReadme, } from "../lib/skill-tiers.mjs";
+import { CAPTURE_FILE } from "./capture-readme-demos.mjs";
 import { spliceBlock } from "./check-agent-matrix.mjs";
 import { runRoutingEval } from "./eval-routing.mjs";
+import { DRY_RUN_COUNT, README_FILE, dryRunCountText, findDryRunSkillCount, readCapture } from "./render-readme-assets.mjs";
 /** The repository this script sits in: the folder above bin/. */
 const DEFAULT_REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const MARKER_NOTE = "(written by npm run fix:counts from the skill and command files; edit the frontmatter, not this block)";
@@ -120,6 +131,10 @@ const commandsWithoutSkill = (file) => ({
  * "N skills and M slash commands" only. The two pins of
  * docs/skill-use-cases.md state the size of the spine, which equals the
  * total only in a repository where every skill is core, featured or tier 1.
+ *
+ * The pin of README.md is inside an HTML tag, where that lint reads and
+ * writes nothing, and its number is the capture's, which is the total only
+ * once the capture has been recorded again.
  */
 export const PINS = [
     {
@@ -191,6 +206,13 @@ export const PINS = [
         candidates: /\blisting:<\/b> \d+ names/g,
         expected: (c) => `listing:</b> ${c.names} names`,
     },
+    {
+        file: README_FILE,
+        shape: "D skills it would write",
+        candidates: DRY_RUN_COUNT,
+        expected: (c) => dryRunCountText(c.dryRunSkills),
+        picture: true,
+    },
 ];
 export const BUILD_OUTPUTS = [
     { file: "docs/skill-catalog.html", render: (skills, commandNames) => renderSkillCatalogHtml(toCatalogSkills(skills, commandNames)) },
@@ -220,7 +242,7 @@ function insideGeneratedBlock(doc, index) {
     }
     return false;
 }
-function planDoc(repoRoot, file, source, counts) {
+function planDoc(repoRoot, file, source, counts, pins) {
     const plan = { file, current: null, next: null, handProblems: [], staleProblems: [] };
     try {
         plan.current = readFileSync(join(repoRoot, file), "utf8").replace(/\r\n/g, "\n");
@@ -245,12 +267,12 @@ function planDoc(repoRoot, file, source, counts) {
         }
         next = spliced;
     }
-    for (const pin of PINS) {
+    for (const pin of pins) {
         if (pin.file !== file)
             continue;
         const text = next;
         const expected = pin.expected(counts);
-        const isStated = (_match, index) => !insideHtmlTag(text, index) && !insideGeneratedBlock(text, index);
+        const isStated = (_match, index) => (pin.picture === true || !insideHtmlTag(text, index)) && !insideGeneratedBlock(text, index);
         const stated = [...text.matchAll(pin.candidates)].filter((match) => isStated(match[0], match.index ?? 0));
         if (stated.length === 0) {
             plan.handProblems.push(`${file}: states no "${pin.shape}". Expected: "${expected}"`);
@@ -327,6 +349,29 @@ function buildProblems(repoRoot, catalog) {
     }
     return problems;
 }
+/**
+ * The count the dry-run picture shows, read from the capture under repoRoot.
+ * Null with one problem line when the capture is missing, is not JSON, or
+ * holds no "would write N skills" line of the installer's dry run.
+ */
+function readDryRunSkills(repoRoot) {
+    let why;
+    try {
+        const skills = findDryRunSkillCount(readCapture(repoRoot));
+        if (skills !== null)
+            return { skills, problems: [] };
+        why = 'no "would write N skills" line in the installer\'s dry run';
+    }
+    catch (error) {
+        why = error instanceof SyntaxError ? "not JSON" : "missing";
+    }
+    return {
+        skills: null,
+        problems: [
+            `${CAPTURE_FILE}: ${why}. The count in the alt text of the dry-run picture in ${README_FILE} is read from this file. Run: npm run build && node bin/capture-readme-demos.mjs`,
+        ],
+    };
+}
 function inspect(repoRoot) {
     const catalog = loadCatalog(repoRoot);
     const keyProblems = [...validateSkills(catalog.skills, repoRoot), ...validateCommands(catalog.commands, repoRoot)];
@@ -338,12 +383,16 @@ function inspect(repoRoot) {
     catch (error) {
         keyProblems.push(`evals/cases: the routing eval could not run: ${error instanceof Error ? error.message : String(error)}`);
     }
-    const counts = deriveCatalogCounts(catalog.skills, catalog.commands, repoRoot);
+    const picture = readDryRunSkills(repoRoot);
+    // With no number from the capture the pin of the picture is not planned: the capture is the problem, not the doc.
+    const pins = picture.skills === null ? PINS.filter((pin) => pin.picture !== true) : PINS;
+    const counts = { ...deriveCatalogCounts(catalog.skills, catalog.commands, repoRoot), dryRunSkills: picture.skills ?? 0 };
     return {
         skillCount: catalog.skills.length,
         commandCount: catalog.commands.length,
         keyProblems,
-        docs: DOC_FILES.map((file) => planDoc(repoRoot, file, { catalog, routing }, counts)),
+        captureProblems: picture.problems,
+        docs: DOC_FILES.map((file) => planDoc(repoRoot, file, { catalog, routing }, counts, pins)),
         buildProblems: buildProblems(repoRoot, catalog),
     };
 }
@@ -365,6 +414,7 @@ export function checkGeneratedDocs(repoRoot) {
     const inspection = inspect(repoRoot);
     return [
         ...inspection.keyProblems,
+        ...inspection.captureProblems,
         ...handProblems(inspection),
         ...staleProblems(inspection),
         ...inspection.buildProblems,
@@ -374,14 +424,15 @@ export function checkGeneratedDocs(repoRoot) {
  * The --write mode: render every block again, set every pinned count, and
  * write each doc that changed. `written` lists those docs. It writes no file
  * and returns the problems when a skill, command or case file breaks a rule,
- * a doc is missing, a marker pair is not exactly one, or a pinned count
- * cannot be located (the doc does not state it, or states two different
- * stale values). It never writes a build output, and a stale one is not a
- * problem here: the build that follows in `npm run fix:counts` writes it.
+ * a doc is missing, a marker pair is not exactly one, a pinned count cannot
+ * be located (the doc does not state it, or states two different stale
+ * values), or the capture cannot give the count of the dry-run picture. It
+ * never writes a build output, and a stale one is not a problem here: the
+ * build that follows in `npm run fix:counts` writes it.
  */
 export function writeGeneratedDocs(repoRoot) {
     const inspection = inspect(repoRoot);
-    const problems = [...inspection.keyProblems, ...handProblems(inspection)];
+    const problems = [...inspection.keyProblems, ...inspection.captureProblems, ...handProblems(inspection)];
     if (problems.length > 0)
         return { written: [], problems };
     const written = [];
@@ -404,7 +455,7 @@ function main() {
     const inspection = inspect(repoRoot);
     const byHand = handProblems(inspection);
     const stale = staleProblems(inspection);
-    const problems = [...inspection.keyProblems, ...byHand, ...stale, ...inspection.buildProblems];
+    const problems = [...inspection.keyProblems, ...inspection.captureProblems, ...byHand, ...stale, ...inspection.buildProblems];
     if (problems.length === 0) {
         console.log(`OK generated-docs: ${inspection.skillCount} skills and ${inspection.commandCount} commands carry the text their rows print. The ${BLOCKS.length} generated blocks, the ${PINS.length} pinned counts and the ${BUILD_OUTPUTS.length} build outputs match them.`);
         process.exit(0);
@@ -420,8 +471,8 @@ function main() {
     if (byHand.length > 0) {
         console.error("Fix: a missing doc or marker pair named above is put back by hand. The start marker goes on the line above the block and the end marker on the line below it. A count the doc does not state, or states with more than one stale value, is written by hand: put the expected string into that doc.");
     }
-    // --write refuses to run while a key, a case file, a marker pair or a count is wrong that way, so the command is named as the second step then.
-    console.error(inspection.keyProblems.length + byHand.length > 0
+    // --write refuses to run while a key, a case file, the capture, a marker pair or a count is wrong that way, so the command is named as the second step then.
+    console.error(inspection.keyProblems.length + inspection.captureProblems.length + byHand.length > 0
         ? "Once those are fixed, write the blocks and counts with: npm run fix:counts"
         : "A block, a count or a build output that differs from the skill and command files is written again by: npm run fix:counts");
     process.exit(1);
