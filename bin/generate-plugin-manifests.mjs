@@ -200,6 +200,8 @@ async function writePluginBundle() {
         copyFileTo(join(REPO_ROOT, "lib", "redact-secrets.mjs"), join(PLUGIN_BUNDLE_DIR, "lib", "redact-secrets.mjs")),
         copyFileTo(join(REPO_ROOT, "lib", "goal-state.mjs"), join(PLUGIN_BUNDLE_DIR, "lib", "goal-state.mjs")),
         copyFileTo(join(REPO_ROOT, "lib", "goal-drift-gate.mjs"), join(PLUGIN_BUNDLE_DIR, "lib", "goal-drift-gate.mjs")),
+        // Imported by hooks/goal-drift-stop.mjs and bin/mcp-server.mjs.
+        copyFileTo(join(REPO_ROOT, "lib", "plan-paths.mjs"), join(PLUGIN_BUNDLE_DIR, "lib", "plan-paths.mjs")),
         copyFileTo(join(REPO_ROOT, "lib", "hook-pack-gate.mjs"), join(PLUGIN_BUNDLE_DIR, "lib", "hook-pack-gate.mjs")),
         copyFileTo(join(REPO_ROOT, "lib", "config-guard-gate.mjs"), join(PLUGIN_BUNDLE_DIR, "lib", "config-guard-gate.mjs")),
         copyFileTo(join(REPO_ROOT, "lib", "recall-index.mjs"), join(PLUGIN_BUNDLE_DIR, "lib", "recall-index.mjs")),

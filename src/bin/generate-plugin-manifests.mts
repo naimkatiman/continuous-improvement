@@ -328,6 +328,11 @@ async function writePluginBundle(): Promise<void> {
       join(REPO_ROOT, "lib", "goal-drift-gate.mjs"),
       join(PLUGIN_BUNDLE_DIR, "lib", "goal-drift-gate.mjs"),
     ),
+    // Imported by hooks/goal-drift-stop.mjs and bin/mcp-server.mjs.
+    copyFileTo(
+      join(REPO_ROOT, "lib", "plan-paths.mjs"),
+      join(PLUGIN_BUNDLE_DIR, "lib", "plan-paths.mjs"),
+    ),
     copyFileTo(
       join(REPO_ROOT, "lib", "hook-pack-gate.mjs"),
       join(PLUGIN_BUNDLE_DIR, "lib", "hook-pack-gate.mjs"),

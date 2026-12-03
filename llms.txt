@@ -84,7 +84,7 @@ The Iteration field is build/fix/refactor/investigate moves only — not git ste
 - **Instincts** — YAML-based behavioral rules with confidence scoring (0.0-0.9)
 - **Levels**: CAPTURE, ANALYZE, SUGGEST and AUTO-APPLY are labels computed from the log and the lesson files. They name what the model does with a lesson it has read. No hook suggests or applies one
 - **Project-scoped** — instincts are per-project, promoted to global when seen in 2+ projects
-- **Planning-With-Files** — opt-in project-root memory files: `task_plan.md`, `findings.md`, `progress.md`
+- **Planning-With-Files** — opt-in memory files inside the repository, one folder per branch: `task_plan.md`, `findings.md`, `progress.md`
 
 ## Optional Planning Workflow
 
@@ -93,7 +93,7 @@ When a task needs persistent file-based planning, use the planning-with-files wo
 - `findings.md` — research notes and sources
 - `progress.md` — session log and verification notes
 
-This workflow is explicit and opt-in. Files are created in the git root when available, otherwise the current working directory.
+This workflow is explicit and opt-in. Files are created in `.plans/<branch>/` under the git root, one folder per branch, so they can be committed with the work and travel with the branch. With no repository, on a detached HEAD or with `CI_PLAN_TRAVEL=off` they are created in the git root when available, otherwise the current working directory. Never write a secret, customer data or full command output into them.
 
 ## Works With
 

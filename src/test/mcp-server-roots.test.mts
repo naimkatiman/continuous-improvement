@@ -21,6 +21,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { PROJECT_DIR_ENV } from "../lib/agent-paths.mjs";
 import { canonicalizeProjectRoot, hashProjectRoot } from "../lib/gateguard-state.mjs";
+import { PLANS_DIR, planWriteDir } from "../lib/plan-paths.mjs";
 
 const MCP_SERVER = join(fileURLToPath(new URL(".", import.meta.url)), "..", "bin", "mcp-server.mjs");
 
@@ -227,10 +228,14 @@ describe("MCP server: the client's roots pick the project (expert)", () => {
       const match = /\*\*Project root:\*\* (.+)/.exec(init);
       assert.ok(match, init);
       same(match[1]!.trim(), expected());
-      assert.ok(existsSync(join(expected(), "task_plan.md")), `no task_plan.md in ${expected()}`);
+      // In a repository on a branch the files go to that branch's folder under
+      // the root (lib/plan-paths.mjs); outside one they go to the root itself.
+      const planDir = planWriteDir(expected(), {});
+      assert.ok(existsSync(join(planDir, "task_plan.md")), `no task_plan.md in ${planDir}`);
       same(await planRoot(wire, `plan-env-${index}`), expected());
       same(await clearanceFile(wire, `clear-env-${index}`), join(store, hashProjectRoot(value), "gateguard-session.json"));
       for (const name of ["task_plan.md", "findings.md", "progress.md"]) rmSync(join(expected(), name), { force: true });
+      rmSync(join(expected(), PLANS_DIR), { recursive: true, force: true });
     }
   });
 

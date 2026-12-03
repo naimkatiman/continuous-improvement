@@ -33,9 +33,11 @@ The score is the fraction of recent observations whose tool name, input, or outp
 
 The check reads, in order:
 
-1. `task_plan.md` in the project root (seeded by `ci_plan_init` / `/planning-with-files`).
-2. `~/.claude/instincts/<project-hash>/goal.md` (fallback for non-repo sessions).
-3. An explicit `goal_file` argument, if provided.
+1. `.plans/<branch>/task_plan.md` for the current branch (seeded by `ci_plan_init` / `/planning-with-files`).
+2. `task_plan.md` in the project root, where a plan from before the branch folders still is.
+3. `~/.claude/instincts/<project-hash>/goal.md` (fallback for non-repo sessions).
+
+An explicit `goal_file` argument is read instead of all three. The folder of another branch is never read.
 
 The plan needs a `## Goal` section. Two optional sections sharpen the signal:
 

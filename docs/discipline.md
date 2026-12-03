@@ -80,7 +80,7 @@ The goal-drift check runs without reaching the model and rewrites `goal-drift-st
 | Runs the project typecheck when TypeScript files changed | `hooks/typecheck-stop.mjs`, `Stop` | Off | `CI_TYPECHECK_GATE` or `CLAUDE_TYPECHECK_GATE`: `block` or `warn` | In `block`, the last 15 lines of the output |
 | Reminds about query cost when SQL or migration files changed | `hooks/query-cost-nudge.mjs`, `Stop` | Off | `CI_QUERY_COST_NUDGE=on` or `CLAUDE_QUERY_COST_NUDGE=on` | One reminder per session |
 
-**Disk, in more detail.** The three-heading check, when switched on, writes `~/.claude/hook-telemetry/`. The log rotates at 10,000 rows and keeps the 10 newest archives. Commands you run can write inside your repository: `/planning-with-files` and the `ci_plan_init` tool write `task_plan.md`, `findings.md` and `progress.md`, and `/grill-with-docs` updates `CONTEXT.md` and ADRs.
+**Disk, in more detail.** The three-heading check, when switched on, writes `~/.claude/hook-telemetry/`. The log rotates at 10,000 rows and keeps the 10 newest archives. Commands you run can write inside your repository: `/planning-with-files` and the `ci_plan_init` tool write `task_plan.md`, `findings.md` and `progress.md` (to `.plans/<branch>/` for the current branch, or to the project root with no branch or with `CI_PLAN_TRAVEL=off`), `/handoff --repo` writes `handoff.md` beside them, and `/grill-with-docs` updates `CONTEXT.md` and ADRs.
 
 ## Environment switches: every one the hooks and tools read
 
@@ -97,6 +97,7 @@ Set a switch where your agent starts. An unrecognized value falls back to the de
 | `CI_CONFIG_GUARD_ALLOW` | | `true` | unset | Allows every config-guard match in the session it is set in and prints a stderr line for each. Set it for one session, not in your shell profile |
 | `CI_TYPECHECK_GATE` | `CLAUDE_TYPECHECK_GATE` | `off`, `warn`, `block` | `off` | Typecheck at turn end (`hooks/typecheck-stop.mjs`) |
 | `CI_GOAL_DRIFT_GATE` | `CLAUDE_GOAL_DRIFT_GATE` | `warn`, `block`, `off` | `warn` | Goal-drift check at turn end (`hooks/goal-drift-stop.mjs`) |
+| `CI_PLAN_TRAVEL` | | `off` | on | `off` keeps the planning files in the project root, as before, where nothing says to commit them. By default `ci_plan_init` writes them to `.plans/<branch>/` and the goal check reads that folder first (`lib/plan-paths.mjs`) |
 | `CI_THREE_SECTION_CLOSE` | `CLAUDE_THREE_SECTION_CLOSE` | `1`, `on`, `true`, `yes` | off | Turns the three-heading reply check on (`hooks/three-section-close.mjs`). It never sends back a turn that a Stop hook already continued (`stop_hook_active`), so it cannot loop |
 | `CI_THREE_SECTION_CLOSE_DISABLED` | `CLAUDE_THREE_SECTION_CLOSE_DISABLED` | `1` | unset | Forces that check off |
 | `CI_ROUTE_PROMPT` | | `1`, `on`, `true`, `yes` | off | Turns the prompt router on (`hooks/route-prompt.mjs`) |

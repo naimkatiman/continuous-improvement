@@ -59,12 +59,12 @@ If you do nothing else, do this. Each step ends in something you can check.
 |---|---|---|
 | Pressure-test the idea before you build it | `/roast`: five personas (Contrarian, Expansionist, Logician, Researcher, Buyer), one GO / RESHAPE / KILL verdict and the cheapest 48-hour test | Ships |
 | Aim at the goal behind the task | `/be-ambitious`: a numeric target and an outside judge are set before the work | Ships |
-| Keep the plan in files | `/planning-with-files` writes `task_plan.md`, `findings.md` and `progress.md` in the repository root | Ships |
+| Keep the plan in files | `/planning-with-files` writes `task_plan.md`, `findings.md` and `progress.md` to `.plans/<branch>/`, one folder per branch, to be committed with the work (to the repository root with no branch or with `CI_PLAN_TRAVEL=off`) | Ships |
 | Settle scope before building | `/intent-driven-development` for acceptance criteria; `/grill-me` for an interview, one question at a time; `/grill-with-docs` for the same interview that also updates `CONTEXT.md` and ADRs | Ships |
 | Write a detailed implementation plan | `superpowers:brainstorming`, `superpowers:writing-plans` | Companion: `/plugin install superpowers@continuous-improvement` |
 | Look before you change anything | `/recall` for what earlier sessions ran; `/reconcile` for git state (branch, status, stashes, worktrees) | Ships |
 | Skim a plan, or send it to a colleague to comment on | `ci-plan-pack <plan.md>` writes `<plan>.review.md`: a TLDR line, then each section with an `[R#]` anchor and a comment slot. `--stdout` prints it, `--gh-issue` prints a ready `gh issue create` command | npm |
-| Hand a session to a fresh agent | `/handoff` writes a handoff document | Ships |
+| Hand a session to a fresh agent | `/handoff` writes a handoff document to a temp path, and `/handoff --repo` writes it to `.plans/<branch>/handoff.md`, where it is pushed with the branch | Ships |
 
 ## Run the agents
 

@@ -189,7 +189,9 @@ After the save, no other code changes it. Saving with `scope: global` is a choic
 Use this workflow only when the user explicitly asks for persistent, file-based planning or asks to use Planning-With-Files. It is opt-in: never create the files for normal work, and never overwrite existing ones unless the user asks to reset or replace them.
 
 - Project root: `git rev-parse --show-toplevel`; if that fails, the current working directory.
+- Where the files live: `.plans/<branch>/` under the project root, one folder per branch (the branch name with every character outside `A-Z a-z 0-9 . _ -` replaced by `-`), so they are committed with the work and travel with the branch. The project root itself with no repository, on a detached HEAD or with `CI_PLAN_TRAVEL=off`. A plan already in the root is still read when the branch has no folder.
 - Three files there: `task_plan.md` (phases, status, questions, decisions, errors), `findings.md` (research notes, sources, discoveries) and `progress.md` (session log, verification notes, checkpoints).
 - Default phases in `task_plan.md`: `Research`, `Plan`, `Execute`, `Verify`, `Reflect`
+- When you commit the work, include the files in that commit. Where the project's rules or the user say the agent does not commit, write them, say where they are, and leave the commit and the removal to the user. Never write a secret, customer data or full command output into them. Remove the folder in the branch's last commit before it merges.
 
-When resuming work, read the three files before making major decisions.
+When resuming work, or on a branch picked up from someone else, read the three files (and `handoff.md` beside them, if there is one) before making major decisions.
