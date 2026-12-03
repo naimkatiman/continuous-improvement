@@ -78,12 +78,12 @@ One file per skill, `evals/cases/<skill>.json`, named after the skill. This is p
 
 Two habits keep the cases honest. No test enforces either:
 
-1. Write the prompts before you run the ranker, in the words a user would use, and do not reword one afterwards only to make it pass.
+1. Write the prompts before you run the ranker, in the words a user would use, and do not reword one afterwards only to make it pass. A negative prompt that its owner does not reach is replaced, not reworded: the last row of the table under [When a prompt fails](#when-a-prompt-fails) says when.
 2. Do not copy a phrase from the description into a prompt, or from a prompt into the description. Three shared words in a row is the line we have held so far.
 
 ### When a prompt fails
 
-Run `node bin/eval-routing.mjs --skill <name>` and read the top three for the failing prompt. It is usually one of four things:
+Run `node bin/eval-routing.mjs --skill <name>` and read the top three for the failing prompt. It is usually one of five things:
 
 | What you see | What it means | What to change |
 |---|---|---|
@@ -91,6 +91,7 @@ Run `node bin/eval-routing.mjs --skill <name>` and read the top three for the fa
 | Another skill wins on a word that is central to its own job | That description is broad. A "Not for merging" clause still scores as a match for "merge". | The other description: say the exclusion without the trigger word, or name the skill that does own it. |
 | The winner got there on an incidental word | Noise. Check the word is a real topic word first. | Usually the description, by giving the right skill a stronger word. Extend the stop list only for a word that names no topic. |
 | The prompt reads oddly, or really is another skill's job | The case is wrong. | The case file, and say why in the commit. Do not delete a realistic prompt because it fails. |
+| A negative prompt fails and its `owner` is outside the top three | The owner's own description does not reach the prompt. The failure measures that description, not the skill under test, which would have to score below a skill that barely scores. | The case file: replace the prompt with one the owner ranks in its top three, written in a user's words as before, and say in the commit which prompt was replaced. If a user would really type the old prompt for the owner, the gap is in the owner's description: that is the first row, for the owner, in a change of its own. |
 
 A real defect in the stemmer or the tokenizer gets a unit test in `src/test/skill-routing.test.mts` first, then the fix.
 
