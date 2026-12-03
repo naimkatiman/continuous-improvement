@@ -193,7 +193,9 @@ npm run build
 
 Done when `plugins/continuous-improvement/skills/<your-skill>/SKILL.md` exists and matches your source file.
 
-**3. Fix the counts, then run the lints.**
+**3. Add the four rows.** A row carries a sentence about the skill, so a person writes it. Add your skill to the two tables in [docs/skills.md](docs/skills.md) (the short one by tier and the full one), the tier table in [skills/README.md](skills/README.md) and the [Law Coverage Matrix](#law-coverage-matrix) below. Copy the row of a skill in the same tier and change its cells. Done when a search for your skill name finds it in all four tables. If you miss one, the next step names the table.
+
+**4. Fix the counts, then run the lints.**
 
 ```bash
 npm run fix:counts
@@ -202,9 +204,7 @@ npm run verify:all
 
 The repository states its skill count in several files. `npm run fix:counts` rewrites each of those numbers to the count on disk, prints one `fixed <file>` line per change, and runs the build again so the generated manifests carry the new number. You do not edit a count by hand. [What `npm run fix:counts` rewrites](#what-npm-run-fixcounts-rewrites) lists the strings.
 
-`fix:counts` exits 1 when it cannot tell which number in a file is the count: the phrase is missing from the file, or the file states two different old values. Its output names the file and the exact string it expects. Write that string into the file by hand and run the command again. Done when `npm run verify:all` prints `OK` on every line and ends with a clean typecheck.
-
-**4. Add the rows and sentences no lint asks for.** Add your skill to the two tables in [docs/skills.md](docs/skills.md) (the short one by tier and the full one), the tier table in [skills/README.md](skills/README.md) and the [Law Coverage Matrix](#law-coverage-matrix) below. Then correct the three sentences that state the skill count where no lint reads it: the "Skills and commands" bullet in [docs/using-this-plugin.md](docs/using-this-plugin.md), the sentence about names in the listing in [docs/claude-code.md](docs/claude-code.md) (its total changes too) and the "skills, commands, agents" line in `docs/landing/index.html`. Done when a search for your skill name finds it in all four tables and a search for the old count finds none of the three sentences.
+`fix:counts` exits 1 in two cases, and its output says which. A table has no row for your skill: the line names the file and the table, and you write the row (step 3). Or it cannot tell which number in a file is the count, because the phrase is missing from the file or the file states two different old values: the line names the file and the exact string it expects, and you write that string into the file by hand. Then run the command again. Done when `npm run verify:all` prints `OK` on every line and ends with a clean typecheck.
 
 **5. Add routing cases.** Write `evals/cases/<your-skill>.json` with at least 3 positive and 2 negative prompts; `npm test` fails without it. A positive prompt is something a user would type that should load your skill. A negative prompt sounds close but belongs to another bundled skill, which you name as its `owner`. Write them in a user's words before you look at the scores, and do not copy phrases from your description. [evals/README.md](evals/README.md) has the file format.
 
@@ -223,7 +223,7 @@ npm test
 
 Some tests assert on doc text. A failure names the file and the string it expected. Done when the summary reports `fail 0`.
 
-**7. Commit one concern.** Stage by explicit path: your `skills/<your-skill>.md`, your `evals/cases/<your-skill>.json`, the files the build wrote (the new directory under `plugins/continuous-improvement/skills/`, the bundled `plugins/continuous-improvement/skills/README.md`, the manifests under `.claude-plugin/` and `plugins/`, both copies of `lib/plugin-metadata.mjs`, `docs/skill-catalog.html`), the files `fix:counts` named in step 3 and the files you edited in step 4. `git diff --stat` lists the changed files. Then commit:
+**7. Commit one concern.** Stage by explicit path: your `skills/<your-skill>.md`, your `evals/cases/<your-skill>.json`, the files the build wrote (the new directory under `plugins/continuous-improvement/skills/`, the bundled `plugins/continuous-improvement/skills/README.md`, the manifests under `.claude-plugin/` and `plugins/`, both copies of `lib/plugin-metadata.mjs`, `docs/skill-catalog.html`), the files you edited in step 3 and the files `fix:counts` named in step 4. `git diff --stat` lists the changed files. Then commit:
 
 ```bash
 git commit -m "feat(skills): add <your-skill>, guidance for Law N"
@@ -231,7 +231,7 @@ git commit -m "feat(skills): add <your-skill>, guidance for Law N"
 
 Done when `npm run verify:generated` exits 0 and `git status --short` lists no file from this change.
 
-A slash command is optional. If you also add `commands/<your-skill>.md`, write its line into the "Slash commands" list of [docs/commands.md](docs/commands.md) by hand: `verify:command-count` fails and names the command until the line is there. `npm run fix:counts` sets both `All N` counts in that section. The sentences that state the command count in [docs/skills.md](docs/skills.md), [docs/using-this-plugin.md](docs/using-this-plugin.md), [docs/claude-code.md](docs/claude-code.md) and `docs/landing/index.html` are read by no lint, so correct them by hand.
+A slash command is optional. If you also add `commands/<your-skill>.md`, write its line into the "Slash commands" list of [docs/commands.md](docs/commands.md) by hand: `verify:command-count` fails and names the command until the line is there. `npm run fix:counts` sets both `All N` counts in that section, and the command count in the sentences of [docs/skills.md](docs/skills.md), [docs/using-this-plugin.md](docs/using-this-plugin.md), [docs/claude-code.md](docs/claude-code.md) and `docs/landing/index.html`.
 
 ### Frontmatter rules
 
@@ -250,7 +250,7 @@ A slash command is optional. If you also add `commands/<your-skill>.md`, write i
 
 ### What `npm run fix:counts` rewrites
 
-It runs the `--write` mode of the three lints that pin a count, then the build. Each lint derives its number from the files on disk and rewrites only the strings below. It finds a string by the words around the number, never by the number alone, and it changes the digits (and the ordinal suffix) and nothing else on the line.
+It runs the `--write` mode of the four lints that pin a count, with the build before the last of them. Each lint derives its number from the files on disk and rewrites only the strings below. It finds a string by the words around the number, never by the number alone, and it changes the digits (and the ordinal suffix) and nothing else on the line.
 
 - **`N bundled skills`** in `package.json`, `llms.txt`, `.cloudplugin/marketplace.json` and `src/lib/plugin-metadata.mts` (the build writes the plugin manifests from that file), and the "Bundled skills" cell in `docs/landing/index.html`.
 - **`N skills`** in `README.md`, `docs/skills.md`, `docs/skill-use-cases.md` and this file.
@@ -258,6 +258,9 @@ It runs the `--write` mode of the three lints that pin a count, then the build. 
 - **The tier breakdown** (`1 core + 1 featured + A tier-1 + B tier-2 + C always-bundled`) in `README.md`, `docs/skills.md` and `docs/skill-use-cases.md`.
 - **The ordinal of the next skill** (as in "Adding a Nth skill") in `README.md` and `docs/skills.md`.
 - **`All N commands`** and **`All N ship`** in the "Slash commands" section of `docs/commands.md`.
+- **`N skills and M slash commands`** in `docs/skills.md` and `docs/using-this-plugin.md`.
+- **`| Skills / commands | N / M |`**, **`adds J names to the listing`** and **`N skills and M commands, S of which share a name`** in `docs/claude-code.md`.
+- **`N skills, M commands, A agents`** and **`listing:</b> J names`** in `docs/landing/index.html`.
 
 On a tree whose counts are right it changes no file. When the phrase is missing from a file, or the file states two different old values for it, the command leaves that file alone and exits 1 with the same line the lint prints: the file and the string it expects. Write the string in and run the command again. `N skills` and the ordinal are common words, so they are rewritten only where N is the old total that a tier breakdown or a catalog title states, and never inside an HTML tag. A sentence about some other number of skills is left as it is, and so is the alt text of the README's dry-run picture, which describes a capture.
 
@@ -273,7 +276,7 @@ On a tree whose counts are right it changes no file. When the phrase is missing 
 | `verify:skill-tiers` | a skill has a missing or unrecognized `tier:` value |
 | `verify:skill-law-tag` | a skill's description contains no Law tag (the core skill is exempt) |
 | `verify:skill-count` | the manifests, `package.json`, `llms.txt` or the landing page state a different "N bundled skills" than the bundle holds |
-| `verify:skill-count-prose` | `README.md`, `docs/skills.md`, `docs/skill-use-cases.md`, `CONTRIBUTING.md` or `docs/using-this-plugin.md` states a stale total, tier breakdown or next-skill ordinal |
+| `verify:skill-count-prose` | `README.md`, `docs/skills.md`, `docs/skill-use-cases.md`, `CONTRIBUTING.md` or `docs/using-this-plugin.md` states a stale total, tier breakdown or next-skill ordinal. Its second command, `bin/check-skill-rows.mjs`, fails when a skill has no row in one of the four hand-written tables, when a table keeps a row for a skill that is gone, or when one of seven count sentences in `docs/skills.md`, `docs/using-this-plugin.md`, `docs/claude-code.md` and `docs/landing/index.html` states another number |
 | `verify:docs-substrings` | a doc lost a substring that a test asserts on |
 | `verify:doc-runtime-claims` | a line in `README.md`, `QUICKSTART.md` or `skills/*.md` says "PreToolUse hook", "physically block" or "runtime gate" with no `hooks/<name>.mjs` reference within five lines |
 | `verify:scripts-citation-drift` | a skill cites `scripts/<file>` and the inventory in `scripts/README.md` does not list that skill, or the reverse |
@@ -290,10 +293,10 @@ A skill fits when it gives the agent guidance for at least one of the 7 Laws, or
 
 - No test in CI checks that a skill changes what an agent does. The lints check that the files, counts and catalogues agree with each other. Five skills have a with/without eval, run by hand: `be-ambitious`, `ship`, `tdd-workflow`, `gateguard` and `audit`. Four grade an opening plan or a written next step and one grades a written review. Three show a difference on their primary and two show none ([the table in evals/README.md](evals/README.md#behavioural-evals)). No eval runs the work itself, and no eval runs in CI: `npm test` only checks that the published numbers are the ones in the results files.
 - The routing eval (`npm run eval:routing`, and the same checks in `npm test`) ranks the prompts in `evals/cases/` against every skill's name and description by word overlap. It shows that a description shares vocabulary with the requests it should answer, and that a nearby skill's description does not outrank it. It runs no model, so it does not show that an agent would pick the skill, and it says nothing about what the skill does once loaded. The with-and-without comparisons are the five folders beside `evals/cases/`, run by hand. [evals/README.md](evals/README.md) covers both kinds.
-- The [Law Coverage Matrix](#law-coverage-matrix) below is hand-maintained. Add your new skill to the right Law row when you ship it.
-- The skill tables in [docs/skills.md](docs/skills.md) and [skills/README.md](skills/README.md) are hand-maintained, one row per skill. The count beside them (docs/skills.md says "22 skills") is checked by `verify:skill-count-prose` and rewritten by `npm run fix:counts`; the rows are not.
+- The [Law Coverage Matrix](#law-coverage-matrix) below is hand-written. `verify:all` fails when a skill is named in no row. It does not check that the row is the right one, and it does not read the commands or the last column.
+- The skill tables in [docs/skills.md](docs/skills.md) and [skills/README.md](skills/README.md) are hand-written, one row per skill. `verify:all` fails when a skill has no row or a row has no skill. It does not read what a row says. The count beside them (docs/skills.md says "22 skills") is set by `npm run fix:counts`.
 - A command's line in the "Slash commands" list of [docs/commands.md](docs/commands.md) is written by hand, because it carries a description. `verify:command-count` names a command that has no line.
-- Four files state a count in a sentence no lint reads, so `fix:counts` does not touch it: the skill and command counts in [docs/using-this-plugin.md](docs/using-this-plugin.md), [docs/claude-code.md](docs/claude-code.md) and `docs/landing/index.html`, and the command count in [docs/skills.md](docs/skills.md).
+- Three docs say "10 commands" for what the npm installer copies (`COMMAND_FILES` in `src/bin/install.mts`). It is a different number from the count of slash commands, and no lint reads it.
 - The README's dry-run picture and its alt text state the skill count as it was when the picture was captured. The release steps recapture it.
 - Moving a skill between tiers is a manual edit to the frontmatter `tier:` field, and the maintainer makes that call. Run `npm run build` and `npm run fix:counts` afterwards: the tier breakdown changes.
 
@@ -358,7 +361,7 @@ The user-facing version of this table is the loop table in the [README](README.m
 | **All 7** | `proceed-with-the-recommendation` (orchestrator), `model-forward` (stance) | None |
 | **Activator (routes to Law-aligned skills)** | `superpowers` | `hooks/companion-preference.mjs` logs a `Skill` call that names one of four skills, two of which (`context-budget` and `ralph`) this plugin does not ship. It denies only when the settings key `continuous_improvement.companion_preference` is `strict-companions` |
 
-The lint `verify:skill-law-tag` (run by `verify:all`) fails any skill whose `description:` carries no Law tag, so every skill can be placed in a row. It does not check that the row is right, and it does not check the last column.
+The lint `verify:skill-law-tag` (run by `verify:all`) fails any skill whose `description:` carries no Law tag, so every skill can be placed in a row, and `bin/check-skill-rows.mjs` fails a skill that no row names. Neither checks that the row is right, and neither checks the last column.
 
 ## Release
 
