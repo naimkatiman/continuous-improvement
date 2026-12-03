@@ -27,7 +27,10 @@
  *            "5 + 7" for two
  *
  * validateSkills and validateCommands check the rules those keys must keep so
- * a doc can print them as they are. Both also report a key that is a near miss
+ * a doc can print them as they are. Both hold `name` to the file name, in the
+ * characters the installer takes: the installer refuses a package with any
+ * other name in it, and the README's recorded dry run is a run of that
+ * installer. Both also report a key that is a near miss
  * of a key this module or an agent reads (`backed_by`, `Needs`, `sumary`):
  * nothing reads such a key, so the docs would print the file as if the key
  * were absent. A key that is no near miss is left alone, because other
@@ -47,6 +50,7 @@ import { join } from "node:path";
 
 import { discoverSkillSources } from "../bin/check-skill-tiers.mjs";
 import { lawsOf } from "./skill-catalog.mjs";
+import { SKILL_NAME_MAX_CHARS, frontmatterNameOf, isSkillName } from "./skill-export.mjs";
 import { normalizeTier, parseFrontmatterFields, type SkillTier } from "./skill-tiers.mjs";
 
 /** The longest `summary` the short table in docs/skills.md takes. */
@@ -435,10 +439,45 @@ function nearMissProblems(file: string, front: string, known: readonly string[])
 }
 
 /**
- * The rules the three table texts and the description must keep, and the
- * near-miss rule for every key of the frontmatter. Returns one line per
- * problem, each starting with the skill file and naming the key in backticks.
- * An empty list means every rule holds.
+ * One problem line per way the `name` of a skill or command file would stop
+ * the installer. `install --target <agent> --hooks` reads every bundled skill
+ * and command through parseSkillSource (lib/skill-export.mjs) and refuses the
+ * whole package when one name is not the name the bundle ships the file
+ * under, or is not lowercase letters, digits and single hyphens. The README's
+ * recorded dry run is a run of that installer, so `npm run fix:counts` could
+ * not record it for such a file. `expected` is that name: the file name
+ * without `.md`, and the package name for the root SKILL.md. The name is read
+ * the way the installer reads it.
+ */
+function nameProblems(file: string, expected: string, text: string): string[] {
+  const problems: string[] = [];
+  if (!isSkillName(expected)) {
+    problems.push(
+      `${file}: \`name\` cannot be "${expected}". A skill or command name is lowercase letters, digits and single hyphens, at most ${SKILL_NAME_MAX_CHARS} characters. Rename the file, and write the new name in the key. The installer refuses to copy a file with any other name.`,
+    );
+    return problems;
+  }
+  const name = frontmatterNameOf(text);
+  if (name === expected) return problems;
+  const why = `The bundle ships this file as \`${expected}\`, and the installer refuses to copy a file whose \`name\` says anything else.`;
+  problems.push(
+    name === null || name === ""
+      ? `${file}: \`name\` is missing. Write \`name: ${expected}\` on a line of its own in the frontmatter. ${why}`
+      : `${file}: \`name\` is "${name}". Write \`name: ${expected}\`. ${why}`,
+  );
+  return problems;
+}
+
+/**
+ * The rules the name, the three table texts and the description must keep,
+ * and the near-miss rule for every key of the frontmatter. Returns one line
+ * per problem, each starting with the skill file and naming the key in
+ * backticks. An empty list means every rule holds.
+ *
+ * `name` must be the file name without `.md` (`continuous-improvement` for
+ * the root SKILL.md), in lowercase letters, digits and single hyphens. See
+ * nameProblems. Two files cannot both carry one name, so no skill is listed
+ * twice.
  *
  * Every path `backed-by` names in backticks under hooks/, scripts/, bin/ or
  * lib/ must be there, also when it is one word of a command: a file, a
@@ -452,13 +491,15 @@ export function validateSkills(entries: readonly SkillEntry[], repoRoot: string)
       problems.push(`${entry.file}: \`${key}\` ${text}`);
     };
 
-    let front: string;
+    let text: string;
     try {
-      front = FRONTMATTER_RE.exec(readFileSync(join(repoRoot, entry.file), "utf8"))?.[1] ?? "";
+      text = readFileSync(join(repoRoot, entry.file), "utf8");
     } catch {
       problems.push(`${entry.file}: the file cannot be read.`);
       continue;
     }
+    const front = FRONTMATTER_RE.exec(text)?.[1] ?? "";
+    problems.push(...nameProblems(entry.file, entry.name, text));
     problems.push(...nearMissProblems(entry.file, front, SKILL_KEYS));
 
     const values: Record<(typeof TEXT_KEYS)[number], string> = {
@@ -540,6 +581,8 @@ const BUNDLE_BIN = ["plugins", "continuous-improvement", "bin"] as const;
  * Returns one line per problem, each starting with the command file and
  * naming the key in backticks. An empty list means every rule holds.
  *
+ *   name     the file name without `.md`, in lowercase letters, digits and
+ *            single hyphens. See nameProblems
  *   summary  present, a `>-` block, at most COMMAND_SUMMARY_MAX_CHARS
  *            characters, no `|`, no second person
  *   group    one of COMMAND_GROUP_IDS
@@ -566,6 +609,7 @@ export function validateCommands(entries: readonly CommandEntry[], repoRoot: str
       continue;
     }
     const front = FRONTMATTER_RE.exec(text)?.[1] ?? "";
+    problems.push(...nameProblems(entry.file, entry.name, text));
     problems.push(...nearMissProblems(entry.file, front, COMMAND_KEYS));
 
     if (entry.summary === "") {

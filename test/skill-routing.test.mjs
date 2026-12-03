@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { loadSkillDocs, runRoutingEval } from "../bin/eval-routing.mjs";
+import { formatReport, loadSkillDocs, runRoutingEval } from "../bin/eval-routing.mjs";
 import { DEFAULT_TOP_K, MAX_DESCRIPTION_SIMILARITY, MIN_NEGATIVE_PROMPTS, MIN_POSITIVE_PROMPTS, RANK1_RATE_FLOOR_PCT, checkCaseStructure, evaluateCases, parseCaseFile, } from "../lib/skill-routing-cases.mjs";
 import { buildCorpus, descriptionSimilarity, rank, stem, tokenize, } from "../lib/skill-routing.mjs";
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -657,6 +657,61 @@ describe("eval-routing: command line", () => {
             const { status, out } = runCli([root, "--min-rank1", "lots"]);
             assert.equal(status, 1, out);
             assert.match(out, /--min-rank1/);
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+});
+// A prompt can pass, with its skill inside top_k, and still not be first. When
+// only the floor fails, no prompt is a failing prompt, so the report has to
+// say which prompts are not first and which skill took each.
+describe("eval-routing: a rank-1 rate below the floor", () => {
+    const TAKEN = "roll the schema migrations back before production";
+    const withTakenPrompt = () => {
+        const cases = syntheticCases();
+        cases["deploy-check"].positive.push({ prompt: TAKEN });
+        return cases;
+    };
+    const notFirstLines = (text) => text.split("\n").filter((line) => /^ {4}\S+ rank \d+, first is \S+: "/.test(line));
+    it("lists every positive prompt whose skill is not first, with the skill that is, and says how many the floor needs", () => {
+        const root = writeRepo(withTakenPrompt());
+        try {
+            const report = runRoutingEval(root);
+            const { evaluation } = report;
+            assert.equal(evaluation.failed, 0, "every prompt of the fixture passes");
+            const notFirst = evaluation.skills.flatMap((skill) => skill.positives).filter((p) => p.rank !== 1);
+            const taken = notFirst.find((p) => p.prompt === TAKEN);
+            assert.ok(taken?.pass && taken.rank === 2 && taken.top[0]?.name === "db-migrate", JSON.stringify(taken));
+            const { text, ok } = formatReport(report, 100);
+            assert.equal(ok, false);
+            assert.match(text, /^FAIL routing: 0 failing prompt\(s\), 0 case file problem\(s\), 0 description pair\(s\) too similar, rank-1 rate below the floor\.$/m);
+            const total = evaluation.positiveTotal;
+            assert.ok(text.includes(`  The floor needs ${total} of the ${total} positive prompts to rank their skill first, and ${evaluation.rank1Total} do.`), text);
+            assert.ok(text.includes(`    deploy-check rank 2, first is db-migrate: "${TAKEN}"`), text);
+            assert.equal(notFirstLines(text).length, notFirst.length, text);
+            assert.ok(text.includes(`  The ${notFirst.length} positive prompt(s) whose skill is not first, each with the skill that is:`), text);
+            const cli = runCli([root, "--min-rank1", "100"]);
+            assert.equal(cli.status, 1, cli.out);
+            assert.ok(cli.out.includes(`    deploy-check rank 2, first is db-migrate: "${TAKEN}"`), cli.out);
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+    it("prints no such list at or above the floor, and rounds the number the floor needs up", () => {
+        const root = writeRepo(withTakenPrompt());
+        try {
+            const report = runRoutingEval(root);
+            const passing = formatReport(report, 0);
+            assert.equal(passing.ok, true, passing.text);
+            assert.deepEqual(notFirstLines(passing.text), []);
+            assert.doesNotMatch(passing.text, /The floor needs/);
+            // 10 positive prompts and a floor of 95%: nine and a half prompts is ten.
+            assert.equal(report.evaluation.positiveTotal, 10);
+            const below = formatReport(report, 95);
+            assert.equal(below.ok, false);
+            assert.ok(below.text.includes("  The floor needs 10 of the 10 positive prompts to rank their skill first"), below.text);
         }
         finally {
             rmSync(root, { recursive: true, force: true });

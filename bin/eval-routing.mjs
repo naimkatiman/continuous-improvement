@@ -20,6 +20,10 @@
  *   0 - every case file is well formed, every prompt holds, no two
  *       descriptions are too alike, and the rank-1 rate is at or above the floor
  *   1 - anything else, including a bad flag
+ *
+ * A prompt that fails is printed with its top three skills. When only the
+ * rank-1 rate is below the floor no prompt fails, so the report lists every
+ * positive prompt whose skill is not first, with the skill that is.
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -119,6 +123,26 @@ function failureLines(evaluation) {
     }
     return lines;
 }
+/**
+ * What the report adds when the rank-1 rate is below the floor. A prompt
+ * passes with its skill inside top_k, so the floor can fail with no failing
+ * prompt, and the FAIL lines then name nothing. These lines say how many
+ * prompts the floor needs, and list every positive prompt whose skill is not
+ * first with the skill that is. A description that was just written or
+ * edited shows up after "first is" on the prompts it took.
+ */
+function belowFloorLines(evaluation, minRank1Pct) {
+    const notFirst = evaluation.skills
+        .flatMap((skill) => skill.positives)
+        .filter((p) => !(p.rank === 1 && p.score > 0));
+    const needed = Math.ceil((minRank1Pct * evaluation.positiveTotal) / 100);
+    return [
+        `  The floor needs ${needed} of the ${evaluation.positiveTotal} positive prompts to rank their skill first, and ${evaluation.rank1Total} do. A prompt passes when its skill is inside top_k, so a prompt can pass and not be first.`,
+        `  The ${notFirst.length} positive prompt(s) whose skill is not first, each with the skill that is:`,
+        ...notFirst.map((p) => `    ${p.skill} rank ${p.rank}, first is ${p.top[0]?.name ?? "no skill"}: "${p.prompt}"`),
+        '  After a description edit, look for that skill after "first is": those are the prompts it took. evals/README.md, "When the rank-1 rate is below the floor", says what to change.',
+    ];
+}
 /** The full report and whether it passed. */
 export function formatReport(report, minRank1Pct) {
     const { evaluation, problems, similarPairs } = report;
@@ -135,8 +159,9 @@ export function formatReport(report, minRank1Pct) {
         "",
         `Rank-1 rate: ${rate} (${evaluation.rank1Total} of ${evaluation.positiveTotal} positive prompts), floor ${minRank1Pct}%`,
     ];
-    if (belowFloor)
-        lines.push(`FAIL rank-1 rate ${rate} is below the floor of ${minRank1Pct}%`);
+    if (belowFloor) {
+        lines.push(`FAIL rank-1 rate ${rate} is below the floor of ${minRank1Pct}%`, ...belowFloorLines(evaluation, minRank1Pct));
+    }
     lines.push("", `Most similar descriptions (fails at ${MAX_DESCRIPTION_SIMILARITY} or above):`, ...shown.map(pairLine), "");
     const ok = problems.length === 0 && evaluation.failed === 0 && tooSimilar.length === 0 && !belowFloor;
     lines.push(ok

@@ -21,6 +21,7 @@ import {
   type SkillEntry,
 } from "../lib/catalog.mjs";
 import { lawsOf } from "../lib/skill-catalog.mjs";
+import { parseSkillSource } from "../lib/skill-export.mjs";
 import { parseFrontmatterFields } from "../lib/skill-tiers.mjs";
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -437,6 +438,70 @@ describe("catalog: validateSkills on a fixture", () => {
     }
   });
 
+  it("reports a name that is not the file name, and a file with no name", () => {
+    // A copied skill file that kept the other skill's name, a slip of the hand, no key, and a key with no value.
+    assertOneProblem(problemsFor({ name: ["name: beta"] }), "name", /is "beta"\. Write `name: alpha`/);
+    assertOneProblem(problemsFor({ name: ["name: alpah"] }), "name", /is "alpah"\. Write `name: alpha`/);
+    assertOneProblem(problemsFor({ name: null }), "name", /is missing\. Write `name: alpha`/);
+    assertOneProblem(problemsFor({ name: ["name:"] }), "name", /is missing\. Write `name: alpha`/);
+  });
+
+  it("holds the core skill to the name the bundle ships it under", () => {
+    const root = setupRepo({});
+    try {
+      writeFileSync(join(root, "SKILL.md"), skillText("seven-laws", { tier: ["tier: core"], "backed-by": null }));
+      assertOneProblem(validateSkills(loadSkills(root), root), "name", /is "seven-laws"\. Write `name: continuous-improvement`/, "SKILL.md");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("reports a file name the installer refuses, and accepts 64 characters, digits and single hyphens", () => {
+    const problemsOf = (name: string): string[] => {
+      const root = setupRepo({ [name]: skillText(name) });
+      try {
+        return validateSkills(loadSkills(root), root);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    };
+    // An underscore, a capital letter, a doubled hyphen, a hyphen at the end, 65 characters.
+    for (const name of ["hook_review", "HookReview", "hook--review", "hook-review-", "a".repeat(65)]) {
+      assertOneProblem(problemsOf(name), "name", /lowercase letters, digits and single hyphens, at most 64 characters\. Rename the file/, `skills/${name}.md`);
+    }
+    for (const name of ["a".repeat(64), "v2-hook-review", "7"]) {
+      assert.deepEqual(problemsOf(name), [], name);
+    }
+  });
+
+  it("takes a name line exactly when the installer takes it", () => {
+    // parseSkillSource is the check `install --target <agent> --hooks` runs on every bundled skill.
+    for (const lines of [
+      ["name: alpha"],
+      ['name: "alpha"'],
+      ["name: 'alpha'"],
+      ["name:   alpha  "],
+      ['name: " alpha "'],
+      ["name: Alpha"],
+      ["name: alpha-two"],
+      ['name: "alpha'],
+      ["name: alpha # the skill"],
+      ["name: >-", "  alpha"],
+      ["name:"],
+      ["Name: alpha"],
+    ]) {
+      const text = skillText("alpha", { name: lines });
+      let installerTakesIt = true;
+      try {
+        parseSkillSource("alpha", text);
+      } catch {
+        installerTakesIt = false;
+      }
+      const nameProblems = problemsFor({ name: lines }).filter((line) => line.startsWith("skills/alpha.md: `name` "));
+      assert.equal(nameProblems.length === 0, installerTakesIt, `${JSON.stringify(lines)}: ${JSON.stringify(nameProblems)}`);
+    }
+  });
+
   it("reports a description with no Use when sentence", () => {
     assertOneProblem(
       problemsFor({ description: ['description: "Has the agent do one thing. Guidance for Law 4 (Verify Before Reporting)."'] }),
@@ -785,6 +850,22 @@ describe("catalog: validateCommands on a fixture", () => {
     // A key of another agent's loader, and a skill key that is no command key, are no near miss.
     for (const line of ["allowed-tools: Read", "model: inherit", "tier: core", "origin: continuous-improvement"]) {
       assert.deepEqual(commandProblemsFor({ extra: [line] }), [], line);
+    }
+  });
+
+  it("reports a name that is not the file name, a file with no name, and a file name the installer refuses", () => {
+    assertOneProblem(commandProblemsFor({ name: ["name: beta"] }), "name", /is "beta"\. Write `name: alpha`/, COMMAND_FILE);
+    assertOneProblem(commandProblemsFor({ name: null }), "name", /is missing\. Write `name: alpha`/, COMMAND_FILE);
+    const root = setupCommandRepo({ goal_check: commandText("goal_check") });
+    try {
+      assertOneProblem(
+        validateCommands(loadCommands(root), root),
+        "name",
+        /lowercase letters, digits and single hyphens, at most 64 characters\. Rename the file/,
+        "commands/goal_check.md",
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
     }
   });
 

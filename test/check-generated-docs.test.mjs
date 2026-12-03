@@ -640,6 +640,25 @@ describe("check-generated-docs: --write", () => {
             rmSync(root, { recursive: true, force: true });
         }
     });
+    it("writes nothing and exits 1 when a skill's name is not its file name, and names the file and the key", () => {
+        // The installer refuses to copy such a skill, so its dry run fails and no recording of it can be drawn.
+        const root = setupRepo(VALID_KEYS);
+        try {
+            writeFileSync(join(root, "skills", "gamma.md"), skillText("alpha", '"2"', VALID_KEYS));
+            writeFileSync(join(root, "evals", "cases", "gamma.json"), caseFileText("gamma", "continuous-improvement"));
+            const before = DOCS.map((doc) => readDoc(root, doc));
+            const result = run(["--write", root]);
+            assert.equal(result.status, 1);
+            assert.equal(result.stdout, "");
+            const problemLine = result.stderr.split("\n").find((line) => line.includes("skills/gamma.md"));
+            assert.ok(problemLine?.includes('`name` is "alpha". Write `name: gamma`'), result.stderr);
+            assert.match(result.stderr, /npm run fix:counts does not repair a frontmatter key, and it writes nothing while one is wrong\./);
+            assert.deepEqual(DOCS.map((doc) => readDoc(root, doc)), before);
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
     it("a new command appears in the list and the matrix after --write, and the check fails until then", () => {
         const root = setupRepo(VALID_KEYS);
         try {

@@ -16,7 +16,7 @@ import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { AGENT_MAP_SVG } from "../bin/check-agent-matrix.mjs";
-import { CAPTURE_FILE, capture, writeCapture } from "../bin/capture-readme-demos.mjs";
+import { CAPTURE_FILE, CaptureRefused, capture, writeCapture } from "../bin/capture-readme-demos.mjs";
 import { ASSET_DIR, LANDING_DEMO_END, LANDING_DEMO_START, LANDING_PAGE, README_FILE, demoCorpus, dryRunSkillCount, readCapture, renderLandingForcePush, renderReadmeAssets, staleAssets } from "../bin/render-readme-assets.mjs";
 import { DARK, IMAGE_WIDTH, LIGHT, MIN_PHONE_PX, smallestPhonePx } from "../lib/readme-svg.mjs";
 const REPO_ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
@@ -364,6 +364,44 @@ describe("writing the capture", () => {
             assert.equal(writeCapture(root, committed), false, "a checkout with CRLF line ends holds the same capture");
             assert.equal(writeCapture(root, { ...committed, unreleased: !committed.unreleased }), true);
             assert.equal(JSON.parse(readFileSync(join(root, CAPTURE_FILE), "utf8")).unreleased, !committed.unreleased);
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true, maxRetries: 3 });
+        }
+    });
+    // A skill file the installer cannot read makes its dry run exit 1 with nothing on stdout. Written
+    // to the file, that run left no "would write N skills" line, and `npm run fix:counts` then stopped
+    // at its second step on every later run, also after the skill file was corrected.
+    it("refuses to record an installer dry run that did not exit 0, says what the installer printed, and leaves the file as it was", () => {
+        const root = mkdtempSync(join(tmpdir(), "capture-refuse-"));
+        try {
+            assert.equal(writeCapture(root, committed), true);
+            const before = readFileSync(join(root, CAPTURE_FILE), "utf8");
+            const failed = JSON.parse(JSON.stringify(committed));
+            const step = failed.demos.find((d) => d.id === "install-dry-run").steps[0];
+            step.stdout = "";
+            step.stderr = '  ✗ The package\'s skills cannot be read: alpha: its frontmatter name is not "alpha".\nNothing was written.\n';
+            for (const exit of [1, null]) {
+                step.exit = exit;
+                assert.throws(() => writeCapture(root, failed), (error) => {
+                    assert.ok(error instanceof CaptureRefused, String(error));
+                    assert.ok(error.message.startsWith(`${CAPTURE_FILE} was not written: the installer's dry run`), error.message);
+                    assert.ok(error.message.includes(exit === null ? "did not finish" : "exited 1"), error.message);
+                    assert.ok(error.message.includes('The package\'s skills cannot be read: alpha: its frontmatter name is not "alpha".'), error.message);
+                    assert.ok(error.message.endsWith("then run: npm run fix:counts"), error.message);
+                    assert.ok(!error.message.includes("\n"), "one line");
+                    return true;
+                });
+                assert.equal(readFileSync(join(root, CAPTURE_FILE), "utf8"), before);
+            }
+            const empty = mkdtempSync(join(tmpdir(), "capture-refuse-empty-"));
+            try {
+                assert.throws(() => writeCapture(empty, failed), CaptureRefused);
+                assert.deepEqual(readdirSync(empty), [], "no file where there was none");
+            }
+            finally {
+                rmSync(empty, { recursive: true, force: true, maxRetries: 3 });
+            }
         }
         finally {
             rmSync(root, { recursive: true, force: true, maxRetries: 3 });

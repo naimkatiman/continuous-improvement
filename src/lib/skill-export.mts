@@ -185,6 +185,8 @@ export const SKILL_EXPORT_AGENTS: readonly string[] = Object.keys(TARGETS);
 // Lowercase letters, digits and hyphens, at most 64, equal to the dir name: the
 // strictest rule among the agents (Kiro, Copilot, Cline, OpenCode, Auggie).
 const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** The longest name a skill or command may have. */
+export const SKILL_NAME_MAX_CHARS = 64;
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/;
 
 function field(frontmatter: string, key: string): string | null {
@@ -193,9 +195,25 @@ function field(frontmatter: string, key: string): string | null {
   return /^(["']).*\1$/.test(line) ? line.slice(1, -1).trim() : line;
 }
 
+/** True for a name the export takes: lowercase letters, digits and single hyphens, at most SKILL_NAME_MAX_CHARS. */
+export function isSkillName(name: string): boolean {
+  return NAME.test(name) && name.length <= SKILL_NAME_MAX_CHARS;
+}
+
+/**
+ * The `name` of a skill or command file as parseSkillSource reads it: what
+ * follows the key on its own line, without quotes. Null when the file has no
+ * frontmatter or no `name` line. lib/catalog.mjs checks a source file with
+ * this, so the check and the export cannot read a name differently.
+ */
+export function frontmatterNameOf(text: string): string | null {
+  const front = FRONTMATTER.exec(text);
+  return front ? field(front[1]!, "name") : null;
+}
+
 /** A skill or command whose frontmatter names it `name` and describes it; anything else throws. */
 export function parseSkillSource(name: string, text: string): SkillSource {
-  if (!NAME.test(name) || name.length > 64) throw new Error(`Skill name ${JSON.stringify(name)} is not lowercase letters, digits and hyphens (at most 64).`);
+  if (!isSkillName(name)) throw new Error(`Skill name ${JSON.stringify(name)} is not lowercase letters, digits and hyphens (at most ${SKILL_NAME_MAX_CHARS}).`);
   const front = FRONTMATTER.exec(text);
   if (!front) throw new Error(`${name}: no frontmatter.`);
   if (field(front[1]!, "name") !== name) throw new Error(`${name}: its frontmatter name is not ${JSON.stringify(name)}.`);

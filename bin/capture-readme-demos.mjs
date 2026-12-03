@@ -18,6 +18,11 @@
  * second run writes nothing and prints no `wrote` line: `npm run fix:counts`
  * runs this script every time, before `bin/render-readme-assets.mjs --write`.
  *
+ * One run is never recorded: an installer dry run that did not exit 0. The
+ * script then writes nothing, prints what the installer printed, and exits 1.
+ * A skill or command file the installer cannot read is what causes it, and
+ * `lib/catalog.mjs` reports the known cases earlier, by file and key.
+ *
  * Destructive commands are assembled from parts here, so no shell line or file
  * in the repository spells one out for a host guard to trip on.
  *
@@ -395,6 +400,32 @@ export async function capture(repoArg) {
         demos,
     };
 }
+/** Thrown by writeCapture for a capture that must not be recorded. The message is one line that says why and what to do. */
+export class CaptureRefused extends Error {
+}
+const DRY_RUN_DEMO = "install-dry-run";
+/**
+ * Why this capture must not be recorded, or null. The installer's dry run is
+ * the one demo that has to exit 0: the README picture shows what it would
+ * write. A skill or command file the installer cannot read makes it exit 1
+ * with nothing on stdout. The file would then hold a dry run with no "would
+ * write N skills" line, which bin/render-readme-assets.mjs cannot draw and
+ * bin/check-generated-docs.mjs reports on every later run, also after the
+ * skill file is corrected.
+ */
+function refusal(result) {
+    const step = result.demos.find((demo) => demo.id === DRY_RUN_DEMO)?.steps[0];
+    if (step === undefined || step.exit === 0)
+        return null;
+    const printed = [step.stderr, step.stdout]
+        .join("\n")
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => line !== "")
+        .join(" ");
+    const how = step.exit === null ? "did not finish" : `exited ${step.exit}`;
+    return `${CAPTURE_FILE} was not written: the installer's dry run (${step.run}) ${how}, and the README picture shows what that run would write. It printed: ${printed === "" ? "nothing." : printed} The recording is as it was. Correct the skill or command file that line names, then run: npm run fix:counts`;
+}
 /** The capture as the file holds it. */
 function captureText(result) {
     return `${JSON.stringify(result, null, 2)}\n`;
@@ -402,9 +433,13 @@ function captureText(result) {
 /**
  * Write the capture to demo/captures/demos.json under repoRoot, unless the
  * file already holds it. Returns true when it wrote. A file checked out with
- * CRLF line ends holds the same capture.
+ * CRLF line ends holds the same capture. Throws CaptureRefused, and writes
+ * nothing, for a capture whose installer dry run did not exit 0.
  */
 export function writeCapture(repoRoot, result) {
+    const why = refusal(result);
+    if (why !== null)
+        throw new CaptureRefused(why);
     const out = join(repoRoot, CAPTURE_FILE);
     const next = captureText(result);
     let current = null;
@@ -434,7 +469,11 @@ async function main() {
 }
 if (argv[1] !== undefined && import.meta.url === pathToFileURL(argv[1]).href) {
     main().catch((error) => {
-        console.error(error instanceof Error ? error.stack : String(error));
+        // A refusal is a finding about a skill or command file, so it prints as one line with no stack.
+        if (error instanceof CaptureRefused)
+            console.error(`FAIL readme-demos: ${error.message}`);
+        else
+            console.error(error instanceof Error ? error.stack : String(error));
         exit(1);
     });
 }
