@@ -71,7 +71,7 @@
     "verify:skill-tiers": "node bin/check-skill-tiers.mjs",
     "verify:skill-law-tag": "node bin/check-skill-law-tag.mjs",
     "verify:skill-count": "node bin/check-skill-count.mjs",
-    "verify:skill-count-prose": "node bin/check-skill-count-prose.mjs",
+    "verify:skill-count-prose": "node bin/check-skill-count-prose.mjs && node bin/check-skill-rows.mjs",
     "verify:command-count": "node bin/check-command-count.mjs",
     "verify:test-count": "node bin/check-test-count.mjs",
     "verify:invariant-count": "node bin/check-invariant-count.mjs",
@@ -88,7 +88,7 @@
     "verify:tool-count": "node bin/check-tool-count.mjs",
     "verify:reconcile-parity": "node bin/check-reconcile-parity.mjs",
     "verify:all": "npm run verify:skill-mirror && npm run verify:skill-tiers && npm run verify:skill-law-tag && npm run verify:skill-count && npm run verify:skill-count-prose && npm run verify:command-count && npm run verify:test-count && npm run verify:invariant-count && npm run verify:docs-substrings && npm run verify:everything-mirror && npm run verify:routing-targets && npm run verify:superpowers-companion-table && npm run verify:doc-runtime-claims && npm run verify:agent-matrix && npm run verify:test-imports-only && npm run verify:landing-version && npm run verify:scripts-citation-drift && npm run verify:third-party-shape && npm run verify:tool-count && npm run verify:reconcile-parity && npm run typecheck",
-    "fix:counts": "node bin/check-skill-count.mjs --write && node bin/check-skill-count-prose.mjs --write && node bin/check-command-count.mjs --write && npm run build"
+    "fix:counts": "node bin/check-skill-count.mjs --write && node bin/check-skill-count-prose.mjs --write && node bin/check-command-count.mjs --write && npm run build && node bin/check-skill-rows.mjs --write"
   },
   "files": [
     ".claude-plugin/",
