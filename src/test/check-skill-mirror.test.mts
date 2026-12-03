@@ -166,6 +166,20 @@ describe("check-skill-mirror — integration", () => {
         assert.equal(e.status, 1, `expected exit 1, got ${e.status}`);
         assert.match(e.stderr ?? "", /FAIL skill-mirror: 1 drift\(s\)/);
         assert.match(e.stderr ?? "", /content drift/);
+        // The plugin copy is written by the build, so the advice must send
+        // the contributor to the source file and to the one command, never
+        // to a hand edit of both copies.
+        const lines = (e.stderr ?? "")
+          .split(/\r?\n/)
+          .filter((line) => line.trim() !== "");
+        assert.match(
+          lines[lines.length - 1],
+          /npm run fix:counts/,
+          `last line should name npm run fix:counts, got: ${lines[lines.length - 1]}`,
+        );
+        assert.match(e.stderr ?? "", /skills\/<name>\.md/);
+        assert.match(e.stderr ?? "", /never under plugins\//);
+        assert.doesNotMatch(e.stderr ?? "", /applied to both/);
       }
       assert.ok(exited, "CLI should have exited non-zero on drift");
     } finally {

@@ -237,7 +237,7 @@ npm test
 git diff --stat
 ```
 
-`npm run verify:all` must print `OK` on every line and end with a clean typecheck. If you skipped step 3, or edited the skill file after it, one of the count and table lints fails. It names each file with the stale table or count, and its last line names `npm run fix:counts`.
+`npm run verify:all` must print `OK` on every line and end with a clean typecheck. It stops at the first lint that fails. If you skipped step 3, that lint is `verify:skill-count-prose`: it names each file that states the old skill count and the string it expects there. If you edited the skill file after step 3 and ran nothing, it is `verify:skill-mirror`: it names the skill and both of its copies, because the copy under `plugins/` is now older than your file. The last line of both names `npm run fix:counts`. Run that command again. Do not edit the copy under `plugins/` by hand.
 
 `npm run eval:routing` must end with `OK routing`. A new description can take a prompt from another skill: the command names that prompt, and [evals/README.md](evals/README.md#when-a-prompt-fails) says what to change. If you change a description, run `npm run fix:counts` again.
 

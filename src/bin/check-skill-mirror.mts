@@ -135,7 +135,10 @@ function main(): void {
     }
   }
   console.error(
-    "\nFix per CONTRIBUTING.md \"Skill mirror rule\": every change to a skill must be applied to both the plugin copy and the standalone copy in the same PR. The two distribution paths (curl-install and plugin-bundle) must produce identical content.",
+    "\nFix per CONTRIBUTING.md \"Skill mirror rule\": the build writes the plugin copy from the standalone copy. Make the change in skills/<name>.md (the core skill in the root SKILL.md), never under plugins/: the build overwrites an edit made there, and deletes the plugin copy of a skill whose standalone copy is gone.",
+  );
+  console.error(
+    "Then run: npm run fix:counts (it builds, then writes the tables and counts that come from the skill files)",
   );
   exit(1);
 }
