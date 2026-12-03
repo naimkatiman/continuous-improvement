@@ -105,6 +105,7 @@ Run the steps in order. Where a step has a Path A bullet and a Path B bullet, fo
      ```
      gh pr merge "<pr-number-or-url>" --squash --match-head-commit "<head-sha>"
      ```
+   - **Before the merge, remove the branch's plan folder**: if the branch carries `.plans/<branch>/` (the planning files and handoff note of `/planning-with-files`), copy its final state (goal, status, decisions, what is left) into the pull request description, remove the folder with `git rm -r ".plans/<branch>"` in one last commit, push it, and wait for the checks on that commit: `headRefOid` must be that commit when you merge. When you stop with the PR open, leave the folder where it is: whoever carries the branch on needs it. Nothing enforces the removal, and nothing reads a folder that reaches the base branch.
    - **Otherwise** stop with the PR open and say exactly what is left: who has to review or approve, that the merge is the user's call, and the command that would do it.
 
    Until the PR merges, Path A keeps its worktree registered and locked so review fixes have a safe place. Every review fix repeats steps 5 to 7. **Done when** one of these is quoted from `gh pr view`: state `MERGED` with its merge commit, or state `OPEN` with every check final and the list of what is left.

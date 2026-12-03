@@ -1,18 +1,25 @@
 ---
 name: handoff
 tier: "2"
-description: "Has the agent write a one-screen handoff note a fresh agent can pick up tomorrow: the goal, the current state, decisions not recorded elsewhere, open questions, the next step and the skills to load, written to a mktemp path. Use when stopping today with the task not finished, when context is nearly full, or before switching repository or branch. Not for a session that continues with the same agent (run /compact at a phase boundary instead). Ported from mattpocock/skills under MIT. Guidance for Law 5 (Reflect After Every Session)."
+description: "Has the agent write a one-screen handoff note a fresh agent can pick up tomorrow: the goal, the current state, decisions not recorded elsewhere, open questions, the next step and the skills to load, written to a mktemp path, or into the branch's own plan folder in the repository when the note has to travel with the branch. Use when stopping today with the task not finished, when context is nearly full, or before switching repository or branch. Not for a session that continues with the same agent (run /compact at a phase boundary instead). Ported from mattpocock/skills under MIT, with the path inside the repository added. Guidance for Law 5 (Reflect After Every Session)."
 argument-hint: "What will the next session be used for?"
 origin: https://github.com/mattpocock/skills
 ---
 
 # /handoff — Hand the session off to a fresh agent
 
-Ported verbatim in behavior from [mattpocock/skills `productivity/handoff`](https://github.com/mattpocock/skills/blob/main/skills/productivity/handoff/SKILL.md) (MIT, © 2026 Matt Pocock). Upstream moved the file out of `in-progress/` after the snapshot was taken, so the local copy keeps the old path. Cold-storage snapshot at [`third-party/mattpocock-skills/skills/in-progress/handoff/SKILL.md`](../third-party/mattpocock-skills/skills/in-progress/handoff/SKILL.md); SHA pin in [`third-party/MANIFEST.md`](../third-party/MANIFEST.md).
+Ported from [mattpocock/skills `productivity/handoff`](https://github.com/mattpocock/skills/blob/main/skills/productivity/handoff/SKILL.md) (MIT, © 2026 Matt Pocock). It differs from the upstream skill in one way: the note can be written into the repository, in the current branch's plan folder, so that it is pushed with the branch. Upstream always writes to a temp path. Upstream moved the file out of `in-progress/` after the snapshot was taken, so the local copy keeps the old path. Cold-storage snapshot at [`third-party/mattpocock-skills/skills/in-progress/handoff/SKILL.md`](../third-party/mattpocock-skills/skills/in-progress/handoff/SKILL.md); SHA pin in [`third-party/MANIFEST.md`](../third-party/MANIFEST.md).
 
 ## What this skill does
 
-Write a handoff document summarising the current conversation so a fresh agent can continue the work. Save it to a path produced by `mktemp -t handoff-XXXXXX.md` (read the file before you write to it).
+Write a handoff document summarising the current conversation so a fresh agent can continue the work.
+
+Where to save it:
+
+- **In the repository**, at `.plans/<branch>/handoff.md`, when that folder already exists for the current branch (the folder of `/planning-with-files`) or the user asked for a note that travels (`/handoff --repo`). `<branch>` is the branch name with every character outside `A-Z a-z 0-9 . _ -` replaced by `-`, so `feat/new-store` gives `.plans/feat-new-store/handoff.md`. Create the folder if it is missing and replace an older note there. Commit the note with the branch, unless this project's rules say the agent does not commit: then say where the file is and leave the commit to the user.
+- **Otherwise** at a path produced by `mktemp -t handoff-XXXXXX.md` (read the file before you write to it).
+
+A note in the repository is pushed with the branch, and everyone who can read the repository can read it. Write no secret, token, password, key or environment value into it, no customer or personal data, and no full command output. The folder is removed in the branch's last commit before it merges (the `ship` skill says when).
 
 Suggest the skills to be used, if any, by the next session.
 
@@ -25,6 +32,7 @@ If the user passed arguments, treat them as a description of what the next sessi
 - End of a working session that did not finish the task — you want the next agent to pick up cold without re-reading the whole transcript.
 - Context budget approaching the ceiling and `/compact` would lose load-bearing state — write a handoff doc first, then compact. Compact at a phase boundary (after research, once the plan is written down, after a failed approach, before unrelated work), not in the middle of an implementation. Give `/compact` a one-line focus for the next phase, and re-read the plan file afterwards instead of trusting the summary.
 - Switching from one repo or branch to another mid-session — capture what was decided in the active context before the swap.
+- Before an absence, or when someone else will carry the branch on. Use `/handoff --repo` then: a note at a temp path stays on this machine, and the next engineer starts from the branch alone.
 - Before invoking a long-running autonomous loop (`/loop`, or a loop from a companion plugin) that will run while you are away.
 
 ## What goes in the doc

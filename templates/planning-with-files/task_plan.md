@@ -1,5 +1,7 @@
 # Task Plan
 
+> Never write a secret, token, password, key or environment value here, nor customer or personal data, nor full command output.
+
 ## Goal
 {{goal}}
 

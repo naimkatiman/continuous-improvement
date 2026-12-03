@@ -1,7 +1,7 @@
 ---
 name: reconcile
 tier: "2"
-description: "Has the agent read the repository's git state before changing it (branch, upstream, ahead and behind counts, real content drift, stashes, worktrees, an operation in progress), stop at protected or destructive operations, then stage by filename, commit one concern, push a feature branch, confirm the push landed and open one PR. Use when another session may be writing to the same checkout, when the tree is not what you expect, or when finished work needs to land. Not for merging (use ship), force pushes or deploys. Guidance for Law 1 (Research Before Executing)."
+description: "Has the agent read the repository's git state before changing it (branch, upstream, ahead and behind counts, real content drift, stashes, worktrees, an operation in progress), stop at protected or destructive operations, then stage by filename, commit one concern, push a feature branch, confirm the push landed and open one PR. Use when another session may be writing to the same checkout, when the tree is not what you expect, when taking over a pushed branch, or when finished work needs to land. Not for merging (use ship), force pushes or deploys. Guidance for Law 1 (Research Before Executing)."
 origin: continuous-improvement
 user-invocable: true
 ---
@@ -15,6 +15,7 @@ Law 1 says research before executing. The most expensive skipped research is the
 - Before any branch/merge/rebase/push when more than one session, loop, or agent may be writing to the tree.
 - When the working tree looks different from what you expect (unexpected branch, surprise modifications, a half-finished merge).
 - Before cleaning up: consolidating branches, dropping stashes, removing worktrees.
+- On a branch picked up from someone else: read the state of the checkout first, then the planning files and the handoff note in `.plans/<branch>/` if the branch carries them (`/planning-with-files recover`).
 - When finished work needs to land: stage it, commit one concern, push a feature branch, open a PR, and return to an up-to-date default branch.
 - After a push, to confirm it actually landed on the remote.
 

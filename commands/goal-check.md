@@ -14,12 +14,12 @@ Reads the `## Goal` section of `task_plan.md` (plus optional `## Goal Keywords` 
 ## How to invoke
 
 ```
-ci_goal_check                       # last 30 observations vs task_plan.md
+ci_goal_check                       # last 30 observations vs the current plan's task_plan.md
 ci_goal_check limit=50              # widen the observation window
 ci_goal_check goal_file=docs/x.md   # score against a specific plan file
 ```
 
-Goal source resolution order: `task_plan.md` in the project root, then `~/.claude/instincts/<project-hash>/goal.md`, then an explicit `goal_file`.
+Goal source resolution order: `.plans/<branch>/task_plan.md` for the current branch (the folder of `/planning-with-files`), then `task_plan.md` in the project root, then `~/.claude/instincts/<project-hash>/goal.md`. An explicit `goal_file` is read instead of all three. The folder of another branch is never read.
 
 ## Output shape
 
