@@ -379,6 +379,18 @@ What gates the merge:
 
 The candidate's commit and its merge-base with `origin/main` are written here before any packet is built, from a clean tree.
 
+**Pinned on 2026-12-03, before any candidate packet was built.** The candidate is `86a3bff`, the head of pull request #396, with a clean tree. Its merge-base with `origin/main` is `928978f`. Where the gates stood at the pin:
+
+| Gate | At the pin |
+|---|---|
+| The contributor path | Met on `3379d5f`, by an agent that did not build the branch: a fresh clone, `npm ci`, a tier-2 skill of its own (`workflow-hardening`) and its case file, `npm run fix:counts`, then all three checks passing on the first run (`npm test`: 5,372 tests, 0 failures), with no other hand edit and no other writing command. Two readings of the gate's words were made: the agent ran the two read-only eval commands the steps name, and its skill cited a `bin/` file, not a script. The two commits since `3379d5f` change no code |
+| The skills are unchanged where reviewers read them | Met: 0 removed lines, 0 changed `description:` lines, every added line a new frontmatter key or its text. S3 is not run |
+| No new step for a contributor | Met: 20 entries in the chain, `verify:invariant-count` passes |
+| The branch's own plan is reviewed | Two rounds run, log on the branch. Open: one question for the owner, whether to merge as built, to move the row text out of the shipped skill files first, or to replace the branch with a small lint. The pull request is a draft until it is answered |
+| G1 to G4 | `npm run verify:all` exit 0 on `444226c` and again on the tree of `86a3bff`. CI passed 11 of 11 checks on `444226c` |
+
+The measurement below runs on this candidate whatever the owner answers, because the control arm alone is the first run of S4 against addy with the corrected scrub, and that is what decision 1 turns on.
+
 What is measured and gates nothing:
 
 | Measure | Sets and unit | Written down before the run |
