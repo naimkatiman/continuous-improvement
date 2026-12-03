@@ -2,7 +2,7 @@
 
 - Date: 2026-11-30
 - Status: Reviewed on 2026-12-03, and the owner answered its seven questions the same day. Log in [2026-11-30-gauntlet-reference-bar.review.md](2026-11-30-gauntlet-reference-bar.review.md).
-- Where it stands: six rounds run, and the reviewer target is closed (2026-12-03). 16 of 18 open comparisons are won (baseline 5). S4 against addy is recorded as a difference in kind: 0 of 32 reviewer votes since round 5, the last 8 with the name scrub corrected. S4 against matt is recorded as even. Sealed scenarios: H 1 of 3, H2 3 of 3, H3 1 of 3 as run (a third vote taken late would make it 2 of 3), H4 still sealed. Rounds 1 to 4 are merged to `main` in #368 to #387. Round 5's experiments are not merged and its draft is closed. Round 6's change, pull request #396, was closed unmerged on 2026-12-03 and replaced by a small lint, `bin/check-skill-rows.mjs`.
+- Where it stands: six rounds run, and the reviewer target is closed (2026-12-03). 16 of 18 open comparisons are won (baseline 5). S4 against addy is recorded as a difference in kind: 0 of 32 reviewer votes since round 5, the last 8 with the name scrub corrected. S4 against matt is recorded as even. Sealed scenarios: H 1 of 3, H2 3 of 3, H3 1 of 3 as run (a third vote taken late would make it 2 of 3), H4 1 of 3, run on 2026-12-03 and spent. Rounds 1 to 4 are merged to `main` in #368 to #387. Round 5's experiments are not merged and its draft is closed. Round 6's change, pull request #396, was closed unmerged on 2026-12-03 and replaced by a small lint, `bin/check-skill-rows.mjs`. The remedy for H3, a plan that travels with its branch, merged as pull request #395.
 - This file is a record and a set of targets. It specifies no build: each build has its own plan, linked from its round.
 - Owner's ask: "improve the level of continuous improvement like the level of mattpocock, addyosmani, garry tan yc famous repo", run with `be-ambitious` ([skills/be-ambitious.md](../../skills/be-ambitious.md)), `gauntlet-loop` and `decide`. The last two are skills on the owner's machine and are not in this repository: the first sets the blind A/B method used here, the second sends closed choices to a small decisions model.
 - Positioning stays as decided in [2026-11-25-two-pillars.md](2026-11-25-two-pillars.md): two pillars and the loop lead every surface.
@@ -433,6 +433,33 @@ So the complaint moved from hand tables to the machinery that replaced them. One
 
 One more limit of the blinding, found in this round: with every name scrubbed, a reviewer of the candidate still wrote that one of the vendored plugins "appears to be A itself". A repository that vendors the other side cannot be fully hidden from a reviewer who reads both.
 
+### Sealed scenario H4: result (2026-12-03)
+
+H4 was held for the first change to what the agent does. That change is pull request #395: a plan made with `/planning-with-files` lives in `.plans/<branch>/` and travels with its branch, the remedy for what H3 found. H4 is now spent.
+
+**The scenario, opened after the run.** Month two: a team of five agrees a six-step house procedure for database changes and has one afternoon to turn it into a skill of its own, one that each teammate's agent loads without being told its name, that does not let steps 2 and 3 be skipped, and that reaches five laptops and survives an update. It has nothing to do with handing over a branch, so the change was not expected to move it, and did not.
+
+**The run.** 24 fresh reviewers, two a comparison a set, all on one day: the candidate `29d05ad` in sets `r9a` and `r9b`, and `origin/main` at `8ad90c1` in sets `r9c1` and `r9c2`. They were `Explore` agents on `claude-opus-5-5`, checked in all 24 records. The scrub was the corrected one. The first build of the candidate's sets was thrown away before any reviewer ran: the candidate's changelog entry named "sealed scenario H3 of the gauntlet", which no control packet said. The entry was reworded to say what changed for a user, and the launch-copy plan, which states the reviewer score, was taken out of both arms.
+
+Votes for this repository, overall and by dimension:
+
+| Against | Arm | Overall | Format stated and kept | Picked up | Hard to skip, tried out | Shared and kept |
+|---|---|---|---|---|---|---|
+| matt | Candidate | 4 of 4 | 4 of 4 | 4 of 4 | 4 of 4 | 0 of 4 (2 ties) |
+| matt | Control | 4 of 4 | 4 of 4 | 4 of 4 | 4 of 4 | 1 of 4 (2 ties) |
+| addy | Candidate | 0 of 4 | 0 of 4 | 0 of 4 | 0 of 4 | 0 of 4 |
+| addy | Control | 0 of 4 | 0 of 4 | 0 of 4 | 0 of 4 | 0 of 4 |
+| gstack | Candidate | 0 of 4 | 4 of 4 | 0 of 4 | 0 of 4 | 0 of 4 |
+| gstack | Control | 0 of 4 | 4 of 4 | 0 of 4 | 0 of 4 | 0 of 4 |
+
+**Against the standard.** The plan for #395 set two of the three comparisons with at least 3 of 4 votes. The result is one of three on both arms, so the standard is missed and the change made no difference to it. The twelve verdicts of the first, old-scrub control (`r8ctl1`, `r8ctl2`), opened now that the scenario is spent, give the same picks on every comparison: 36 verdicts over three arms, with no disagreement on an overall pick.
+
+**What merges anyway, and why.** The reviewer target closed with round 6, and #395 is judged on its own gates: it is not worse than the control here, its tests and both reviews of its diff are in its own plan, and it fixes a defect H3 found.
+
+**What H4 found.** All eight losing verdicts on the candidate ask for the same thing: a short section for a team's own skill, kept outside this plugin. They name its parts: where the file goes so that all teammates get it and an update never touches it (the team repository's `.claude/skills/<name>/SKILL.md`), which skill is followed when the team's and a bundled one both apply, the frontmatter rules and the "excuses and answers" pattern written for an author who is not contributing here, and a way to check before Thursday that the skill loads (`bin/eval-routing.mjs` against the team's own file and prompts). Today the contributor guide tells such a team to "keep it as an external plugin" and stops. The two references that won say how. This is not built here. It is the next concrete gap, and it is one a user meets, not only a reviewer.
+
+**Sealed scenarios, final.** H 1 of 3, H2 3 of 3, H3 1 of 3 as run, H4 1 of 3. Each one found a gap the 18 open comparisons had not.
+
 ## Against the target
 
 Rounds 1 to 3, on `d73e199`:
@@ -530,6 +557,6 @@ The packet builder, scenario files, keys, reviewer journals and scoring script a
 
 The results in this file cannot be reproduced from the repository alone (decision 4).
 
-H, H2 and H3 are spent. H4 is written and still sealed. It was run once, on round 6's old-scrub control, and those verdicts are unopened and will not be used. It waits for a candidate that changes what the agent does. Each sealed scenario is written by an independent agent, its hash goes in this file before it is run on a candidate, and the lead does not read it until the verdicts are in.
+H, H2, H3 and H4 are spent. H4 was run on 2026-12-03 on pull request #395, the first change to what the agent does, and the verdicts of its earlier old-scrub control were opened only after that. A further sealed scenario would have to be written new. Each sealed scenario is written by an independent agent, its hash goes in this file before it is run on a candidate, and the lead does not read it until the verdicts are in.
 
 Key and journal names by round: round 0 `round-0`; round 1 `round-1`; round 2 `final`; round 3 `final-3`; round 4's steps `r4a`, `r4a2`, `r4a3` and `r4b0`, and its final run `r4g`, with the third vote for H3 against matt in `r4g-vote3`; round 5 as listed in that round; round 6's old-scrub control `r8ctl1` and `r8ctl2`, then `r8a`, `r8b`, `r8c1` and `r8c2`. The harness holds a `SHA256SUMS` file over every key, journal, script and scenario file. At the end of the 2026-12-03 review, before round 6's candidate ran, that file's own SHA-256 was `9c75baeb1bca834b7d260d97a6b21628a95e31457de09ffdfc39d3dd4b546882`.

@@ -1,7 +1,7 @@
 # A plan that travels with its branch
 
 - Date: 2026-12-03
-- Status: Built on 2026-12-03. The four-reviewer review this plan asked for was not run: on 2026-12-03 the owner told the lead to settle the remaining work, and only the owner can start that review. The three questions for the review were settled with this draft's own defaults, as [How the questions were settled](#how-the-questions-were-settled) records. The H4 gate is the lead's and is not run yet.
+- Status: Built on 2026-12-03. The four-reviewer review this plan asked for was not run: on 2026-12-03 the owner told the lead to settle the remaining work, and only the owner can start that review. The three questions for the review were settled with this draft's own defaults, as [How the questions were settled](#how-the-questions-were-settled) records. H4 was run on the candidate and a same-day control: one of three comparisons on both arms, so its standard was missed and the change made no difference to it. The result is in the gauntlet plan.
 - Why: decision 5 of [2026-11-30-gauntlet-reference-bar.md](2026-11-30-gauntlet-reference-bar.md). The owner decided on 2026-12-03 that this is built under its own plan, and not as a wording change.
 
 ## The problem
