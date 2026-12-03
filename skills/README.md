@@ -41,7 +41,7 @@ The plugin install bundles every skill on this page, and each one loads when you
 | `goal-monitor` | Score recent tool activity against the `## Goal` section of `task_plan.md` and report drift | After a long stretch of edits, before claiming progress on the goal |
 | `grill-me` | Interview you about a plan one question at a time, with a recommended answer for each, until every branch is decided | Before building something whose design is still open |
 | `grill-with-docs` | Run the same interview against the project's `CONTEXT.md` glossary, and update `CONTEXT.md` and `docs/adr/` as decisions land | Projects that keep a glossary and an ADR log |
-| `handoff` | Write a handoff document for the next agent to a path from `mktemp`: goal, current state, decisions, open questions, next step | Ending a session another agent will continue |
+| `handoff` | Write a handoff document for the next agent (goal, current state, decisions, open questions, next step) to a path from `mktemp`, or to `.plans/<branch>/handoff.md` when the note has to travel with the branch | Ending a session another agent will continue |
 | `intent-driven-development` | Turn an ambiguous or high-impact change into numbered acceptance criteria with a named check for each | A change whose scope is unclear or costly to get wrong |
 | `reconcile` | Read git ground truth (branch, status, stashes, worktrees, ahead/behind) before any mutation, then confirm a push landed | Before a branch, merge or push when more than one session may be writing to the tree |
 | `roast` | Attack an idea as five personas, then give one GO / RESHAPE / KILL verdict and the cheapest 48-hour test | An unproven idea, before any plan or code |

@@ -1,7 +1,7 @@
 # A plan that travels with its branch
 
 - Date: 2026-12-03
-- Status: Draft, not reviewed, nothing built. It needs the four-reviewer review before any code, because it changes what the agent writes into a user's repository.
+- Status: Built on 2026-12-03. The four-reviewer review this plan asked for was not run: on 2026-12-03 the owner told the lead to settle the remaining work, and only the owner can start that review. The three questions for the review were settled with this draft's own defaults, as [How the questions were settled](#how-the-questions-were-settled) records. The H4 gate is the lead's and is not run yet.
 - Why: decision 5 of [2026-11-30-gauntlet-reference-bar.md](2026-11-30-gauntlet-reference-bar.md). The owner decided on 2026-12-03 that this is built under its own plan, and not as a wording change.
 
 ## The problem
@@ -26,9 +26,9 @@ Every reviewer who picked the reference named the same reversal: the plan and it
 
 ## The design
 
-**1. One folder per branch.** When planning is in use, its files live in `.plans/<branch>/`, where `<branch>` is the current branch's name with every character outside `A-Z a-z 0-9 . _ -` replaced by `-` (`feat/new-store` becomes `feat-new-store`). The folder holds `task_plan.md`, `findings.md`, `progress.md` and, when one is written, `handoff.md`. Two branches cannot write the same path, and a folder left behind on the default branch belongs to no current branch.
+**1. One folder per branch.** When planning is in use, its files live in `.plans/<branch>/`, where `<branch>` is the current branch's name with every character outside `A-Z a-z 0-9 . _ -` replaced by `-` (`feat/new-store` becomes `feat-new-store`). A leading dot becomes `-` too, so the folder is never `.`, `..` or hidden. The folder holds `task_plan.md`, `findings.md`, `progress.md` and, when one is written, `handoff.md`. Two branches do not write the same path, with one exception found in the build: names that differ only in replaced characters (`feat/a` and `feat-a`) share a folder. A folder left behind on the default branch belongs to another branch, and nothing reads it. On the default branch itself a plan goes to that branch's folder (`.plans/main/`) and stays there until someone removes it, as a root plan does today.
 
-**2. Readers look in the branch's folder first.** `hooks/goal-drift-stop.mjs`, the `ci_plan_init`, `ci_plan_status` and `ci_goal_check` MCP tools, and the `/planning-with-files` and `/goal-check` commands resolve the plan in this order: `.plans/<branch>/task_plan.md`, then `task_plan.md` in the root (plans that exist today keep working), then the `goal.md` under the lessons folder as now. With no git repository, or a detached HEAD, only the root is used. This also removes the stale-goal hazard: a finished plan that reached the default branch is in another branch's folder, and nothing reads it.
+**2. Readers look in the branch's folder first.** `hooks/goal-drift-stop.mjs`, the `ci_plan_init`, `ci_plan_status` and `ci_goal_check` MCP tools, and the `/planning-with-files` and `/goal-check` commands resolve the plan in this order: `.plans/<branch>/task_plan.md`, then `task_plan.md` in the root (plans that exist today keep working), then the `goal.md` under the lessons folder as now. With no git repository, or a detached HEAD, only the root is used. The same holds where the project root is a subfolder of a repository: the branch is read from `<root>/.git/HEAD` and from nowhere above it (see [As built](#as-built)). This also removes the stale-goal hazard: a finished plan that reached the default branch is in another branch's folder, and nothing reads it.
 
 **3. Planning stays opt-in. Travel is the default once it is on.** Nothing here turns planning on by itself. When the user asks for it, `init` creates the files in the branch's folder, and `checkpoint` says to commit them in the same commit as the work they describe. Two things turn that off:
 
@@ -42,6 +42,27 @@ Every reviewer who picked the reference named the same reversal: the plan and it
 **6. Removal before merge.** The files are for the life of the branch. The `ship` skill's step before the merge removes `.plans/<branch>/` in the branch's last commit and puts the final state in the pull request's description. `/planning-with-files status` says so when it finds the current branch's folder on a branch that is about to merge, and names any `.plans/` folder on the default branch as left over. Nothing enforces the removal: a leftover folder is clutter, and by point 2 it is not read.
 
 **7. Pickup.** `/planning-with-files recover` reads the branch's folder and then the handoff note if there is one. The resume line in `SKILL.md` and the `reconcile` skill's trigger gain the case "a branch picked up from someone else".
+
+## As built
+
+Where the build follows the design, the design above is the record. What it adds or does differently:
+
+- **The branch is read from `.git/HEAD`, and no git process is started.** `lib/plan-paths.mjs` reads `<root>/.git/HEAD`, or the HEAD of the directory a `gitdir:` line names when `.git` is a file (a linked worktree, a submodule). The goal-drift hook runs at every turn end on a 5 second budget, and two file reads cost less than a process. Only the project root is looked at. A root that is a subfolder of a repository has no `.git`, so it uses the root files as before. Looking upward was not built: a temp folder or a project folder inside somebody's home repository would then get that repository's branch.
+- **`CI_PLAN_TRAVEL=off` is the whole old behaviour.** Files are written to the root and read from the root, and a branch's folder is not read even when one exists. It has no `CLAUDE_` alias: it is a new switch.
+- **Reading follows the files, writing follows the branch.** `ci_plan_init` writes to the branch's folder whenever there is a branch. `ci_plan_status` reads the branch's folder once it holds one of the three files, and the root until then. `ci_goal_check` and the hook try the branch's `task_plan.md`, then the root's, then `goal.md`. So `init` on a branch starts a new plan even when an old one sits in the root, which also ends the "init never overwrites, so the next task cannot start a plan" problem.
+- **What the tools print.** With the files in the root, the reply of `ci_plan_init` and `ci_plan_status` is unchanged, so the recorded demo of the goal check did not change. With a branch's folder, both add a `Plan folder` line, `ci_plan_init` adds one paragraph (commit the files with the work unless the project's rules say the agent does not commit, and remove the folder before the merge), and `ci_plan_status` names the folders of other branches as not read.
+- **The never-written rule is one quoted line under the heading of each template**, and in the fallback text the server uses when a template is missing. `ci_plan_status` leaves that line out when it decides whether a file holds notes yet.
+- **The removal step sits in step 8 of `skills/ship.md`**, before the merge and not at the push: a pull request that stays open for review keeps its folder, because whoever carries the branch on needs it.
+- **The `reconcile` description says "when taking over a pushed branch"**, and the words "picked up from someone else" are in its "When to Activate" list. With those words in the description, the routing eval ranked `reconcile` above `grill-me` on one of `grill-me`'s prompts (the shared word was "else").
+- **Not built: the `status` check for "about to merge".** The command text says what to tell the user. No code knows that a branch is about to merge.
+
+## How the questions were settled
+
+| Question | Settled as | Why |
+|---|---|---|
+| 1. `.plans/` or a folder under `docs/`? | `.plans/` | The draft's default. The files are working state for the life of a branch and are removed before the merge, and a `docs/` path reads as something to keep |
+| 2. A check for the removal before merge? | None | The draft's default. A folder that reaches the default branch is not read by anything, so a miss costs clutter and nothing else. A line in the opt-in `hook-pack` stays open as a follow-up |
+| 3. Travel by default once planning is on? | Yes | The draft's default, with the two exits: `CI_PLAN_TRAVEL=off`, and a project rule that the agent does not commit, where the files are still written to the branch's folder and the commit is left to the user. Both exits are pinned by tests on the command text |
 
 ## What it does not cover
 
@@ -61,15 +82,19 @@ Every reviewer who picked the reference named the same reversal: the plan and it
 
 ## Files this touches
 
+These are the files the build changed.
+
 | Layer | Files |
 |---|---|
-| Path resolution (new, shared) | `src/lib/plan-paths.mts`: the branch slug, the folder, the lookup order, `CI_PLAN_TRAVEL` |
+| Path resolution (new, shared) | `src/lib/plan-paths.mts`: the branch slug, the branch from `.git/HEAD`, the folder, the lookup order, `CI_PLAN_TRAVEL`, the folders of other branches |
 | Hook | `src/hooks/goal-drift-stop.mts` (reads through the new module) |
-| MCP server | `src/bin/mcp-server.mts`: `ci_plan_init`, `ci_plan_status`, `ci_goal_check` |
+| MCP server | `src/bin/mcp-server.mts`: `ci_plan_init`, `ci_plan_status`, `ci_goal_check`. `src/lib/plugin-metadata.mts`: the three tools' descriptions |
+| Bundle | `src/bin/generate-plugin-manifests.mts`: `lib/plan-paths.mjs` joins the files copied into the plugin bundle |
 | Commands and skills | `commands/planning-with-files.md`, `commands/handoff.md`, `skills/handoff.md`, `commands/goal-check.md`, `skills/ship.md`, `skills/reconcile.md`, `SKILL.md` |
 | Templates | `templates/planning-with-files/*.md` (the never-written rule) |
-| Docs | `README.md` loop table (step 2), `docs/skills.md` rows through their frontmatter, `docs/memory.md`, `CHANGELOG.md` |
-| Generated | `bin/`, `lib/`, `hooks/`, `test/` `.mjs`, and the `plugins/` mirror, by `npm run build` |
+| Tests | New: `src/test/plan-paths.test.mts`, `src/test/mcp-plan-travel.test.mts`, `src/test/plan-travel-text.test.mts`. Extended: `src/test/goal-drift-stop.test.mts`. Changed: `src/test/mcp-server-roots.test.mts`, where one case runs `ci_plan_init` in a repository on a branch and now finds the files in that branch's folder |
+| Docs | The `handoff` rows of `docs/skills.md` and `skills/README.md`, `docs/using-this-plugin.md`, `docs/discipline.md` (the disk note and a `CI_PLAN_TRAVEL` row in the switch table), `docs/claude-code.md` (the uninstall note, and the listing's character count, which the two changed descriptions moved from about 18,100 to about 18,300), `docs/memory.md`, `docs/landing/index.html` (the row on what is written inside a repository, and the test count), `llms.txt`, `CHANGELOG.md`. The README loop table was left alone: it names `task_plan.md` and not where the file lives |
+| Generated | `bin/`, `lib/`, `hooks/`, `test/` `.mjs`, `docs/skill-catalog.html`, the manifests, and the `plugins/` mirror, by `npm run build` |
 
 Three commits by layer: the path module with the hook and the MCP tools, then the commands, skills and templates, then the docs.
 
