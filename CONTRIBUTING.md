@@ -287,7 +287,7 @@ On a tree whose counts are right it changes no file. When the phrase is missing 
 
 ### When a new skill belongs in this plugin
 
-A skill fits when it gives the agent guidance for at least one of the 7 Laws, or routes to skills that do. The Law-tag lint only checks that the description names a Law; whether the skill belongs is a review call. If it sits outside the laws (a domain skill such as SQL optimization), keep it as an external plugin.
+A skill fits when it gives the agent guidance for at least one of the 7 Laws, or routes to skills that do. The Law-tag lint only checks that the description names a Law; whether the skill belongs is a review call. If it sits outside the laws (a domain skill such as SQL optimization, or your team's own procedure), keep it in your own repository: [A skill of your own](docs/skills.md#a-skill-of-your-own-in-your-teams-repository) says where it lives, why an update never touches it, and how to check that it loads.
 
 ### What is *not* automated (the honest limits)
 
