@@ -20,7 +20,7 @@
  *
  * Opt-out: CI_ROUTE_PROMPT_DISABLE=1 (or `true`) still forces it off, even
  * when enabled. Set it in a project's `.claude/settings.json` `env` block when
- * that project routes plan / test / review prompts to its own skills.
+ * that project routes its prompts to its own skills.
  *
  * Fail-open: any unexpected error reading stdin / parsing the route table /
  * compiling a pattern → emit nothing and exit 0. The hook never blocks a
@@ -97,6 +97,12 @@ function loadRouteTable() {
     }
 }
 function findMatch(prompt, table) {
+    // Shipped rows match an action at the start of a request clause. A quoted
+    // definition or a negated verb elsewhere in the sentence is not a request.
+    // Custom rows keep their original whole-prompt regex semantics by default.
+    const leads = /^(?:(?:please|first|then|next|instead|(?:can|could|would|will) you|let['’]s|i (?:want|need) you to|i['’]d like you to)\s+)+/i;
+    const clauses = prompt.split(/[;.!?\n]+|,\s+|\s+but\s+/i).map(part => part.trim().replace(leads, ""));
+    const tipsDeclined = clauses.some(part => /^(?:skip|stop|mute|disable|turn off) (?:the |these )?skill tips\b|^no (?:more )?skill tips\b/i.test(part));
     for (let i = 0; i < table.rows.length; i++) {
         const row = table.rows[i];
         if (!row || typeof row.pattern !== "string" || typeof row.skill !== "string") {
@@ -104,22 +110,21 @@ function findMatch(prompt, table) {
         }
         let rx;
         try {
-            rx = new RegExp(row.pattern, row.flags ?? "");
+            rx = new RegExp(row.requestOnly ? `^(?:${row.pattern})` : row.pattern, row.flags ?? "");
         }
         catch {
             continue;
         }
-        if (rx.test(prompt)) {
+        if (row.requestOnly ? !tipsDeclined && clauses.some(part => rx.test(part)) : rx.test(prompt)) {
             return { row, index: i };
         }
     }
     return null;
 }
 function buildContext(row) {
-    const reason = row.reason
-        ? `${row.reason}\nConsider invoking \`/${row.skill}\` now.`
-        : `Consider invoking \`/${row.skill}\` now.`;
-    return `<system-reminder>\nPrompt-router suggestion: ${reason}\n</system-reminder>`;
+    const skill = `Consider the \`${row.skill}\` skill if available and appropriate.`;
+    const step = row.reason ? `\n${row.reason}` : "";
+    return `<system-reminder>\nPrompt-router suggestion: ${skill}${step}\nIf unavailable, continue directly. Skip tips already explained or declined.\n</system-reminder>`;
 }
 async function main() {
     if (!isRouterEnabled() || isRouterDisabled())

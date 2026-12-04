@@ -2017,7 +2017,7 @@
             "prompt": "write a failing test for the parser"
           },
           "expect": {
-            "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"UserPromptSubmit\",\"additionalContext\":\"<system-reminder>\\nPrompt-router suggestion: Prompt mentions writing tests, TDD, or RED-GREEN-REFACTOR.\\nConsider invoking `/tdd-workflow` now.\\n</system-reminder>\"}}\n",
+            "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"UserPromptSubmit\",\"additionalContext\":\"<system-reminder>\\nPrompt-router suggestion: Consider the `tdd-workflow` skill if available and appropriate.\\nStart with a test that fails for the reported behavior, then rerun it after the fix.\\nIf unavailable, continue directly. Skip tips already explained or declined.\\n</system-reminder>\"}}\n",
             "stderr": "",
             "exitCode": 0
           }

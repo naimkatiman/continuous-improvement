@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -102,6 +102,9 @@ describe("route-prompt hook", () => {
     const parsed = JSON.parse(r.stdout) as HookOutput;
     assert.equal(parsed.hookSpecificOutput.hookEventName, "UserPromptSubmit");
     assert.match(parsed.hookSpecificOutput.additionalContext, /tdd-workflow/);
+    assert.doesNotMatch(parsed.hookSpecificOutput.additionalContext, /\/tdd-workflow/);
+    assert.match(parsed.hookSpecificOutput.additionalContext, /available/);
+    assert.match(parsed.hookSpecificOutput.additionalContext, /already|repeat/i);
     assert.match(
       parsed.hookSpecificOutput.additionalContext,
       /system-reminder/,
@@ -122,19 +125,19 @@ describe("route-prompt hook", () => {
     );
   });
 
-  it("matches a plan prompt to planning-with-files", () => {
+  it("matches a plan prompt to intent-driven-development", () => {
     const r = runHook({ prompt: MATCHING_PROMPT }, home, ON);
     assert.equal(r.status, 0);
     const parsed = JSON.parse(r.stdout) as HookOutput;
     assert.match(
       parsed.hookSpecificOutput.additionalContext,
-      /planning-with-files/,
+      /intent-driven-development/,
     );
   });
 
-  it("matches a security prompt to security-review", () => {
+  it("routes a defensive review of a specific change to audit and leaves broader security questions alone", () => {
     const r = runHook(
-      { prompt: "Run a security review on the authorization check." },
+      { prompt: "Do a security review of this pull request." },
       home,
       ON,
     );
@@ -142,11 +145,12 @@ describe("route-prompt hook", () => {
     const parsed = JSON.parse(r.stdout) as HookOutput;
     assert.match(
       parsed.hookSpecificOutput.additionalContext,
-      /security-review/,
+      /audit/,
     );
+    assert.equal(runHook({ prompt: "What is a threat model?" }, home, ON).stdout, "");
   });
 
-  it("matches a code-review prompt to code-review", () => {
+  it("matches a review of code changes to the bundled audit skill", () => {
     const r = runHook(
       { prompt: "Please review my code on the latest diff." },
       home,
@@ -154,15 +158,41 @@ describe("route-prompt hook", () => {
     );
     assert.equal(r.status, 0);
     const parsed = JSON.parse(r.stdout) as HookOutput;
-    assert.match(parsed.hookSpecificOutput.additionalContext, /code-review/);
+    assert.match(parsed.hookSpecificOutput.additionalContext, /audit/);
+  });
+
+  it("recommends handoff at a session transition and ignores casual mentions", () => {
+    const result = runHook({ prompt: "Write a handoff note for the next session." }, home, ON);
+    assert.match((JSON.parse(result.stdout) as HookOutput).hookSpecificOutput.additionalContext, /handoff/);
+    for (const prompt of [
+      "How is your day?", "What is a handoff?", "What does planning mean?", "What is a test plan?",
+      "Do not write a handoff note; I only want the time.",
+      "What does it mean to write a failing test?",
+      "Please don't verify the build yet.",
+      "Skip skill tips; write a handoff note.",
+    ]) {
+      assert.equal(runHook({ prompt }, home, ON).stdout, "", prompt);
+    }
+    const separate = runHook({ prompt: "Don't write a failing test; please verify the build." }, home, ON);
+    assert.match((JSON.parse(separate.stdout) as HookOutput).hookSpecificOutput.additionalContext, /verification-loop/);
+  });
+
+  it("keeps every shipped default route tied to a bundled skill", () => {
+    const plugin = join(__dirname, "..", "plugins", "continuous-improvement");
+    const table = JSON.parse(readFileSync(join(plugin, "hooks", "route-table.json"), "utf8")) as {
+      rows: Array<{ skill: string }>;
+    };
+    assert.ok(table.rows.length > 0);
+    for (const row of table.rows) assert.ok(existsSync(join(plugin, "skills", row.skill, "SKILL.md")), row.skill);
   });
 
   it("first match wins — TDD pattern beats verify pattern in the same prompt", () => {
     // TDD row comes before verify row; both could match this phrasing.
+    const state = join(home, "first-match");
     const r = runHook(
-      { prompt: "Write a failing test and then verify it passes." },
+      { prompt: "Write a failing test and then verify it passes for my private-project-note." },
       home,
-      ON,
+      { ...ON, CI_INSTINCTS_HOME: state },
     );
     assert.equal(r.status, 0);
     const parsed = JSON.parse(r.stdout) as HookOutput;
@@ -171,6 +201,10 @@ describe("route-prompt hook", () => {
       parsed.hookSpecificOutput.additionalContext,
       /verification-loop/,
     );
+    const [project] = readdirSync(state);
+    const log = readFileSync(join(state, project, "route-prompt.jsonl"), "utf8").trim();
+    assert.equal(JSON.parse(log).skill, "tdd-workflow");
+    assert.doesNotMatch(log, /private-project-note/);
   });
 
   it("emits nothing for a matching prompt when CI_ROUTE_PROMPT_DISABLE=1", () => {
@@ -193,7 +227,7 @@ describe("route-prompt hook", () => {
     const parsed = JSON.parse(r.stdout) as HookOutput;
     assert.match(
       parsed.hookSpecificOutput.additionalContext,
-      /planning-with-files/,
+      /intent-driven-development/,
     );
   });
 });
@@ -237,7 +271,7 @@ describe("route-prompt hook is opt-in", () => {
         const parsed = JSON.parse(r.stdout) as HookOutput;
         assert.match(
           parsed.hookSpecificOutput.additionalContext,
-          /planning-with-files/,
+          /intent-driven-development/,
         );
       } finally {
         rmSync(home, { recursive: true, force: true });
