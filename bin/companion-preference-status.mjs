@@ -178,12 +178,12 @@ function formatHuman(report) {
         lines.push(`Parse errors (skipped): ${report.parse_errors}`);
     return lines.join("\n") + "\n";
 }
-function main() {
-    const args = parseArgs(argv.slice(2));
+export function runCompanionPreference(argv) {
+    const args = parseArgs(argv);
     const filePath = args.path ?? defaultJsonlPath();
     if (!existsSync(filePath)) {
         stdout.write(`Companion-preference telemetry: no telemetry recorded yet at ${filePath}\n`);
-        exit(0);
+        return;
     }
     const raw = readFileSync(filePath, "utf8");
     const { rows, parseErrors } = parseJsonl(raw);
@@ -207,10 +207,9 @@ function main() {
     else {
         stdout.write(formatHuman(report));
     }
-    exit(0);
 }
 const invokedDirectly = argv[1]?.endsWith("companion-preference-status.mjs");
 if (invokedDirectly) {
-    main();
+    runCompanionPreference(argv.slice(2));
 }
 export { ACTIONS, aggregate, parseArgs, parseJsonl, };
