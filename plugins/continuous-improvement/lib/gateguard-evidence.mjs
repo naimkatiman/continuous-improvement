@@ -25,6 +25,7 @@
 // Imported by the gateguard hook only. The plugin bundler copies lib files one
 // by one (the copyFileTo list in src/bin/generate-plugin-manifests.mts), and
 // this file and its import are on that list.
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { resolveInboundTool } from "./agent-profiles.mjs";
@@ -76,6 +77,35 @@ function fileKey(path, cwd) {
     const absolute = resolve(cwd, path);
     return IGNORE_CASE ? absolute.toLowerCase() : absolute;
 }
+function readDigest(path, cwd) {
+    return createHash("sha256").update(fileKey(path, cwd)).digest("hex");
+}
+/** A receipt uses the absolute input path, before any truncation or redaction.
+ * Only a read with an affirmative structured result can produce one. */
+export function confirmedReadDigest(event, result) {
+    if (event.kind !== "file-read" || !event.sessionId || !result || typeof result !== "object")
+        return;
+    const fields = result;
+    if (fields.is_error || fields.isError || fields.error || fields.success === false)
+        return;
+    const file = fields.file;
+    // Some native read tools do not document a path key. Accept an input path
+    // only if the successful result independently names that same file.
+    const returnedPath = typeof file?.filePath === "string" ? file.filePath : undefined;
+    const path = event.filePaths[0] ?? event.toolInput.notebook_path ?? (returnedPath ? event.toolInput.path ?? event.toolInput.file_path : undefined);
+    if (typeof path !== "string" || !path || event.filePaths.length > 1 || (!event.cwd && !/^(?:[A-Za-z]:[\\/]|\/|\\\\)/.test(path)))
+        return;
+    const cwd = event.cwd ?? process.cwd();
+    if (returnedPath !== undefined) {
+        if (!event.cwd && !/^(?:[A-Za-z]:[\\/]|\/|\\\\)/.test(returnedPath))
+            return;
+        if (fileKey(returnedPath, cwd) !== fileKey(path, cwd))
+            return;
+    }
+    else if (fields.success !== true)
+        return;
+    return readDigest(path, cwd);
+}
 function escapeRegExp(text) {
     return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -122,6 +152,7 @@ function parseRow(line) {
         input_summary: text(fields.input_summary),
         output_summary: text(fields.output_summary),
         agent: text(fields.agent),
+        readDigest: text(fields.read_digest),
     };
 }
 /**
@@ -193,7 +224,7 @@ function isEvidence(row, target, cwd) {
  * session id and only the lines that hold it are decoded: decoding the whole
  * file costs more than everything else here put together.
  */
-export function findEvidence(logFile, sessionId, cwd, paths) {
+export function findEvidence(logFile, sessionId, cwd, paths, readAgent) {
     let log;
     try {
         log = readFileSync(logFile);
@@ -203,7 +234,8 @@ export function findEvidence(logFile, sessionId, cwd, paths) {
     }
     const seen = new Set();
     const targets = [...new Set(paths)].map((path) => describeTarget(path, cwd));
-    const prefilter = buildPrefilter(targets);
+    const prefilter = readAgent === undefined ? buildPrefilter(targets) : null;
+    const receipts = new Map(readAgent === undefined ? [] : paths.map((path) => [path, readDigest(path, cwd)]));
     // JSON.stringify of the id is how the id sits in a row, whatever the spacing.
     // Inside a summary every quote is escaped, so a hit is a field of the row.
     const sessionNeedle = Buffer.from(JSON.stringify(sessionId), "utf8");
@@ -224,9 +256,17 @@ export function findEvidence(logFile, sessionId, cwd, paths) {
             !(sessionId === "" && row.agent !== "") &&
             row.event === "tool_complete" &&
             (isFileTool(row.tool) || isPatchTool(row.tool) || isMentionTool(row.tool))) {
-            for (const target of targets) {
-                if (!seen.has(target.path) && isEvidence(row, target, cwd))
-                    seen.add(target.path);
+            if (readAgent === undefined) {
+                for (const target of targets) {
+                    if (!seen.has(target.path) && isEvidence(row, target, cwd))
+                        seen.add(target.path);
+                }
+            }
+            else if (sessionId && (row.agent || "claude") === readAgent &&
+                (row.tool === "Read" || row.tool === "NotebookRead" || resolveInboundTool(row.tool)?.kind === "file-read")) {
+                for (const [path, digest] of receipts)
+                    if (row.readDigest === digest)
+                        seen.add(path);
             }
         }
         if (start === 0)

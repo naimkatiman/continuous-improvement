@@ -26,12 +26,14 @@
 // by one (the copyFileTo list in src/bin/generate-plugin-manifests.mts), and
 // this file and its import are on that list.
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 
 import { resolveInboundTool } from "./agent-profiles.mjs";
 import { summariseInput } from "./observe-event.mjs";
 import { parsePatchPaths } from "./patch-paths.mjs";
+import type { NeutralEvent } from "./hook-io.mjs";
 
 /** Tools that act on one file: the row counts when its recorded path is the target. */
 const FILE_TOOLS: ReadonlySet<string> = new Set(["Read", "Edit", "Write", "MultiEdit", "NotebookEdit", "NotebookRead"]);
@@ -92,6 +94,7 @@ interface Row {
   output_summary: string;
   /** The --agent of a non-Claude row; "" on a Claude row, which carries none. */
   agent: string;
+  readDigest: string;
 }
 
 /** What the observer writes for a path: redacted, then cut at its input budget. */
@@ -106,6 +109,30 @@ function asRecorded(path: string): string {
 function fileKey(path: string, cwd: string): string {
   const absolute = resolve(cwd, path);
   return IGNORE_CASE ? absolute.toLowerCase() : absolute;
+}
+
+function readDigest(path: string, cwd: string): string {
+  return createHash("sha256").update(fileKey(path, cwd)).digest("hex");
+}
+
+/** A receipt uses the absolute input path, before any truncation or redaction.
+ * Only a read with an affirmative structured result can produce one. */
+export function confirmedReadDigest(event: NeutralEvent, result: unknown): string | undefined {
+  if (event.kind !== "file-read" || !event.sessionId || !result || typeof result !== "object") return;
+  const fields = result as Record<string, unknown>;
+  if (fields.is_error || fields.isError || fields.error || fields.success === false) return;
+  const file = fields.file as { filePath?: unknown } | undefined;
+  // Some native read tools do not document a path key. Accept an input path
+  // only if the successful result independently names that same file.
+  const returnedPath = typeof file?.filePath === "string" ? file.filePath : undefined;
+  const path = event.filePaths[0] ?? event.toolInput.notebook_path ?? (returnedPath ? event.toolInput.path ?? event.toolInput.file_path : undefined);
+  if (typeof path !== "string" || !path || event.filePaths.length > 1 || (!event.cwd && !/^(?:[A-Za-z]:[\\/]|\/|\\\\)/.test(path))) return;
+  const cwd = event.cwd ?? process.cwd();
+  if (returnedPath !== undefined) {
+    if (!event.cwd && !/^(?:[A-Za-z]:[\\/]|\/|\\\\)/.test(returnedPath)) return;
+    if (fileKey(returnedPath, cwd) !== fileKey(path, cwd)) return;
+  } else if (fields.success !== true) return;
+  return readDigest(path, cwd);
 }
 
 function escapeRegExp(text: string): string {
@@ -159,6 +186,7 @@ function parseRow(line: string): Row | null {
     input_summary: text(fields.input_summary),
     output_summary: text(fields.output_summary),
     agent: text(fields.agent),
+    readDigest: text(fields.read_digest),
   };
 }
 
@@ -234,6 +262,7 @@ export function findEvidence(
   sessionId: string,
   cwd: string,
   paths: readonly string[],
+  readAgent?: string,
 ): Set<string> | null {
   let log: Buffer;
   try {
@@ -244,7 +273,8 @@ export function findEvidence(
 
   const seen = new Set<string>();
   const targets = [...new Set(paths)].map((path) => describeTarget(path, cwd));
-  const prefilter = buildPrefilter(targets);
+  const prefilter = readAgent === undefined ? buildPrefilter(targets) : null;
+  const receipts = new Map(readAgent === undefined ? [] : paths.map((path) => [path, readDigest(path, cwd)]));
   // JSON.stringify of the id is how the id sits in a row, whatever the spacing.
   // Inside a summary every quote is escaped, so a hit is a field of the row.
   const sessionNeedle = Buffer.from(JSON.stringify(sessionId), "utf8");
@@ -267,8 +297,13 @@ export function findEvidence(
       row.event === "tool_complete" &&
       (isFileTool(row.tool) || isPatchTool(row.tool) || isMentionTool(row.tool))
     ) {
-      for (const target of targets) {
-        if (!seen.has(target.path) && isEvidence(row, target, cwd)) seen.add(target.path);
+      if (readAgent === undefined) {
+        for (const target of targets) {
+          if (!seen.has(target.path) && isEvidence(row, target, cwd)) seen.add(target.path);
+        }
+      } else if (sessionId && (row.agent || "claude") === readAgent &&
+                 (row.tool === "Read" || row.tool === "NotebookRead" || resolveInboundTool(row.tool)?.kind === "file-read")) {
+        for (const [path, digest] of receipts) if (row.readDigest === digest) seen.add(path);
       }
     }
     if (start === 0) break;

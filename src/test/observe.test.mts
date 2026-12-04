@@ -91,6 +91,27 @@ describe("observe.mjs (Node observer entrypoint)", () => {
     assert.equal(result.status, 0);
   });
 
+  it("keeps command and response content out of new observations in paths mode", () => {
+    const home = mkdtempSync(join(tmpdir(), "ci-observe-paths-"));
+    const env = { HOME: home, USERPROFILE: home, CLAUDE_PROJECT_DIR: home, CI_OBSERVATION_DETAIL: "paths" };
+    try {
+      for (const event of [
+        { tool_name: "Bash", tool_input: { command: "echo sample-input" } },
+        { tool_name: "Read", tool_input: { file_path: "guide.txt" } },
+        { tool_name: "Other", tool_input: { data: "sample-input" } },
+      ]) {
+        const result = runObserve(JSON.stringify({ ...event, tool_response: "sample-output" }), env);
+        assert.equal(result.status, 0, result.stderr);
+      }
+      const rows = readObservations(home);
+      assert.deepEqual(rows.map((row) => row.input_summary), ["", "guide.txt", ""]);
+      assert.ok(rows.every((row) => row.output_summary === ""));
+      assert.doesNotMatch(JSON.stringify(rows), /sample-input|sample-output/);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
   it("exits 0 when tool_name is missing", () => {
     const result = runObserve(JSON.stringify({ session_id: "x" }), { HOME: tempHome });
     assert.equal(result.status, 0);
