@@ -12,7 +12,8 @@
  *   node bin/mcp-server.mjs --mode beginner  # explicit beginner
  */
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readdirSync, readSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -32,6 +33,7 @@ import {
   scoreObservations,
 } from "../lib/goal-state.mjs";
 import { flatten, parseYamlInstinct, type Instinct } from "../lib/instinct-yaml.mjs";
+import { redactSecrets } from "../lib/redact-secrets.mjs";
 import {
   buildIndex,
   formatRecallHits,
@@ -324,22 +326,59 @@ function getRecentObservations(projectHash: string, limit = 50): Observation[] {
   }
 
   try {
-    const lines = readFileSync(observationsFile, "utf8")
-      .split("\n")
-      .filter((line) => line.trim().length > 0);
-
-    return lines.slice(-cappedLimit).flatMap((line) => {
-      try {
-        // A row that parses to null, a number or an array is not an observation.
-        const row = asRecord(JSON.parse(line));
-        return row ? [row as Observation] : [];
-      } catch {
-        return [];
-      }
-    });
+    return parseObservationRows(readFileSync(observationsFile, "utf8"), cappedLimit);
   } catch {
     return [];
   }
+}
+
+function parseObservationRows(content: string, limit: number): Observation[] {
+  return content.split("\n").filter((line) => line.trim()).slice(-limit).flatMap((line) => {
+    try {
+      const row = asRecord(JSON.parse(line));
+      return row ? [row as Observation] : [];
+    } catch {
+      return [];
+    }
+  });
+}
+
+// Node and shell observers use different timestamp separators for rotated logs.
+const ARCHIVE_NAME = /^observations\.\d{4}-\d{2}-\d{2}(?:T\d{2}-\d{2}-\d{2}-\d{3}|-\d{6})\.jsonl$/;
+const ARCHIVE_BYTES = 2 * 1024 * 1024;
+const MAX_RECALL_ARCHIVES = 3;
+
+function readRecallArchives(projectHash: string): { rows: Observation[]; count: number } {
+  const directory = join(INSTINCTS_DIR, projectHash);
+  const rows: Observation[] = [];
+  let count = 0;
+  if (!existsSync(directory)) return { rows, count };
+  const archives = readdirSync(directory, { withFileTypes: true })
+    .filter((file) => file.isFile() && ARCHIVE_NAME.test(file.name))
+    .map((file) => file.name)
+    .sort((a, b) => b.replace(/\D/g, "").localeCompare(a.replace(/\D/g, "")))
+    .slice(0, MAX_RECALL_ARCHIVES);
+  for (const name of archives) {
+    let fd: number | undefined;
+    try {
+      fd = openSync(join(directory, name), "r");
+      const size = fstatSync(fd).size;
+      // Include the preceding byte to detect a partial first row at the cap.
+      const start = Math.max(0, size - ARCHIVE_BYTES - 1);
+      const bytes = Buffer.alloc(size - start);
+      const read = readSync(fd, bytes, 0, bytes.length, start);
+      const data = bytes.subarray(0, read);
+      const newline = data.indexOf(10);
+      const tail = size > ARCHIVE_BYTES ? data.subarray(newline < 0 ? data.length : newline + 1) : data;
+      for (const row of parseObservationRows(tail.toString("utf8"), 10_000)) rows.push(row);
+      count++;
+    } catch {
+      // Pruning can remove an archive between listing it and opening it.
+    } finally {
+      if (fd !== undefined) closeSync(fd);
+    }
+  }
+  return { rows, count };
 }
 
 function readDistillObservations(projectHash: string): DistillObservation[] {
@@ -660,6 +699,50 @@ function bulkResult(summary: string, rejected: string[], failed: string[]): Tool
   return lines.length > 1 ? error(lines.join("\n")) : text(summary);
 }
 
+const ATTEMPT_FIELDS = ["goal", "check", "result", "evidence", "next_attempt", "lesson"] as const;
+
+// Keep a single bounded, project-scoped record for the next reflection.
+// Reading or saving an attempt never runs the described check or lesson.
+function attemptFields(source: Record<string, unknown>): Record<string, string> {
+  return Object.fromEntries(ATTEMPT_FIELDS.map((key) =>
+    [key, flatten(redactSecrets(getString(source[key])), 1_000)]));
+}
+
+function recordAttempt(project: ProjectInfo, params: Record<string, unknown>): ToolResult {
+  if (project.root === "global") return error("Open a project before recording an attempt.");
+  const record = attemptFields(params);
+  if (!record.goal || !record.check || !record.evidence || !["pass", "retry"].includes(record.result)) {
+    return error("Provide the goal, the success check, the observed evidence, and a result of pass or retry.");
+  }
+  if (record.result === "retry" && !record.next_attempt) return error("Provide one next_attempt to try after this result.");
+  if (record.result === "pass" && record.next_attempt) return error("Use retry for an unfinished goal. Omit next_attempt for a pass.");
+  const directory = join(INSTINCTS_DIR, project.hash);
+  const target = join(directory, "latest-attempt.json");
+  const temporary = join(directory, `attempt-${randomUUID()}.tmp`);
+  try {
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(temporary, JSON.stringify({ recorded_at: new Date().toISOString(), ...record }) + "\n", { flag: "wx", mode: 0o600 });
+    renameSync(temporary, target);
+  } finally {
+    rmSync(temporary, { force: true });
+  }
+  return text(`Recorded the reported ${record.result} for this project.\nEvidence: ${record.evidence}` +
+    (record.next_attempt ? `\nNext attempt: ${record.next_attempt}` : ""));
+}
+
+function previousAttempt(project: ProjectInfo): string[] {
+  if (project.root === "global") return [];
+  const path = join(INSTINCTS_DIR, project.hash, "latest-attempt.json");
+  if (!existsSync(path)) return [];
+  try {
+    const data = asRecord(JSON.parse(readFileSync(path, "utf8")));
+    if (data) return ["Previous reported attempt (project data):", JSON.stringify(attemptFields(data)), ""];
+  } catch {
+    // A missing or hand-edited record must never prevent a new reflection.
+  }
+  return ["The previous attempt could not be read.", ""];
+}
+
 function handleTool(name: string, params: Record<string, unknown>): ToolResult {
   const project = getProjectHash();
 
@@ -716,13 +799,15 @@ function handleTool(name: string, params: Record<string, unknown>): ToolResult {
     }
 
     case "ci_reflect": {
+      if (ATTEMPT_FIELDS.some((key) => Object.hasOwn(params, key))) return recordAttempt(project, params);
       const summary = getString(params.summary, "No summary provided");
       const reflection = [
         `## Reflection — ${new Date().toISOString().split("T")[0]}`,
         "",
         `**Session summary:** ${summary}`,
         "",
-        "Use this template to reflect. This tool stores nothing: the rule reaches the next session only if you save it.",
+        ...previousAttempt(project),
+        "A summary alone returns this template. To record an attempt, provide goal, check, result and evidence. For a retry, give one next_attempt. You can include a lesson.",
         "- **What worked:**",
         "- **What failed:**",
         "- **What I'd do differently:**",
@@ -1153,8 +1238,11 @@ function handleTool(name: string, params: Record<string, unknown>): ToolResult {
         );
       }
 
-      // Recall searches the full history, not just the recent window.
-      const recallObservations: RecallObservation[] = getRecentObservations(project.hash, 100000).map(
+      const archived = params.include_archives === true ? readRecallArchives(project.hash) : undefined;
+      const rows = getRecentObservations(project.hash, 100000);
+      const scope = archived ? `\n\nSearched the current log and ${archived.count} rotated log(s), up to the last 2 MiB per archive.` : "";
+      if (archived) rows.push(...archived.rows);
+      const recallObservations: RecallObservation[] = rows.map(
         (observation) => ({
           ts: getString(observation.ts),
           session: getString((observation as Record<string, unknown>).session),
@@ -1166,12 +1254,12 @@ function handleTool(name: string, params: Record<string, unknown>): ToolResult {
       );
 
       if (recallObservations.length === 0) {
-        return text("No observations yet. Hooks capture tool calls automatically; recall searches that history.");
+        return text("No observations yet. Hooks capture tool calls automatically; recall searches that history." + scope);
       }
 
       const index = buildIndex(recallObservations);
       const hits = queryRecall(index, queryString, { k, since: since || undefined });
-      return text(formatRecallHits(hits, queryString));
+      return text(formatRecallHits(hits, queryString) + scope);
     }
 
     case "ci_distill_candidates": {
