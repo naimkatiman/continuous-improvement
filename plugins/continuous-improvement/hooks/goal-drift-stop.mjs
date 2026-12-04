@@ -117,6 +117,19 @@ function lastAssistantTextLength(transcriptPath) {
     }
     return 0;
 }
+function finalTextLength(agent, payload) {
+    // These Stop/AfterAgent fields are pinned by fixtures/agent-matrix. Read
+    // only the assistant's reply, never the prompt or a generic message field.
+    if (agent === "gemini" && typeof payload.prompt_response === "string")
+        return payload.prompt_response.length;
+    if (agent === "grok" && typeof payload.lastAssistantMessage === "string")
+        return payload.lastAssistantMessage.length;
+    if (["codex", "devin", "goose", "grok", "qwen"].includes(agent) && typeof payload.last_assistant_message === "string") {
+        return payload.last_assistant_message.length;
+    }
+    return typeof payload.transcript_path === "string" && existsSync(payload.transcript_path)
+        ? lastAssistantTextLength(payload.transcript_path) : 0;
+}
 function persistState(instinctsProjectDir, state) {
     try {
         mkdirSync(instinctsProjectDir, { recursive: true });
@@ -146,9 +159,7 @@ function decideGoalDrift() {
     const instinctsProjectDir = join(resolveInstinctsRoot(home), projectHash(projectRoot));
     const goalMarkdown = readGoalMarkdown(projectRoot, instinctsProjectDir);
     const observations = readObservations(instinctsProjectDir);
-    const textLength = payload.transcript_path && existsSync(payload.transcript_path)
-        ? lastAssistantTextLength(payload.transcript_path)
-        : 0;
+    const textLength = finalTextLength(hookAgent(), payload);
     const decision = evaluateGoalDrift({ goalMarkdown, observations, textLength, mode });
     persistState(instinctsProjectDir, {
         status: decision.status,
@@ -171,4 +182,7 @@ function main() {
         return ALLOW;
     }
 }
-emit(await settleHook(() => encode(hookAgent(), EVENT, main()), hookAgent));
+emit(await settleHook(() => {
+    const decision = main();
+    return encode(hookAgent(), EVENT, decision);
+}, hookAgent));
