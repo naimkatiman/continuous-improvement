@@ -277,10 +277,15 @@ function run(script, args, stdin, extraEnv) {
         child.stdin.end(stdin);
     });
 }
-// Every Stop hook on one payload. The payload gets the workspace transcript, so
-// goal-drift-stop and three-section-close have a substantive reply to score.
+// Every source in a simulated Stop event describes the same assistant reply.
+// Hosts without a direct reply field still exercise the transcript route.
 function fireStop(args, stdin) {
-    const payload = JSON.stringify({ ...substitute(stdin), transcript_path: transcript });
+    const fields = substitute(stdin);
+    for (const key of ["last_assistant_message", "lastAssistantMessage", "prompt_response"]) {
+        if (typeof fields[key] === "string")
+            fields[key] = LONG_TEXT;
+    }
+    const payload = JSON.stringify({ ...fields, transcript_path: transcript });
     return Promise.all(STOP_HOOKS.map((hook) => run(hook.script, args, payload, hook.env)));
 }
 function detail(hook, output, where) {

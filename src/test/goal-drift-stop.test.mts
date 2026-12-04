@@ -7,7 +7,7 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
@@ -49,7 +49,7 @@ function seedObservations(projectRoot: string, inputs: string[]): void {
   writeFileSync(join(dir, "observations.jsonl"), rows + "\n");
 }
 
-function runHook(mode: string, extra: Record<string, string> = {}): { status: number | null; stdout: string; stderr: string } {
+function runHook(mode: string, extra: Record<string, string> = {}, payload: unknown = { transcript_path: transcriptPath }): { status: number | null; stdout: string; stderr: string } {
   const env: NodeJS.ProcessEnv = { ...process.env };
   delete env.CI_PLAN_TRAVEL;
   delete env.HOME;
@@ -60,7 +60,7 @@ function runHook(mode: string, extra: Record<string, string> = {}): { status: nu
   env.CLAUDE_GOAL_DRIFT_GATE = mode;
   Object.assign(env, extra);
   const result = spawnSync(process.execPath, [HOOK_PATH], {
-    input: JSON.stringify({ transcript_path: transcriptPath }),
+    input: JSON.stringify(payload),
     env,
     encoding: "utf8",
   });
@@ -95,6 +95,22 @@ describe("goal-drift-stop hook", () => {
     const decision = JSON.parse(stdout.trim());
     assert.equal(decision.decision, "block");
     assert.match(decision.reason, /DRIFT/i);
+  });
+
+  it("blocks off-goal wrap-ups from supported direct reply fields with each host's Stop codec", () => {
+    seedObservations(project, ["src/marketing/banner.ts", "src/dashboard/widget.ts", "docs/roadmap.md"]);
+    for (const agent of ["codex", "devin", "gemini", "goose", "grok", "qwen"]) {
+      const fixture = JSON.parse(readFileSync(join(__dirname, "..", "fixtures", "agent-matrix", agent + ".json"), "utf8"));
+      const payload = { ...fixture.events.Stop.stdin, cwd: project, transcript_path: null };
+      const key = agent === "gemini" ? "prompt_response" : "last_assistant_message";
+      assert.equal(typeof payload[key], "string");
+      payload[key] = LONG_TEXT;
+      const result = runHook("block", { CI_AGENT: agent }, payload);
+      assert.equal(result.status, 0, agent);
+      const response = JSON.parse(result.stdout || "{}");
+      assert.equal(response.decision, agent === "gemini" ? "deny" : "block", agent);
+      assert.match(response.reason, /DRIFT/i);
+    }
   });
 
   it("warns (never blocks) on drift when mode=warn", () => {
