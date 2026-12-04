@@ -607,7 +607,7 @@ export function getPluginHooksConfig() {
             ],
             PostToolUse: [{ hooks: [observeCommand] }],
             UserPromptSubmit: [{ hooks: [routePromptCommand, recallBriefingCommand] }],
-            SessionStart: [{ hooks: [sessionCommand] }],
+            SessionStart: [{ hooks: [{ ...sessionCommand, command: sessionCommand.command + " --recommend-first" }] }],
             SessionEnd: [{ hooks: [sessionCommand] }],
             Stop: [{ hooks: [threeSectionCloseCommand, goalDriftStopCommand, workflowDistillCommand, typecheckStopCommand, queryCostNudgeCommand] }],
         },

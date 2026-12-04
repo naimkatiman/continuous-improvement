@@ -151,7 +151,7 @@ describe("renderAgentHooks", () => {
       const all = commands(renderAgentHooks(agent, "C:\\Users\\u\\.claude\\instincts\\runtime\\9.9.9", false) as Hooks);
       assert.ok(all.length > 0, agent);
       for (const command of all) {
-        assert.match(command, new RegExp(`^node "C:/Users/u/\\.claude/instincts/runtime/9\\.9\\.9/(hooks|bin)/[a-z-]+\\.mjs" --agent ${agent}$`), command);
+        assert.match(command, new RegExp(`^node "C:/Users/u/\\.claude/instincts/runtime/9\\.9\\.9/(?:(hooks|bin)/[a-z-]+\\.mjs"|hooks/session\\.mjs" --recommend-first) --agent ${agent}$`), command);
         assert.doesNotMatch(command, /CLAUDE_PLUGIN_ROOT|companion-preference/);
       }
       assert.ok(all.some((command) => command.includes("/hooks/gateguard.mjs")), agent);
