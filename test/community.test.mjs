@@ -46,6 +46,14 @@ describe("llms.txt", () => {
     it("contains install command", () => {
         assert.match(content, /npx continuous-improvement install/);
     });
+    it("points agents to one public guide and a noninteractive checkout entrypoint", () => {
+        const guide = readFileSync(join(ROOT, "llms.txt"), "utf8");
+        assert.match(guide, /node bin\/cli\.mjs describe --json/);
+        assert.match(guide, /node bin\/cli\.mjs mcp/);
+        const landing = join(ROOT, "docs", "landing");
+        assert.match(readFileSync(join(landing, "index.html"), "utf8"), /<link rel="alternate" type="text\/plain" href="\/llms\.txt"/);
+        assert.ok(readFileSync(join(landing, "_redirects"), "utf8").split(/\r?\n/).includes("/llms.txt https://raw.githubusercontent.com/naimkatiman/continuous-improvement/main/llms.txt 302"));
+    });
     it("contains all 7 laws", () => {
         assert.match(content, /Research Before Executing/);
         assert.match(content, /Plan Is Sacred/);

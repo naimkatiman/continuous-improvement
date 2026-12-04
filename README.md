@@ -66,6 +66,14 @@ On Claude Code each of these is a slash command or loads by name. On the other a
 
 Every skill and command: [Slash commands](docs/commands.md#slash-commands) and [docs/skill-use-cases.md](docs/skill-use-cases.md).
 
+## Connect an agent
+
+From a checkout, run `node bin/cli.mjs describe --json` to list the package version, tool input schemas and bundled skill URIs. The command reads package metadata and runs no project commands.
+
+Start the same interface over stdio with `node bin/cli.mjs mcp`. An MCP client can call `tools/list`, read a skill returned by `resources/list`, and call `ci_status` to inspect the current project. The default mode exposes four tools. Pass `--mode expert` to either command for the 19-tool inventory. The repository’s [MCP configuration](.mcp.json) selects expert mode explicitly.
+
+A package built from this revision exposes the same commands as `continuous-improvement describe --json` and `continuous-improvement mcp`. For contributor checks, run `node scripts/resolve-verify-ladder.mjs --json` from the repository root. [Agent guide](llms.txt)
+
 ## Install
 
 You need `node` 18 or newer on your `PATH`. The hooks are Node scripts and need nothing else.
