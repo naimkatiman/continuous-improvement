@@ -462,6 +462,9 @@ const ENCODERS = new Map([
         }],
 ]);
 const CONTEXT_EVENTS = new Set(["SessionStart", "UserPromptSubmit"]);
+export function supportsSessionContext(agent) {
+    return agent === "claude" || ENCODERS.get(agent)?.context != null;
+}
 function jsonLine(value, stderr) {
     return { stdout: `${JSON.stringify(value)}\n`, stderr, exitCode: 0 };
 }

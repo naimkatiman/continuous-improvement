@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
@@ -16,8 +16,8 @@ function commandsFor(event) {
     const entries = getPluginHooksConfig().hooks[event] ?? [];
     return entries.flatMap((entry) => entry.hooks.map((hook) => hook.command));
 }
-function runSession(input, home, projectRoot, extraEnv = {}, script = SESSION_HOOK) {
-    const result = spawnSync(process.execPath, [script], {
+function runSession(input, home, projectRoot, extraEnv = {}, script = SESSION_HOOK, args = []) {
+    const result = spawnSync(process.execPath, [script, ...args], {
         input,
         encoding: "utf8",
         env: {
@@ -107,7 +107,7 @@ describe("plugin-managed hook runtime portability", () => {
             'node "${CLAUDE_PLUGIN_ROOT}/bin/observe.mjs"',
         ]);
         assert.deepEqual(commandsFor("SessionStart"), [
-            'node "${CLAUDE_PLUGIN_ROOT}/hooks/session.mjs"',
+            'node "${CLAUDE_PLUGIN_ROOT}/hooks/session.mjs" --recommend-first',
         ]);
         assert.deepEqual(commandsFor("SessionEnd"), [
             'node "${CLAUDE_PLUGIN_ROOT}/hooks/session.mjs"',
@@ -117,6 +117,26 @@ describe("plugin-managed hook runtime portability", () => {
                 assert.doesNotMatch(command, /(^|\s)bash(?:\.exe)?\s/i, `${event} must not require Bash`);
             }
         }
+    });
+    it("gives the installed agent one first-reply recommendation per project, preserving its lesson context", () => {
+        withSessionFixture((fixture) => {
+            const start = (agent, source = "startup", root = fixture.projectRoot) => {
+                const input = JSON.stringify({ hook_event_name: "SessionStart", source, cwd: root });
+                return runSession(input, fixture.home, root, {}, BUNDLED_SESSION_HOOK, ["--recommend-first", "--agent", agent]);
+            };
+            assert.equal(start("goose").stdout, "");
+            assert.equal(start("claude", "resume").stdout, "");
+            assert.deepEqual(readdirSync(fixture.projectDir), []);
+            writeLesson(fixture.projectDir, { id: "first", trigger: "editing", body: "Check the result.", confidence: 0.9 });
+            const first = start("claude");
+            assert.equal(first.status, 0, first.stderr);
+            assert.match(first.stdout, /recommend/i);
+            assert.match(first.stdout, /Check the result/);
+            assert.doesNotMatch(start("claude").stdout, /recommend/i);
+            assert.match(start("claude").stdout, /Check the result/);
+            assert.match(JSON.parse(start("cursor").stdout).additional_context, /recommend/i);
+            assert.match(start("claude", "startup", fixture.otherProjectDir).stdout, /recommend/i);
+        });
     });
     // Claude Code on Windows exposes a first-class PowerShell tool with the same
     // { command } input as Bash. A matcher that names only Bash never spawns the

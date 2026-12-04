@@ -547,6 +547,10 @@ const ENCODERS: ReadonlyMap<string, AgentEncoder> = new Map<string, AgentEncoder
 
 const CONTEXT_EVENTS: ReadonlySet<string> = new Set(["SessionStart", "UserPromptSubmit"]);
 
+export function supportsSessionContext(agent: string): boolean {
+  return agent === "claude" || ENCODERS.get(agent)?.context != null;
+}
+
 function jsonLine(value: unknown, stderr: string): EncodedOutput {
   return { stdout: `${JSON.stringify(value)}\n`, stderr, exitCode: 0 };
 }
