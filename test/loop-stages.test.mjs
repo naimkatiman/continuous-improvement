@@ -212,11 +212,11 @@ describe("the README loop table", () => {
         assert.ok(text.includes(` ${facts.stopGate} have a Stop gate: the ${facts.fullTier} full-tier agents${named}.`), text.split("\n").pop());
         assert.ok(read("README.md").indexOf("Stop gate") > read("README.md").indexOf(LOOP_TABLE_START), "nothing above the loop table uses the term");
     });
-    it("says where the Plan gate is shown to work, and that Review's gate is TypeScript only", () => {
+    it("says where the Plan gate is shown to work, and which project command Review runs", () => {
         const facts = loopFacts();
-        assert.match(LOOP_STAGES.find((s) => s.name === "Plan").does(facts), /Shown to work on Claude Code only/);
+        assert.match(LOOP_STAGES.find((s) => s.name === "Plan").does(facts), /Claude Code has a recorded host run/);
         assert.match(read("hooks/goal-drift-stop.mjs"), /payload\.transcript_path/, "the gate reads the reply from the transcript path Claude Code sends");
-        assert.match(LOOP_STAGES.find((s) => s.name === "Review").does(facts), /TypeScript only/);
+        assert.match(LOOP_STAGES.find((s) => s.name === "Review").does(facts), /CI_PROJECT_CHECK/);
     });
 });
 // The first screen is the positioning and the trial
@@ -271,16 +271,11 @@ describe("the README first screen", () => {
         assert.ok(facts.targetIds.includes("codex"));
         assert.doesNotMatch(top, /--target <agent>/, "no placeholder in the first screen's command");
         assert.ok(top.includes("its id from the [agent table](#works-with-these-agents) in place of `codex`"), "the other ids are one link away");
-        const capture = JSON.parse(read("demo/captures/demos.json"));
-        const step = capture.demos.find((demo) => demo.id === "rm-probe").steps[0];
-        const probe = JSON.parse(step.stdin).tool_input.command;
-        const reason = JSON.parse(step.stdout).hookSpecificOutput.permissionDecisionReason;
-        assert.ok(step.run.includes("hooks/gateguard.mjs"), "the capture ran the hook file the sentence names");
-        assert.ok(top.includes(`   Run this exact command: ${probe}\n`), "the probe prompt");
-        const shown = reason.split("\n").map((line) => (line === "" ? "" : `   ${line}`)).join("\n");
-        const refusal = top.indexOf(`   \`\`\`\n${shown}\n   \`\`\`\n`);
-        assert.ok(refusal > top.indexOf("[`hooks/gateguard.mjs`](hooks/gateguard.mjs) refuses the call before it runs"), "the captured reason, line for line, under the sentence that names the hook file");
-        assert.equal(readme.split(reason.split("\n")[0]).length - 1, 1, "the reason is printed once in the README");
+        const probe = "git rev-parse @{u}";
+        assert.ok(top.includes(probe) && read("commands/verify-install.md").includes(probe));
+        const refusal = top.indexOf("Unquoted git ref @{u}");
+        assert.ok(refusal > top.indexOf(probe));
+        assert.doesNotMatch(top, /rm -rf \.\/ci-guard-probe/);
         const ambition = top.indexOf("use the `be-ambitious` skill on a real task", refusal);
         assert.ok(ambition > refusal, "the first pillar is tried after the refusal");
         assert.match(top.slice(ambition), /No hook checks that it did\./);
@@ -293,7 +288,7 @@ describe("the README first screen", () => {
         assert.doesNotMatch(prose, /\bLaw \d/, "no law number above the loop section");
         assert.ok(top.split("\n").length <= 60, "at most 60 lines above the first section");
         const install = readme.slice(readme.indexOf("\n## Install\n"), readme.indexOf("\n## ", readme.indexOf("\n## Install\n") + 1));
-        for (const kept of ["\n### Check that it worked\n", "Matched rule: rm-recursive-force", "**If the command runs instead**", "ci doctor --agent <agent>", "/verify-install", "✓ wired", "\n### Turn it off\n"]) {
+        for (const kept of ["\n### Check that it worked\n", "Unquoted git ref @{u}", "**If the command runs instead**", "ci doctor --agent <agent>", "/verify-install", "✓ wired", "\n### Turn it off\n"]) {
             assert.ok(install.includes(kept), `Install keeps ${JSON.stringify(kept)}`);
         }
     });
@@ -314,7 +309,7 @@ describe("the Discipline page, docs/discipline.md", () => {
     it("says what each part is and leaves the detail to What turns on and Limits", () => {
         assert.ok(discipline.startsWith("\n## What it refuses\n"), "the four parts sit between What it refuses and What turns on");
         assert.ok(discipline.includes("](#what-turns-on-what-it-costs-how-to-turn-it-off)") && discipline.includes("](../README.md#limits)"));
-        for (const repeat of [/are on after install:/, /No hook writes inside your repository/, /No hook runs tests, lint or a build/, /Contemplate and Iterate have no hook/, /no runtime dependencies/]) {
+        for (const repeat of [/are on after install:/, /No hook writes inside your repository/, /Contemplate and Iterate have no hook/, /no runtime dependencies/]) {
             assert.doesNotMatch(discipline, repeat);
             assert.match(both.replace(discipline, ""), repeat.source.includes("after install") ? /\*\*On after install:\*\*/ : repeat, "it is still said, once, where the detail is");
         }
@@ -529,15 +524,17 @@ describe("the landing page's first screen", () => {
         assert.doesNotMatch(plain(hero.slice(0, hero.indexOf('<ul class="tiles'))), /refus|den(?:y|ies)|block|guard/i, "nothing above the pillars is about the guard");
     });
     it("shows the --target install command by default, and the Claude Code plugin commands as the other state", () => {
-        const command = "npx continuous-improvement install --target <agent> --hooks";
+        const command = "npx continuous-improvement install --target codex --hooks";
         assert.match(hero, /<input class="vh" type="radio" name="install-for" id="for-other" value="other" checked>/);
         assert.match(hero, /<input class="vh" type="radio" name="install-for" id="for-claude" value="claude">/);
         assert.equal(plain(/<pre class="cmds sh" id="cmds-other">([\s\S]*?)<\/pre>/.exec(hero)[1]), command);
-        assert.equal(plain(/<button class="copy-btn"[^>]* data-copy="([^"]*)"/.exec(hero)[1]), command, "the copy button copies what is shown");
+        assert.equal(plain(/<button class="copy-btn" type="button" data-target="cmds-other" data-copy="([^"]*)"/.exec(hero)[1]), command, "the copy button copies what is shown");
         const claude = AGENT_SUPPORT.find((row) => row.id === "claude");
         const lines = [...(/<pre class="cmds" id="cmds">([\s\S]*?)<\/pre>/.exec(hero)[1]).matchAll(/<span>((?:<span class="nb">[^<]*<\/span>|<wbr>|[^<])*)<\/span>/g)].map((m) => plain(m[1]));
         assert.deepEqual(lines, claude.install, "the plugin commands are the agent table's");
-        assert.match(hero, /writes or prints the MCP server step/);
+        assert.match(hero, /node --version/);
+        assert.match(hero, /git rev-parse @\{u\}/);
+        assert.match(hero, /First task/);
     });
     it("works without scripting: CSS swaps the two states, and the copy button is not shown", () => {
         assert.match(landing, /\.for-claude \{ display: none; \}/);
@@ -588,12 +585,12 @@ describe("the landing page's pillar sections", () => {
         for (const [, n, name] of tags)
             assert.equal(name, LOOP_STAGES[Number(n) - 1]?.name, `step ${n}`);
     });
-    it("count the known gaps they list, and name the gaps the pillars and the loop add", () => {
+    it("accounts for every historical report and keeps the remaining boundaries visible", () => {
         const limits = sectionOf("limits");
         const gaps = limits.split("<li><details><summary>").length - 1;
-        assert.match(limits, new RegExp(`<p class="lead">${gaps} known gaps, `));
-        assert.match(limits, new RegExp(`<summary>All ${gaps} known gaps</summary>`));
-        for (const gap of ["It is not a sandbox.", "be-ambitious is guidance.", "Contemplate and Iterate have no hook.", "No hook runs tests, lint or a build."])
+        assert.equal(gaps, 22);
+        assert.match(limits, new RegExp(`<summary>Review all ${gaps} reports</summary>`));
+        for (const gap of ["It is not a sandbox.", "be-ambitious is guidance.", "Contemplate and Iterate have no hook.", "Run your project’s own check."])
             assert.ok(limits.includes(`<summary>${gap}</summary>`), gap);
         assert.deepEqual(LOOP_STAGES.filter((s) => s.mark === "none").map((s) => s.name), ["Contemplate", "Iterate"]);
     });

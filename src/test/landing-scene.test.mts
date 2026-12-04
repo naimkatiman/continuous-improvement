@@ -371,6 +371,6 @@ describe("the landing page's switch names", () => {
     assert.doesNotMatch(steps[0]!, /\b(?:one|two|\d+) steps?\b/i);
     assert.match(steps[0]!, /Codex: trust each hook in <code>\/hooks<\/code>/);
     assert.ok(steps.some((step) => step.includes("<code>be-ambitious</code>")), "Ambition");
-    assert.ok(steps.some((step) => step.includes("hooks/gateguard.mjs")), "Discipline");
+    assert.ok(steps.some((step) => step.includes("git rev-parse @{u}") && step.includes("Unquoted git ref @{u}")), "Discipline");
   });
 });
