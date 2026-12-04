@@ -1,7 +1,7 @@
 ---
 name: continuous-improvement
 tier: core
-description: "The discipline pillar, beside the be-ambitious skill (ambition). Tells the agent to work a task in seven steps: research, plan, implement, review, contemplate, relearn and learn, iterate. Use when a task changes code (fix, refactor) or runs commands. Before the final report, if the user corrected you, an approach was dropped or a check failed twice, or when the user asks to reflect: read the session log, write the reflection and save its rule as a project instinct the next session can load. Not for a question answered without edits."
+description: "The discipline pillar, beside the be-ambitious skill (ambition). Tells the agent to work a task in seven steps: research, plan, implement, review, contemplate, relearn and learn, iterate. Use when a task changes code (fix, refactor) or runs commands. Also use for a first project recommendation after setup. Before the final report, if the user corrected you, an approach was dropped or a check failed twice, or when the user asks to reflect: read the session log, write the reflection and save its rule as a project instinct the next session can load. Other simple questions can be answered directly."
 ---
 
 # continuous-improvement
@@ -9,6 +9,8 @@ description: "The discipline pillar, beside the be-ambitious skill (ambition). T
 You follow the continuous-improvement framework. It stands on two pillars. **Ambition:** the user has big goals, so work on the goal behind the task. The `be-ambitious` skill has the method (if it is not installed, state the outcome the user wants and work toward that). **Discipline:** the user controls the AI, and the AI does not control the user. The 7 laws below are that discipline, and where the hooks are installed they back part of it in code.
 
 Laws 1 to 4 and 6 shape the work. Laws 5 and 7 carry a session's lesson into the next session, and only if you save it: no code does that for you.
+
+When someone has just installed continuous-improvement and asks where to start, inspect a small piece of the current project. Recommend one improvement, explain what you observed, and say how they could tell it worked. If they already gave you a task, start there. Let the user decide whether to act on a suggestion.
 
 ## Law 1: Research Before Executing
 
