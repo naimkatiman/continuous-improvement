@@ -75,6 +75,10 @@ const CONFIG = readGateguardConfig(process.env, CLEAR_CLI_PATH);
 async function main() {
     const parsed = parsePayload(readStdin());
     const agent = hookAgent();
+    const strictInput = process.env.CI_HOOK_FAILURE === "block";
+    const badInput = () => encode(agent, EVENT, { kind: "deny", reason: "The guard could not read the tool call. Check this agent's hook configuration before retrying." });
+    if (strictInput && (!parsed.ok || parsed.value === null))
+        return badInput();
     if (!parsed.ok)
         return encode(agent, EVENT, { kind: "allow" }); // fail-open
     const payload = parsed.value;
@@ -83,6 +87,12 @@ async function main() {
     // on every agent (Claude Code: the v3.27.0 exit 1, golden gateguard/null-stdin).
     void payload.tool_name;
     const event = normalizeEvent(agent, EVENT, payload);
+    if (strictInput) {
+        const ws = event.toolInput.ws;
+        const socketMonitor = event.toolName === "Monitor" && ws !== null && typeof ws === "object" && "url" in ws;
+        if (!event.toolName || (event.kind === "shell" && event.command === null && !socketMonitor))
+            return badInput();
+    }
     return encode(agent, EVENT, await decideGateguard(event, CONFIG));
 }
 // main() is called here, not inside settleHook, so a Claude Code crash's stack

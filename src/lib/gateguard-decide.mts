@@ -15,8 +15,8 @@
 // failed state write never changes the decision.
 
 import { existsSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { resolveInstinctsRoot, resolveProjectRoot } from "./agent-paths.mjs";
+import { join, resolve, win32 } from "node:path";
+import { resolveInstinctsRoot, resolveProjectRoot, resolveTargetLockRoot } from "./agent-paths.mjs";
 import {
   classifierShells,
   inboundCommand,
@@ -28,7 +28,7 @@ import {
   type InboundTool,
   type ShellFlavor,
 } from "./agent-profiles.mjs";
-import { classifyDestructiveBash } from "./destructive-bash.mjs";
+import { classifyDestructiveBash, shellOutputPaths } from "./destructive-bash.mjs";
 import {
   MAX_CLEARED_FILES,
   canonicalizeFileKey,
@@ -228,7 +228,7 @@ function buildTargetLockReason(strayPath: string, projectRoot: string): string {
 // only behaviour before the modes existed. `off` skips the file gate. A value
 // that is none of the three is read as `evidence` and reported on stderr, so a
 // typo never picks a mode quietly.
-const FILE_GATE_MODES = ["evidence", "strict", "off"] as const;
+const FILE_GATE_MODES = ["evidence", "strict", "off", "read"] as const;
 export type FileGateMode = (typeof FILE_GATE_MODES)[number];
 
 function buildUnknownModeNotice(rawValue: string | undefined): string {
@@ -414,7 +414,7 @@ function buildDestructiveBashReason(command: string, toolName: string): string {
     "  3. Quote the user's current instruction verbatim",
     "",
     `Matched rule: ${rule}`,
-    "Destructive Bash gates EVERY call — clearance is not cached.",
+    "Destructive Bash gates EVERY call — clearance is not cached. This command stays blocked. Review its effects and rollback with the user. If the user chooses to proceed, they can run it in their own terminal.",
   ].join("\n");
 }
 
@@ -490,18 +490,17 @@ export async function decideGateguard(event: NeutralEvent, config: GateguardConf
   const { toolName, payload } = event;
   const toolInput: ToolInput = event.toolInput;
   const gate = classifyTool(toolName, toolInput, event.shellFlavor);
+  const unknownDirectory = "The host did not identify one working directory. Use an absolute path for each file.";
 
   // Unquoted @{…} refs trip the built-in Bash parser — catch them first, for
   // both routine and destructive commands, so the quoted fix surfaces before the
   // opaque post-hoc block (and before the destructive rollback demand).
   // PowerShell reads an unquoted @{u} as a broken hashtable literal, so the
   // same quoted fix applies there.
-  if (SHELL_TOOLS.has(toolName) && typeof toolInput.command === "string") {
-    const braceHit = findUnquotedBraceRef(toolInput.command);
+  if (event.kind === "shell" && event.command) {
+    const braceHit = findUnquotedBraceRef(event.command);
     if (braceHit) return deny(buildBraceRefReason(braceHit));
   }
-
-  if (gate === "allow") return allow();
 
   const alias = resolveInboundTool(toolName);
   if (gate === "destructive-bash") {
@@ -511,6 +510,30 @@ export async function decideGateguard(event: NeutralEvent, config: GateguardConf
     }
     const cmd = typeof toolInput.command === "string" ? toolInput.command : "";
     return deny(buildDestructiveBashReason(cmd, destructiveClaudeShell(cmd, toolName, event.shellFlavor) ?? toolName));
+  }
+
+  let redirected: string[] = [];
+  if (gate === "allow") {
+    if (!event.command || event.kind !== "shell" || (!config.targetLock && config.fileGateMode === "off")) return allow();
+    const readings = classifierShells(event.shellFlavor ?? "unknown");
+    for (const shell of readings) {
+      const paths = shellOutputPaths(event.command, shell === "PowerShell");
+      if (paths === null) return deny("The shell output path cannot be verified. Use a literal absolute path or the file editing tool.");
+      redirected.push(...paths);
+    }
+    if (!redirected.length) return allow();
+    if (!event.cwd && redirected.some((path) => !isAbsolutePathString(path))) return deny(unknownDirectory);
+    // A per-command directory is part of some agents' tool input. Hosts do
+    // not all honor the same keys, so avoid resolving a relative path in the
+    // wrong root when the working directory is ambiguous.
+    const cwd = event.cwd ?? process.cwd();
+    const workdirs = [toolInput.workdir, toolInput.cwd, toolInput.dir_path, toolInput.working_directory];
+    if (redirected.some((path) => !isAbsolutePathString(path)) &&
+        workdirs.some((dir) => typeof dir === "string" && resolve(cwd, dir) !== resolve(cwd))) {
+      return deny("Use an absolute output path when specifying a different working directory.");
+    }
+    redirected = [...new Set(redirected.map((path) =>
+      /^[A-Za-z]:[\\/]|^\\\\/.test(path) ? win32.normalize(path) : resolve(cwd, path)))];
   }
 
   // mutating-file — scope state to THIS session so the clearance cap never
@@ -525,12 +548,15 @@ export async function decideGateguard(event: NeutralEvent, config: GateguardConf
   // profile, so its reading is unchanged.
   const ownFile = alias === null ? profileInboundTool(event.agent, toolName) : null;
   const claudeNamed = ownFile?.kind === "file-write" ? ownFile : null;
-  const allTargetPaths = alias
+  const allTargetPaths = redirected.length ? redirected : alias
     ? inboundPaths(alias, toolInput)
     : [...new Set([...extractFilePaths(toolInput), ...(claudeNamed ? inboundPaths(claudeNamed, toolInput) : [])])];
   const reading = alias ?? claudeNamed;
   const pathlessWrite = reading !== null && allTargetPaths.length === 0 && pathRequiredFor(event.agent, toolName) ? reading : null;
   const unreadablePatch = alias?.kind === "patch" && allTargetPaths.length === 0;
+  if (config.fileGateMode === "read" && toolName === "NotebookEdit" && typeof toolInput.notebook_path === "string") {
+    allTargetPaths.push(toolInput.notebook_path);
+  }
   const filePaths = allTargetPaths.filter((path) => !isExcludedPath(path, config.excludeFragments));
   if (allTargetPaths.length > 0 && filePaths.length === 0) {
     // Every target is under a CI_GATEGUARD_EXCLUDE path; skip the gate, but say so.
@@ -539,19 +565,35 @@ export async function decideGateguard(event: NeutralEvent, config: GateguardConf
     return allow();
   }
 
+  const relative = filePaths.some((path) => !isAbsolutePathString(path));
+  if (!event.cwd && relative && (config.targetLock || config.fileGateMode === "read" ||
+      (config.fileGateMode === "evidence" && event.agent !== "claude"))) return deny(unknownDirectory);
+
   // Target lock runs before the file gate, in every mode of it, and independent
   // of clearance and evidence: a wrong-repo write is wrong even with perfect
   // facts or a fresh read. Excluded paths were already filtered out above, so
   // an explicitly-excluded scratch dir outside the root is never target-locked.
   if (config.targetLock) {
-    const projectRoot = resolveProjectRoot(payload);
-    const stray = filePaths.find((path) => isTargetOutsideRoot(path, projectRoot));
+    const projectRoot = resolveTargetLockRoot(payload, event.cwd);
+    const targets = filePaths.map((path) => event.cwd && !isAbsolutePathString(path) ? resolve(event.cwd, path) : path);
+    const stray = targets.find((path) => isTargetOutsideRoot(path, projectRoot));
     if (stray) return deny(buildTargetLockReason(stray, projectRoot));
   }
 
   if (config.fileGateUnknownNotice !== null) notices.push(config.fileGateUnknownNotice);
   if (config.fileGateMode === "off") return allow();
 
+  if (config.fileGateMode === "read") {
+    if (!filePaths.length) return deny("The write tool must identify each file before its read can be checked.");
+    const cwd = event.cwd ?? process.cwd();
+    const existing = filePaths.filter((path) => existsSync(resolve(cwd, path)));
+    if (!existing.length) return allow();
+    const { findEvidence } = await import("./gateguard-evidence.mjs");
+    const read = sessionId ? findEvidence(observationLogPath(payload), sessionId, cwd, existing, event.agent) : null;
+    const unread = existing.filter((path) => !read?.has(path));
+    if (unread.length) return deny(`Read each file with the file-reading tool in this session, then retry. A successful read must be recorded by the observer: ${formatFileTarget(unread)}.`);
+    return allow();
+  }
   const factsFlagged = toolInput._gateguard_facts_presented === true;
 
   // Before the observation log is consulted: with no file there is no read to

@@ -56,7 +56,7 @@ describe("readGateguardConfig", () => {
     it("reads an unknown mode as evidence and words a notice that names the value", () => {
         const c = config({ CI_GATEGUARD_FILE_GATE: "strct" });
         assert.equal(c.fileGateMode, "evidence");
-        assert.equal(c.fileGateUnknownNotice, '[continuous-improvement] gateguard: CI_GATEGUARD_FILE_GATE="strct" is not a mode, using evidence. Accepted values: evidence, strict, off.');
+        assert.equal(c.fileGateUnknownNotice, '[continuous-improvement] gateguard: CI_GATEGUARD_FILE_GATE="strct" is not a mode, using evidence. Accepted values: evidence, strict, off, read.');
     });
     it("splits, trims, lowercases and slash-normalizes the exclude fragments", () => {
         assert.deepEqual(config({ CI_GATEGUARD_EXCLUDE: " Docs\\Wiki , ,tmp/" }).excludeFragments, ["docs/wiki", "tmp/"]);
@@ -67,6 +67,57 @@ describe("readGateguardConfig", () => {
     });
 });
 describe("decideGateguard, shell", () => {
+    it("refuses the harmless unquoted-ref probe under a native shell name", async () => {
+        const event = normalizeEvent("codex", "PreToolUse", { tool_name: "exec_command", tool_input: { cmd: "git rev-parse @{u}" } });
+        const decision = await decideGateguard(event, config());
+        assert.equal(decision.kind, "deny");
+        assert.match(decision.kind === "deny" ? decision.reason : "", /@\{u\}/);
+    });
+    it("checks shell output destinations with the same strict file gate as a Write", async () => {
+        for (const command of ["printf ok > notes.txt", "printf ok >> 'new notes.txt'", "printf ok 2>notes.txt 1>report.txt"]) {
+            const decision = await decideGateguard(pre({ tool_name: "Bash", tool_input: { command }, cwd: projectDir }), config({ CI_GATEGUARD_FILE_GATE: "strict" }));
+            assert.equal(decision.kind, "deny", command);
+            assert.match(decision.kind === "deny" ? decision.reason : "", /notes\.txt/);
+        }
+    });
+    it("checks an out-of-project redirect even when the file gate is off", async () => {
+        const command = "printf report > ../summary.txt";
+        const decision = await decideGateguard(pre({ tool_name: "Bash", tool_input: { command }, cwd: projectDir }), config({ CI_GATEGUARD_TARGET_LOCK: "block", CI_GATEGUARD_FILE_GATE: "off" }));
+        assert.match(decision.kind === "deny" ? decision.reason : "", /outside the session project root/);
+    });
+    it("leaves descriptor duplication, the null device, and quoted prose alone", async () => {
+        for (const command of ["printf 'report > notes.txt'", "printf ok >/dev/null 2>&1", "printf ok >/dev/stdout 2>/dev/stderr", "printf ok # > notes.txt", "[[ a > b ]]", "(( 4 > 3 ))"]) {
+            const decision = await decideGateguard(pre({ tool_name: "Bash", tool_input: { command } }), config({ CI_GATEGUARD_FILE_GATE: "strict" }));
+            assert.equal(decision.kind, "allow", command);
+        }
+    });
+    it("reads Bash conditional and loop comparisons separately from output files", async () => {
+        const strict = config({ CI_GATEGUARD_FILE_GATE: "strict" });
+        const decide = (command) => decideGateguard(pre({ tool_name: "Bash", tool_input: { command }, cwd: projectDir }), strict);
+        for (const command of [
+            'if [[ "$left" > "$right" ]]; then printf ok; fi',
+            'while (( count >= (limit + 1) )); do ((count--)); done',
+            'for (( i = 3; i > 0; i-- )); do printf ok; done',
+            'value=$((4 >> 1)); printf ok',
+        ])
+            assert.equal((await decide(command)).kind, "allow", command);
+        for (const command of [
+            'if [[ "$left" > "$right" ]]; then printf ok > report.txt; fi',
+            'for (( i = 3; i > 0; i-- )); do printf ok >> report.txt; done',
+            'printf "%s" if [[ x > report.txt ]]',
+        ]) {
+            const gated = await decide(command);
+            assert.match(gated.kind === "deny" ? gated.reason : "", /report\.txt/, command);
+        }
+        assert.equal((await decide('if [[ "$(printf ok > nested.txt)" > a ]]; then printf ok; fi')).kind, "deny");
+    });
+    it("treats a standalone literal cat heredoc for a note as data", async () => {
+        for (const header of ["cat <<'NOTE'", "cat >> notes.md <<'NOTE'", "cat <<'NOTE' > notes.txt"]) {
+            const command = [header, "The manual calls the operation git reset --hard.", "NOTE"].join("\n");
+            const decision = await decideGateguard(pre({ tool_name: "Bash", tool_input: { command } }), config({ CI_GATEGUARD_FILE_GATE: "off" }));
+            assert.equal(decision.kind, "allow", header);
+        }
+    });
     it("allows a read-only tool and a routine command with no notice", async () => {
         assert.deepEqual(await decideGateguard(pre({ tool_name: "Read", tool_input: { file_path: "a.ts" } }), config()), {
             kind: "allow",
