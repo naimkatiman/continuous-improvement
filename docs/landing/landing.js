@@ -7,15 +7,15 @@
     - the hero, the loop and Ambition show two pillars inside a ring of seven tablets, one per step of
       the loop block (li[data-loop], data-mark), each edged in its mark. Ambition has as many blocks as
       its section has steps, Discipline as many courses as its section has tiles,
-    - the gate stands in Discipline, where it replays verdicts captured from hooks/gateguard.mjs (the
-      chips carry them as data-*) while that section holds the camera. Agents keeps it in view, idle,
+    - selecting Guard, or reaching Discipline in the guide, replays verdicts captured from
+      hooks/gateguard.mjs (the chips carry them as data-*). Agents keeps the gate in view, idle,
     - the lifecycle ring has one pylon per row of the hooks table (#installs), coloured by its default,
     - the cost columns are the process counts in the cost list (#cost).
   A refused call never reaches the log stack and an allowed one adds a row to it, as observe.mjs
   logs only calls that complete.
 
-  Cameras are not hand-placed: each section names the part of the world it shows and the screen
-  rectangle it may use, and the camera is pulled back until that part fits. That holds on any
+  The tour fits each selected model between the header and the dock. Each open guide section names
+  the part of the world it shows and its own screen rectangle. The camera fits that model on any
   viewport. Fallbacks: no WebGL (or ?nogl) adds class "nogl" and the page reads as a document;
   reduced motion stops ambient motion and renders only on change.
 */
@@ -509,10 +509,33 @@
     var pb = pj / 16 * Math.PI * 2;
     SECT.installs.ptsPhone.push([RING[0] + Math.cos(pb) * (RR + 0.8), 0, RING[2] + Math.sin(pb) * (RR + 0.8)], [RING[0] + Math.cos(pb) * (RR + 0.4), 2.6, RING[2] + Math.sin(pb) * (RR + 0.4)]);
   }
-  var keys = {};
-  function fitKey(s, narrow) {
-    var rect = narrow ? (s.rectPhone || PHONE) : (s.rect || DESK);
-    if (s.clear && !narrow) rect = [Math.min(Math.max(rect[0], (copyRight() + 24) / vw), rect[2] - 0.12), rect[1], rect[2], rect[3]];
+  var guide = d.getElementById("guide"), guideCopy = d.querySelector("#loop > .copy");
+  var tour = [
+    { key: "hero", label: "Ambition & discipline" },
+    { key: "gate", label: "Guard" },
+    { key: "installs", label: "Hook lifecycle" },
+    { key: "cost", label: "Process cost" }
+  ];
+  var sceneIndex = 0, stageWeight = 0, keys = {}, stageKeys = {};
+  var sceneName = d.getElementById("scene-name");
+  function changeScene(step) {
+    sceneIndex = (sceneIndex + step + tour.length) % tour.length;
+    sceneName.textContent = tour[sceneIndex].label;
+    if (tour[sceneIndex].key === "gate" && !state.reduced && calls.length) {
+      fire(0, false);
+      nextAuto = tNow + 4.4;
+    }
+    dirty = true;
+  }
+  var previousScene = d.getElementById("scene-prev"), nextScene = d.getElementById("scene-next");
+  if (sceneName && previousScene && nextScene) {
+    sceneName.textContent = tour[0].label;
+    previousScene.addEventListener("click", function () { changeScene(-1); });
+    nextScene.addEventListener("click", function () { changeScene(1); });
+  }
+  function fitKey(s, narrow, stageRect) {
+    var rect = stageRect || (narrow ? (s.rectPhone || PHONE) : (s.rect || DESK));
+    if (!stageRect && s.clear && !narrow) rect = [Math.min(Math.max(rect[0], (copyRight() + 24) / vw), rect[2] - 0.12), rect[1], rect[2], rect[3]];
     var dimK = narrow && s === SECT.exhibits ? 1 : s.dim;
     if (narrow && (s === SECT.exhibits || s === SECT.why)) rect = [0.05, 0.1, 0.95, 0.9];
     var b0 = s.box[0], b1 = s.box[1];
@@ -546,11 +569,13 @@
       return hi;
     };
     var Df = fit();
-    while (s.near && Df > s.near && fov < 84) { fov += 4; Df = fit(); }
+    // Keep wide scenes legible on portrait screens: a distant camera leaves the model in fog.
+    var near = stageRect ? 16 : s.near;
+    while (near && Df > near && fov < 84) { fov += 4; Df = fit(); }
     return { pos: [c[0] + dir[0] * Df, c[1] + dir[1] * Df, c[2] + dir[2] * Df], tgt: c, fov: fov, sx: sx, sy: sy, spot: s.spot, dim: dimK };
   }
-  // the right edge of the copy column, which every section shares
-  function copyRight() { var c = d.querySelector(".hero .copy"); return c ? c.getBoundingClientRect().right : 0; }
+  // The hero dock has a different layout from the guide's copy column.
+  function copyRight() { return guideCopy && (!guide || guide.open) ? guideCopy.getBoundingClientRect().right : 0; }
   // ?cam=hero:yaw,pitch,fov overrides a section's view; used to compare framings, harmless otherwise
   (function () {
     var m = /[?&]cam=([a-z]+):([-0-9.,]+)/.exec(location.search);
@@ -558,7 +583,12 @@
     var v = m[2].split(",").map(Number);
     if (v.length === 3 && v.every(isFinite)) { SECT[m[1]].yaw = v[0]; SECT[m[1]].pitch = v[1]; SECT[m[1]].fov = v[2]; }
   })();
-  function fitAll() { var nr = narrowMQ.matches; keys = {}; Object.keys(SECT).forEach(function (k) { keys[k] = fitKey(SECT[k], nr); }); }
+  function fitAll() {
+    var nr = narrowMQ.matches;
+    var stageRect = [0.06, Math.min(76 / vh, 0.24), 0.94, 1 - Math.min((nr ? 195 : 190) / vh, 0.4)];
+    Object.keys(SECT).forEach(function (k) { keys[k] = fitKey(SECT[k], nr); });
+    tour.forEach(function (item) { stageKeys[item.key] = fitKey(SECT[item.key], nr, stageRect); });
+  }
 
   /* ------------------------------------------------------------------ hooks ring data */
   var EVENTS = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop", "SessionEnd"];
@@ -1095,6 +1125,7 @@
     var sy = W.scrollY, narrow = narrowMQ.matches;
     centers = [];
     sections.forEach(function (s) {
+      if (s.closest("details:not([open])")) return;
       var r = s.getBoundingClientRect(), top = r.top + sy, name = s.getAttribute("data-cam");
       var y;
       if (s.hasAttribute("data-cam-top")) y = top;
@@ -1112,10 +1143,15 @@
     var a = centers[i], b = centers[Math.min(i + 1, centers.length - 1)];
     var t = a === b ? 0 : ease((sy - a.y) / (b.y - a.y));
     if (sy < centers[0].y) t = 0;
+    var stage = tour[sceneIndex].key;
+    var aStage = a.name === "hero", bStage = b.name === "hero";
+    var aName = aStage ? stage : a.name, bName = bStage ? stage : b.name;
+    stageWeight = (aStage ? 1 - t : 0) + (bStage ? t : 0);
     weights = {};
-    weights[a.name] = (weights[a.name] || 0) + (1 - t);
-    weights[b.name] = (weights[b.name] || 0) + t;
-    var ka = keys[a.name] || keys.hero, kb = keys[b.name] || keys.hero;
+    weights[aName] = (weights[aName] || 0) + (1 - t);
+    weights[bName] = (weights[bName] || 0) + t;
+    var ka = aStage ? stageKeys[stage] : (keys[aName] || keys.hero);
+    var kb = bStage ? stageKeys[stage] : (keys[bName] || keys.hero);
     return {
       pos: lerp3(ka.pos, kb.pos, t), tgt: lerp3(ka.tgt, kb.tgt, t), fov: lerp(ka.fov, kb.fov, t),
       sx: lerp(ka.sx, kb.sx, t), sy: lerp(ka.sy, kb.sy, t),
@@ -1134,7 +1170,10 @@
   W.addEventListener("resize", resize);
   if (d.fonts && d.fonts.ready) d.fonts.ready.then(function () { measure(); dirty = true; });
   W.addEventListener("load", function () { measure(); dirty = true; });
-  d.addEventListener("toggle", function () { measure(); dirty = true; }, true);
+  d.addEventListener("toggle", function (event) {
+    if (event.target === guide) fitAll();
+    measure(); dirty = true;
+  }, true);
   var onReduced = function () { state.reduced = reducedMQ.matches; dirty = true; };
   if (reducedMQ.addEventListener) reducedMQ.addEventListener("change", onReduced);
 
@@ -1191,7 +1230,7 @@
     }
     power += (powerTarget - power) * (state.reduced ? 1 : Math.min(1, dt * 3));
 
-    // calls belong to Discipline: once it is off screen the gate goes back to idle
+    // When the gate, off switch or exhibits leave the screen, clear the previous replay.
     if ((weights.gate || 0) < 0.15 && (weights.off || 0) < 0.15 && (weights.exhibits || 0) < 0.15 && events.length) { events.forEach(function (e) { e.done = true; }); events = []; curtain = 0; railHold = 0; flash = 0; }
     // idle autoplay while Discipline holds the camera, paused 9 s after the visitor picks a call
     if (animating && (weights.gate || 0) > 0.5 && tNow - lastUser > 9 && tNow > nextAuto && calls.length) {
@@ -1213,7 +1252,7 @@
 
     var narrow = narrowMQ.matches;
     var dist = Math.hypot(cam.pos[0] - cam.tgt[0], cam.pos[1] - cam.tgt[1], cam.pos[2] - cam.tgt[2]);
-    var drift = animating && !narrow ? Math.sin(tNow * 0.21) * 0.015 : 0;
+    var drift = animating ? Math.sin(tNow * 0.21) * (stageWeight * 0.115 + (narrow ? 0 : 0.015)) : 0;
     var ox = (pointerS[0] * 0.05 + drift) * dist, oy = -pointerS[1] * 0.025 * dist;
     var dir = norm([cam.pos[0] - cam.tgt[0], cam.pos[1] - cam.tgt[1], cam.pos[2] - cam.tgt[2]]);
     var right = norm(cross([0, 1, 0], dir));
@@ -1326,12 +1365,13 @@
   // A label shows only when its section owns the screen, its anchor is in front of the camera, and it
   // lands inside the stage: clear of the header, the copy column (desktop) or the copy below (phone).
   function placeHud(vp, narrow) {
-    var copyEdge = narrow ? 0 : copyRight() + 20;
+    var inTour = stageWeight > 0.5;
+    var copyEdge = narrow || inTour ? 0 : copyRight() + 20;
     var stageBottom = narrow ? vh * 0.56 : vh - 16;
     var rows = [];
     for (var i = 0; i < hudEls.length; i++) {
       var o = hudEls[i];
-      var vis = (weights[o.set] || 0) > 0.6;
+      var vis = !inTour && (weights[o.set] || 0) > 0.6;
       var p = project(vp, o.anchor);
       if (p[2] <= 0) vis = false;
       if (o.o.desktopOnly && narrow) vis = false;
@@ -1353,9 +1393,9 @@
     var rowY = 0;
     rows.forEach(function (r) { rowY = Math.max(rowY, r[1][1]); });
     rows.forEach(function (r) { r[0].el.style.transform = "translate3d(" + r[1][0].toFixed(1) + "px," + rowY.toFixed(1) + "px,0)"; });
-    if (scrim) scrim.style.opacity = String(1 - clamp(((weights.cost || 0) - 0.2) * 1.6, 0, 1));
+    if (scrim) scrim.style.opacity = String((1 - stageWeight) * (1 - clamp(((weights.cost || 0) - 0.2) * 1.6, 0, 1)));
     if (card) {
-      var show = (weights.gate || 0) > 0.5 && !narrow;
+      var show = !inTour && (weights.gate || 0) > 0.5 && !narrow;
       card.classList.toggle("float", show);
       if (show) {
         var cp2 = project(vp, [LOG[0] - 0.4, 0, 1.3]);

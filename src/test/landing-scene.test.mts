@@ -47,6 +47,8 @@ class El {
   className = "";
   textContent = "";
   innerHTML = "";
+  open = false;
+  guide: El | null = null;
   presses = 0;
   rect = { top: 0, right: 0, height: 0 };
   constructor(attrs: Map<string, string> = new Map()) { this.attrs = attrs; }
@@ -60,6 +62,7 @@ class El {
   hasAttribute(name: string): boolean { return this.attrs.has(name); }
   setAttribute(name: string, value: string): void { if (name === "aria-pressed" && value === "true") this.presses++; this.attrs.set(name, value); }
   addEventListener(type: string, fn: () => void): void { this.listeners.set(type, [...(this.listeners.get(type) ?? []), fn]); }
+  closest(selector: string): El | null { return selector === "details:not([open])" && this.guide && !this.guide.open ? this.guide : null; }
   appendChild(): void { /* the HUD's labels are not read back */ }
   querySelector(selector: string): El { if (!this.parts.has(selector)) this.parts.set(selector, new El()); return this.parts.get(selector)!; }
   getBoundingClientRect(): { top: number; right: number; height: number } { return this.rect; }
@@ -80,13 +83,17 @@ class Page {
   private uploads: Box[][] = [];
   private drawn: Box[] = [];
   private scrollListeners: Array<() => void> = [];
+  private toggleListeners: Array<(event: {target: El}) => void> = [];
   private readonly created: El[] = [];
 
-  constructor(reduced = false) {
+  constructor(reduced = false, guideOpen = true) {
     this.chips = tagsWith(html, "data-call").map((attrs) => new El(attrs));
+    const guide = this.el("guide");
+    guide.open = guideOpen;
     let y = 0;
     this.sectionEls = sections.map(({ id, attrs }) => {
       const el = new El(attrs);
+      if (id !== "top") el.guide = guide;
       el.rect = { top: y, right: 0, height: HEIGHTS[id] ?? 846 };
       this.tops.set(id, y);
       y += el.rect.height;
@@ -111,10 +118,10 @@ class Page {
       documentElement: new El(),
       hidden: false,
       querySelectorAll: (selector: string) => lists[selector] ?? [],
-      querySelector: (selector: string) => (selector === ".hero .copy" ? copy : null),
+      querySelector: (selector: string) => (selector === "#loop > .copy" ? copy : null),
       getElementById: (id: string) => this.el(id),
       createElement: () => { const el = new El(); this.created.push(el); return el; },
-      addEventListener: () => undefined,
+      addEventListener: (type: string, fn: (event: {target: El}) => void) => { if (type === "toggle") this.toggleListeners.push(fn); },
     };
     this.window = {
       document,
@@ -134,6 +141,16 @@ class Page {
   }
 
   private el(id: string): El { if (!this.byId.has(id)) this.byId.set(id, new El()); return this.byId.get(id)!; }
+
+  stepScene(button: "next" | "prev"): string {
+    this.el("scene-" + button).listeners.get("click")?.forEach((listener) => listener());
+    return this.el("scene-name").textContent;
+  }
+
+  setGuide(open: boolean): void {
+    this.el("guide").open = open;
+    this.toggleListeners.forEach((fn) => fn({ target: this.el("guide") }));
+  }
 
   private gl(): unknown {
     const calls: Record<string, (...args: never[]) => unknown> = {
@@ -205,6 +222,28 @@ describe("the camera of each section of the landing page", () => {
   it("the gate's key belongs to Discipline alone", () => {
     assert.deepEqual(sections.filter((s) => s.cam === "gate").map((s) => s.id), ["discipline"]);
     assert.equal(sections.find((s) => s.id === "agents")!.cam, "agents");
+    const page = new Page(true, false);
+    page.scrollTo("discipline", 300).run(0.2);
+    assert.equal(atGate(page.boxes()).length, 0, "closed guide sections do not take the camera");
+    assert.equal(page.stepScene("next"), "Guard");
+    page.run(0.2);
+    assert.ok(atGate(page.boxes()).length > 0, "the selected scene is visible even with reduced motion");
+    assert.equal(page.verdictFloats(), false, "the tour keeps the explanatory verdict in the guide");
+    assert.equal(page.stepScene("next"), "Hook lifecycle");
+    assert.equal(page.stepScene("next"), "Process cost");
+    assert.equal(page.stepScene("next"), "Ambition & discipline");
+    assert.equal(page.stepScene("prev"), "Process cost");
+    page.setGuide(true);
+    page.run(0.2);
+    assert.ok(page.verdictFloats(), "scrolling to Discipline takes over when the guide is open");
+    page.setGuide(false);
+    page.run(0.2);
+    assert.equal(page.verdictFloats(), false, "closing the guide restores the selected stage");
+    const moving = new Page(false, false);
+    moving.run(0.2);
+    moving.stepScene("next");
+    moving.run(0.04);
+    assert.equal(moving.replays(), 1, "choosing Guard starts a captured call immediately");
   });
 
   it("a section taller than the screen holds its view, so no neighbour's set shows beside its text", () => {
@@ -293,7 +332,7 @@ describe("the set behind the hero, the loop and Ambition", () => {
     for (const id of ["top", "ambition"]) {
       const page = new Page(true).scrollTo(id);
       page.run(0.2);
-      assert.deepEqual(page.labels(), ["Ambition a skill", "Discipline hooks"], id);
+      assert.deepEqual(page.labels(), id === "top" ? [] : ["Ambition a skill", "Discipline hooks"], id);
     }
     const loop = new Page(true).scrollTo("loop");
     loop.run(0.2);

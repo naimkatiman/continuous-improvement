@@ -362,9 +362,8 @@ describe("the pillars image", () => {
         assert.match(desc, /Contemplate and Iterate are written rules with no hook\./);
     });
 });
-// The landing page (docs/landing/index.html) carries the same positioning: the
-// headline, the two pillars and the install command in the hero, then the loop,
-// Ambition and Discipline, with the guard's replay under Discipline.
+// The landing opens on the animation. The guide holds setup, the two pillars
+// and the detailed exhibits when a reader wants the explanation.
 const landing = read("docs/landing/index.html");
 const plain = (markup) => markup.replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 const sectionOf = (id) => {
@@ -457,9 +456,10 @@ describe("the landing page's loop block", () => {
 });
 describe("the landing page's first screen", () => {
     const hero = sectionOf("top");
+    const setup = sectionOf("setup-panel");
     const pkg = JSON.parse(read("package.json"));
     const lead = pkg.description.slice(0, pkg.description.indexOf(". ") + 1);
-    const tiles = [...hero.matchAll(/<li><b>([^<]+)<\/b>([\s\S]*?)<\/li>/g)].map((m) => ({ title: m[1], body: plain(m[2]) }));
+    const tiles = [...setup.matchAll(/<li><b>([^<]+)<\/b>([\s\S]*?)<\/li>/g)].map((m) => ({ title: m[1], body: plain(m[2]) }));
     it("leads with the headline: the h1, the title and the link-preview titles", () => {
         assert.equal(plain(/<h1 id="h-top">([\s\S]*?)<\/h1>/.exec(hero)[1]), HEADLINE);
         const title = /<title>([^<]*)<\/title>/.exec(landing)[1];
@@ -481,33 +481,36 @@ describe("the landing page's first screen", () => {
         assert.match(tiles[0].body, /It is guidance the agent reads\. No hook checks that it was followed\./);
         assert.match(tiles[1].body, /With the hooks installed, hooks\/gateguard\.mjs refuses destructive commands and blind edits \(an edit of an existing file the session has not read\) before they run\./);
         assert.match(tiles[1].body, /bin\/observe\.mjs logs each tool call that runs/);
-        const goal = hero.indexOf('<label for="task-goal">');
-        assert.ok(hero.indexOf("<h1") < goal && goal < hero.indexOf('id="start-command"'), "enter a goal before any setup");
-        assert.ok(hero.indexOf('id="start-command"') < hero.indexOf('id="install"'), "project instructions before optional hooks");
+        const goal = setup.indexOf('<label for="task-goal">');
+        assert.ok(goal !== -1 && goal < setup.indexOf('id="start-command"'), "enter a goal before any setup");
+        assert.ok(setup.indexOf('id="start-command"') < setup.indexOf('id="install"'), "project instructions before optional hooks");
     });
     it("keeps the guard's replay out of the hero: the chips and the verdict card are in the Discipline section", () => {
         assert.doesNotMatch(hero, /data-call=|class="chip"|id="verdict"|class="tape"/);
         const discipline = sectionOf("discipline");
         assert.equal(discipline.split("data-call=").length, landing.split("data-call=").length, "every chip is under Discipline");
         assert.ok(discipline.includes('id="verdict"') && discipline.includes('id="verdict-live"'));
-        assert.doesNotMatch(plain(hero.slice(0, hero.indexOf('id="guard-setup"'))), /refus|den(?:y|ies)|block|guard/i, "the first task does not require a guard");
+        assert.doesNotMatch(hero, /<textarea|class="lead"|id="install"|class="tiles|<blockquote/);
+        assert.ok(landing.indexOf('<details id="guide">') < landing.indexOf('<section class="sec setup-panel"'));
+        assert.match(hero, /id="scene-prev"/);
+        assert.match(hero, /id="scene-next"/);
     });
     it("shows the --target install command by default, and the Claude Code plugin commands as the other state", () => {
         const command = "npx continuous-improvement install --target codex --hooks";
-        assert.match(hero, /<input class="vh" type="radio" name="install-for" id="for-other" value="other" checked>/);
-        assert.match(hero, /<input class="vh" type="radio" name="install-for" id="for-claude" value="claude">/);
-        assert.equal(plain(/<pre class="cmds sh" id="cmds-other">([\s\S]*?)<\/pre>/.exec(hero)[1]), command);
-        assert.equal(plain(/<button class="copy-btn" type="button" data-target="cmds-other" data-copy="([^"]*)"/.exec(hero)[1]), command, "the copy button copies what is shown");
+        assert.match(setup, /<input class="vh" type="radio" name="install-for" id="for-other" value="other" checked>/);
+        assert.match(setup, /<input class="vh" type="radio" name="install-for" id="for-claude" value="claude">/);
+        assert.equal(plain(/<pre class="cmds sh" id="cmds-other">([\s\S]*?)<\/pre>/.exec(setup)[1]), command);
+        assert.equal(plain(/<button class="copy-btn" type="button" data-target="cmds-other" data-copy="([^"]*)"/.exec(setup)[1]), command, "the copy button copies what is shown");
         const claude = AGENT_SUPPORT.find((row) => row.id === "claude");
-        const lines = [...(/<pre class="cmds" id="cmds">([\s\S]*?)<\/pre>/.exec(hero)[1]).matchAll(/<span>((?:<span class="nb">[^<]*<\/span>|<wbr>|[^<])*)<\/span>/g)].map((m) => plain(m[1]));
+        const lines = [...(/<pre class="cmds" id="cmds">([\s\S]*?)<\/pre>/.exec(setup)[1]).matchAll(/<span>((?:<span class="nb">[^<]*<\/span>|<wbr>|[^<])*)<\/span>/g)].map((m) => plain(m[1]));
         assert.deepEqual(lines, claude.install, "the plugin commands are the agent table's");
-        assert.match(hero, /node --version/);
-        assert.match(hero, /git rev-parse @\{u\}/);
-        assert.match(hero, /<details id="guard-setup">[\s\S]+?id="install"[\s\S]+?<\/details>/, "hook configuration is opt-in");
-        assert.match(hero, /<code id="start-command">npx continuous-improvement start<\/code>/);
-        assert.match(hero, /<textarea id="task-goal"/);
-        assert.match(hero, /data-target="first-prompt"/);
-        assert.match(hero, /id="first-prompt"[\s\S]*?id="task-method"[\s\S]*?retry it once/i);
+        assert.match(setup, /node --version/);
+        assert.match(setup, /git rev-parse @\{u\}/);
+        assert.match(setup, /<details id="guard-setup">[\s\S]+?id="install"[\s\S]+?<\/details>/, "hook configuration is opt-in");
+        assert.match(setup, /<code id="start-command">npx continuous-improvement start<\/code>/);
+        assert.match(setup, /<textarea id="task-goal"/);
+        assert.match(setup, /data-target="first-prompt"/);
+        assert.match(setup, /id="first-prompt"[\s\S]*?id="task-method"[\s\S]*?retry it once/i);
     });
     it("works without scripting: CSS swaps the two states, and the copy button is not shown", () => {
         assert.match(landing, /\.for-claude \{ display: none; \}/);
@@ -515,7 +518,7 @@ describe("the landing page's first screen", () => {
         assert.match(landing, /\.install:has\(#for-claude:checked\) \.for-other \{ display: none; \}/);
         assert.match(landing, /\.no-js \.copy-btn \{ display: none; \}/);
         assert.match(landing, /<html lang="en" class="no-js">/);
-        assert.match(hero, /<select id="for-agent">/, "the agent list is a native select");
+        assert.match(setup, /<select id="for-agent">/, "the agent list is a native select");
     });
 });
 describe("the landing page's pillar sections", () => {

@@ -36,11 +36,9 @@
   replay chips (data-call, in the Discipline section), the hooks table rows (tr[data-hook]) and the
   cost list (li[data-cost]). Change the markup and the world follows.
 
-  The page leads with two pillars and one loop (docs/plans/2026-11-25-two-pillars.md), and so does the
-  world: the hero, Loop and Ambition each have a camera on one set, the two pillars inside a ring of
-  seven tablets edged in their marks. The gate is Discipline's (data-cam="gate", on that section only):
-  the replay chips, the idle autoplay, the red light and the floating verdict card run while Discipline
-  holds the camera and stop when it lets go. Agents looks at the same gate, idle, from its own key.
+  The opening tour shows the existing 3D scenes at full width. Setup and the reference sections
+  are behind the native guide disclosure. In the guide, Loop and Ambition frame the pillars and
+  seven tablets. Discipline shows the gate and its captured verdicts. Agents uses an idle gate view.
   data-cam-hold keeps a section's view from its first screenful to its last when it is taller than the
   screen. Class "follow" drops the stage gap above a section on narrow screens, where the set above it
   would repeat. Without WebGL or scripting the hero shows .still-loop, the same set as flat boxes, and
@@ -54,7 +52,7 @@
     - between the demo-force-push markers: the cross-agent panel, from the captured runs in
       demo/captures/demos.json (node bin/render-readme-assets.mjs --write)
   The script at the end of this file fills the install switch's agent list from that table's Install
-  cells. The agent count in the hero kicker, the link-preview text and the Agents heading is typed by
+  cells. The agent count in the setup kicker, the link-preview text and the Agents heading is typed by
   hand and pinned by src/test/check-agent-matrix.test.mts.
   src/test/loop-stages.test.mts pins the headline, the pillar tiles, the install switch's default state,
   the section order, the exhibit step tags, the gap count in Limits and the image alt text.
@@ -64,7 +62,7 @@
   Lints in "npm run verify:all" pin the markup below, and every release rewrites the version in it.
   Keep these exactly as they are written:
     - header badge:      span class "ver", holding the version with a leading v
-    - hero release line: the first span with class "kicker", holding "REV x.y.z" in capitals
+    - setup release line: the first span with class "kicker", holding "REV x.y.z" in capitals
                          (landing-drift.yml greps the live page for it). It must stay the first place
                          in this file, comments included, where the release line appears
     - colophon cells:    the "Bundled skills", "Tests in the suite" and "Current rev" cells, each a
@@ -168,22 +166,10 @@ code { overflow-wrap: anywhere; }
 header { position: fixed; top: 0; left: 0; right: 0; z-index: 20; backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); background: linear-gradient(rgba(15, 13, 12, 0.78), rgba(15, 13, 12, 0.5)); border-bottom: 1px solid var(--line); }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 60px; padding: 0 var(--gutter); max-width: 1440px; margin: 0 auto; }
 .brand-wrap { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 auto; }
-.bar-end, .menu-btn, .gh-icon { flex: none; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 600; font-size: 15px; letter-spacing: -0.01em; min-width: 0; }
 .brand svg { width: 24px; height: 24px; flex: none; color: var(--text); }
 .brand .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ver-link { text-decoration: none; }
 .ver { font: 12px var(--mono); color: var(--muted); border: 1px solid var(--line-2); border-radius: 999px; padding: 2px 8px; }
-.nav { display: flex; align-items: center; gap: 4px; }
-.bar-end { display: contents; }
-.menu-btn { display: none; align-items: center; line-height: 1; height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-2); background: transparent; color: var(--text); font: 600 14px var(--sans); cursor: pointer; }
-.gh-icon { display: none; width: 36px; height: 36px; border-radius: 50%; align-items: center; justify-content: center; color: var(--text); border: 1px solid var(--line-2); }
-.gh-icon svg { width: 18px; height: 18px; }
-.nav a { text-decoration: none; font-size: 14px; color: var(--soft); padding: 7px 11px; border-radius: 999px; transition: color 0.2s, background 0.2s; }
-.nav a:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
-.nav a.cta { color: var(--bg); background: var(--text); font-weight: 600; margin-left: 6px; }
-.nav a.cta:hover { background: #fff; color: var(--bg); }
-
 /* ---------- sections: copy on the left, the world on the right ---------- */
 main { position: relative; z-index: 1; }
 .sec { position: relative; min-height: 94vh; display: grid; grid-template-columns: minmax(0, 580px) 1fr; align-items: center; align-content: center; padding: 120px var(--gutter) 80px; max-width: 1440px; margin: 0 auto; }
@@ -200,10 +186,45 @@ h3 { font: 600 17px/1.3 var(--sans); margin: 0 0 8px; letter-spacing: -0.005em; 
 .caveat { font-size: 14.5px; color: var(--soft); margin: 16px 0 0; padding-left: 14px; border-left: 2px solid var(--amber); max-width: 34em; }
 .note { font-size: 13.5px; color: var(--muted); margin: 14px 0 0; max-width: 40em; }
 
-/* ---------- hero ---------- */
-.hero { min-height: 100vh; min-height: 100svh; align-content: start; padding-top: max(112px, 13vh); }
-.hero .tiles { margin-top: 26px; }
-.hero .install { max-width: none; }
+/* ---------- the stage and its controls ---------- */
+:root { --guide-tab: 52px; }
+#top.hero { min-height: calc(100vh - var(--guide-tab)); min-height: calc(100svh - var(--guide-tab)); display: flex; align-items: flex-end; justify-content: stretch; padding: 72px var(--gutter) clamp(18px, 3vh, 32px); }
+.scene-dock { position: relative; width: 100%; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.scene-dock h1 { font-size: clamp(32px, 3.8vw, 58px); line-height: 1.04; }
+.scene-controls { display: none; align-items: center; gap: 12px; flex: none; }
+.gl-ready .scene-controls { display: flex; }
+.scene-controls button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line-2); background: var(--bg); color: var(--text); font: 22px var(--sans); cursor: pointer; }
+.scene-controls button:hover { border-color: var(--text); }
+#scene-name { min-width: 12ch; text-align: center; font: 500 13px var(--sans); color: var(--soft); }
+#top .still-loop { position: absolute; top: 74px; left: 5%; margin: 0; width: 90%; max-width: none; height: calc(100% - 190px); }
+.start-link, .back-to-scene { display: inline-flex; align-items: center; flex: none; min-height: 40px; font: 600 14px var(--sans); text-decoration: none; }
+.start-link { gap: 10px; color: var(--bg); background: var(--text); border-radius: 999px; padding: 0 18px; }
+.start-link:hover { background: #fff; }
+.back-to-scene { display: none; color: var(--soft); }
+body:has(#guide[open]) .back-to-scene { display: inline-flex; }
+.no-js body:has(#top:target) .back-to-scene { display: none; }
+.no-js body:has(#top:target) .start-link { display: inline-flex; }
+body:has(#guide:not([open])) :is(#scrim, #hud, footer) { display: none; }
+.guide-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: var(--guide-tab); padding: 0 var(--gutter); border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line); list-style: none; background: var(--bg); color: var(--text); font: 600 14px var(--sans); cursor: pointer; scroll-margin-top: 60px; }
+.guide-toggle::-webkit-details-marker { display: none; }
+.guide-toggle i { width: 9px; height: 9px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.guide-toggle .when-open, #guide[open] > .guide-toggle .when-closed { display: none; }
+#guide[open] > .guide-toggle .when-open { display: inline; }
+#guide[open] > .guide-toggle i { transform: rotate(225deg); }
+.guide-nav { display: flex; flex-wrap: wrap; gap: 10px 20px; padding: 18px var(--gutter); background: var(--bg); font: 500 14px var(--sans); }
+#guide [id]:target { scroll-margin-top: 80px; }
+#setup-panel { min-height: auto; padding: 44px var(--gutter) 72px; }
+#setup-panel .copy { background: var(--bg); }
+#setup-panel .tiles { margin-top: 26px; }
+#setup-panel .install { max-width: none; }
+@media (max-width: 620px) {
+  .scene-dock { align-items: flex-start; flex-direction: column; gap: 12px; }
+  .scene-dock h1 { font-size: clamp(27px, 7.3vw, 38px); }
+  .scene-controls { gap: 9px; }
+  .scene-controls button { width: 44px; height: 44px; }
+  .start-link { font-size: 13px; padding: 0 13px; gap: 5px; }
+  body:has(#guide[open]) .start-link { display: none; }
+}
 .key { display: inline-flex; gap: 6px 12px; margin-left: 10px; color: var(--muted); font-size: 12.5px; align-items: center; flex-wrap: wrap; }
 .key i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: -6px; vertical-align: 1px; }
 .key .k-deny { background: var(--signal); }
@@ -506,14 +527,12 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
 .nogl .verdict.on { display: block; }
 /* Without scripting the tabs, the off switch and the menu button do nothing, so they are not shown. */
 .no-js .tabs, .no-js .switch { display: none; }
-.no-js .menu-btn { display: none !important; }
 
 /* ---------- narrow screens: the world sits above the copy ---------- */
 @media (max-width: 860px) {
   .sec { grid-template-columns: minmax(0, 1fr); min-height: 0; padding: 0 var(--gutter) 64px; align-items: start; }
   .still-loop { grid-column: 1; order: -1; width: 100%; max-width: 420px; margin: 0 auto 24px; }
   .gl .sec { padding-top: 54vh; }
-  .gl .hero { padding-top: 96px; min-height: 0; }
   .brand { font-size: 14px; }
   .gl .wide-sec { padding-top: 96px; }
   .gl .sec.follow { padding-top: 40px; scroll-margin-top: 44px; }
@@ -524,7 +543,6 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
   .gl .sec > .copy { position: relative; padding-top: 40px; margin-top: -40px; }
   .gl .sec > .copy::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: -64px; left: calc(-1 * var(--gutter)); right: calc(-1 * var(--gutter)); background: linear-gradient(rgba(15, 13, 12, 0) 0, rgba(15, 13, 12, 0.9) 90px); }
   .gl #scrim { display: none; }
-  .nav a.mid { display: none; }
   .tiles, .limits { grid-template-columns: minmax(0, 1fr); }
   .colophon { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .verdict { position: static; width: auto; margin-top: 18px; opacity: 1; visibility: visible; display: none; }
@@ -537,15 +555,6 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
   .hud.col b { font-size: 17px; }
 }
 @media (max-width: 620px) {
-  .menu-btn { display: inline-flex !important; }
-  .gh-icon { display: inline-flex !important; }
-  .nav { display: none; position: absolute; top: 60px; left: 0; right: 0; flex-direction: column; align-items: stretch; gap: 0; padding: 8px var(--gutter) 14px; background: rgba(11, 11, 12, 0.96); border-bottom: 1px solid var(--line); }
-  header.open .nav { display: flex; }
-  .nav a, .nav a.mid { display: block; padding: 12px 4px; font-size: 16px; border-radius: 0; border-bottom: 1px solid var(--line); }
-  .nav a.cta { display: none; }
-  .bar-end { display: flex; align-items: center; gap: 8px; }
-  .ver-link { display: none; }
-  .nav a.cta { padding: 6px 12px; font-size: 13px; }
   h1 { font-size: clamp(40px, 11.5vw, 56px); }
   .chip { font-size: 12px; }
   .tab { min-width: 104px; }
@@ -577,37 +586,53 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
         <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2.5" y="2.5" width="27" height="27" rx="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 24 L24 8" stroke="var(--signal)" stroke-width="4" stroke-linecap="round"/><rect x="13" y="13" width="6" height="6" rx="1.5" fill="currentColor"/></svg>
         <span class="name">continuous-improvement</span>
       </a>
-      <a class="ver-link" href="https://github.com/naimkatiman/continuous-improvement/blob/main/CHANGELOG.md"><span class="vh">Changelog, current version </span><span class="ver vh">v3.30.0</span></a>
+      <span class="ver vh">v3.30.0</span>
     </div>
-    <div class="bar-end">
-    <noscript><a href="#setup">Setup</a></noscript>
-    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
-    <a class="gh-icon" href="https://github.com/naimkatiman/continuous-improvement" aria-label="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
-    </div>
-    <nav class="nav" id="nav" aria-label="Sections">
-      <a href="#setup">Setup</a>
-      <a href="#loop">Loop</a>
-      <a href="#ambition">Ambition</a>
-      <a href="#discipline">Discipline</a>
-      <a href="#agents">Agents</a>
-      <a href="#installs" class="mid">Hooks</a>
-      <a href="#exhibits" class="mid">Exhibits</a>
-      <a href="#cost" class="mid">Cost</a>
-      <a href="#limits">Limits</a>
-      <a href="#off">Turn off</a>
-      <a href="https://github.com/naimkatiman/continuous-improvement" class="cta">GitHub</a>
-    </nav>
+    <a class="back-to-scene" href="#top">Back to animation</a>
+    <a class="start-link" href="#setup" aria-controls="guide">Get started <span aria-hidden="true">&#8595;</span></a>
   </div>
 </header>
 
 <main id="main" tabindex="-1">
 
   <section class="sec hero" id="top" data-cam="hero" data-cam-top data-cam-hold aria-labelledby="h-top">
+    <svg class="still-loop" viewBox="0 0 520 400" aria-hidden="true">
+      <ellipse class="ring" cx="260" cy="300" rx="250" ry="92"/>
+      <rect class="t none" data-step="5" x="399" y="178" width="50" height="58" rx="4"/><rect class="t on" data-step="6" x="227" y="166" width="50" height="58" rx="4"/><path class="ln" d="M239 188h16m-16 12h6"/><rect class="t none" data-step="7" x="79" y="178" width="50" height="58" rx="4"/>
+      <path class="block" d="M150 254h54v42h-54zM153 207h48v42h-48zM156 160h42v42h-42zM159 113h36v42h-36zM162 66h30v42h-30zM291 263h104v33h-104zM291 227h104v33h-104zM291 191h104v33h-104zM291 155h104v33h-104z"/><path class="joint" d="M152 250h50v3h-50zM155 203h44v3h-44zM158 156h38v3h-38zM161 109h32v3h-32zM164 62h26v3h-26zM293 260h100v2h-100zM293 224h100v2h-100zM293 188h100v2h-100zM168 48h18v14h-18z"/><path class="cap" d="M284 142h118v11h-118z"/>
+      <rect class="t deny" data-step="1" x="39" y="226" width="68" height="78" rx="4"/><path class="ln" d="M51 248h34m-34 12h24"/><rect class="t off" data-step="2" x="143" y="284" width="68" height="78" rx="4"/><path class="ln" d="M155 306h34m-34 12h24"/><rect class="t deny" data-step="3" x="309" y="284" width="68" height="78" rx="4"/><path class="ln" d="M321 306h34m-34 12h24"/><rect class="t off" data-step="4" x="413" y="226" width="68" height="78" rx="4"/><path class="ln" d="M425 248h34m-34 12h24"/>
+      <text x="177" y="36">Ambition</text><text x="343" y="130">Discipline</text>
+    </svg>
+    <div class="scene-dock">
+      <h1 id="h-top"><span class="nb">Aim high.</span> <span class="nb">Stay in control.</span></h1>
+      <div class="scene-controls" role="group" aria-label="Explore the animation">
+        <button id="scene-prev" type="button" aria-label="Previous scene">&#8592;</button>
+        <span id="scene-name" role="status" aria-live="polite" aria-atomic="true">Ambition &amp; discipline</span>
+        <button id="scene-next" type="button" aria-label="Next scene">&#8594;</button>
+      </div>
+    </div>
+  </section>
+
+  <details id="guide">
+    <summary class="guide-toggle"><span class="when-closed">Read the guide</span><span class="when-open">Close guide</span><i aria-hidden="true"></i></summary>
+    <nav class="guide-nav" aria-label="Guide sections">
+      <a href="#setup">Setup</a>
+      <a href="#loop">Loop</a>
+      <a href="#ambition">Ambition</a>
+      <a href="#discipline">Discipline</a>
+      <a href="#agents">Agents</a>
+      <a href="#installs">Hooks</a>
+      <a href="#exhibits">Exhibits</a>
+      <a href="#cost">Cost</a>
+      <a href="#limits">Limits</a>
+      <a href="#off">Turn off</a>
+    </nav>
+  <section class="sec setup-panel" id="setup-panel" aria-labelledby="h-setup">
     <div class="copy">
       <span class="kicker"><i aria-hidden="true"></i><b>16 coding agents</b> REV 3.30.0</span>
-      <h1 id="h-top"><span class="nb">Aim high.</span> <span class="nb">Stay in control.</span></h1>
+      <h2 id="h-setup">Get started</h2>
       <p class="lead">Give your agent a goal. It can try an improvement, check whether it worked and tell you what changed.</p>
-      <div class="starter" id="setup">
+      <div class="starter" id="setup" tabindex="-1">
         <div id="no-install">
           <div class="goal-editor">
             <label for="task-goal">What would you like to improve?</label>
@@ -659,13 +684,6 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
         <li><b>Discipline. You control the AI.</b>With the hooks installed, <code>hooks/<wbr>gateguard.mjs</code> refuses destructive commands and blind edits (an edit of an existing file the session has not read) before they run. <code>bin/<wbr>observe.mjs</code> logs each tool call that runs, on your machine. Stricter gates are switches you set. <a href="#discipline">What you control</a></li>
       </ul>
     </div>
-    <svg class="still-loop" viewBox="0 0 520 400" aria-hidden="true">
-      <ellipse class="ring" cx="260" cy="300" rx="250" ry="92"/>
-      <rect class="t none" data-step="5" x="399" y="178" width="50" height="58" rx="4"/><rect class="t on" data-step="6" x="227" y="166" width="50" height="58" rx="4"/><path class="ln" d="M239 188h16m-16 12h6"/><rect class="t none" data-step="7" x="79" y="178" width="50" height="58" rx="4"/>
-      <path class="block" d="M150 254h54v42h-54zM153 207h48v42h-48zM156 160h42v42h-42zM159 113h36v42h-36zM162 66h30v42h-30zM291 263h104v33h-104zM291 227h104v33h-104zM291 191h104v33h-104zM291 155h104v33h-104z"/><path class="joint" d="M152 250h50v3h-50zM155 203h44v3h-44zM158 156h38v3h-38zM161 109h32v3h-32zM164 62h26v3h-26zM293 260h100v2h-100zM293 224h100v2h-100zM293 188h100v2h-100zM168 48h18v14h-18z"/><path class="cap" d="M284 142h118v11h-118z"/>
-      <rect class="t deny" data-step="1" x="39" y="226" width="68" height="78" rx="4"/><path class="ln" d="M51 248h34m-34 12h24"/><rect class="t off" data-step="2" x="143" y="284" width="68" height="78" rx="4"/><path class="ln" d="M155 306h34m-34 12h24"/><rect class="t deny" data-step="3" x="309" y="284" width="68" height="78" rx="4"/><path class="ln" d="M321 306h34m-34 12h24"/><rect class="t off" data-step="4" x="413" y="226" width="68" height="78" rx="4"/><path class="ln" d="M425 248h34m-34 12h24"/>
-      <text x="177" y="36">Ambition</text><text x="343" y="130">Discipline</text>
-    </svg>
   </section>
 
   <section class="sec follow" id="loop" data-cam="loop" data-cam-hold aria-labelledby="h-loop">
@@ -1672,6 +1690,7 @@ ci         Linux (Node 18, 20, 22) and macOS (Node 22)</pre>
       </div>
     </details>
   </section>
+  </details>
 </main>
 
 <footer>
@@ -1783,17 +1802,6 @@ ci         Linux (Node 18, 20, 22) and macOS (Node 22)</pre>
     copies.forEach(function (c) { stageIO.observe(c); });
   }
 
-  // Phone menu.
-  var menu = d.querySelector(".menu-btn"), head = d.querySelector("header");
-  if (menu) {
-    menu.addEventListener("click", function () {
-      var open = !head.classList.contains("open");
-      head.classList.toggle("open", open);
-      menu.setAttribute("aria-expanded", open ? "true" : "false");
-    });
-    d.querySelectorAll("#nav a").forEach(function (a) { a.addEventListener("click", function () { head.classList.remove("open"); menu.setAttribute("aria-expanded", "false"); }); });
-  }
-
   // Exhibit tabs. Without scripting every exhibit is shown in order.
   var tabs = [].slice.call(d.querySelectorAll('[role="tab"]'));
   var show = function (tab, focus) {
@@ -1814,16 +1822,39 @@ ci         Linux (Node 18, 20, 22) and macOS (Node 22)</pre>
   });
   if (tabs.length) show(tabs[0]);
 
-  // A link into a hidden exhibit or a closed block opens it.
-  var openTarget = function () {
-    var el = null;
-    try { el = d.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) { return; }
-    if (!el) return;
+  // Open every disclosure on the way to a bookmarked control or example.
+  var guide = d.getElementById("guide");
+  var guideSummary = guide.querySelector("summary");
+  function revealTarget(el) {
+    if (el.id === "top") { guide.open = false; return; }
+    for (var parent = el; parent; parent = parent.parentElement) {
+      if (parent.tagName === "DETAILS") parent.open = true;
+    }
     var panel = el.closest('[role="tabpanel"]');
     if (panel && panel.hidden) show(d.getElementById(panel.getAttribute("aria-labelledby")));
-    var det = el.closest("details");
-    if (det && !det.open) { det.open = true; el.scrollIntoView(); }
-  };
+  }
+  function openTarget() {
+    if (!location.hash) { guide.open = false; return; }
+    var el;
+    try { el = d.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) { return; }
+    if (el) { revealTarget(el); el.scrollIntoView(); }
+  }
+  d.addEventListener("click", function (e) {
+    var link = e.target.closest("a[href^='#']");
+    if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    var el = d.getElementById(link.hash.slice(1));
+    if (el) revealTarget(el);
+  });
+  guideSummary.addEventListener("click", function () {
+    var opening = !guide.open;
+    requestAnimationFrame(function () {
+      if (opening && guide.open) guideSummary.scrollIntoView();
+      else if (!guide.open) {
+        if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+        window.scrollTo(0, 0);
+      }
+    });
+  });
   window.addEventListener("hashchange", openTarget);
   openTarget();
 
