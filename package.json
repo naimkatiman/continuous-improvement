@@ -50,7 +50,7 @@
     "url": "https://github.com/naimkatiman/continuous-improvement/issues"
   },
   "bin": {
-    "continuous-improvement": "bin/install.mjs",
+    "continuous-improvement": "bin/cli.mjs",
     "ci-lint-transcript": "bin/lint-transcript.mjs",
     "ci": "bin/unified-cli.mjs",
     "ci-plan-pack": "bin/plan-pack.mjs",
