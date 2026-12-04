@@ -27,7 +27,7 @@
 <text x="600" y="324" font-size="18" class="warn b" text-anchor="end" xml:space="preserve">off until you switch it on</text>
 <text x="68" y="350" font-size="18" class="tx" xml:space="preserve">Law 2</text>
 <text x="132.4" y="350" font-size="18" class="tx mono" xml:space="preserve">hooks/goal-drift-stop.mjs</text>
-<text x="600" y="350" font-size="18" class="tx" text-anchor="end" xml:space="preserve">Claude Code only</text>
+<text x="600" y="350" font-size="18" class="tx" text-anchor="end" xml:space="preserve">final reply</text>
 <rect x="52" y="370" width="564" height="66" rx="8" class="deny-bg"/>
 <text x="68" y="398" font-size="20" class="tx b" xml:space="preserve">3. Implement</text>
 <text x="600" y="398" font-size="18" class="deny b" text-anchor="end" xml:space="preserve">refuses by default</text>
@@ -39,7 +39,7 @@
 <text x="600" y="472" font-size="18" class="warn b" text-anchor="end" xml:space="preserve">off until you switch it on</text>
 <text x="68" y="498" font-size="18" class="tx" xml:space="preserve">Law 4</text>
 <text x="132.4" y="498" font-size="18" class="tx mono" xml:space="preserve">hooks/typecheck-stop.mjs</text>
-<text x="600" y="498" font-size="18" class="tx" text-anchor="end" xml:space="preserve">TypeScript only</text>
+<text x="600" y="498" font-size="18" class="tx" text-anchor="end" xml:space="preserve">project check</text>
 <rect x="52" y="518" width="564" height="66" rx="8" class="panel"/>
 <text x="68" y="546" font-size="20" class="tx b" xml:space="preserve">5. Contemplate</text>
 <text x="600" y="546" font-size="18" class="mute b" text-anchor="end" xml:space="preserve">none</text>

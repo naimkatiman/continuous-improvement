@@ -77,7 +77,7 @@ If you do nothing else, do this. Each step ends in something you can check.
 | Loop over a PRD story by story | `/proceed-with-the-recommendation`: the story loop is written in the first row of its routing table. A dedicated loop skill is `oh-my-claudecode:ralph` | The story loop ships. `oh-my-claudecode:ralph` is a companion: `/plugin install oh-my-claudecode@continuous-improvement` |
 | Ship a stack of single-concern pull requests | `/release-train`, from a written and approved plan | Ships |
 | Run with fewer permission prompts | A hook deny holds in every Claude Code permission mode, bypass included, so the destructive-command deny still applies. Add `CI_GATEGUARD_TARGET_LOCK=block` to have `hooks/gateguard.mjs` deny a file-tool write outside the session's repository. The lock covers file tools and absolute paths only; shell commands pass. It is not a sandbox | Ships |
-| Check that the agent is still on the goal | `/goal-check`. `hooks/goal-drift-stop.mjs` only logs until you set `CI_GOAL_DRIFT_GATE=block`, and the block is shown to work on Claude Code only | Ships |
+| Check that the agent is still on the goal | `/goal-check`. `hooks/goal-drift-stop.mjs` only logs until you set `CI_GOAL_DRIFT_GATE=block`, and a long off-goal final reply can be sent back on supported hosts | Ships |
 
 ## Compound the system
 
