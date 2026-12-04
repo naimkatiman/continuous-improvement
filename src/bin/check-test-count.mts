@@ -67,6 +67,7 @@ export interface TestCountClaims {
 export function extractClaims(html: string): TestCountClaims {
   const strip = [...html.matchAll(STRIP_RE)].map((m) => toNumber(m[1]));
   const ladder = [...html.matchAll(LADDER_RE)].flatMap((m) => [toNumber(m[1]), toNumber(m[2])]);
+  for (const match of html.matchAll(/^tests[ \t]+([\d,]+)[ \t]+discovered[ \t]*$/gim)) ladder.push(toNumber(match[1]));
   return { strip, ladder };
 }
 
@@ -100,7 +101,7 @@ export function findViolations(claims: TestCountClaims, actual: number | null): 
   }
   if (claims.ladder.length === 0) {
     violations.push(
-      `the verification-loop ladder states no test count (expected a "tests      PASS  N/N" line).`,
+      `the verification-loop ladder states no test count (expected a "tests      N discovered" line).`,
     );
   }
   if (violations.length > 0) return violations;
