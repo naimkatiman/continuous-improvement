@@ -20,6 +20,12 @@ The command needs Node 18 or newer. It looks for your coding agent, saves a shor
 
 Setup prints one recommended first step. Open your project chat and say “Hi, where should I start?” The agent is asked to look at the project, suggest one improvement and explain how you could tell it worked. If you already have a task, give it that task directly. The agent can run a relevant check, fix a failure it caused and retry once.
 
+### Learn the skills as you work
+
+Keep asking for work in your own words. When you finish a fix and ask how to check it, the agent can introduce `verification-loop` and run a relevant check. If an error looks familiar, `recall` can search recorded work for the earlier fix. When you say “Someone else is picking this up tomorrow,” `handoff` can summarize what changed and what still needs doing. The agent checks which skills your installation provides. With the starter alone it can carry out the available steps in plain language.
+
+Ask **“Which skill would help with this?”** whenever you want a suggestion. Say **“Skip skill tips”** to pause the coaching for this chat, or **“Show skill tips again”** to resume. You can also browse the [skill guide by task](https://github.com/naimkatiman/continuous-improvement/blob/main/docs/skill-use-cases.md).
+
 To remove the starter from a Codex project, run `npx continuous-improvement start --undo --target codex`. Substitute your agent’s name for `codex`. Run setup again to refresh a detected project check.
 
 <a id="1-install"></a>
@@ -51,7 +57,7 @@ What is on after this step:
 - a guard hook that refuses destructive shell commands ([`hooks/gateguard.mjs`](hooks/gateguard.mjs); `gateguard` is its code name), on the condition your agent's row in the table states
 - the same hook refusing an edit to an existing file that the session has not read
 - a local log of tool calls ([`bin/observe.mjs`](bin/observe.mjs))
-- recorded lessons at session start ([`hooks/session.mjs`](hooks/session.mjs)). On hosts that accept first-reply context, a fresh project session also receives the recommendation guidance once. On other hosts, use the question printed by the installer. The agents that get lessons another way are named under [the loop table](README.md#the-loop)
+- recorded lessons at session start ([`hooks/session.mjs`](hooks/session.mjs)). Supported hosts receive skill guidance in new foreground project chats. The welcome recommendation is delivered once per project and agent. For other hosts, use the question printed by the installer. The agents that get lessons another way are named under [the loop table](README.md#the-loop)
 - an MCP server, written by the install or added by the step it printed. Its MCP tools (19 of them, all named `ci_*`) search the log, save lessons and hold a goal
 - a goal-drift check at turn end, on agents with a turn-end hook. By default it rewrites `goal-drift-state.json` and writes a debug-log line on drift, and never reaches the model
 - on Claude Code only, a hook that appends a row to `companion-preference.jsonl` when a `Skill` call names one of four skills by its bare name or with a `ci:` prefix (a plugin-namespaced name is not matched)

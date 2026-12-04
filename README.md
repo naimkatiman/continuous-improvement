@@ -16,6 +16,8 @@ Setup saves a short instruction for your agent, looks for an existing check and 
 
 The starter works with Claude Code, Codex, Gemini, Cursor and GitHub Copilot project instructions. Other agents can use the one-task prompt. If you want tool-call guards or persistent logs, see [optional hook installation](#install). [Quickstart](QUICKSTART.md) · [What the checks cover](#limits)
 
+As you work, the agent can introduce one available skill when it becomes useful. For example, it can help you verify a fix or prepare a handoff. Ask “Which skill would help here?” or say “Skip skill tips” for a quieter chat. [See examples by task](docs/skill-use-cases.md)
+
 <p><img src="assets/readme/pillars-loop.svg" width="640" alt="Two pillars and the loop that joins them. Ambition: the be-ambitious skill, guidance the agent reads. Discipline: hooks, a log and switches, Node scripts on your machine. Seven steps in order: Research (Law 1), Plan (Law 2), Implement (Law 3), Review (Law 4), Contemplate (Law 5), Relearn and learn (Law 7), Iterate (Law 6). Research and Implement have a hook that refuses by default. Plan and Review have a gate that is off until you switch it on. Relearn and learn records and loads. Contemplate and Iterate are written rules with no hook."><br><sub>Ambition sets the goal. The loop is how the work gets done. The marks say what code backs each step.</sub></p>
 
 ## The loop

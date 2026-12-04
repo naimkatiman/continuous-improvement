@@ -49,7 +49,7 @@ If you do nothing else, do this. Each step ends in something you can check.
 3. **Edit through the guard.** `hooks/gateguard.mjs` denies an edit of an existing file the session has not read. When the agent gets that deny, the fix is to read the file and retry. A denied destructive command has no clearance route: if you mean it, run it yourself. Check: `/verify-install` ends with a line that starts `✓ wired`.
 4. **Verify before you claim done.** Ask for the `verification-loop` skill. It tells the agent to find the project's own build, typecheck, lint and test commands, run them and print a PASS/FAIL report. Check: the report shows the commands that ran and their results. To have code hold a turn open on a failing TypeScript typecheck, set `CI_TYPECHECK_GATE=block` (`hooks/typecheck-stop.mjs`, off by default).
 5. **Reflect.** Run `/continuous-improvement` (alias `/seven-laws`). It writes a reflection and, when there is a rule worth keeping, saves it as a lesson at 0.6 confidence. Check: the new lesson appears in `/dashboard`.
-6. **Start the next session with what you kept.** `hooks/session.mjs` prints the saved lessons at session start, and `/recall <words>` searches the tool-call log. Check: a fresh install has no lessons, so nothing is printed until step 5 has saved one.
+6. **Start the next session with what you kept.** `hooks/session.mjs` loads saved lessons and `/recall <words>` searches the tool-call log. Eligible new project chats also receive guidance on using skills, even if you have never saved a lesson.
 
 *Before step 1, if the idea itself is unproven: `/roast` has the agent attack it as five personas and return one GO / RESHAPE / KILL verdict, so you do not plan the wrong thing.*
 
