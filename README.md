@@ -83,7 +83,7 @@ npx continuous-improvement install --target codex --hooks --dry-run
 
 - `<agent>` is the `--target` id in the [agent table](#works-with-these-agents), such as `codex`, `gemini`, `cursor` or `copilot`.
 - The install copies the hooks to a stable place under your home directory, so the guard keeps working after npx clears its cache.
-- Outside a git repository the install writes nothing unless you pass `--scope user`.
+- The project-scoped `--hooks` install needs a recognized project directory. Run it from your Git checkout. For user-level configuration, pass `--scope user`.
 - For Claude Code, `npx continuous-improvement install` without `--target` installs skills and commands but no guards. Use the plugin ([Two install paths](docs/claude-code.md#two-install-paths)).
 - If you installed the plugin before, update it first: Claude Code keeps its cached copy until the version number changes. The two update commands are under [Two install paths](docs/claude-code.md#two-install-paths).
 - The agent installs, `ci doctor` and `ci lessons` need 3.28.0 or later. A project that pins an older continuous-improvement should run `npx continuous-improvement@latest ...`, because npx otherwise runs the pinned copy.
@@ -150,7 +150,7 @@ Claude Code: `claude plugin disable continuous-improvement@continuous-improvemen
 | Amp | `amp` | full | yes, through a local plugin file | yes | yes | [details](docs/AGENT-SUPPORT.md#amp) |
 <!-- agent-matrix:end -->
 
-`--target <agent>` without `--hooks` writes only a rules file. `--scope user` writes the agent's user-level config. Agents where nothing is blocked, rules-file installs and undoing a vendor `mcp add`: [docs/AGENT-SUPPORT.md](docs/AGENT-SUPPORT.md) and [docs/INSTALL-TARGETS.md](docs/INSTALL-TARGETS.md).
+Without `--hooks`, the npm installer can set up project instructions for Codex, Gemini, Cursor, Windsurf, Zed, Aider and GitHub Copilot. Aider also gets a loader configuration if it needs one. Claude uses the separate home-directory install described above. For the native hook installer, `--scope user` selects user-level configuration. [Agent support](docs/AGENT-SUPPORT.md) · [Install targets and removal](docs/INSTALL-TARGETS.md)
 
 What the rows rest on: only the Claude Code row is checked against captured runs. 14 of the 16 agents have a hook input file under [`fixtures/agent-matrix/`](fixtures/agent-matrix/), written from the source each file cites and run through the hooks by the tests. OpenCode and Amp have none because they run the same hooks from a plugin file inside the agent, which the tests exercise through a stand-in for that plugin API ([`src/test/plugin-shims.test.mts`](src/test/plugin-shims.test.mts)). The "Checked against" line of each agent in [docs/AGENT-SUPPORT.md](docs/AGENT-SUPPORT.md) says whether its row rests on the installed binary or on vendor docs alone.
 
@@ -162,11 +162,11 @@ By step of [the loop](#the-loop):
 - **Contemplate and Iterate have no hook on any agent.** Call `ci_reflect` to save the goal, the check, the result you observed and a next attempt when retrying. Read the latest attempt during a later reflection.
 - **Goal drift needs a final reply and a goal.** Claude Code has a recorded host run. Turn-end fixtures also exercise Codex, Devin, Gemini, Goose, Grok and Qwen. Check your own installation before relying on the result.
 - **Run a project check at turn end.** Set `CI_PROJECT_CHECK` to a trusted command for the project, such as `npm test` or `python -m unittest`. On supported agents it runs for a dirty Git project and holds the turn on failure or timeout. The total budget is 25 seconds.
-- **Research and Implement are narrow.** The hook checks for a logged read before an edit, and matches command text against a rule list. Neither judges whether the research or the change was good.
+- **The default file gate uses the session log as evidence.** A matching file mention can count, and a missing project log allows the edit. Use `CI_GATEGUARD_FILE_GATE=read` to require a recognized, successful read of the existing file in the same session.
 
 Everything else:
 
-- **A refused command has no clearance route.** The model cannot run it. If you mean it, run it yourself.
+- **A destructive shell-command refusal requires a human decision.** Retrying the same command cannot clear it. If you intend the action after reviewing its effect, run it in your own terminal.
 - **The deny matches recognized commands.** It is not a sandbox. Standalone quoted `cat` heredocs for supported notes are treated as literal text. Other contexts are checked conservatively.
 - **Direct shell output paths go through the file policy.** Turn on `CI_GATEGUARD_FILE_GATE=read` for same-session direct-read evidence. Programs that open a file internally still require host or OS restrictions.
 - **Make warnings visible.** Set `CI_HOOK_WARNINGS=visible` to keep the latest warning per source. Run `npx -p continuous-improvement ci warnings` in the project. Claude Code can also display a native notice.
@@ -184,7 +184,9 @@ Everything else:
 
 ## Unattended runs and CI
 
-Nobody reads a debug log in an unattended run, so set the rules you want to `block` where the agent starts: `CI_HOOKPACK_GATE` (pushes to `main`, `master` or `release/*`, and commits staging over 15 files), `CI_CONFIG_GUARD` (changes to hook, MCP and plugin wiring), `CI_GATEGUARD_TARGET_LOCK` (file-tool writes outside the session's repository) and `CI_TYPECHECK_GATE` (a failing typecheck at turn end). After the run, the transcript linter (`ci-lint-transcript`, or the GitHub Action) scores it. The exports, what the model receives, the Action inputs and `ci-reconcile`: [docs/discipline.md](docs/discipline.md#unattended-runs-and-ci).
+For an unattended run, enable the checks you need where the agent starts. `CI_HOOKPACK_GATE=block` covers protected pushes and recognized commits over 15 files, including tracked changes picked up by an all-files commit. `CI_CONFIG_GUARD=block` protects recognized changes to agent configuration. `CI_GATEGUARD_TARGET_LOCK=block` checks supported file-tool and direct shell output paths against the project boundary.
+
+To verify a changed Git project at turn end, set `CI_PROJECT_CHECK` to a trusted quick command such as `npm test`. With no project command configured, `CI_TYPECHECK_GATE=block` is available for TypeScript changes. After the run, the transcript linter or GitHub Action can score the recorded work. [Unattended setup and CI](docs/discipline.md#unattended-runs-and-ci)
 
 ## More
 
