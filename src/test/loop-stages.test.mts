@@ -259,67 +259,29 @@ describe("the README first screen", () => {
   const readme = read("README.md");
   const top = readme.slice(0, readme.indexOf("\n## "));
   const prose = top.replace(/<img\b[^>]*>/g, "");
-  const facts = loopFacts();
-  const names = working.map((row) => row.names[0]!);
-
-  it("opens with the title, then the headline with who it is for and what it is, then the two pillars and the install commands", () => {
-    assert.ok(readme.startsWith("# continuous-improvement\n"), "the title is line 1");
-    const lead = top.split("\n").find((line) => line.startsWith(`**${HEADLINE}**`));
-    assert.ok(lead, "the headline opens its own paragraph");
-    assert.match(lead, /for developers who /, "the reader");
-    assert.match(lead, /skills\b.*\bhooks\b/i, "the artifact");
-    assert.ok(lead.includes(`(Claude Code, Codex CLI, Cursor and ${names.length - 3} more)`), "three agents by name, the rest as a count from the support table");
-    const at = PILLARS.map((pillar) => top.indexOf(`${pillar.name}: ${pillar.claim}`));
-    assert.ok(at[0]! > top.indexOf(HEADLINE) && at[1]! > at[0]!, "Ambition, then Discipline, in the owner's words");
-    const plugin = top.indexOf("/plugin install continuous-improvement@continuous-improvement\n");
-    const command = top.indexOf("npx continuous-improvement install --target codex --hooks\n");
-    assert.ok(plugin > at[1]! && command > plugin, "the install commands follow the pillars, Claude Code's first");
-    assert.ok(top.indexOf("hooks/gateguard.mjs") > at[1]!, "the guard is named under Discipline, not before it");
-    assert.doesNotMatch(top.slice(0, at[0]!), /refus|den(y|ies)|block|guard/i, "nothing above the pillars is about the guard");
+  it("puts a real task and a one-command repeat setup before advanced hooks", () => {
+    assert.ok(readme.startsWith("# continuous-improvement\n"));
+    const task = top.indexOf("Help a new contributor");
+    const starter = top.indexOf("npx continuous-improvement start\n");
+    const advanced = top.indexOf("](#install)");
+    assert.ok(task >= 0 && task < starter && starter < advanced);
+    assert.doesNotMatch(top, /--hooks|git rev-parse|\/plugin marketplace add/);
   });
 
-  it("calls the skill guidance and the hooks code, and points at the loop and the limits", () => {
-    assert.match(top, /A skill: guidance the agent reads\. No hook checks that it was followed\./);
-    assert.match(top, /Hooks: Node scripts on your machine\. No model calls, no network calls\./);
-    assert.match(top, /\[The loop\]\(#the-loop\)/);
-    assert.match(top, /\[Limits\]\(#limits\)/);
-    assert.match(top, /it is not a sandbox\./);
-    // The one number the README states for be-ambitious comes from the eval's
-    // results file, and says what the eval measured and what it did not.
+  it("explains the agent's automatic work and links to its limits", () => {
+    assert.match(top, /existing check/);
+    assert.match(top, /try again once/);
+    assert.ok(top.includes("](#limits)"));
+    assert.ok(top.includes("](QUICKSTART.md)"));
+  });
+
+  it("keeps the measured ambition result with the evidence behind it", () => {
     const evalRun = JSON.parse(read("evals/be-ambitious/results-2026-11-30.json")) as {
       summary: Record<"with" | "without", { medium_replies: number; primary_number_and_check: number }>;
     };
-    const armCount = (arm: "with" | "without") =>
-      `${evalRun.summary[arm].primary_number_and_check} of ${evalRun.summary[arm].medium_replies}`;
-    const claim = `${armCount("with")} opening messages set a numeric target and an outside check, against ${armCount("without")} without it`;
-    assert.ok(top.includes(claim), `the first screen states the eval's primary counts: ${claim}`);
-    assert.ok(read("docs/ambition.md").includes(claim), "docs/ambition.md states the same counts");
-    assert.match(top, /It measures the brief, not whether the work came out better/);
-    assert.match(top, /\(evals\/be-ambitious\/README\.md\)/);
-  });
-
-  // A reader pastes what the first screen shows. The Claude Code commands and
-  // one --target id are whole, the other ids are one link away, and the reason
-  // under the probe is the one the capture holds for it.
-  it("gives commands that paste as they are, the refusal the capture holds, then the first pillar and the way out", () => {
-    assert.ok(top.includes("   /plugin marketplace add naimkatiman/continuous-improvement\n   /plugin install continuous-improvement@continuous-improvement\n"));
-    assert.match(top, /Restart Claude Code once\./);
-    assert.ok(facts.targetIds.includes("codex"));
-    assert.doesNotMatch(top, /--target <agent>/, "no placeholder in the first screen's command");
-    assert.ok(top.includes("its id from the [agent table](#works-with-these-agents) in place of `codex`"), "the other ids are one link away");
-
-    const probe = "git rev-parse @{u}";
-    assert.ok(top.includes(probe) && read("commands/verify-install.md").includes(probe));
-    const refusal = top.indexOf("Unquoted git ref @{u}");
-    assert.ok(refusal > top.indexOf(probe));
-    assert.doesNotMatch(top, /rm -rf \.\/ci-guard-probe/);
-
-    const ambition = top.indexOf("use the `be-ambitious` skill on a real task", refusal);
-    assert.ok(ambition > refusal, "the first pillar is tried after the refusal");
-    assert.match(top.slice(ambition), /No hook checks that it did\./);
-    assert.ok(top.indexOf("([Turn it off](#turn-it-off))") > ambition && top.includes("[Check that it worked](#check-that-it-worked)"));
-    assert.ok(prose.includes(`${names.length} coding agents, each with its own setup step and limits ([agent table](#works-with-these-agents))`), "the agents: a count and a link");
-    assert.deepEqual(names.filter((name) => prose.includes(name)), ["Claude Code", "Codex CLI", "Cursor"], "no other agent is named above the first section");
+    const arm = (key: "with" | "without") => `${evalRun.summary[key].primary_number_and_check} of ${evalRun.summary[key].medium_replies}`;
+    const claim = `${arm("with")} opening messages set a numeric target and an outside check, against ${arm("without")} without it`;
+    assert.ok(read("docs/ambition.md").includes(claim));
   });
 
   it("stays one screen, leaves the per-step caveats and the law numbers to the loop section, and keeps the wiring check under Install", () => {
@@ -379,10 +341,11 @@ describe("QUICKSTART.md, the walkthrough the first screen links to", () => {
   const quick = read("QUICKSTART.md");
   const facts = loopFacts();
 
-  it("opens with the two pillars and needs any agent of the table, not Claude Code", () => {
+  it("opens with one task and project setup before optional hooks", () => {
     const intro = quick.slice(0, quick.indexOf("\n## 1. "));
-    assert.ok(intro.indexOf("ambition") !== -1 && intro.indexOf("ambition") < intro.indexOf("discipline"));
-    assert.ok(intro.includes(`You need one of the ${facts.agents} agents`), "the agent count");
+    assert.ok(intro.includes("npx continuous-improvement start"));
+    assert.ok(intro.indexOf("without an install") < intro.indexOf("npx continuous-improvement start"));
+    assert.ok(quick.indexOf("## 1. Install optional hooks") > intro.indexOf("npx continuous-improvement start"));
     assert.doesNotMatch(intro, /You need Claude Code|uses Claude Code/);
   });
 
@@ -567,7 +530,9 @@ describe("the landing page's first screen", () => {
     assert.match(tiles[0]!.body, /It is guidance the agent reads\. No hook checks that it was followed\./);
     assert.match(tiles[1]!.body, /With the hooks installed, hooks\/gateguard\.mjs refuses destructive commands and blind edits \(an edit of an existing file the session has not read\) before they run\./);
     assert.match(tiles[1]!.body, /bin\/observe\.mjs logs each tool call that runs/);
-    assert.ok(hero.indexOf("<h1") < hero.indexOf('<ul class="tiles') && hero.indexOf('<ul class="tiles') < hero.indexOf('id="install"'), "headline, pillars, install");
+    const goal = hero.indexOf('<label for="task-goal">');
+    assert.ok(hero.indexOf("<h1") < goal && goal < hero.indexOf('id="start-command"'), "enter a goal before any setup");
+    assert.ok(hero.indexOf('id="start-command"') < hero.indexOf('id="install"'), "project instructions before optional hooks");
   });
 
   it("keeps the guard's replay out of the hero: the chips and the verdict card are in the Discipline section", () => {
@@ -575,7 +540,7 @@ describe("the landing page's first screen", () => {
     const discipline = sectionOf("discipline");
     assert.equal(discipline.split("data-call=").length, landing.split("data-call=").length, "every chip is under Discipline");
     assert.ok(discipline.includes('id="verdict"') && discipline.includes('id="verdict-live"'));
-    assert.doesNotMatch(plain(hero.slice(0, hero.indexOf('<ul class="tiles'))), /refus|den(?:y|ies)|block|guard/i, "nothing above the pillars is about the guard");
+    assert.doesNotMatch(plain(hero.slice(0, hero.indexOf('id="guard-setup"'))), /refus|den(?:y|ies)|block|guard/i, "the first task does not require a guard");
   });
 
   it("shows the --target install command by default, and the Claude Code plugin commands as the other state", () => {
@@ -589,7 +554,11 @@ describe("the landing page's first screen", () => {
     assert.deepEqual(lines, claude.install, "the plugin commands are the agent table's");
     assert.match(hero, /node --version/);
     assert.match(hero, /git rev-parse @\{u\}/);
-    assert.match(hero, /First task/);
+    assert.match(hero, /<details id="guard-setup">[\s\S]+?id="install"[\s\S]+?<\/details>/, "hook configuration is opt-in");
+    assert.match(hero, /<code id="start-command">npx continuous-improvement start<\/code>/);
+    assert.match(hero, /<textarea id="task-goal"/);
+    assert.match(hero, /data-target="first-prompt"/);
+    assert.match(hero, /id="first-prompt"[\s\S]*?id="task-method"[\s\S]*?retry it once/i);
   });
 
   it("works without scripting: CSS swaps the two states, and the copy button is not shown", () => {

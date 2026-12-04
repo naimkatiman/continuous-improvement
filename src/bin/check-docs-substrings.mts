@@ -93,14 +93,9 @@ export const DOCS_ASSERTIONS: DocsAssertion[] = [
   { file: "docs/commands.md", pattern: /^## Command-line tools in the npm package\r?$/m, source: "docs-substrings-manifest:cross-file-link-targets" },
   { file: "docs/using-this-plugin.md", pattern: /^## Is it for you\?\r?$/m, source: "docs-substrings-manifest:cross-file-link-targets" },
 
-  // README.md first screen — locked 2026-11-30
-  // (docs/plans/2026-11-30-gauntlet-reference-bar.md). A reader with one minute
-  // pastes what the first screen shows, so the Claude Code commands and one
-  // whole --target command stay literal, with no placeholder to fill in. The
-  // first screen links to the two Install headings below for recovery and for
-  // the off switch, so a rename there breaks its links.
-  // src/test/loop-stages.test.mts ("the README first screen") holds their order
-  // and checks the probe's refusal against demo/captures/demos.json.
+  // Keep the everyday starter command copyable. The optional installations
+  // below it retain their concrete commands, verification and removal steps.
+  { file: "README.md", pattern: "npx continuous-improvement start", source: "loop-stages.test.mts:the README first screen" },
   { file: "README.md", pattern: "/plugin marketplace add naimkatiman/continuous-improvement", source: "loop-stages.test.mts:the README first screen" },
   { file: "README.md", pattern: "/plugin install continuous-improvement@continuous-improvement", source: "loop-stages.test.mts:the README first screen" },
   { file: "README.md", pattern: "npx continuous-improvement install --target codex --hooks", source: "loop-stages.test.mts:the README first screen" },
