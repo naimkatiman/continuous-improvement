@@ -100,7 +100,7 @@ What the code does after the save, and what it does not:
 
 ### Friction Harvest Pipeline (`/harvest`)
 
-`/harvest` (`node bin/harvest-friction.mjs`, npm checkout only; the plugin bundle does not include it) runs only when invoked. It classifies failure rows of `observations.jsonl` into typed friction records in `<project-hash>/instincts.jsonl`: `env_issue` (command not found), `permission_block` (sandbox or permission denied), `wrong_approach` (file changed since last read) and `buggy_code` (file not read first, ambiguous `old_string`, file too large). These are not YAML instincts: the session-start block does not load them, and one reaches a later session only if you save it with the steps above. Re-running does not duplicate records (`dedup_key = sha1(type + tool + summary[:120])`). A record's score stays in that file and is not an instinct's confidence.
+`/harvest` (or `npx -p continuous-improvement ci harvest` in a terminal) runs only when invoked. It classifies failure rows of `observations.jsonl` into typed friction records in `<project-hash>/instincts.jsonl`: `env_issue` (command not found), `permission_block` (sandbox or permission denied), `wrong_approach` (file changed since last read) and `buggy_code` (file not read first, ambiguous `old_string`, file too large). These are not YAML instincts: the session-start block does not load them, and one reaches a later session only if you save it with the steps above. Re-running does not duplicate records (`dedup_key = sha1(type + tool + summary[:120])`). A record's score stays in that file and is not an instinct's confidence.
 
 ## The Loop
 
