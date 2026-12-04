@@ -571,10 +571,21 @@ describe("lint-transcript.mjs", () => {
             const fromFlat = JSON.parse(lintRows(flat, ["--json"]).stdout);
             assert.equal(fromFlat.stats.writeTools, 2);
         });
-        it("--help says that a file written through a shell command is not counted", () => {
+        it("counts literal shell output writes across transcript, observation and flat rows", () => {
+            const rows = [
+                ...transcriptToolCall("shell-output-one", "Bash", { command: "printf report > notes.md" }),
+                observation("PowerShell", JSON.stringify({ command: "Write-Output sample > src\\report.ts" })),
+                { tool_name: "Bash", input: { command: "cat notes.md >report.md" } },
+            ];
+            const result = JSON.parse(lintRows(rows, ["--json"]).stdout);
+            assert.equal(result.stats.writeTools, 3);
+            assert.equal(result.stats.codeWrites, 1);
+            assert.equal(result.stats.researchTools, 0);
+            assert.ok(lawsOf(result).includes(4));
+        });
+        it("--help describes which shell output writes are counted", () => {
             const output = execFileSync("node", [LINTER, "--help"], { encoding: "utf8" });
-            assert.match(output, /Not counted as a write/);
-            assert.match(output, /shell command/);
+            assert.match(output, /literal (?:shell )?output redirection/i);
         });
     });
     // Law 1 was written for a flat log and counted only Read, Grep and Glob as

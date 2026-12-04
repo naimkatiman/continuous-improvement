@@ -32,9 +32,7 @@
  *   3. Flat tool events
  *        {"tool":"Edit","tool_input":{"file_path":"..."}}   (tool_name / input also read)
  *
- * A write is a Write, Edit, MultiEdit or NotebookEdit call. Known gap: a file
- * written through a shell command (a redirect, Set-Content, sed -i) is a Bash
- * or PowerShell call and is not counted as a write.
+ * File-tool writes and literal shell output redirections count as writes.
  *
  * Law 1, research before executing. Research is a read-only lookup, whatever
  * tool carried it: Read, Grep, Glob, NotebookRead, WebFetch, WebSearch, an
@@ -83,6 +81,7 @@ import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 
 import { isReadOnlyLookup, isVerificationRun } from "../lib/shell-intent.mjs";
+import { shellOutputPaths } from "../lib/destructive-bash.mjs";
 
 type LawNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 type Severity = "high" | "medium";
@@ -151,7 +150,6 @@ function isObject(value: unknown): value is Record<string, unknown> {
  * change a file exactly as Edit does.
  */
 const TOOL_ALIASES: ReadonlyMap<string, string> = new Map([
-  ["PowerShell", "Bash"],
   ["MultiEdit", "Edit"],
   ["NotebookEdit", "Edit"],
 ]);
@@ -325,7 +323,7 @@ function startsBeforeLog(rawTool: string, event: TranscriptEvent, sessionKey: st
   }
   const tool = event.tool ?? "";
   const command = typeof event.tool_input?.command === "string" ? event.tool_input.command : "";
-  if (!WRITE_TOOLS.has(tool) && !isResearchCall(tool, command)) {
+  if (writeTargets(tool, event.tool_input ?? {}).length === 0 && !isResearchCall(tool, command)) {
     return false;
   }
   // The session's first lookup or first write: whichever it is settles the question.
@@ -439,9 +437,20 @@ const RESEARCH_TOOLS: ReadonlySet<string> = new Set([
 ]);
 const WRITE_TOOLS: ReadonlySet<string> = new Set(["Write", "Edit"]);
 
-/** `command` is the command line of a Bash call (PowerShell is read as Bash). */
+function shellTool(tool: string): boolean {
+  return tool === "Bash" || tool === "PowerShell";
+}
+
+function writeTargets(tool: string, input: ToolPayload): unknown[] {
+  if (WRITE_TOOLS.has(tool)) return [input.file_path];
+  if (shellTool(tool) && typeof input.command === "string") {
+    return shellOutputPaths(input.command, tool === "PowerShell") ?? [];
+  }
+  return [];
+}
+
 function isResearchCall(tool: string, command: string): boolean {
-  return RESEARCH_TOOLS.has(tool) || (tool === "Bash" && isReadOnlyLookup(command));
+  return RESEARCH_TOOLS.has(tool) || (shellTool(tool) && isReadOnlyLookup(command));
 }
 
 /**
@@ -496,6 +505,7 @@ function analyzeTranscript(events: TranscriptEvent[], context: FileContext): Ana
     parseFailures,
   };
   const researchBySession = new Map<string, SessionResearch>();
+  const writesByEvent: unknown[][] = [];
 
   for (let index = 0; index < events.length; index++) {
     const event = events[index] as TranscriptEvent;
@@ -507,6 +517,8 @@ function analyzeTranscript(events: TranscriptEvent[], context: FileContext): Ana
     const tool = event.tool || event.tool_name || "";
     const input = event.tool_input || event.input || {};
     const command = typeof input.command === "string" ? input.command : "";
+    const targets = writeTargets(tool, input);
+    writesByEvent.push(targets);
 
     // A flat log may carry any value as its session id: only a string names a session.
     const sessionKey = typeof event.session_id === "string" ? event.session_id : "";
@@ -516,13 +528,13 @@ function analyzeTranscript(events: TranscriptEvent[], context: FileContext): Ana
       researchBySession.set(sessionKey, session);
     }
 
-    if (isResearchCall(tool, command)) {
+    if (!targets.length && isResearchCall(tool, command)) {
       stats.researchTools++;
       session.research++;
     }
-    if (WRITE_TOOLS.has(tool)) {
+    if (targets.length > 0) {
       stats.writeTools++;
-      if (isCodeChange(input.file_path)) {
+      if (targets.some(isCodeChange)) {
         stats.codeWrites++;
       }
       session.writes++;
@@ -533,7 +545,7 @@ function analyzeTranscript(events: TranscriptEvent[], context: FileContext): Ana
         }
       }
     }
-    if (tool === "Bash" && isVerificationRun(command)) {
+    if (shellTool(tool) && isVerificationRun(command)) {
       stats.verifyTools++;
     }
   }
@@ -564,15 +576,10 @@ function analyzeTranscript(events: TranscriptEvent[], context: FileContext): Ana
 
   let consecutiveEdits = 0;
   const editedFiles = new Set<string>();
-  for (const event of events) {
-    const tool = event.tool || event.tool_name || "";
-    const input = event.tool_input || event.input || {};
-
-    if (WRITE_TOOLS.has(tool)) {
+  for (const targets of writesByEvent) {
+    if (targets.length > 0) {
       consecutiveEdits++;
-      if (typeof input.file_path === "string") {
-        editedFiles.add(input.file_path);
-      }
+      for (const path of targets) if (typeof path === "string") editedFiles.add(path);
     } else {
       // Reset on any non-write tool (verification, research, etc.)
       consecutiveEdits = 0;
@@ -683,9 +690,9 @@ Accepted input (JSONL, one JSON object per line, shapes may be mixed):
   Flat tool events         {"tool":"Edit","tool_input":{"file_path":"..."}}
 A line that is JSON but not an object (null, a number, an array) is skipped.
 
-A write is a Write, Edit, MultiEdit or NotebookEdit call.
-Not counted as a write: a file written through a shell command
-(a redirect, Set-Content, sed -i).
+A write is a Write, Edit, MultiEdit or NotebookEdit call, or a Bash or
+PowerShell call with a literal output redirection to a file. Other shell
+writers and computed destinations are outside this check.
 
 Law 1, research before executing:
   Research is a read-only lookup, whatever tool carried it: Read, Grep, Glob,
