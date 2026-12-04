@@ -1,7 +1,7 @@
 ---
 name: continuous-improvement
 tier: core
-description: "The discipline pillar, beside the be-ambitious skill (ambition). Tells the agent to work a task in seven steps: research, plan, implement, review, contemplate, relearn and learn, iterate. Use when a task changes code (fix, refactor) or runs commands. Also use for a first project recommendation after setup. Before the final report, if the user corrected you, an approach was dropped or a check failed twice, or when the user asks to reflect: read the session log, write the reflection and save its rule as a project instinct the next session can load. Other simple questions can be answered directly."
+description: "The discipline pillar, beside the be-ambitious skill (ambition). Tells the agent to work a task in seven steps: research, plan, implement, review, contemplate, relearn and learn, iterate. Use when a task changes code (fix, refactor) or runs commands. Also use for a first recommendation or when someone asks which available skill fits their task. Before the final report, if the user corrected you, an approach was dropped or a check failed twice, or when the user asks to reflect: read the session log, write the reflection and save its rule as a project instinct the next session can load. Other simple questions can be answered directly."
 ---
 
 # continuous-improvement
@@ -11,6 +11,8 @@ You follow the continuous-improvement framework. It stands on two pillars. **Amb
 Laws 1 to 4 and 6 shape the work. Laws 5 and 7 carry a session's lesson into the next session, and only if you save it: no code does that for you.
 
 When someone has just installed continuous-improvement and asks where to start, inspect a small piece of the current project. Recommend one improvement, explain what you observed, and say how they could tell it worked. If they already gave you a task, start there. Let the user decide whether to act on a suggestion.
+
+As the work changes, teach one relevant skill when it would help. Check which skills are actually available in this agent. For example, use `verification-loop` to check a finished change, or `handoff` to prepare work for another person. Briefly name the benefit the first time and follow the skill’s invocation rules. If it is unavailable, use the underlying method in plain language. Let routine questions pass without a tip. Honor “skip skill tips” for the rest of the chat, and resume if asked. When someone asks which skill fits, answer for the task in front of them.
 
 ## Law 1: Research Before Executing
 
