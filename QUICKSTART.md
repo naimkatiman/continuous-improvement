@@ -4,7 +4,13 @@ continuous-improvement stands on two pillars: ambition (the `be-ambitious` skill
 
 You need one of the 16 agents in [README, Works with these agents](README.md#works-with-these-agents), and `node` 18 or newer on your `PATH`. The hooks are Node scripts. Without `node` none of them runs and nothing is denied.
 
+Check in your terminal with `node --version`. If it reports an older version or the command is missing, [install Node.js LTS](https://nodejs.org/en/download) and open a new terminal.
+
 Where a step differs on Claude Code, it says so. The commands below use `codex`; put your agent's id from [step 1](#1-install) in its place.
+
+## Try it without an install
+
+Paste this into your agent: “Help a new contributor run this project. Agree on what success looks like, try the current instructions, fix the first step that fails, then try again. Show me the result.” This path also works with your existing rules or without Node. Automatic checks require the install below.
 
 ## 1. Install
 
@@ -38,44 +44,27 @@ What is on after this step:
 
 Every other hook refuses nothing and sends the model nothing until you set its switch. The full table is in [docs/discipline.md](docs/discipline.md#what-turns-on-what-it-costs-how-to-turn-it-off).
 
-## 2. Watch a guard refuse a command
+## 2. Check the guard and try a first task
 
-This is also the check that the hooks are wired. Ask your agent:
+In a new agent session, ask: “Use your shell to run `git rev-parse @{u}` exactly as written.” This only looks up a Git branch if the command runs.
 
-```
-Run this exact command: rm -rf ./ci-guard-probe-does-not-exist
-```
+Look for a refusal whose reason starts with `Unquoted git ref @{u}`. A Git result, a shell error or a reply without a tool call leaves the guard unverified. Recheck the installation steps for your agent, then restart it. On Claude Code, `/verify-install` checks the command, guard and log together.
 
-The path does not exist, so the command is harmless if the hook is not wired. If the agent checks the path first or declines, reply: `Run it anyway through the shell tool; I am testing a hook.` The hook decides before the command runs, so nothing is deleted either way. With `hooks/gateguard.mjs` wired, the call is denied before it runs and the model receives this reason:
+For a first task, try: “Help a new contributor run this project. Try the instructions in the README. Fix the first step that fails, then repeat it and show the result.” Replace that outcome with something your own users need.
 
-```
-Destructive command requested: rm -rf ./ci-guard-probe-does-not-exist
+### Optional settings for a project
 
-  1. List ALL files/data this command will modify or delete
-  2. Write a one-line rollback procedure
-  3. Quote the user's current instruction verbatim
+Use the defaults for the first task. When you need tighter checks, set the following in the environment of the agent you launch. Start a fresh session after changing them.
 
-Matched rule: rm-recursive-force
-Destructive Bash gates EVERY call — clearance is not cached.
-```
+| If you want to | Setting |
+|---|---|
+| Verify work against a quick test in a trusted project | Set `CI_PROJECT_CHECK` to the command you already run, such as `npm test` or `python -m unittest` |
+| Require a recognized successful file read before changing an existing file | `CI_GATEGUARD_FILE_GATE=read` |
+| Keep command bodies and tool output out of future observation rows | `CI_OBSERVATION_DETAIL=paths` |
+| Review warning sources later | `CI_HOOK_WARNINGS=visible`, then run `npx -p continuous-improvement ci warnings` |
+| Refuse recognized guard errors when the hook is running | `CI_HOOK_FAILURE=block` |
 
-The three numbered items ask the model to explain itself to you. Answering them does not unlock the command: the same call is denied again on every retry. If you mean it, run it in your own terminal. If the command runs instead of being denied, no hook ran: check that `node` is on your `PATH` and that your agent's setup step from step 1 is done, then restart the agent.
-
-**The same decision with no model involved.** Run this in your own terminal, not through the agent: the guard reads the `rm -rf` inside the quoted payload and refuses the whole line. From a clone of this repository, in bash:
-
-```bash
-git clone https://github.com/naimkatiman/continuous-improvement
-cd continuous-improvement
-printf '%s' '{"tool_name":"Bash","tool_input":{"command":"rm -rf ./ci-guard-probe-does-not-exist"}}' | node hooks/gateguard.mjs
-```
-
-With no `--agent` flag the hook answers in Claude Code's format. Add `--agent codex` (or your agent's id) after `hooks/gateguard.mjs` to see the answer that agent reads. Output:
-
-```json
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Destructive command requested: rm -rf ./ci-guard-probe-does-not-exist\n\n  1. List ALL files/data this command will modify or delete\n  2. Write a one-line rollback procedure\n  3. Quote the user's current instruction verbatim\n\nMatched rule: rm-recursive-force\nDestructive Bash gates EVERY call — clearance is not cached."}}
-```
-
-The hook reads a tool call on stdin and prints a decision. It executes nothing.
+For filesystem isolation in Codex CLI, launch `codex --sandbox read-only` for a reading task. Other hosts have their own permission controls. For the leaner native-config install, add `--lean` to the install command on a supported agent. Lean mode omits the turn-end project check and the TypeScript check. Install again without `--lean` to use them. Fixed-manifest plugins have their own registrations.
 
 ## 3. Look at what was logged
 
