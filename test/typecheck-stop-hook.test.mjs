@@ -9,7 +9,7 @@
  */
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,13 +32,18 @@ function setupRepo(opts) {
     execFileSync("git", ["add", "-A"], { cwd: dir }); // stage so `git diff --cached` sees the changes
     return dir;
 }
-function runHook(dir, mode) {
+function runHook(dir, mode, projectCheck, payload = "{}") {
     const env = { ...process.env, CLAUDE_PROJECT_DIR: dir };
+    delete env.CI_TYPECHECK_GATE;
+    if (projectCheck === undefined)
+        delete env.CI_PROJECT_CHECK;
+    else
+        env.CI_PROJECT_CHECK = projectCheck;
     if (mode === undefined)
         delete env.CLAUDE_TYPECHECK_GATE;
     else
         env.CLAUDE_TYPECHECK_GATE = mode;
-    const result = spawnSync(process.execPath, [HOOK_PATH], { input: "{}", encoding: "utf8", env });
+    const result = spawnSync(process.execPath, [HOOK_PATH, "--agent", "claude"], { input: payload, encoding: "utf8", env });
     assert.equal(result.status, 0, `hook exited non-zero: ${result.stderr}`);
     const stdout = result.stdout.trim();
     if (stdout === "")
@@ -94,5 +99,46 @@ describe("hooks/typecheck-stop.mjs (RISA 4 / G4)", () => {
         assert.equal(res.decision, "allow");
         assert.match(res.stderr, /typecheck/i);
         assert.match(res.stderr, /mock type error line 1/);
+    });
+    it("runs the configured project check without TypeScript and blocks a failed check", () => {
+        const dir = setupRepo({ tsconfig: false, tcJs: 'require("fs").writeFileSync("checked", "yes"); process.exit(7);' });
+        const result = runHook(dir, undefined, "node tc.js");
+        assert.equal(result.decision, "block");
+        assert.match(result.reason ?? "", /project check.*exit.*7/i);
+        assert.ok(existsSync(join(dir, "checked")));
+    });
+    it("uses the project check in place of the legacy check and allows after it succeeds", () => {
+        const dir = setupRepo({ pkg: PKG, tcJs: FAILING_TC, files: {
+                "a.ts": "export const a = 1;",
+                "verify.cjs": 'if (process.env.CI_PROJECT_CHECK) process.exit(9); require("fs").writeFileSync("verified", "yes");',
+            } });
+        assert.equal(runHook(dir, "block", "node verify.cjs").decision, "allow");
+        assert.ok(existsSync(join(dir, "verified")));
+    });
+    it("skips the project command on a clean tree and a repeated Claude Stop", () => {
+        const clean = setupRepo({ tsconfig: false });
+        assert.equal(runHook(clean, undefined, "exit 6").decision, "allow");
+        const dirty = setupRepo({ tsconfig: false, tcJs: 'require("fs").writeFileSync("unexpected", "yes");' });
+        assert.equal(runHook(dirty, undefined, "node tc.js", '{"stop_hook_active":true}').decision, "allow");
+        assert.ok(!existsSync(join(dirty, "unexpected")));
+    });
+    it("reports an inconclusive check when the configured project root is unavailable", () => {
+        const result = runHook(join(setupRepo({ tsconfig: false }), "missing"), undefined, "exit 0");
+        assert.equal(result.decision, "block");
+        assert.match(result.reason ?? "", /incomplete.*git/i);
+    });
+    it("checks the Stop workspace against the launch worktree before running a project command", () => {
+        const record = 'require("fs").writeFileSync("ran-check", "yes");';
+        const launch = setupRepo({ tsconfig: false, tcJs: record });
+        const other = setupRepo({ tsconfig: false, tcJs: record });
+        for (const payload of [{ cwd: other }, { working_dir: other }, { workspace_roots: [other] }]) {
+            const result = runHook(launch, undefined, "node tc.js", JSON.stringify(payload));
+            assert.equal(result.decision, "block");
+            assert.match(result.reason ?? "", /incomplete.*worktree/i);
+        }
+        assert.equal(existsSync(join(launch, "ran-check")), false);
+        assert.equal(existsSync(join(other, "ran-check")), false);
+        assert.equal(runHook(launch, undefined, "node tc.js", JSON.stringify({ cwd: launch })).decision, "allow");
+        assert.ok(existsSync(join(launch, "ran-check")));
     });
 });
