@@ -187,7 +187,7 @@ Every hook invocation that touches a mapped CI skill appends one JSONL line to `
 - `block` — mode is `strict-companions`; companion installed; tool call blocked.
 - `block-not-installed` — mode is `strict-companions`; companion missing; blocked with install hint.
 
-Non-mapped skills and non-`Skill` tool calls write nothing. The writer wraps `appendFileSync` in try/catch — telemetry failure never changes the hook decision, preserving the fail-open invariant. The JSONL file shows an operator which routing rows the override would touch, how often, and whether the companion was installed at the time, which is the evidence for choosing a setting. Read it with grep, or with `/companion-preference`, which needs a clone of this repository because the plugin bundle does not ship its script.
+Non-mapped skills and non-`Skill` tool calls write nothing. The writer wraps `appendFileSync` in try/catch — telemetry failure never changes the hook decision, preserving the fail-open invariant. The JSONL file shows an operator which routing rows the override would touch, how often, and whether the companion was installed at the time, which is the evidence for choosing a setting. Read it with grep, or with `/companion-preference`, which runs the bundled report for the current project.
 
 ## Stacked-PR Plan Precondition (≥3 files)
 

@@ -55,7 +55,7 @@ Destructive command requested: rm -rf ./build
   3. Quote the user's current instruction verbatim
 
 Matched rule: rm-recursive-force
-Destructive Bash gates EVERY call — clearance is not cached.
+Destructive Bash gates EVERY call — clearance is not cached. This command stays blocked. Review its effects and rollback with the user. If the user chooses to proceed, they can run it in their own terminal.
 ```
 
 The three items are for the user to read. The hook reads no answer, and this rule has no clearance: the same command is refused on every retry, whatever you wrote first. `bin/gateguard-clear.mjs`, `ci_gateguard_clear`, `_gateguard_facts_presented`, `CI_GATEGUARD_FILE_GATE=off` and `CI_GATEGUARD_EXCLUDE` belong to rule 2 and do nothing here.
