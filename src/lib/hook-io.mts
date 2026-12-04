@@ -30,6 +30,8 @@
 // cannot turn a deny into an allow.
 
 import { readFileSync } from "node:fs";
+import { eventWorkingDirectory } from "./agent-paths.mjs";
+import { recordHookWarning } from "./hook-warning.mjs";
 import {
   inboundCommand,
   inboundPaths,
@@ -64,7 +66,7 @@ export interface NeutralEvent {
   filePaths: string[];
   prompt: string | null;
   sessionId: string | undefined;
-  /** The payload cwd when it is a non-empty string. */
+  /** The host's working directory for relative file paths, when unambiguous. */
   cwd: string | undefined;
   /** stop_hook_active (or Grok's camelCase stopHookActive): a Stop hook already re-prompted this turn. */
   stopActive: boolean;
@@ -384,7 +386,8 @@ export function normalizeEvent(agent: string, event: string, payload: unknown): 
     filePaths,
     prompt: typeof fields.prompt === "string" ? fields.prompt : null,
     sessionId: payloadSessionId(fields),
-    cwd: nonEmptyString(fields.cwd),
+    cwd: kind !== "other" || fields.cwd !== undefined || fields.working_dir !== undefined || fields.workspace_roots !== undefined
+      ? eventWorkingDirectory(fields) : undefined,
     stopActive: fields.stop_hook_active === true || fields.stopHookActive === true,
     stopReason: typeof fields.reason === "string" ? fields.reason : undefined,
     loopCount: loopCount(fields),
@@ -571,6 +574,13 @@ function encodeAgent(encoder: AgentEncoder, event: string, decision: Decision, s
 /** The bytes `agent` reads for `decision` on the hook event `event` (its Claude Code name). */
 export function encode(agent: string, event: string, decision: Decision): EncodedOutput {
   const stderr = noticeLines(decision);
+  if (decision.kind === "allow" && stderr && process.env.CI_HOOK_WARNINGS === "visible") {
+    const payload = parsePayload(stdinText ?? null);
+    recordHookWarning(payload.ok ? payload.value : undefined);
+    if (agent === "claude" && (event === "PreToolUse" || event === "Stop")) {
+      return jsonLine({ systemMessage: stderr.trimEnd() }, stderr);
+    }
+  }
   if (agent === "claude") return encodeClaude(event, decision, stderr);
   const encoder = ENCODERS.get(agent);
   return encoder ? encodeAgent(encoder, event, decision, stderr) : encodeUnknown(decision, stderr);
@@ -655,6 +665,9 @@ export async function settleHook(
       id = agent?.() ?? FALLBACK_AGENT;
     } catch {
       // An agent that cannot be read is not Claude Code.
+    }
+    if (event === "PreToolUse" && process.env.CI_HOOK_FAILURE === "block") {
+      return encode(id, event, { kind: "deny", reason: "A guard failed to check this call. Review the hook configuration and retry after it is working." });
     }
     if (id === "claude") throw error;
     return crashOutput(error, id, event);

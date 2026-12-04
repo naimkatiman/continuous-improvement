@@ -92,6 +92,30 @@ function usableDir(value: unknown): string | null {
   return value;
 }
 
+/** Working directory for a tool's relative paths. A repository bucket can
+ * intentionally come from the process cwd, but a file operation cannot. */
+export function eventWorkingDirectory(fields: Record<string, unknown>, env: NodeJS.ProcessEnv = process.env): string | undefined {
+  for (const candidate of [fields.cwd, fields.working_dir]) {
+    if (typeof candidate === "string" && isAbsolute(candidate)) return candidate;
+  }
+  if (fields.cwd !== undefined || fields.working_dir !== undefined) return undefined;
+  if (fields.workspace_roots !== undefined) {
+    const roots = fields.workspace_roots;
+    if (Array.isArray(roots) && roots.length === 1 && typeof roots[0] === "string" && isAbsolute(roots[0])) return roots[0];
+    return undefined;
+  }
+  let root: string | undefined;
+  for (const name of PROJECT_DIR_ENV) {
+    const value = env[name];
+    if (!value?.trim()) continue;
+    if (!isAbsolute(value)) return undefined;
+    const absolute = resolve(value);
+    if (root !== undefined && root !== absolute) return undefined;
+    root = absolute;
+  }
+  return usableDir(root) ?? undefined;
+}
+
 // The repository the hook payload names, as its git toplevel: `cwd` (Claude,
 // Codex, Gemini, Qwen, Grok, Copilot, Cursor, Droid, Kiro), `working_dir`
 // (Goose, tool events only) and `workspace_roots[0]` (Cursor, Auggie), first
@@ -112,6 +136,14 @@ function payloadRepo(payload: unknown): string | null {
   return null;
 }
 
+function configuredProjectRoot(): string | undefined {
+  for (const name of PROJECT_DIR_ENV) {
+    const value = process.env[name];
+    if (value?.trim()) return value;
+  }
+  return undefined;
+}
+
 /**
  * The project root for the <project-hash> bucket, first match wins:
  *   1. a non-blank PROJECT_DIR_ENV var, returned as given (test fixtures and
@@ -123,11 +155,17 @@ function payloadRepo(payload: unknown): string | null {
  * Claude Code always sets CLAUDE_PROJECT_DIR, so a Claude hook never reaches 2.
  */
 export function resolveProjectRoot(payload?: unknown): string {
-  for (const name of PROJECT_DIR_ENV) {
-    const value = process.env[name];
-    if (value && value.trim()) return value;
-  }
-  return payloadRepo(payload) ?? gitToplevel() ?? GLOBAL_PROJECT_ROOT;
+  return configuredProjectRoot() ?? payloadRepo(payload) ?? gitToplevel() ?? GLOBAL_PROJECT_ROOT;
+}
+
+/** The allowed directory for the target lock. A host may report a working
+ * directory outside the workspace it opened, including for a non-Git folder. */
+export function resolveTargetLockRoot(payload: unknown, cwd: string | undefined): string {
+  const configured = configuredProjectRoot();
+  if (configured) return configured;
+  const roots = (payload as { workspace_roots?: unknown } | null)?.workspace_roots;
+  if (Array.isArray(roots) && roots.length === 1 && typeof roots[0] === "string" && isAbsolute(roots[0])) return roots[0];
+  return cwd ? gitToplevel(cwd) ?? cwd : resolveProjectRoot(payload);
 }
 
 /**
