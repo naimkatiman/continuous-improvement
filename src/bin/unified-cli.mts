@@ -90,6 +90,15 @@ class UnifiedCLI {
         return handleLessons(args);
       case "doctor":
         return handleDoctor(args);
+      case "warnings": {
+        const rows = (await import("../lib/hook-warning.mjs")).listHookWarnings();
+        console.log(rows.join("\n") || "No saved warnings for this project. Set CI_HOOK_WARNINGS=visible to record the latest warning from each check.");
+        return;
+      }
+      case "harvest":
+        return (await import("./harvest-friction.mjs")).runHarvest(args);
+      case "companion-preference":
+        return (await import("./companion-preference-status.mjs")).runCompanionPreference(args);
       default:
         throw new Error(`Unknown command: ${command}`);
     }
@@ -326,6 +335,9 @@ Usage: ci <command> [args] [options]
 Commands:
   generate <repo-path>      Analyze a repository and generate an agent-native CLI wrapper
   list                      Show CLI-Anything capabilities
+  warnings                  Show the latest saved warning from each project check
+  harvest [--list]          Classify recent failures recorded for this project
+  companion-preference      Show which companion skills were used
   config show               Show current configuration
   config set <key> <value>  Set a configuration value (workspace | verbose)
   lessons --format <agent>  Print the saved lessons as <agent> reads them
