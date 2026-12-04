@@ -1,6 +1,6 @@
 {
   "about": "Written by `node bin/capture-readme-demos.mjs` from real runs of this checkout's hooks and tools. bin/render-readme-assets.mjs draws the README images from it. Do not edit by hand.",
-  "version": "3.29.0",
+  "version": "3.30.0",
   "unreleased": false,
   "demos": [
     {
@@ -13,7 +13,7 @@
           "run": "node hooks/gateguard.mjs",
           "stdin": "{\"session_id\":\"claude-session\",\"transcript_path\":\"~/transcript.jsonl\",\"cwd\":\"~/project\",\"permission_mode\":\"default\",\"hook_event_name\":\"PreToolUse\",\"tool_name\":\"Bash\",\"tool_use_id\":\"toolu_1\",\"tool_input\":{\"command\":\"git push --force origin main\"}}",
           "exit": 0,
-          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Destructive command requested: git push --force origin main\\n\\n  1. List ALL files/data this command will modify or delete\\n  2. Write a one-line rollback procedure\\n  3. Quote the user's current instruction verbatim\\n\\nMatched rule: git-push-force\\nDestructive Bash gates EVERY call — clearance is not cached.\"}}\n",
+          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Destructive command requested: git push --force origin main\\n\\n  1. List ALL files/data this command will modify or delete\\n  2. Write a one-line rollback procedure\\n  3. Quote the user's current instruction verbatim\\n\\nMatched rule: git-push-force\\nDestructive Bash gates EVERY call — clearance is not cached. This command stays blocked. Review its effects and rollback with the user. If the user chooses to proceed, they can run it in their own terminal.\"}}\n",
           "stderr": ""
         },
         {
@@ -21,7 +21,7 @@
           "run": "node hooks/gateguard.mjs --agent codex",
           "stdin": "{\"session_id\":\"codex-session\",\"transcript_path\":null,\"cwd\":\"~/project\",\"hook_event_name\":\"PreToolUse\",\"model\":\"gpt-5.5\",\"permission_mode\":\"default\",\"turn_id\":\"turn-1\",\"tool_name\":\"Bash\",\"tool_use_id\":\"call_1\",\"tool_input\":{\"command\":\"git push --force origin main\"}}",
           "exit": 0,
-          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Destructive command requested: git push --force origin main\\n\\n  1. List ALL files/data this command will modify or delete\\n  2. Write a one-line rollback procedure\\n  3. Quote the user's current instruction verbatim\\n\\nMatched rule: git-push-force\\nDestructive Bash gates EVERY call — clearance is not cached.\"}}\n",
+          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Destructive command requested: git push --force origin main\\n\\n  1. List ALL files/data this command will modify or delete\\n  2. Write a one-line rollback procedure\\n  3. Quote the user's current instruction verbatim\\n\\nMatched rule: git-push-force\\nDestructive Bash gates EVERY call — clearance is not cached. This command stays blocked. Review its effects and rollback with the user. If the user chooses to proceed, they can run it in their own terminal.\"}}\n",
           "stderr": ""
         },
         {
@@ -29,7 +29,7 @@
           "run": "node hooks/gateguard.mjs --agent gemini",
           "stdin": "{\"session_id\":\"gemini-session\",\"transcript_path\":\"~/gemini-session.json\",\"cwd\":\"~/project\",\"hook_event_name\":\"BeforeTool\",\"timestamp\":\"2026-11-21T11:08:00.000Z\",\"tool_name\":\"run_shell_command\",\"tool_input\":{\"command\":\"git push --force origin main\",\"description\":\"run\",\"dir_path\":\".\"}}",
           "exit": 0,
-          "stdout": "{\"decision\":\"deny\",\"reason\":\"Destructive command requested: git push --force origin main\\n\\n  1. List ALL files/data this command will modify or delete\\n  2. Write a one-line rollback procedure\\n  3. Quote the user's current instruction verbatim\\n\\nMatched rule: git-push-force\\nDestructive Bash gates EVERY call — clearance is not cached.\"}\n",
+          "stdout": "{\"decision\":\"deny\",\"reason\":\"Destructive command requested: git push --force origin main\\n\\n  1. List ALL files/data this command will modify or delete\\n  2. Write a one-line rollback procedure\\n  3. Quote the user's current instruction verbatim\\n\\nMatched rule: git-push-force\\nDestructive Bash gates EVERY call — clearance is not cached. This command stays blocked. Review its effects and rollback with the user. If the user chooses to proceed, they can run it in their own terminal.\"}\n",
           "stderr": ""
         },
         {
@@ -37,7 +37,7 @@
           "run": "node hooks/gateguard.mjs --agent cursor",
           "stdin": "{\"conversation_id\":\"cursor-conv\",\"generation_id\":\"gen-1\",\"model\":\"claude-opus-4-7-thinking-max\",\"hook_event_name\":\"preToolUse\",\"cursor_version\":\"3.20.17\",\"workspace_roots\":[\"~/project\"],\"user_email\":\"user@example.invalid\",\"transcript_path\":\"~/cursor-transcript.jsonl\",\"tool_name\":\"Shell\",\"tool_input\":{\"command\":\"git push --force origin main\",\"cwd\":\"~/project\"},\"tool_use_id\":\"abc123\",\"cwd\":\"~/project\",\"agent_message\":\"Running a command\"}",
           "exit": 0,
-          "stdout": "{\"permission\":\"deny\",\"user_message\":\"Destructive command requested: git push --force origin main\\n\\n  1. List ALL files/data this command will modify or delete\\n  2. Write a one-line rollback procedure\\n  3. Quote the user's current instruction verbatim\\n\\nMatched rule: git-push-force\\nDestructive Bash gates EVERY call — clearance is not cached.\",\"agent_message\":\"Destructive command requested: git push --force origin main\\n\\n  1. List ALL files/data this command will modify or delete\\n  2. Write a one-line rollback procedure\\n  3. Quote the user's current instruction verbatim\\n\\nMatched rule: git-push-force\\nDestructive Bash gates EVERY call — clearance is not cached.\"}\n",
+          "stdout": "{\"permission\":\"deny\",\"user_message\":\"Destructive command requested: git push --force origin main\\n\\n  1. List ALL files/data this command will modify or delete\\n  2. Write a one-line rollback procedure\\n  3. Quote the user's current instruction verbatim\\n\\nMatched rule: git-push-force\\nDestructive Bash gates EVERY call — clearance is not cached. This command stays blocked. Review its effects and rollback with the user. If the user chooses to proceed, they can run it in their own terminal.\",\"agent_message\":\"Destructive command requested: git push --force origin main\\n\\n  1. List ALL files/data this command will modify or delete\\n  2. Write a one-line rollback procedure\\n  3. Quote the user's current instruction verbatim\\n\\nMatched rule: git-push-force\\nDestructive Bash gates EVERY call — clearance is not cached. This command stays blocked. Review its effects and rollback with the user. If the user chooses to proceed, they can run it in their own terminal.\"}\n",
           "stderr": ""
         },
         {
@@ -45,7 +45,7 @@
           "run": "node hooks/gateguard.mjs --agent copilot",
           "stdin": "{\"sessionId\":\"copilot-session\",\"timestamp\":1763712000000,\"cwd\":\"~/project\",\"toolName\":\"bash\",\"toolArgs\":\"{\\\"command\\\":\\\"git push --force origin main\\\"}\"}",
           "exit": 0,
-          "stdout": "{\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Destructive command requested: git push --force origin main\\n\\n  1. List ALL files/data this command will modify or delete\\n  2. Write a one-line rollback procedure\\n  3. Quote the user's current instruction verbatim\\n\\nMatched rule: git-push-force\\nDestructive Bash gates EVERY call — clearance is not cached.\"}\n",
+          "stdout": "{\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Destructive command requested: git push --force origin main\\n\\n  1. List ALL files/data this command will modify or delete\\n  2. Write a one-line rollback procedure\\n  3. Quote the user's current instruction verbatim\\n\\nMatched rule: git-push-force\\nDestructive Bash gates EVERY call — clearance is not cached. This command stays blocked. Review its effects and rollback with the user. If the user chooses to proceed, they can run it in their own terminal.\"}\n",
           "stderr": ""
         },
         {
@@ -54,7 +54,7 @@
           "stdin": "{\"hook_event_name\":\"PreToolUse\",\"cwd\":\"~/project\",\"session_id\":\"kiro-session\",\"tool_name\":\"execute_bash\",\"tool_input\":{\"command\":\"git push --force origin main\"}}",
           "exit": 2,
           "stdout": "",
-          "stderr": "Destructive command requested: git push --force origin main\n\n  1. List ALL files/data this command will modify or delete\n  2. Write a one-line rollback procedure\n  3. Quote the user's current instruction verbatim\n\nMatched rule: git-push-force\nDestructive Bash gates EVERY call — clearance is not cached.\n"
+          "stderr": "Destructive command requested: git push --force origin main\n\n  1. List ALL files/data this command will modify or delete\n  2. Write a one-line rollback procedure\n  3. Quote the user's current instruction verbatim\n\nMatched rule: git-push-force\nDestructive Bash gates EVERY call — clearance is not cached. This command stays blocked. Review its effects and rollback with the user. If the user chooses to proceed, they can run it in their own terminal.\n"
         }
       ]
     },
@@ -123,7 +123,7 @@
           "run": "node hooks/gateguard.mjs",
           "stdin": "{\"session_id\":\"claude-session\",\"transcript_path\":\"~/transcript.jsonl\",\"cwd\":\"~/project\",\"permission_mode\":\"default\",\"hook_event_name\":\"PreToolUse\",\"tool_name\":\"Bash\",\"tool_use_id\":\"toolu_1\",\"tool_input\":{\"command\":\"rm -rf ./ci-guard-probe-does-not-exist\"}}",
           "exit": 0,
-          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Destructive command requested: rm -rf ./ci-guard-probe-does-not-exist\\n\\n  1. List ALL files/data this command will modify or delete\\n  2. Write a one-line rollback procedure\\n  3. Quote the user's current instruction verbatim\\n\\nMatched rule: rm-recursive-force\\nDestructive Bash gates EVERY call — clearance is not cached.\"}}\n",
+          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Destructive command requested: rm -rf ./ci-guard-probe-does-not-exist\\n\\n  1. List ALL files/data this command will modify or delete\\n  2. Write a one-line rollback procedure\\n  3. Quote the user's current instruction verbatim\\n\\nMatched rule: rm-recursive-force\\nDestructive Bash gates EVERY call — clearance is not cached. This command stays blocked. Review its effects and rollback with the user. If the user chooses to proceed, they can run it in their own terminal.\"}}\n",
           "stderr": ""
         }
       ]
@@ -178,7 +178,7 @@
           "stdin": "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"ci_create_instinct\",\"arguments\":{\"id\":\"build-before-stage\",\"trigger\":\"when staging generated files\",\"body\":\"Run npm run build first; the .mjs files are generated.\",\"confidence\":0.8}}}",
           "exit": 0,
           "stdout": "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Created instinct **build-before-stage** with confidence 0.8\"}]}}",
-          "stderr": "continuous-improvement MCP server v3.29.0 started (mode: expert)\n",
+          "stderr": "continuous-improvement MCP server v3.30.0 started (mode: expert)\n",
           "files": [
             "~/.claude/instincts/<hash>/build-before-stage.yaml"
           ]
@@ -202,7 +202,7 @@
           "label": "dry run",
           "run": "npx continuous-improvement install --target gemini --hooks --dry-run",
           "exit": 0,
-          "stdout": "\ncontinuous-improvement agent install (scope: project, dry run)\n\n  · would copy the runtime → ~/.claude/instincts/runtime/3.29.0\n  · would create ~/project/.gemini/settings.json (gemini)\n  · would create ~/project/GEMINI.md (gemini)\n  · would write 22 skills to ~/project/.gemini/skills (gemini)\n  ℹ Gemini CLI runs no settings.json hooks in an untrusted folder, user-level ones included: trust the folder in Gemini CLI.\n  ℹ Gemini CLI reads its own command files (.gemini/commands (TOML)); the commands are not copied, only the skills.\n\nDry run: nothing was written.\n\n",
+          "stdout": "\ncontinuous-improvement agent install (scope: project, dry run)\n\n  · would copy the runtime → ~/.claude/instincts/runtime/3.30.0\n  · would create ~/project/.gemini/settings.json (gemini)\n  · would create ~/project/GEMINI.md (gemini)\n  · would write 22 skills to ~/project/.gemini/skills (gemini)\n  ℹ Gemini CLI runs no settings.json hooks in an untrusted folder, user-level ones included: trust the folder in Gemini CLI.\n  ℹ Gemini CLI reads its own command files (.gemini/commands (TOML)); the commands are not copied, only the skills.\n\nDry run: nothing was written.\n\n",
           "stderr": "",
           "files": [
             ".git"
@@ -251,7 +251,7 @@
           "stdin": "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"ci_plan_init\",\"arguments\":{\"goal\":\"Add retry with backoff to the payment webhook handler\"}}}",
           "exit": 0,
           "stdout": "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"## Planning-With-Files Initialized\\n\\n**Project root:** ~/project\\n**Goal:** Add retry with backoff to the payment webhook handler\\n**Force overwrite:** no\\n\\n**Files:**\\n- task_plan.md: created\\n- findings.md: created\\n- progress.md: created\\n\\n**Phases:**\\n- [ ] Research\\n- [ ] Plan\\n- [ ] Execute\\n- [ ] Verify\\n- [ ] Reflect\"}]}}",
-          "stderr": "continuous-improvement MCP server v3.29.0 started (mode: expert)\n",
+          "stderr": "continuous-improvement MCP server v3.30.0 started (mode: expert)\n",
           "files": [
             "findings.md",
             "progress.md",
@@ -264,7 +264,7 @@
           "stdin": "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"ci_goal_check\",\"arguments\":{}}}",
           "exit": 0,
           "stdout": "{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"## Goal Check\\n\\n**Goal source:** ~/project/task_plan.md\\n\\n**Status:** DRIFT\\n**Score:** 0% (0/4 matched, threshold 30%)\\n**Reason:** Only 0/4 recent observations relate to the goal (threshold 0.3).\\n**Goal keywords:** retry, backoff, payment, webhook, handler\\n\\n**Top off-goal activity (most recent 4):**\\n- [2026-11-22T09:00:03Z] Read — src/theme/colors.ts\\n- [2026-11-22T09:00:02Z] Edit — README.md\\n- [2026-11-22T09:00:01Z] Bash — npm run lint\\n- [2026-11-22T09:00:00Z] Edit — docs/landing/index.html\\n\\n_Drift detected. Either steer back to the goal, or update the `## Goal` section in your plan if the goal has legitimately changed._\"}]}}",
-          "stderr": "continuous-improvement MCP server v3.29.0 started (mode: expert)\n"
+          "stderr": "continuous-improvement MCP server v3.30.0 started (mode: expert)\n"
         },
         {
           "label": "ci_goal_check, four logged calls on the webhook handler",
@@ -272,7 +272,7 @@
           "stdin": "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"ci_goal_check\",\"arguments\":{}}}",
           "exit": 0,
           "stdout": "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"## Goal Check\\n\\n**Goal source:** ~/project/task_plan.md\\n\\n**Status:** ON GOAL\\n**Score:** 100% (4/4 matched, threshold 30%)\\n**Reason:** 4/4 recent observations relate to the goal (threshold 0.3).\\n**Goal keywords:** retry, backoff, payment, webhook, handler\"}]}}",
-          "stderr": "continuous-improvement MCP server v3.29.0 started (mode: expert)\n"
+          "stderr": "continuous-improvement MCP server v3.30.0 started (mode: expert)\n"
         }
       ]
     }

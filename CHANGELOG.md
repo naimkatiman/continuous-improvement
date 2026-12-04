@@ -6,6 +6,13 @@ All notable changes to this skill are documented here.
 
 ## [Unreleased]
 
+## [3.30.0] (2026-12-04)
+
+- Beginners can try a task without installing anything or pick their agent and verify the installed guard with a read-only Git command. The site describes the outcome of each of the 22 original reports.
+- Supported shell output paths now reach the file policy. Literal note heredocs and Bash comparisons are handled separately from executable commands. The commit gate counts tracked changes included with `--all`.
+- Projects can run a trusted quick check at turn end, require same-session read receipts, request visible warnings and keep command bodies out of observation logs. Supported installations can omit optional hooks.
+- Reflection can record a measured attempt. Recall can include bounded archive tails. Goal-drift adapters recognize more host final replies. Harvest and companion reports ship with the installation.
+
 ## [3.29.0] — 2026-12-04
 
 ### Changed
