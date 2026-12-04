@@ -25,7 +25,7 @@ You control the AI. The AI does not control you. "Full control" is the goal. Her
 
 ## What it logs
 
-One redacted row per tool call that runs, per repository, on your own disk ([`bin/observe.mjs`](../bin/observe.mjs)). The `ci_recall` MCP tool searches it by keyword relevance (BM25); on Claude Code `/recall` calls it. Denied calls, failed calls and your prompts are not in it. Up to 10 lessons you saved are printed into the next session ([`hooks/session.mjs`](../hooks/session.mjs)) where the agent has a session hook. Some agents get them from a rules file written by `ci lessons --format <agent> --write` instead, and Cline gets none: the reach line under [the loop table](../README.md#the-loop) names them. A fresh install has no lessons, so nothing is printed. See [Memory](memory.md#memory).
+One redacted row per tool call that runs, per repository, on your own disk ([`bin/observe.mjs`](../bin/observe.mjs)). The `ci_recall` MCP tool searches it by keyword relevance (BM25); on Claude Code `/recall` calls it. Denied calls, failed calls and your prompts are not in it. Up to 10 lessons you saved are printed into the next session ([`hooks/session.mjs`](../hooks/session.mjs)) where the agent has a session hook. Some agents get them from a rules file written by `ci lessons --format <agent> --write` instead, and Cline gets none: the reach line under [the loop table](../README.md#the-loop) names them. In a fresh project session, supported hosts receive first-reply guidance once, even before a lesson is saved. See [Memory](memory.md#memory).
 
 ## What you can switch
 
@@ -72,7 +72,7 @@ The goal-drift check runs without reaching the model and rewrites `goal-drift-st
 | Appends one redacted row per tool call to the local log | `bin/observe.mjs`, `PostToolUse` | **On** | None. Disable or uninstall | Nothing |
 | Suggests a skill when a prompt matches one of 5 patterns | `hooks/route-prompt.mjs`, `UserPromptSubmit` | Off | `CI_ROUTE_PROMPT=1` | A reminder of about 160 characters on a match |
 | Injects the top 3 log hits on the first prompt of a session | `hooks/recall-briefing.mjs`, `UserPromptSubmit` | Off | `CI_RECALL_BRIEFING=1` or `CLAUDE_RECALL_BRIEFING=1` | One reminder per session |
-| Prints the repository's lessons into context | `hooks/session.mjs`, `SessionStart` | **On**, silent with no lessons | `CI_INSTINCT_LOAD=off` | At most 10 lines and 1,500 characters |
+| Prints the repository's lessons into context | `hooks/session.mjs`, `SessionStart` | **On**, with first-reply guidance once on supported hosts | `CI_INSTINCT_LOAD=off` | At most 10 lines and 1,500 characters |
 | Writes a reminder to run `/continuous-improvement` | `hooks/session.mjs`, `SessionEnd` | Debug log only | None | Nothing |
 | **Claude Code only.** Sends back a reply of 600 or more characters that lacks the headings `What has been done`, `What is next` and `Recommendation` | `hooks/three-section-close.mjs`, `Stop` | Off | `CI_THREE_SECTION_CLOSE=1` or `CLAUDE_THREE_SECTION_CLOSE=1` | A block reason of about 360 characters |
 | Scores recent tool calls against the `## Goal` in `task_plan.md` | `hooks/goal-drift-stop.mjs`, `Stop` | Debug log only | `CI_GOAL_DRIFT_GATE` or `CLAUDE_GOAL_DRIFT_GATE`: `block` or `off` | In `block`, a drifted wrap-up is sent back. Claude Code has a recorded host run. Additional adapters have fixture coverage |

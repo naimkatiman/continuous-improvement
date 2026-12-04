@@ -8,6 +8,7 @@ All notable changes to this skill are documented here.
 
 ## [3.30.0] (2026-12-04)
 
+- Setup gives one recommended first step. On a first greeting, the agent can inspect the project and explain one improvement worth making. A specific task takes priority.
 - Beginners can enter their own goal on the site or run `npx continuous-improvement start` to save the workflow for future tasks in a project. The starter detects supported agents and existing project checks. Hook installation is optional. The site documents each of the 22 original reports.
 - Supported shell output paths now reach the file policy. Literal note heredocs and Bash comparisons are handled separately from executable commands. The commit gate counts tracked changes included with `--all`.
 - Projects can run a trusted quick check at turn end, require same-session read receipts, request visible warnings and keep command bodies out of observation logs. Supported installations can omit optional hooks.

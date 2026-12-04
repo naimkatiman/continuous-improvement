@@ -12,7 +12,7 @@
 npx continuous-improvement start
 ```
 
-Setup saves a short instruction for your agent and looks for an existing check in the project. Open a new agent session and ask for work in your own words. For changes, the instruction tells the agent to run a relevant check, fix a failure it caused and try again once. For a simple question, it tells the agent to answer directly.
+Setup saves a short instruction for your agent, looks for an existing check and recommends one first step. In a new project chat, ask “Where should I start?” The agent is asked to suggest one improvement based on what it sees and explain how to check the result. If you already have a task, give it that task directly. For changes, the instruction tells the agent to fix a failure it caused and try again once.
 
 The starter works with Claude Code, Codex, Gemini, Cursor and GitHub Copilot project instructions. Other agents can use the one-task prompt. If you want tool-call guards or persistent logs, see [optional hook installation](#install). [Quickstart](QUICKSTART.md) · [What the checks cover](#limits)
 

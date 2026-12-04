@@ -18,7 +18,7 @@ npx continuous-improvement start
 
 The command needs Node 18 or newer. It looks for your coding agent, saves a short project instruction and looks for a check the project already defines. When the agent is unclear, an interactive terminal asks you to choose one. You can also specify it directly, for example `npx continuous-improvement start --target codex`. Supported targets are `claude`, `codex`, `gemini`, `cursor` and `copilot`.
 
-Open a new agent session in the project. Ask for the change you want. The agent can pick a relevant check, try the change, and retry once if its change causes a failure. If there are no automated checks, it can try one local example and tell you what it observed. The project's existing instructions and your agent's normal permissions still apply.
+Setup prints one recommended first step. Open your project chat and say “Hi, where should I start?” The agent is asked to look at the project, suggest one improvement and explain how you could tell it worked. If you already have a task, give it that task directly. The agent can run a relevant check, fix a failure it caused and retry once.
 
 To remove the starter from a Codex project, run `npx continuous-improvement start --undo --target codex`. Substitute your agent’s name for `codex`. Run setup again to refresh a detected project check.
 
@@ -51,7 +51,7 @@ What is on after this step:
 - a guard hook that refuses destructive shell commands ([`hooks/gateguard.mjs`](hooks/gateguard.mjs); `gateguard` is its code name), on the condition your agent's row in the table states
 - the same hook refusing an edit to an existing file that the session has not read
 - a local log of tool calls ([`bin/observe.mjs`](bin/observe.mjs))
-- recorded lessons at session start ([`hooks/session.mjs`](hooks/session.mjs)), where your agent has a session hook. It stays silent until a lesson exists. The agents that get lessons another way, or not at all, are named under [the loop table](README.md#the-loop)
+- recorded lessons at session start ([`hooks/session.mjs`](hooks/session.mjs)). On hosts that accept first-reply context, a fresh project session also receives the recommendation guidance once. On other hosts, use the question printed by the installer. The agents that get lessons another way are named under [the loop table](README.md#the-loop)
 - an MCP server, written by the install or added by the step it printed. Its MCP tools (19 of them, all named `ci_*`) search the log, save lessons and hold a goal
 - a goal-drift check at turn end, on agents with a turn-end hook. By default it rewrites `goal-drift-state.json` and writes a debug-log line on drift, and never reaches the model
 - on Claude Code only, a hook that appends a row to `companion-preference.jsonl` when a `Skill` call names one of four skills by its bare name or with a `ci:` prefix (a plugin-namespaced name is not matched)
