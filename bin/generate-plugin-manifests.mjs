@@ -171,7 +171,10 @@ async function writePluginBundle() {
         copyFileTo(join(REPO_ROOT, "bin", "observe.mjs"), join(PLUGIN_BUNDLE_DIR, "bin", "observe.mjs")),
         copyFileTo(join(REPO_ROOT, "bin", "backfill.mjs"), join(PLUGIN_BUNDLE_DIR, "bin", "backfill.mjs")),
         copyFileTo(join(REPO_ROOT, "bin", "reconcile.mjs"), join(PLUGIN_BUNDLE_DIR, "bin", "reconcile.mjs")),
+        copyFileTo(join(REPO_ROOT, "bin", "harvest-friction.mjs"), join(PLUGIN_BUNDLE_DIR, "bin", "harvest-friction.mjs")),
+        copyFileTo(join(REPO_ROOT, "bin", "companion-preference-status.mjs"), join(PLUGIN_BUNDLE_DIR, "bin", "companion-preference-status.mjs")),
         copyFileTo(join(REPO_ROOT, "lib", "git-state.mjs"), join(PLUGIN_BUNDLE_DIR, "lib", "git-state.mjs")),
+        copyFileTo(join(REPO_ROOT, "lib", "hook-warning.mjs"), join(PLUGIN_BUNDLE_DIR, "lib", "hook-warning.mjs")),
         copyFileTo(join(REPO_ROOT, "bin", "gateguard-clear.mjs"), join(PLUGIN_BUNDLE_DIR, "bin", "gateguard-clear.mjs")),
         copyFileTo(join(REPO_ROOT, "lib", "gateguard-state.mjs"), join(PLUGIN_BUNDLE_DIR, "lib", "gateguard-state.mjs")),
         // The instincts root and project root, imported by gateguard-state, the
