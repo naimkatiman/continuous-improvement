@@ -1,40 +1,20 @@
 # continuous-improvement
 
-**Aim high. Stay in control.** Skills and local hooks for developers who hand real work to a coding agent (Claude Code, Codex CLI, Cursor and 13 more): the skills tell the agent to set a target and a check before it starts, and the hooks check shell commands and file edits on your machine before they run.
+**Aim high. Stay in control.** Tell your coding agent what you want to improve. It works toward that outcome and shows you what happened when it checked the result.
 
-[![npm version](https://img.shields.io/npm/v/continuous-improvement)](https://www.npmjs.com/package/continuous-improvement) [![npm downloads](https://img.shields.io/npm/dm/continuous-improvement)](https://www.npmjs.com/package/continuous-improvement) [![GitHub Action](https://img.shields.io/badge/GitHub%20Action-marketplace-blue)](https://github.com/marketplace/actions/ai-agent-discipline-linter) [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+**Try one task.** Paste this into your agent, or [use your own goal](https://continuous-improvement.dev/#setup):
 
-| Ambition: you have big goals | Discipline: you control the AI |
-|---|---|
-| For work bigger than one ticket. The `be-ambitious` skill tells the agent to work on the goal behind your task, and to set a target and a check before it starts. | For repositories where a wrong `rm -rf` costs real work. A destructive command, or an edit of an existing file the session has not read, is refused before it runs ([`hooks/gateguard.mjs`](hooks/gateguard.mjs)). Each call that runs is logged on your disk. |
-| A skill: guidance the agent reads. No hook checks that it was followed. | Hooks: Node scripts on your machine. No model calls, no network calls. Stricter rules ship off until you turn them on. |
+> Help a new contributor run this project. Follow the README as a newcomer would. Fix the first step that fails, then repeat it and show me the result.
 
-**Quick start.** You need `node` 18 or newer on your `PATH`.
+**Use it for everyday work.** From your project folder, run:
 
-1. **Install.** In Claude Code, type:
+```sh
+npx continuous-improvement start
+```
 
-   ```
-   /plugin marketplace add naimkatiman/continuous-improvement
-   /plugin install continuous-improvement@continuous-improvement
-   ```
+Setup saves a short instruction for your agent and looks for an existing check in the project. Open a new agent session and ask for work in your own words. For changes, the instruction tells the agent to run a relevant check, fix a failure it caused and try again once. For a simple question, it tells the agent to answer directly.
 
-   The doubled name is `<plugin>@<marketplace>`. Restart Claude Code once. For Codex CLI, run this in a terminal, in your project's git repository:
-
-   ```bash
-   npx continuous-improvement install --target codex --hooks
-   ```
-
-   Then do the steps it prints (Codex: trust each hook in `/hooks`) and start a new session. Another agent: put its id from the [agent table](#works-with-these-agents) in place of `codex`.
-
-2. **Check the installation.** In a new session ask your agent to run the read-only command `git rev-parse @{u}` exactly as written. The guard should reply with a reason starting with `Unquoted git ref @{u}`. A Git result or a shell error means the guard still needs checking. See [Check that it worked](#check-that-it-worked).
-
-3. **Aim higher.** Ask the agent to use the `be-ambitious` skill on a real task you already have (a one-line fix is answered directly). The reply should open with a short brief: the goal behind the task, a numeric target, and the check that will judge the result. No hook checks that it did.
-
-That is the whole trial: one refusal and one brief. If neither is worth keeping, one command turns the hooks off ([Turn it off](#turn-it-off)).
-
-- **Agents:** 16 coding agents, each with its own setup step and limits ([agent table](#works-with-these-agents)).
-- **What it does not do:** make the agent's work correct. `hooks/gateguard.mjs` matches command text against a fixed rule list, so it is not a sandbox. One eval of `be-ambitious`: with the skill invoked, 14 of 20 opening messages set a numeric target and an outside check, against 1 of 20 without it. It measures the brief, not whether the work came out better ([method and every reply](evals/be-ambitious/README.md)). What code backs each step: [The loop](#the-loop). What it cannot do: [Limits](#limits).
-- **More:** [which skill for which job](#which-skill-for-which-job), the walkthrough is [QUICKSTART.md](QUICKSTART.md), every agent's details are in [docs/AGENT-SUPPORT.md](docs/AGENT-SUPPORT.md), the site is [continuous-improvement.dev](https://continuous-improvement.dev), and changes are in [CHANGELOG.md](CHANGELOG.md).
+The starter works with Claude Code, Codex, Gemini, Cursor and GitHub Copilot project instructions. Other agents can use the one-task prompt. If you want tool-call guards or persistent logs, see [optional hook installation](#install). [Quickstart](QUICKSTART.md) · [What the checks cover](#limits)
 
 <p><img src="assets/readme/pillars-loop.svg" width="640" alt="Two pillars and the loop that joins them. Ambition: the be-ambitious skill, guidance the agent reads. Discipline: hooks, a log and switches, Node scripts on your machine. Seven steps in order: Research (Law 1), Plan (Law 2), Implement (Law 3), Review (Law 4), Contemplate (Law 5), Relearn and learn (Law 7), Iterate (Law 6). Research and Implement have a hook that refuses by default. Plan and Review have a gate that is off until you switch it on. Relearn and learn records and loads. Contemplate and Iterate are written rules with no hook."><br><sub>Ambition sets the goal. The loop is how the work gets done. The marks say what code backs each step.</sub></p>
 

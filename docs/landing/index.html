@@ -219,6 +219,19 @@ h3 { font: 600 17px/1.3 var(--sans); margin: 0 0 8px; letter-spacing: -0.005em; 
 .copy-btn:active { transform: scale(0.97); }
 .no-js .copy-btn { display: none; }
 #first-prompt, #setup { scroll-margin-top: 85px; }
+.starter { margin: 24px 0; padding: 20px; border: 1px solid var(--line-2); border-radius: 14px; background: rgba(15, 13, 12, 0.94); }
+.starter label { display: block; font-size: 17px; font-weight: 600; }
+.starter textarea { width: 100%; min-height: 76px; margin: 10px 0; padding: 10px 12px; resize: vertical; border: 1px solid var(--line-2); border-radius: 8px; color: var(--text); background: var(--bg); font: inherit; }
+.starter textarea:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.starter p, .project-start p { color: var(--soft); font-size: 15px; }
+.starter .copy-btn { padding: 10px 18px; }
+.starter summary, #guard-setup > summary { cursor: pointer; color: var(--soft); }
+.starter details { margin-top: 12px; }
+.starter blockquote { margin-top: 12px; white-space: pre-wrap; }
+.project-start { margin: 24px 0; }
+.project-start p { margin: 6px 0 10px; }
+.start-line { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
+.no-js .goal-editor { display: none; }
 /* The install switch. Two radios swap the commands in CSS, so it works without scripting; the script
    adds the agent list, keeps the copy button on the command shown, and mirrors the choice in data-for. */
 .seg { position: relative; display: inline-flex; padding: 3px; border: 1px solid var(--line-2); border-radius: 999px; background: rgba(255, 255, 255, 0.03); }
@@ -500,7 +513,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
   .sec { grid-template-columns: minmax(0, 1fr); min-height: 0; padding: 0 var(--gutter) 64px; align-items: start; }
   .still-loop { grid-column: 1; order: -1; width: 100%; max-width: 420px; margin: 0 auto 24px; }
   .gl .sec { padding-top: 54vh; }
-  .gl .hero { padding-top: 40vh; min-height: 0; }
+  .gl .hero { padding-top: 96px; min-height: 0; }
   .brand { font-size: 14px; }
   .gl .wide-sec { padding-top: 96px; }
   .gl .sec.follow { padding-top: 40px; scroll-margin-top: 44px; }
@@ -593,21 +606,31 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
     <div class="copy">
       <span class="kicker"><i aria-hidden="true"></i><b>16 coding agents</b> REV 3.30.0</span>
       <h1 id="h-top"><span class="nb">Aim high.</span> <span class="nb">Stay in control.</span></h1>
-      <p class="lead">Tell your coding agent what you want someone to be able to do. Agree on a way to check it, then try the smallest change that moves you toward that goal.</p>
-      <ul class="tiles pillars">
-        <li><b>Ambition. You have big goals.</b>The <code>be-ambitious</code> skill tells the agent to work on the goal behind the task, with a target and a check set before it starts. It is guidance the agent reads. No hook checks that it was followed. <a href="#ambition">What it tells the agent</a></li>
-        <li><b>Discipline. You control the AI.</b>With the hooks installed, <code>hooks/<wbr>gateguard.mjs</code> refuses destructive commands and blind edits (an edit of an existing file the session has not read) before they run. <code>bin/<wbr>observe.mjs</code> logs each tool call that runs, on your machine. Stricter gates are switches you set. <a href="#discipline">What you control</a></li>
-      </ul>
+      <p class="lead">Give your agent a goal. It can try an improvement, check whether it worked and tell you what changed.</p>
+      <div class="starter" id="setup">
+        <div id="no-install">
+          <div class="goal-editor">
+            <label for="task-goal">What would you like to improve?</label>
+            <textarea id="task-goal" rows="2" autocomplete="off" aria-describedby="task-help"></textarea>
+            <p id="task-help">Enter your goal or use the example. Copy the task into the agent you already use.</p>
+            <button class="copy-btn" id="copy-task" type="button" data-target="first-prompt" data-copy="">Copy task</button>
+          </div>
+          <noscript><p>Copy the task below into your agent and replace the first sentence with your own goal.</p></noscript>
+          <details id="task-preview" open>
+            <summary>Read the task</summary>
+            <blockquote id="first-prompt"><span id="task-outcome">Help a new contributor run this project.</span>
 
-      <h2 id="setup">Try it with your agent</h2>
-      <details id="no-install">
-        <summary>Start with one task, without installing anything</summary>
-        <p>Paste this into your usual chat. Replace the first sentence with a result you care about.</p>
-        <blockquote id="first-prompt">Help a new contributor run this project. Ask me what success looks like if it is unclear. Show me how we can check it. Try the current instructions, make one improvement, then repeat the check. Tell me what you observed. If it failed, use that result to choose the next attempt.</blockquote>
-        <button class="copy-btn" type="button" data-target="first-prompt" data-copy="Help a new contributor run this project. Ask me what success looks like if it is unclear. Show me how we can check it. Try the current instructions, make one improvement, then repeat the check. Tell me what you observed. If it failed, use that result to choose the next attempt.">Copy task</button>
-        <p>This uses the agent you already have. Install the hooks below when you want automatic checks on tool calls.</p>
-      </details>
-      <h3>Install automatic checks</h3>
+<span id="task-method">Look at how things work today and make the smallest useful improvement toward this goal. Use the closest existing check, or try one local example. If your change causes a failure, fix it and retry it once. Tell me what you changed and what you observed.</span></blockquote>
+          </details>
+        </div>
+      </div>
+      <div class="project-start">
+        <h3>Use this for every task</h3>
+        <p>Run this once in your project folder. It saves the workflow for future sessions, so you can ask for work in your own words.</p>
+        <div class="start-line"><code id="start-command">npx continuous-improvement start</code><button class="copy-btn" type="button" data-target="start-command" data-copy="npx continuous-improvement start">Copy command</button></div>
+      </div>
+      <details id="guard-setup">
+        <summary>Optional checks for shell commands and file edits</summary>
       <p>Open a terminal in your project folder and run <code>node --version</code>. You need version 18 or newer. If the command is missing or older, <a href="https://nodejs.org/en/download">install Node.js LTS</a> and reopen the terminal.</p>
       <div class="install" id="install">
         <div class="install-head">
@@ -629,7 +652,11 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
           <p class="note">Enter the two commands one at a time inside Claude Code. Restart it, then enter <code>/verify-install</code>. Look for the final “wired” result.</p>
         </div>
       </div>
-      <p><b>First task</b> · <a href="#first-prompt">Try the contributor example</a> in your new session.</p>
+      </details>
+      <ul class="tiles pillars">
+        <li><b>Ambition. You have big goals.</b>The <code>be-ambitious</code> skill tells the agent to work on the goal behind the task, with a target and a check set before it starts. It is guidance the agent reads. No hook checks that it was followed. <a href="#ambition">What it tells the agent</a></li>
+        <li><b>Discipline. You control the AI.</b>With the hooks installed, <code>hooks/<wbr>gateguard.mjs</code> refuses destructive commands and blind edits (an edit of an existing file the session has not read) before they run. <code>bin/<wbr>observe.mjs</code> logs each tool call that runs, on your machine. Stricter gates are switches you set. <a href="#discipline">What you control</a></li>
+      </ul>
     </div>
     <svg class="still-loop" viewBox="0 0 520 400" aria-hidden="true">
       <ellipse class="ring" cx="260" cy="300" rx="250" ry="92"/>
@@ -1629,7 +1656,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
     <ul class="colophon">
       <li><span class="v">22</span><span class="k">Bundled skills</span></li>
       <li><span class="v">0</span><span class="k">Runtime deps</span></li>
-      <li><span class="v">5,260</span><span class="k">Tests in the suite</span></li>
+      <li><span class="v">5,271</span><span class="k">Tests in the suite</span></li>
       <li><span class="v">MIT</span><span class="k">License</span></li>
       <li><span class="v">v3.30.0</span><span class="k">Current rev</span></li>
     </ul>
@@ -1638,7 +1665,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
       <div class="drawer">
         <p>CI checks the stated total against the number of tests discovered. Each operating system can skip tests intended for another platform. Three numbers above are pinned by a check: the version in four places (<code>verify:landing-version</code>), the skill count (<code>verify:skill-count</code>) and the test count in two (<code>verify:test-count</code>).</p>
 <pre class="tape">checks     20 invariants + typecheck
-tests      5,260 discovered
+tests      5,271 discovered
 ci         Linux (Node 18, 20, 22) and macOS (Node 22)</pre>
       </div>
     </details>
@@ -1667,7 +1694,19 @@ ci         Linux (Node 18, 20, 22) and macOS (Node 22)</pre>
   d.documentElement.classList.remove("no-js");
   d.documentElement.classList.add("js");
 
-  // Copy button. If the clipboard is refused, select the commands and say so.
+  var goal = d.getElementById("task-goal"), outcome = d.getElementById("task-outcome");
+  var task = d.getElementById("first-prompt"), copyTask = d.getElementById("copy-task");
+  var exampleGoal = outcome.textContent;
+  function updateTask() {
+    outcome.textContent = goal.value.trim() || exampleGoal;
+    copyTask.setAttribute("data-copy", task.textContent.trim());
+  }
+  goal.placeholder = exampleGoal;
+  goal.addEventListener("input", updateTask);
+  d.getElementById("task-preview").open = false;
+  updateTask();
+
+  // A denied clipboard request leaves the actual text selected for manual copying.
   var status = d.getElementById("copy-status");
   d.querySelectorAll("[data-copy]").forEach(function (btn) {
     btn.addEventListener("click", function () {
@@ -1678,11 +1717,13 @@ ci         Linux (Node 18, 20, 22) and macOS (Node 22)</pre>
       var fail = function () {
         var pre = d.getElementById(btn.getAttribute("data-target"));
         if (pre && window.getSelection) {
+          var panel = pre.closest("details");
+          if (panel) panel.open = true;
           var range = d.createRange(); range.selectNodeContents(pre);
           var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
         }
-        btn.textContent = "Press Ctrl+C";
-        status.textContent = "Copy failed. The commands are selected: press Ctrl+C.";
+        btn.textContent = "Copy manually";
+        status.textContent = "Use your device’s Copy command on the selected text.";
         reset();
       };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(btn.getAttribute("data-copy")).then(ok, fail);

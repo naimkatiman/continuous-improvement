@@ -1,18 +1,32 @@
 # Quickstart
 
-continuous-improvement stands on two pillars: ambition (the `be-ambitious` skill, guidance the agent reads) and discipline (hooks, a local log and switches). This walkthrough takes the discipline side first, because you can watch it act: install, watch one guard refuse a command, look at what it logged, check the wiring, save a lesson. Then it tries the ambition side, and undoes all of it. [README.md](README.md) has the loop step by step, and [docs/discipline.md](docs/discipline.md#what-turns-on-what-it-costs-how-to-turn-it-off) has the full list of what turns on and what it costs.
-
-You need one of the 16 agents in [README, Works with these agents](README.md#works-with-these-agents), and `node` 18 or newer on your `PATH`. The hooks are Node scripts. Without `node` none of them runs and nothing is denied.
-
-Check in your terminal with `node --version`. If it reports an older version or the command is missing, [install Node.js LTS](https://nodejs.org/en/download) and open a new terminal.
-
-Where a step differs on Claude Code, it says so. The commands below use `codex`; put your agent's id from [step 1](#1-install) in its place.
-
 ## Try it without an install
 
-Paste this into your agent: “Help a new contributor run this project. Agree on what success looks like, try the current instructions, fix the first step that fails, then try again. Show me the result.” This path also works with your existing rules or without Node. Automatic checks require the install below.
+Start with a task you already need done. For example:
 
-## 1. Install
+> Help a new contributor run this project. Follow the README as a newcomer would. Fix the first step that fails, then repeat it and show me the result.
+
+You can also [enter your own goal](https://continuous-improvement.dev/#setup) and copy the resulting request into your usual agent.
+
+## Use it for every task in this project
+
+Open a terminal in your project folder and run:
+
+```sh
+npx continuous-improvement start
+```
+
+The command needs Node 18 or newer. It looks for your coding agent, saves a short project instruction and looks for a check the project already defines. When the agent is unclear, an interactive terminal asks you to choose one. You can also specify it directly, for example `npx continuous-improvement start --target codex`. Supported targets are `claude`, `codex`, `gemini`, `cursor` and `copilot`.
+
+Open a new agent session in the project. Ask for the change you want. The agent can pick a relevant check, try the change, and retry once if its change causes a failure. If there are no automated checks, it can try one local example and tell you what it observed. The project's existing instructions and your agent's normal permissions still apply.
+
+To remove the starter from a Codex project, run `npx continuous-improvement start --undo --target codex`. Substitute your agent’s name for `codex`. Run setup again to refresh a detected project check.
+
+<a id="1-install"></a>
+
+## 1. Install optional hooks
+
+The rest of this guide covers optional hooks for tool-call guards, a local activity log and integrations. If you only want the everyday workflow, setup is complete.
 
 **For 15 agents**, in your project's git repository:
 
@@ -30,7 +44,7 @@ The ids are `codex`, `gemini`, `qwen`, `cursor`, `copilot`, `grok`, `devin`, `ki
 /plugin install continuous-improvement@continuous-improvement
 ```
 
-The doubled name is `<plugin>@<marketplace>`. Restart Claude Code once so the commands load. If you installed this plugin before, run `claude plugin uninstall continuous-improvement@continuous-improvement` first: Claude Code keeps a cached copy until the version number changes, and the cached 3.26.0 has no MCP server and no lesson load, so steps 3 and 5 would fail.
+The doubled name is `<plugin>@<marketplace>`. Restart Claude Code once so the commands load. For an existing installation, follow the [plugin update instructions](docs/claude-code.md#two-install-paths).
 
 What is on after this step:
 
