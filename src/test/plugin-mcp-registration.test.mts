@@ -283,6 +283,10 @@ describe("plugin bundle MCP server, started the way the registration starts it",
     })) as { serverInfo: { name: string; version: string } };
     assert.deepEqual(initialized.serverInfo, { name: PACKAGE_NAME, version: VERSION });
 
+    const skillUri = "skill://continuous-improvement/handoff";
+    const skill = await client.request("resources/read", { uri: skillUri }) as { contents: Array<{ text: string }> };
+    assert.equal(skill.contents[0]?.text, readFileSync(join(BUNDLE_DIR, "skills", "handoff", "SKILL.md"), "utf8"));
+
     const listed = (await client.request("tools/list")) as { tools: Array<{ name: string }> };
     toolNames = listed.tools.map((tool) => tool.name);
   });

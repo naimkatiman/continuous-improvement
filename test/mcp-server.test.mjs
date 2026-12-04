@@ -319,11 +319,27 @@ describe("MCP server — beginner mode", () => {
         });
         assert.ok(response.result.isError, "Should return error for expert tool in beginner mode");
     });
-    it("lists resources", async () => {
+    it("lists its own resources and reads the bundled skill instructions", async () => {
         const response = await client.send({ jsonrpc: "2.0", id: 7, method: "resources/list", params: {} });
-        assert.ok(response.result.resources.length >= 1, "Should list at least 1 resource");
-        const uris = response.result.resources.map((resource) => resource.uri);
-        assert.ok(uris.some((uri) => uri.includes("instincts://")));
+        const resources = response.result.resources;
+        assert.ok(resources.some((resource) => resource.uri === "instincts://global"));
+        assert.ok(resources.some((resource) => resource.uri.startsWith("instincts://project/")));
+        const bundled = join(__dirname, "..", "plugins", PACKAGE_NAME, "skills");
+        const skills = resources.filter((resource) => resource.uri.startsWith("skill://"));
+        const names = readdirSync(bundled, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+        assert.deepEqual(skills.map((skill) => skill.name).sort(), names);
+        for (const skill of skills) {
+            assert.equal(skill.uri, `skill://${PACKAGE_NAME}/${skill.name}`);
+            assert.equal(skill.mimeType, "text/markdown");
+            assert.ok(skill.description);
+            const read = await client.send({ jsonrpc: "2.0", id: skill.name, method: "resources/read", params: { uri: skill.uri } });
+            assert.deepEqual(read.result.contents, [{ uri: skill.uri, mimeType: "text/markdown", text: readFileSync(join(bundled, skill.name, "SKILL.md"), "utf8") }]);
+        }
+        for (const uri of ["skill://continuous-improvement/missing", "skill://continuous-improvement/../SKILL.md", "instincts://project/does-not-exist"]) {
+            const read = await client.send({ jsonrpc: "2.0", id: uri, method: "resources/read", params: { uri } });
+            assert.equal(read.error?.code, -32002);
+            assert.equal(read.result, undefined);
+        }
     });
 });
 describe("MCP server — new feature tool handlers (expert)", () => {
