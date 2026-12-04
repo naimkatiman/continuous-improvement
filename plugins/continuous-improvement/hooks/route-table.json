@@ -1,35 +1,47 @@
 {
-  "description": "Declarative prompt-router for the continuous-improvement UserPromptSubmit hook. Each row maps a regex (prompt-side trigger) to a skill the agent should consider invoking. First match wins; rows are evaluated in order. Edit this file to grow the routing table — no code change required.",
+  "description": "Suggested skills for task requests. The first matching row supplies one skill name and a practical step. Each default skill ships in the plugin.",
   "rows": [
     {
-      "pattern": "\\b(write|add|new)\\s+(a\\s+)?(failing\\s+)?test\\b|\\btdd\\b|\\bred[- ]green[- ]refactor\\b",
+      "pattern": "\\b(?:(?:write|add)\\s+(?:(?:a|the)\\s+)?(?:(?:failing|regression|unit)\\s+)?tests?|use\\s+tdd|red[- ]green[- ]refactor)\\b",
       "flags": "i",
       "skill": "tdd-workflow",
-      "reason": "Prompt mentions writing tests, TDD, or RED-GREEN-REFACTOR."
+      "reason": "Start with a test that fails for the reported behavior, then rerun it after the fix.",
+      "requestOnly": true
     },
     {
-      "pattern": "\\b(verify|verification|prove\\s+it\\s+works|smallest\\s+check|check\\s+it\\s+passes)\\b",
+      "pattern": "\\b(?:verify\\s+(?:(?:the|this|my|our)\\s+)?(?:build|change|fix|tests?|patch)|verify\\s+it\\s+passes|prove\\s+(?:this|it)\\s+works|run\\s+the\\s+smallest\\s+check)\\b",
       "flags": "i",
       "skill": "verification-loop",
-      "reason": "Prompt asks for verification before declaring done."
+      "reason": "Run a relevant project check and use its result to judge the change.",
+      "requestOnly": true
     },
     {
-      "pattern": "\\b(plan|blueprint|design\\s+(the\\s+)?approach|step[- ]by[- ]step\\s+plan|roadmap)\\b",
+      "pattern": "\\b(?:(?:give\\s+me|make|create|write|draft|outline)\\s+(?:(?:a|an|the)\\s+)?(?:(?:step[- ]by[- ]step|implementation|project)\\s+)?(?:plan|roadmap)|define\\s+(?:the\\s+)?acceptance\\s+criteria)\\b",
       "flags": "i",
-      "skill": "planning-with-files",
-      "reason": "Prompt asks for a plan, blueprint, or design before implementation."
+      "skill": "intent-driven-development",
+      "reason": "Turn the intended outcome into a short plan with a check that shows when it is met.",
+      "requestOnly": true
     },
     {
-      "pattern": "\\b(security\\s+review|threat\\s+model|owasp|vulnerab|auth(entication|orization)\\s+check)\\b",
+      "pattern": "\\b(?:(?:do|run|perform|conduct)\\s+(?:a\\s+)?)?security\\s+review\\s+(?:of|on|for)\\s+(?:(?:this|that|the|my|our|latest|current)\\s+)*(?:pr|pull\\s+request|branch|commit|diff|patch)\\b",
       "flags": "i",
-      "skill": "security-review",
-      "reason": "Prompt touches security review, threat modeling, or auth surface."
+      "skill": "audit",
+      "reason": "Check the named change for security defects and report only findings supported by the code.",
+      "requestOnly": true
     },
     {
-      "pattern": "\\b(code\\s+review|review\\s+(my|the|this)\\s+(code|pr|diff|patch)|critique\\s+(the|this)\\s+code)\\b",
+      "pattern": "\\b(?:review|audit|critique)\\s+(?:(?:my|our|this|that|the|latest|current|staged)\\s+)*(?:(?:code|changes?)\\s+(?:on|in|from)\\s+(?:(?:my|this|the|latest|current)\\s+)*)?(?:pr|pull\\s+request|branch|commits?|diff|patch)\\b",
       "flags": "i",
-      "skill": "code-review",
-      "reason": "Prompt asks for a code review on existing changes."
+      "skill": "audit",
+      "reason": "Review the named change and connect each reported defect to the affected code.",
+      "requestOnly": true
+    },
+    {
+      "pattern": "\\b(?:hand\\s+(?:this|it|the\\s+work)\\s+off|(?:write|prepare|create|give\\s+me)\\s+(?:a\\s+|the\\s+)?hand[- ]?off(?:\\s+note)?)\\b",
+      "flags": "i",
+      "skill": "handoff",
+      "reason": "Summarize the current state and the next action so someone else can resume the work.",
+      "requestOnly": true
     }
   ]
 }
