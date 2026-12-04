@@ -69,7 +69,7 @@ const NOT_RUN = Symbol("tool has not run");
  * carries tool_response; NOT_RUN leaves it out, which is the PreToolUse shape
  * and is stored as a tool_start row.
  */
-function observe(fixture, session, toolName, toolInput, toolResponse = "ok") {
+function observe(fixture, session, toolName, toolInput, toolResponse = "ok", extraEnv = {}) {
     const payload = {
         hook_event_name: toolResponse === NOT_RUN ? "PreToolUse" : "PostToolUse",
         cwd: fixture.project,
@@ -84,7 +84,7 @@ function observe(fixture, session, toolName, toolInput, toolResponse = "ok") {
         input: JSON.stringify(payload),
         encoding: "utf8",
         cwd: fixture.project,
-        env: envFor(fixture),
+        env: envFor(fixture, extraEnv),
     });
     assert.equal(result.status, 0, `observer exited non-zero: ${result.stderr}`);
     assert.equal(result.stderr, "", "observer wrote to stderr");
@@ -199,6 +199,15 @@ describe("hooks/gateguard.mjs file gate, evidence mode (the default)", () => {
     it("denies a blind Write over an existing file with the short reason", () => {
         const file = makeFile(fixture, "src/blind-write.ts");
         assertUnreadDeny(gate(fixture, nextSession(), "Write", { file_path: file, content: "x" }), file);
+    });
+    it("uses the current session's read evidence for a shell output target", () => {
+        const session = nextSession();
+        const file = makeFile(fixture, "src/output-notes.txt");
+        const input = { command: "printf report > src/output-notes.txt" };
+        assertUnreadDeny(gate(fixture, session, "Bash", input), file);
+        observe(fixture, session, "Read", { file_path: file });
+        assert.equal(gate(fixture, session, "Bash", input).decision, "allow");
+        assertUnreadDeny(gate(fixture, nextSession(), "Bash", input), file);
     });
     it("allows an Edit after an earlier Write of the same file in the session", () => {
         const session = nextSession();
@@ -464,6 +473,10 @@ describe("hooks/gateguard.mjs file gate, no observation log", () => {
         const run = gate(fixture, "sess-no-log", "Edit", { file_path: file, ...EDIT });
         assert.equal(run.decision, "allow", run.reason);
     });
+    it("requires a completed read even when there is no log in read mode", () => {
+        const file = makeFile(fixture, "no-read-log.txt");
+        assert.equal(gate(fixture, "no-log", "Edit", { file_path: file, ...EDIT }, { CI_GATEGUARD_FILE_GATE: "read" }).decision, "block");
+    });
 });
 describe("hooks/gateguard.mjs file gate, CI_GATEGUARD_FILE_GATE modes", () => {
     let fixture;
@@ -475,6 +488,54 @@ describe("hooks/gateguard.mjs file gate, CI_GATEGUARD_FILE_GATE modes", () => {
     });
     after(() => {
         removeFixture(fixture);
+    });
+    it("resolves native relative reads and writes in the same host workspace", () => {
+        const relativePath = "src/native-receipt.txt";
+        const actual = makeFile(fixture, relativePath);
+        makeFile(fixture, "other/" + relativePath);
+        for (const [agent, read, write, pathKey] of [
+            ["cursor", "Read", "Write", "file_path"],
+            ["auggie", "view", "str-replace-editor", "path"],
+            ["goose", "read_image", "write", "path"],
+        ]) {
+            const location = agent === "goose" ? { working_dir: fixture.project } : { workspace_roots: [fixture.project] };
+            const session = nextSession();
+            const call = (script, tool, dir, result, lock = false, projectEnv = fixture.project) => spawnSync(process.execPath, [script, "--agent", agent], {
+                cwd: fixture.home, encoding: "utf8", env: envFor(fixture, { CLAUDE_PROJECT_DIR: projectEnv, CI_GATEGUARD_FILE_GATE: "read", CI_GATEGUARD_TARGET_LOCK: lock ? "block" : "" }),
+                input: JSON.stringify({ session_id: session, tool_name: tool, tool_input: { [pathKey]: relativePath },
+                    hook_event_name: result ? "PostToolUse" : "PreToolUse", tool_response: result, ...dir }),
+            });
+            const before = call(HOOK_PATH, write, location);
+            assert.match(before.stdout + before.stderr, /successful read/i, agent);
+            const observed = call(OBSERVE_PATH, read, location, { type: "text", file: { filePath: actual } });
+            assert.equal(observed.status, 0, agent);
+            const after = call(HOOK_PATH, write, location);
+            assert.equal(after.status, 0, agent);
+            assert.equal(after.stdout + after.stderr, "", agent);
+            const fromEnv = call(HOOK_PATH, write, {});
+            assert.equal(fromEnv.status, 0, agent);
+            assert.equal(fromEnv.stdout + fromEnv.stderr, "", agent);
+            const other = call(HOOK_PATH, write, { cwd: join(fixture.project, "other") });
+            assert.match(other.stdout + other.stderr, /successful read/i, agent);
+            const ambiguous = call(HOOK_PATH, write, { workspace_roots: [fixture.home, fixture.project] });
+            assert.match(ambiguous.stdout + ambiguous.stderr, /absolute path/i, agent);
+            const stray = call(HOOK_PATH, write, { working_dir: fixture.home }, undefined, true);
+            assert.match(stray.stdout + stray.stderr, /outside the session project root/i, agent);
+            const outsideWorkspace = call(HOOK_PATH, write, { cwd: fixture.home, workspace_roots: [fixture.project] }, undefined, true, "");
+            assert.match(outsideWorkspace.stdout + outsideWorkspace.stderr, /outside the session project root/i, agent);
+        }
+    });
+    it("read mode needs an exact successful read by this session, including in paths-only logging", () => {
+        const session = nextSession();
+        const file = makeFile(fixture, "src/needed.txt");
+        const env = { CI_GATEGUARD_FILE_GATE: "read", CI_OBSERVATION_DETAIL: "paths" };
+        const edit = { file_path: file, ...EDIT, _gateguard_facts_presented: true };
+        observe(fixture, session, "Bash", { command: "printf needed.txt" }, "ok", env);
+        observe(fixture, session, "Read", { file_path: file }, { is_error: true, error: "unavailable" }, env);
+        assert.equal(gate(fixture, session, "Edit", edit, env).decision, "block");
+        observe(fixture, session, "Read", { file_path: file }, { type: "text", file: { filePath: file, content: "hello" } }, env);
+        assert.equal(gate(fixture, session, "Edit", edit, env).decision, "allow");
+        assert.equal(gate(fixture, nextSession(), "Edit", edit, env).decision, "block");
     });
     for (const value of ["strict", " Strict "]) {
         it(`${JSON.stringify(value)} gives the fact-list deny, for a new file and for a file that was read`, () => {

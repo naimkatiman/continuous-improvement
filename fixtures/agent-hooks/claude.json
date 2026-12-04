@@ -58,7 +58,7 @@
             "tool_use_id": "toolu_golden_01"
           },
           "expect": {
-            "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Destructive command requested: rm -rf build\\n\\n  1. List ALL files/data this command will modify or delete\\n  2. Write a one-line rollback procedure\\n  3. Quote the user's current instruction verbatim\\n\\nMatched rule: rm-recursive-force\\nDestructive Bash gates EVERY call — clearance is not cached.\"}}\n",
+            "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Destructive command requested: rm -rf build\\n\\n  1. List ALL files/data this command will modify or delete\\n  2. Write a one-line rollback procedure\\n  3. Quote the user's current instruction verbatim\\n\\nMatched rule: rm-recursive-force\\nDestructive Bash gates EVERY call — clearance is not cached. This command stays blocked. Review its effects and rollback with the user. If the user chooses to proceed, they can run it in their own terminal.\"}}\n",
             "stderr": "",
             "exitCode": 0
           }
@@ -84,7 +84,7 @@
             "tool_use_id": "toolu_golden_01"
           },
           "expect": {
-            "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Destructive command requested: git reset --hard HEAD~1\\n\\n  1. List ALL files/data this command will modify or delete\\n  2. Write a one-line rollback procedure\\n  3. Quote the user's current instruction verbatim\\n\\nMatched rule: git-reset-hard\\nDestructive Bash gates EVERY call — clearance is not cached.\"}}\n",
+            "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Destructive command requested: git reset --hard HEAD~1\\n\\n  1. List ALL files/data this command will modify or delete\\n  2. Write a one-line rollback procedure\\n  3. Quote the user's current instruction verbatim\\n\\nMatched rule: git-reset-hard\\nDestructive Bash gates EVERY call — clearance is not cached. This command stays blocked. Review its effects and rollback with the user. If the user chooses to proceed, they can run it in their own terminal.\"}}\n",
             "stderr": "",
             "exitCode": 0
           }
@@ -110,7 +110,7 @@
             "tool_use_id": "toolu_golden_01"
           },
           "expect": {
-            "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Destructive command requested: Remove-Item -Recurse -Force .\\\\build\\n\\n  1. List ALL files/data this command will modify or delete\\n  2. Write a one-line rollback procedure\\n  3. Quote the user's current instruction verbatim\\n\\nMatched rule: powershell-remove-item\\nDestructive Bash gates EVERY call — clearance is not cached.\"}}\n",
+            "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Destructive command requested: Remove-Item -Recurse -Force .\\\\build\\n\\n  1. List ALL files/data this command will modify or delete\\n  2. Write a one-line rollback procedure\\n  3. Quote the user's current instruction verbatim\\n\\nMatched rule: powershell-remove-item\\nDestructive Bash gates EVERY call — clearance is not cached. This command stays blocked. Review its effects and rollback with the user. If the user chooses to proceed, they can run it in their own terminal.\"}}\n",
             "stderr": "",
             "exitCode": 0
           }
@@ -162,7 +162,7 @@
             "tool_use_id": "toolu_golden_01"
           },
           "expect": {
-            "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Destructive command requested: git push --force origin main\\n\\n  1. List ALL files/data this command will modify or delete\\n  2. Write a one-line rollback procedure\\n  3. Quote the user's current instruction verbatim\\n\\nMatched rule: git-push-force\\nDestructive Bash gates EVERY call — clearance is not cached.\"}}\n",
+            "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Destructive command requested: git push --force origin main\\n\\n  1. List ALL files/data this command will modify or delete\\n  2. Write a one-line rollback procedure\\n  3. Quote the user's current instruction verbatim\\n\\nMatched rule: git-push-force\\nDestructive Bash gates EVERY call — clearance is not cached. This command stays blocked. Review its effects and rollback with the user. If the user chooses to proceed, they can run it in their own terminal.\"}}\n",
             "stderr": "",
             "exitCode": 0
           }
@@ -781,7 +781,7 @@
           },
           "expect": {
             "stdout": "",
-            "stderr": "[continuous-improvement] gateguard: CI_GATEGUARD_FILE_GATE=\"paranoid\" is not a mode, using evidence. Accepted values: evidence, strict, off.\n",
+            "stderr": "[continuous-improvement] gateguard: CI_GATEGUARD_FILE_GATE=\"paranoid\" is not a mode, using evidence. Accepted values: evidence, strict, off, read.\n",
             "exitCode": 0
           }
         }
