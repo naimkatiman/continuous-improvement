@@ -1,0 +1,90 @@
+[
+  {
+    "name": "continuous-improvement",
+    "description": "The discipline pillar, beside the be-ambitious skill (ambition). Tells the agent to work a task in seven steps: research, plan, implement, review, contemplate, relearn and learn, iterate. Use when a task changes code (fix, refactor) or runs commands. Also use for a first recommendation or when someone asks which available skill fits their task. Before the final report, if the user corrected you, an approach was dropped or a check failed twice, or when the user asks to reflect: read the session log, write the reflection and save its rule as a project instinct the next session can load. Other simple questions can be answered directly."
+  },
+  {
+    "name": "audit",
+    "description": "Review a code change and report only bugs proven against the code: pin the diff, read every changed file and log it in a coverage ledger, run one find pass per defect class, then confirm each finding at the cited lines. Use when asked to review a branch or pull request (PR) for broken code before it merges, or to audit commits that already merged. Reports only, unless the user asks for fixes. Not for checking your own work in progress, style or design feedback, or debugging a known failure. Guidance for Law 4 (Verify Before Reporting)."
+  },
+  {
+    "name": "be-ambitious",
+    "description": "Takes one task and works it at three kinds of ambition (Altitude, the goal behind the task; Depth, the way a top expert in the field would do it; Range, other fields doing their real work), fixes a numeric target and an outside judge before the work starts, then does the work. Use when the user says go big or a plan looks timid. It still has the agent deliver the literal ask and wait for a yes on anything hard to reverse. Method from Felix Rieseberg's \"How to be more ambitious\", restated. Guidance for Law 2 (Plan Is Sacred)."
+  },
+  {
+    "name": "deploy-receipt",
+    "description": "Has the agent prove a merge reached production: read the deployed commit SHA from the provider CLI, the GitHub Deployments API or a version endpoint, compare it with the merge SHA, check that a healthcheck returns 200, and print a COMPLETE or INCOMPLETE receipt. Use when a merge has just landed on a branch that deploys automatically (Railway, Cloudflare Workers, Vercel, Netlify, Fly.io). Not for libraries published as packages, manual deploys or branches that do not deploy. It never deploys, merges or rolls back. Guidance for Law 4 (Verify Before Reporting)."
+  },
+  {
+    "name": "gateguard",
+    "description": "Describes hooks/gateguard.mjs, the hook that refuses destructive shell commands and blind edits (an edit of an existing file the session has not read), and tells the agent to stop, show the user the command and wait after a refusal. Use when about to run a command that deletes or overwrites data (rm -rf, git reset --hard, git clean, a force push, DROP TABLE, Remove-Item -Recurse), when a call comes back refused, or before editing a file not yet read. Not for getting a refused command to run (only the user can) and not a sandbox. Guidance for Law 1 (Research Before Executing)."
+  },
+  {
+    "name": "goal-monitor",
+    "description": "Scores recent tool activity against the Goal section of task_plan.md and reports ON GOAL, DRIFT or NO DATA, so the agent steers back or updates the goal on purpose. Use when a long stretch of work or edits may have strayed from the plan, and before a checkpoint or handoff. Not for a session with no written goal. Run it with the ci_goal_check tool or /goal-check. A hook, hooks/goal-drift-stop.mjs, runs the same check when a turn ends: it warns by default and re-prompts the agent only when CLAUDE_GOAL_DRIFT_GATE=block. Guidance for Law 2 (Plan Is Sacred)."
+  },
+  {
+    "name": "grill-me",
+    "description": "Has the agent interview the user about a plan or design one question at a time, each with a recommended answer, walking every branch of the decision tree and reading the codebase first when it can answer the question. Use when a goal is stated with no spec or details under it, before drafting an RFC or PRD, or when the user says ask me what you need, grill me or stress-test this plan. Not for open-ended ideation. Stop once a fresh agent could carry out the plan. Ported from mattpocock/skills under MIT. Guidance for Law 1 (Research Before Executing)."
+  },
+  {
+    "name": "grill-with-docs",
+    "description": "Has the agent interview the user about a plan one question at a time, check each answer against the project's glossary and code, and write resolved terms to CONTEXT.md and hard-to-reverse decisions to ADRs under docs/adr/ as they are settled. Use when the project has a CONTEXT.md or should start one and the decisions must outlast the session. Not for conversation-only grilling with nothing to record (use grill-me). Ported from mattpocock/skills under MIT. Guidance for Law 1 (Research Before Executing) and Law 7 (Learn From Every Session)."
+  },
+  {
+    "name": "handoff",
+    "description": "Has the agent write a one-screen handoff note a fresh agent can pick up tomorrow: the goal, the current state, decisions not recorded elsewhere, open questions, the next step and the skills to load, written to a mktemp path, or into the branch's own plan folder in the repository when the note has to travel with the branch. Use when stopping today with the task not finished, when context is nearly full, or before switching repository or branch. Not for a session that continues with the same agent (run /compact at a phase boundary instead). Ported from mattpocock/skills under MIT, with the path inside the repository added. Guidance for Law 5 (Reflect After Every Session)."
+  },
+  {
+    "name": "intent-driven-development",
+    "description": "Turns a vague ticket or high-impact change into scoped acceptance criteria you can test, before or alongside the build: what done means as observable AC-NNN items, explicit in and out of scope, a named check for each, and a [revised] mark in place of silently dropping a criterion. Use when clarifying a feature, defining acceptance criteria, de-risking a security, data, migration or integration change, or preparing requirements for another agent. Not for trivial edits, straightforward fixes, active debugging or code review. Guidance for Law 2 (Plan Is Sacred)."
+  },
+  {
+    "name": "model-forward",
+    "description": "A stance for deciding how much scaffolding to keep: prefer what the host agent has built in over a custom skill or hook that duplicates it, confirm the current model still has a weakness before adding a workaround for it, and propose retiring a stale guardrail to the user instead of removing it yourself. Use when deciding whether a skill, hook or wrapper is still needed, or when a skill's instructions conflict with harness docs or current practice. Not a license to skip verification or any other law. Guidance for all 7 Laws."
+  },
+  {
+    "name": "proceed-with-the-recommendation",
+    "description": "Walks the list of recommendations or suggestions the agent gave in its previous turn, in the original order: restate and tag each item, route it to a skill or an inline fallback, verify it before the next one, reflect at the end, and close with three sections (done, next, recommendation). Use when the user approves that list or plan or gives it the green light, for example go ahead, do all of it, or yes do it. Not when the previous turn held no list. It holds a destructive step the user has not named and asks. Standalone, with inline fallbacks. Guidance for all 7 Laws."
+  },
+  {
+    "name": "recall",
+    "description": "Searches the project's log of past tool calls and commands (BM25 over observations.jsonl, with the ci_recall tool or /recall) and returns the closest, with redacted snippets, scores and timestamps. Use when you want to find a fix or command from days or weeks ago, when an error or task looks familiar, before a risky operation to learn how the last try went, or before re-reading large files an earlier session covered. Not a semantic search: it matches words in the log, and knows only what the hooks recorded. An optional hook, hooks/recall-briefing.mjs, runs one search on a session's first prompt when CLAUDE_RECALL_BRIEFING=1. Guidance for Law 1 (Research Before Executing)."
+  },
+  {
+    "name": "reconcile",
+    "description": "Has the agent read the repository's git state before changing it (branch, upstream, ahead and behind counts, real content drift, stashes, worktrees, an operation in progress), stop at protected or destructive operations, then stage by filename, commit one concern, push a feature branch, confirm the push landed and open one PR. Use when another session may be writing to the same checkout, when the tree is not what you expect, when taking over a pushed branch, or when finished work needs to land. Not for merging (use ship), force pushes or deploys. Guidance for Law 1 (Research Before Executing)."
+  },
+  {
+    "name": "roast",
+    "description": "Runs five subagents in parallel as adversarial personas (Contrarian, Expansionist, Logician, Researcher, Buyer) against one idea (is the market real, will it fail), then has the agent judge their findings into a single GO, RESHAPE or KILL verdict with the cheapest 48-hour test of the riskiest assumption. Use when deciding whether to spend months building a product, feature or bet, before any plan or code exists, or when the user says roast this, pressure-test this idea or wants a blunt second opinion. Not for hardening a plan already chosen (use grill-me) and not for reviewing code. Guidance for Law 1 (Research Before Executing)."
+  },
+  {
+    "name": "ship",
+    "description": "Run by the user with /ship, never started by the agent. Takes one fix to a pull request that carries quoted test evidence: written test-first in an isolated worktree, or, when the fix is already on the current branch, shipped in place without discarding it. Watches the CI checks until they finish and merges only when the user asked for a merge or the repository's rules allow it. Use when the user says to ship one fix or hotfix, including a failing or flaky test that has to be fixed and merged. Not for multi-PR rollouts, pushes to a protected branch, or deploys. Guidance for Law 1 (Research Before Executing), Law 3 (One Thing at a Time) and Law 4 (Verify Before Reporting)."
+  },
+  {
+    "name": "simplicity-review",
+    "description": "Finds over-engineered or bloated code (a wrapper a standard library covers) and, in apply mode, tidies it one change at a time, rerunning the existing tests unmodified after each change and undoing any change that fails. Review mode reports TRIM findings or GO and edits nothing. Use when a feature works and its tests pass but the code is heavier than it should be, or a diff is larger than the task. Not for failing tests, behaviour changes, performance tuning, or code about to be replaced. Guidance for Law 4 (Verify Before Reporting)."
+  },
+  {
+    "name": "skill-distillation",
+    "description": "Mines the observation log for tool-call patterns that ended in a passing check and recurred across sessions, then walks a ladder: list candidates (ci_distill_candidates), write a draft (ci_distill_propose), edit its body by hand, promote it to a reusable instinct at 0.5 (ci_distill_promote). Use when a multi-step task succeeded the same way a second or third time, or in a retrospective. Nothing is promoted until you do it. An optional hook, hooks/workflow-distill.mjs, prints a one-line reminder after a verified Workflow run when CLAUDE_WORKFLOW_DISTILL_NUDGE=on. Guidance for Law 7 (Learn From Every Session)."
+  },
+  {
+    "name": "superpowers",
+    "description": "Routing table the agent reads to pick a skill for a task: test first, verify, debug, plan, review, isolate a branch, check a deploy. Rows name skills bundled in this plugin and in four optional companion plugins (Obra superpowers, addy agent-skills, ruflo-swarm, oh-my-claudecode), with inline steps for when none is installed. Use when unsure which skill fits a task. Not for doing the work itself. Law activator for the 7 Laws: guidance only. Its one hook, hooks/companion-preference.mjs, refuses a route only in strict-companions mode."
+  },
+  {
+    "name": "tdd-workflow",
+    "description": "Has the agent find the repository's own test commands, then build one behavior per cycle with one failing test, seen failing for the expected reason, the smallest code that passes it, and the full suite before the next. Use when adding or changing behavior test-first, or fixing a bug that needs a reproducing test. Not for docs, config, generated files or throwaway spikes, and not for checking code that is already written (use verification-loop). Guidance for Law 3 (One Thing at a Time) and Law 4 (Verify Before Reporting)."
+  },
+  {
+    "name": "verification-loop",
+    "description": "Has the agent resolve the project's own build, typecheck, lint and test commands, run them, scan the diff for leaked secrets (API keys) and debug leftovers, review the diff, prove the stated goal landed, then print a PASS/FAIL report. Use when a feature, fix or refactor is finished and before opening a PR. Not for a security review. Guidance for Law 4 (Verify Before Reporting): the agent runs it because it read it. The one hook behind it is hooks/typecheck-stop.mjs, off by default."
+  },
+  {
+    "name": "wild-risa-balance",
+    "description": "Shapes a recommendation list so bold options and safe ones do not compete in one flat list. The agent writes exactly 2 WILD bets on top and at least 5 RISA safe items below, or 3 to 5 plain items for a beginner, then waits for the operator's go before acting. Use when writing a list of 3 or more recommendations, or when a plan looks too cautious or too speculative. Not for carrying the list out. Guidance for Law 2 (Plan Is Sacred), with no hook behind it."
+  }
+]

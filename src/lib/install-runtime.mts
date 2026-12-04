@@ -43,7 +43,7 @@ import { type SkillCatalog, readSkillCatalog } from "./skill-export.mjs";
  * reads beside them, and scripts/, which the exported skills' rewritten
  * `${CLAUDE_PLUGIN_ROOT}/scripts/...` paths point at (PR 15).
  */
-const RUNTIME_PARTS: readonly string[] = ["hooks", "bin", "lib", "instinct-packs", join("templates", "planning-with-files"), "scripts", "package.json"];
+const RUNTIME_PARTS: readonly string[] = ["hooks", "bin", "lib", "instinct-packs", join("templates", "planning-with-files"), "scripts", "package.json", join("plugins", "continuous-improvement", "skills")];
 
 const slash = (path: string): string => path.replace(/\\/g, "/");
 
