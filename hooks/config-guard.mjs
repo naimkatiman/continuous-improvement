@@ -53,8 +53,12 @@ function decideConfigGuard() {
     if (mode === "off")
         return ALLOW;
     const parsed = parsePayload(readStdin());
-    if (!parsed.ok)
-        return ALLOW;
+    if (!parsed.ok || parsed.value === null || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
+        if (process.env.CI_HOOK_FAILURE === "block")
+            throw new Error("Invalid pre-tool event");
+        if (!parsed.ok)
+            return ALLOW;
+    }
     const event = normalizeEvent(hookAgent(), EVENT, parsed.value);
     const hit = classifyMutation(event.toolName, event.toolInput, event.agent);
     if (!hit)
@@ -79,8 +83,10 @@ function main() {
     try {
         return decideConfigGuard();
     }
-    catch {
-        // fail-open: never block a session on a hook error
+    catch (error) {
+        if (process.env.CI_HOOK_FAILURE === "block")
+            throw error;
+        // Preserve the default behavior on a hook error.
         return ALLOW;
     }
 }

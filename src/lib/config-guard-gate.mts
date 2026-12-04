@@ -14,7 +14,9 @@
 // and the pattern list are ours. Fail-open by construction: an unrecognized mode
 // resolves to warn, and a call that names no protected path is always allowed.
 
-import { inboundCommand, inboundPathKeys, inboundPaths, pathRequiredFor, profileInboundTool, resolveInboundTool, type InboundTool } from "./agent-profiles.mjs";
+import { posix } from "node:path";
+import { classifierShells, inboundCommand, inboundPathKeys, inboundPaths, pathRequiredFor, profileInboundTool, resolveInboundTool, type InboundTool, type ShellFlavor } from "./agent-profiles.mjs";
+import { shellOutputPaths } from "./destructive-bash.mjs";
 
 export type ConfigGuardMode = "off" | "warn" | "block";
 export type ConfigGuardAction = "allow" | "warn" | "block";
@@ -739,7 +741,8 @@ export function classifyMutation(toolName: string, toolInput: Record<string, unk
     return null;
   }
   if (SHELL_TOOLS.has(toolName) && typeof toolInput.command === "string" && toolInput.command.trim() !== "") {
-    return classifyShellCommand(toolInput.command);
+    const flavor = profileInboundTool(agent, toolName)?.flavor ?? (toolName === "PowerShell" ? "powershell" : "posix");
+    return classifyShellCommand(toolInput.command, flavor);
   }
   return classifyAliasMutation(toolName, toolInput, agent);
 }
@@ -748,7 +751,13 @@ function noPathMutation(tool: InboundTool): ConfigMutation {
   return { target: inboundPathKeys(tool).join(", "), pattern: "no-path", via: "no-path" };
 }
 
-function classifyShellCommand(command: string): ConfigMutation | null {
+function classifyShellCommand(command: string, flavor: ShellFlavor): ConfigMutation | null {
+  for (const shell of classifierShells(flavor)) {
+    for (const path of shellOutputPaths(command, shell === "PowerShell") ?? []) {
+      const pattern = matchProtectedPath(posix.normalize(path.replace(/\\/g, "/")));
+      if (pattern) return { target: path, pattern, via: "bash" };
+    }
+  }
   for (const segment of allSimpleCommands(command)) {
     const hit = classifyBashSegment(segment);
     if (hit) return hit;
@@ -774,7 +783,7 @@ function classifyAliasMutation(toolName: string, toolInput: Record<string, unkno
     return null;
   }
   const command = alias === null ? null : inboundCommand(alias, toolInput);
-  return command !== null && command.trim() !== "" ? classifyShellCommand(command) : null;
+  return command !== null && command.trim() !== "" ? classifyShellCommand(command, alias!.flavor) : null;
 }
 
 export function decide(mode: ConfigGuardMode, gated: boolean, reason: string): ConfigGuardDecision {

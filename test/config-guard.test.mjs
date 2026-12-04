@@ -56,6 +56,10 @@ describe("config-guard-gate: parseMode", () => {
     });
 });
 describe("config-guard-gate: matchProtectedPath", () => {
+    it("recognizes an attached redirect to a literal protected file", () => {
+        const hit = classifyMutation("Bash", { command: "printf report>'.claude/./settings.json'" });
+        assert.equal(hit?.pattern, ".claude/settings.json");
+    });
     const protectedPaths = [
         ".claude/settings.json",
         ".claude/settings.local.json",
