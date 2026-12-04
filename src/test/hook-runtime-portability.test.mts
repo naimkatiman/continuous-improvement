@@ -175,24 +175,32 @@ describe("plugin-managed hook runtime portability", () => {
     }
   });
 
-  it("gives the installed agent one first-reply recommendation per project, preserving its lesson context", () => {
+  it("gives the installed agent standing skill guidance on new chats and the project welcome only once", () => {
     withSessionFixture((fixture) => {
-      const start = (agent: string, source = "startup", root = fixture.projectRoot) => {
-        const input = JSON.stringify({ hook_event_name: "SessionStart", source, cwd: root });
+      const start = (agent: string, source = "startup", root = fixture.projectRoot, background = false) => {
+        const input = JSON.stringify({ hook_event_name: "SessionStart", source, cwd: root, is_background_agent: background });
         return runSession(input, fixture.home, root, {}, BUNDLED_SESSION_HOOK, ["--recommend-first", "--agent", agent]);
       };
       assert.equal(start("goose").stdout, "");
       assert.equal(start("claude", "resume").stdout, "");
+      assert.equal(start("claude", "compact").stdout, "");
+      assert.equal(start("claude", "startup", fixture.projectRoot, true).stdout, "");
       assert.deepEqual(readdirSync(fixture.projectDir), []);
       writeLesson(fixture.projectDir, { id: "first", trigger: "editing", body: "Check the result.", confidence: 0.9 });
       const first = start("claude");
       assert.equal(first.status, 0, first.stderr);
-      assert.match(first.stdout, /recommend/i);
+      assert.match(first.stdout, /first conversation after setup/i);
+      assert.match(first.stdout, /verification-loop/);
       assert.match(first.stdout, /Check the result/);
-      assert.doesNotMatch(start("claude").stdout, /recommend/i);
-      assert.match(start("claude").stdout, /Check the result/);
-      assert.match(JSON.parse(start("cursor").stdout).additional_context, /recommend/i);
-      assert.match(start("claude", "startup", fixture.otherProjectDir).stdout, /recommend/i);
+      const second = start("claude", "new");
+      assert.doesNotMatch(second.stdout, /first conversation after setup/i);
+      assert.match(second.stdout, /handoff/);
+      assert.match(second.stdout, /skip skill tips/i);
+      assert.match(second.stdout, /Check the result/);
+      const cursor = JSON.parse(start("cursor").stdout).additional_context;
+      assert.match(cursor, /first conversation after setup/i);
+      assert.match(cursor, /verification-loop/);
+      assert.match(start("claude", "startup", fixture.otherProjectDir).stdout, /first conversation after setup/i);
     });
   });
 
