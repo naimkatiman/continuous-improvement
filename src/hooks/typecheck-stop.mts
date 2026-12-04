@@ -15,7 +15,11 @@
  *   warn  : one-line stderr notice; never blocks.
  *   block : {"decision":"block","reason":...} to re-prompt the model.
  *
- * Fail-open by construction: any error, missing root, non-TS repo, no changed
+ * A user who sets CI_PROJECT_CHECK in the agent's launch environment chooses
+ * their own command instead. On changed Git projects a nonzero or inconclusive
+ * result continues the turn. A repeated Stop skips that command.
+ *
+ * Legacy typecheck mode: any error, missing root, non-TS repo, no changed
  * TS file, no runnable typecheck, or a run that times out exits 0 (allow). No
  * network. The wiring gives this hook a longer timeout than the 5s hooks
  * because `tsc` is slower; on the internal timeout it fails open.
@@ -25,9 +29,9 @@
  * (skipsStopGate) and the agent sniff; the root comes from the env and git.
  */
 
-import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { isAbsolute, join } from "node:path";
 
 import { readKnob } from "../lib/agent-env.mjs";
 import { GLOBAL_PROJECT_ROOT, resolveProjectRoot } from "../lib/agent-paths.mjs";
@@ -116,16 +120,90 @@ function runTypecheck(root: string): RunResult {
   return { ran: true, rc: result.status, output: `${result.stdout ?? ""}${result.stderr ?? ""}` };
 }
 
-function decideTypecheck(): Decision {
+function projectCheck(root: string | null, command: string, payload: unknown): Promise<Decision> | Decision {
+  const deadline = Date.now() + SPAWN_TIMEOUT_MS;
+  const incomplete = (message: string): Decision => ({ kind: "continue", reason: `Project check incomplete. ${message}` });
+  if (!root) return incomplete("Open the project in its Git working tree to run the check.");
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return incomplete("The Stop event did not supply a valid workspace payload.");
+  }
+  const fields = payload as Record<string, unknown>;
+  const declared = fields.cwd ?? fields.working_dir ?? (Array.isArray(fields.workspace_roots) ? fields.workspace_roots[0] : undefined);
+  // Git environment overrides can make two different working directories
+  // appear to be the same repo. Resolve and check the actual directories.
+  const env = { ...process.env };
+  delete env.GIT_DIR;
+  delete env.GIT_WORK_TREE;
+  delete env.GIT_COMMON_DIR;
+  try {
+    if (declared !== undefined) {
+      if (typeof declared !== "string" || !isAbsolute(declared) || !isAbsolute(root)) {
+        return incomplete("The Stop workspace could not be matched to the launch worktree.");
+      }
+      const top = (cwd: string): string => realpathSync.native(execFileSync("git", ["rev-parse", "--show-toplevel"], {
+        cwd, env, timeout: 2_000, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true,
+      }).trim());
+      if (top(root) !== top(declared)) return incomplete("The Stop workspace and launch worktree differ. Restart the agent in the intended project.");
+    }
+    const status = execFileSync("git", ["status", "--porcelain", "--untracked-files=normal"], {
+      cwd: root, env, timeout: 2_000, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true,
+    });
+    if (!status) return ALLOW;
+  } catch {
+    return incomplete("Git could not report changed files. Check git status in the project.");
+  }
+
+  return new Promise<Decision>((resolve) => {
+    // The complete shell command is supplied by the operator. Never build it
+    // from a hook payload, repository configuration, changed path or output.
+    const child = spawn(command, {
+      cwd: root, shell: true, stdio: "ignore", windowsHide: true, detached: process.platform !== "win32",
+      // The configured check can itself run hooks (for example, this project's
+      // integration tests). Its children must not recursively launch the check.
+      env: { ...env, CI_PROJECT_CHECK: "" },
+    });
+    const timer = setTimeout(() => {
+      if (child.pid !== undefined) {
+        try {
+          if (process.platform === "win32") {
+            const taskkill = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "taskkill.exe");
+            execFileSync(taskkill, ["/pid", String(child.pid), "/T", "/F"], { timeout: 2_000, stdio: "ignore", windowsHide: true });
+          } else {
+            process.kill(-child.pid, "SIGKILL");
+          }
+        } catch {
+          child.kill("SIGKILL");
+        }
+      }
+      child.unref();
+      resolve(incomplete("The 25-second budget expired. Run the configured check in your terminal to see the result."));
+    }, Math.max(1, deadline - Date.now()));
+    child.once("error", () => {
+      clearTimeout(timer);
+      resolve(incomplete("The command could not start. Verify CI_PROJECT_CHECK in your terminal."));
+    });
+    child.once("exit", (code, signal) => {
+      clearTimeout(timer);
+      if (code === 0) resolve(ALLOW);
+      else if (code === null) resolve(incomplete(`The process ended with signal ${signal}. Run the configured check in your terminal.`));
+      else resolve({ kind: "continue", reason: `Project check failed with exit code ${code}. Run the command in CI_PROJECT_CHECK in the project to inspect its output.` });
+    });
+  });
+}
+
+async function decideTypecheck(): Promise<Decision> {
+  const command = process.env.CI_PROJECT_CHECK?.trim();
   const mode: TypecheckMode = resolveTypecheckMode(readKnob("CLAUDE_TYPECHECK_GATE"));
-  if (mode === "off") return ALLOW;
+  if (!command && mode === "off") return ALLOW;
 
   // Another agent's repeat Stop fire, or Grok's session-end fire: no new turn
   // end to check. The payload is read for this guard (and the agent sniff) only.
   const parsed = parsePayload(readStdin());
-  if (skipsStopGate(normalizeEvent(hookAgent(), EVENT, parsed.ok ? parsed.value : undefined))) return ALLOW;
+  const event = normalizeEvent(hookAgent(), EVENT, parsed.ok ? parsed.value : undefined);
+  if (skipsStopGate(event) || (command && event.stopActive)) return ALLOW;
 
   const root = projectRoot();
+  if (command) return projectCheck(root, command, event.payload);
   if (!root || !existsSync(join(root, "tsconfig.json"))) return ALLOW; // not a TS project
 
   if (!hasChangedTsFile(collectChangedFiles(root))) return ALLOW; // nothing TS changed — near-zero cost
@@ -140,13 +218,16 @@ function decideTypecheck(): Decision {
   return ALLOW;
 }
 
-function main(): Decision {
+async function main(): Promise<Decision> {
   try {
-    return decideTypecheck();
+    return await decideTypecheck();
   } catch {
     // fail open — never trap a turn on a hook bug
     return ALLOW;
   }
 }
 
-emit(await settleHook(() => encode(hookAgent(), EVENT, main()), hookAgent));
+emit(await settleHook(async () => {
+  const result = await main();
+  return encode(hookAgent(), EVENT, result);
+}, hookAgent));
