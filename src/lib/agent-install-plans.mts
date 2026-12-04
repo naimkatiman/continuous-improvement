@@ -627,7 +627,7 @@ function isOurMcp(value: unknown): boolean {
 
 /** One of our commands for this agent, from any runtime version. */
 function isOurCommand(agent: string, command: unknown): boolean {
-  return typeof command === "string" && new RegExp(`^node "[^"]*/runtime/[^"/]+/(?:hooks|bin)/[\\w-]+\\.mjs" --agent ${agent}$`).test(command);
+  return typeof command === "string" && new RegExp(`^node "[^"]*/runtime/[^"/]+/(?:(?:hooks|bin)/[\\w-]+\\.mjs"|hooks/session\\.mjs" --recommend-first) --agent ${agent}$`).test(command);
 }
 
 type Drop = (command: unknown) => boolean;
