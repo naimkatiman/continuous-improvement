@@ -21,9 +21,8 @@
  *      `xargs`. A pattern leaves the list only when a rule covers its whole
  *      reach (`format `, the two `Remove-Item` switch-first spellings).
  *
- * What is deliberately NOT here: plain file writes through Bash (`cat > x`,
- * `sed -i`). Gating those would break the operator workflow that uses Bash
- * precisely to write files; that limit is disclosed on the site and README.
+ * Output redirections are file operations. The separate shellOutputPaths
+ * reader routes their destinations through the ordinary file policy.
  *
  * Message-flag carve-out: the VALUE of a commit message, PR body, title, or
  * note is prose, never a command. It is blanked before any rule runs, so
@@ -195,6 +194,17 @@ const STDIN_MESSAGE_RE =
 // message or body flag (`git commit -m "$(cat <<'EOF' … EOF)"`) is prose and is
 // dropped whole, exactly like a quoted message.
 function scannableBodies(code: string, bodies: readonly HereBody[], messages: readonly Span[] = []): HereBody[] {
+  // A standalone cat reading a quoted delimiter emits literal bytes. Limit
+  // this exception to terminal output or a plain text document. Script files,
+  // pipelines, interpreters, expansions and compound commands keep their scan.
+  if (bodies.length === 1 && !bodies[0]!.hereString) {
+    const at = bodies[0]!.at;
+    const quoted = /^<<-?[ \t]*(?:'[\w.-]+'|"[\w.-]+"|\\[\w.-]+)/.exec(code.slice(at));
+    if (quoted) {
+      const header = (code.slice(0, at) + " " + code.slice(at + quoted[0].length)).trim();
+      if (/^cat(?:[ \t]*>>?[ \t]*(?:[\w./-]+\.(?:md|txt|rst)|'[\w ./-]+\.(?:md|txt|rst)'|"[\w ./-]+\.(?:md|txt|rst)"))?$/.test(header)) return [];
+    }
+  }
   const messageSpans = [
     ...[...code.matchAll(MESSAGE_FLAG_RE)].map((m) => [m.index ?? 0, (m.index ?? 0) + m[0].length]),
     ...messages,
@@ -920,6 +930,87 @@ function blankSpans(text: string, spans: readonly Span[]): string {
 }
 
 const ALLOWED: DestructiveVerdict = { destructive: false, rule: null };
+
+// In [[ ... ]] and (( ... )), > compares values; in arithmetic it can also
+// shift bits. A nested command may have real redirects, so send those
+// expressions back as unknown. A quote inside the expression is local to it.
+function bashExpressionEnd(code: string, open: number, arithmetic: boolean, forLoop: boolean): number | null {
+  let quote = "";
+  let parens = 0;
+  for (let i = open + 2; i < code.length; i++) {
+    const ch = code[i]!;
+    if (ch === "\\" && quote !== "'") { i++; continue; }
+    if (quote !== "'" && (ch === "`" || code.startsWith("$(", i))) return null;
+    if (quote) { if (ch === quote) quote = ""; continue; }
+    if (ch === "'" || ch === '"') { quote = ch; continue; }
+    if ((ch === ">" || ch === "<") && code[i + 1] === "(") return null;
+    if (ch === ";" && !forLoop) return null;
+    if (arithmetic) {
+      if (ch === "(") parens++;
+      if (ch === ")") {
+        if (parens === 0) return code[i + 1] === ")" ? i + 1 : null;
+        parens--;
+      }
+    } else if (code.startsWith("]]", i) && /\s/.test(code[i - 1]!) && /[\s;|&()]/.test(code[i + 2] ?? " ")) {
+      return i + 1;
+    }
+  }
+  return null;
+}
+
+/** Literal output paths. Null means a shell expansion determines at least one destination. */
+export function shellOutputPaths(command: string, powershell: boolean): string[] | null {
+  if (!command.includes(">")) return [];
+  const code = maskEscapedQuotes(extractHereBodies(command).code, powershell);
+  const escape = powershell ? "`" : "\\";
+  let quote = "";
+  const paths: string[] = [];
+  let commandStart = 0;
+  const destination = /[ \t]*('([^'\n]*)'|"([^"\n]*)"|(&[0-9-]+|[^\s|;&<>()'"]+))(?=[\s|;&<>()]|$)/y;
+  for (let i = 0; i < code.length; i++) {
+    const ch = code[i]!;
+    if (ch === escape && quote !== "'") { i++; continue; }
+    if (quote) { if (ch === quote) quote = ""; continue; }
+    if (ch === "'" || ch === '"') { quote = ch; continue; }
+    if (!powershell && ((code.startsWith("[[", i) && /\s/.test(code[i + 2] ?? "")) || code.startsWith("((", i))) {
+      // A shell word used as an ordinary argument can recur many times on a
+      // single long line. Bound the command-prefix scan in that case.
+      const head = i - commandStart <= 256 ? code.slice(commandStart, i).trim() : null;
+      const arithmetic = ch === "(";
+      const forLoop = arithmetic && head !== null && /(?:^|\s)for$/.test(head);
+      // Reserved words only start a conditional in command position. For
+      // example, [[ passed as an argument to printf is ordinary text.
+      if ((arithmetic && code[i - 1] === "$") ||
+          (head !== null && /^(?:(?:if|elif|while|until|then|else|do|for|!|time|\{)(?:\s+|$))*$/.test(head))) {
+        const end = bashExpressionEnd(code, i, arithmetic, forLoop);
+        if (end === null) return null;
+        i = end;
+        continue;
+      }
+    }
+    if (/[;|&()\n]/.test(ch)) commandStart = i + 1;
+    if (ch !== ">") continue;
+    if (code[i + 1] === ">" || (!powershell && code[i + 1] === "|")) i++;
+    destination.lastIndex = i + 1;
+    const match = destination.exec(code);
+    if (!match) return null;
+    i = destination.lastIndex - 1;
+    const path = match[2] ?? match[3] ?? match[4]!;
+    if (match[4] && /^&(?:\d+|-)$/.test(path)) continue;
+    if (path === "/dev/null" || (!powershell && (path === "/dev/stdout" || path === "/dev/stderr")) ||
+        (powershell && match[4]?.toLowerCase() === "$null")) continue;
+    if (!path || path.includes(ESCAPE_MASK) || /[$`"]/.test(path)) return null;
+    if (match[4] && /[~*?\[{}]/.test(path)) return null;
+    // A POSIX backslash outside single quotes can escape part of a filename.
+    if (!powershell && match[2] === undefined && path.includes("\\")) return null;
+    paths.push(path);
+  }
+  // A relative path after a shell directory change cannot be resolved from the
+  // hook cwd. Ask for an absolute target instead of checking a different file.
+  if (paths.some((path) => !/^(?:[A-Za-z]:[\\/]|[\\/])/.test(path)) &&
+      allSimpleCommands(code, powershell).some(({ text }) => changedDirectory(commandWords(text).map((word) => word.text)) !== null)) return null;
+  return paths;
+}
 
 // A wrapper can wrap a wrapper (`bash -c "pwsh -c '…'"`); past this depth the
 // text is no longer something a person or an agent writes.
