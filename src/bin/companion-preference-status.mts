@@ -226,14 +226,14 @@ function formatHuman(report: JsonReport): string {
   return lines.join("\n") + "\n";
 }
 
-function main(): void {
-  const args = parseArgs(argv.slice(2));
+export function runCompanionPreference(argv: string[]): void {
+  const args = parseArgs(argv);
   const filePath = args.path ?? defaultJsonlPath();
   if (!existsSync(filePath)) {
     stdout.write(
       `Companion-preference telemetry: no telemetry recorded yet at ${filePath}\n`,
     );
-    exit(0);
+    return;
   }
   const raw = readFileSync(filePath, "utf8");
   const { rows, parseErrors } = parseJsonl(raw);
@@ -257,12 +257,11 @@ function main(): void {
   } else {
     stdout.write(formatHuman(report));
   }
-  exit(0);
 }
 
 const invokedDirectly = argv[1]?.endsWith("companion-preference-status.mjs");
 if (invokedDirectly) {
-  main();
+  runCompanionPreference(argv.slice(2));
 }
 
 export {
