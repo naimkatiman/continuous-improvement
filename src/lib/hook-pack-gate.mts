@@ -77,7 +77,7 @@ export function isProtectedBranch(branch: string): boolean {
  * branch of that repository, and the branch checked out there when it does not.
  */
 export type BranchLookup = (dirs: readonly string[], switchedTo?: string) => string | null;
-export type StagedLookup = (dirs: readonly string[]) => number;
+export type StagedLookup = (dirs: readonly string[], allTracked: boolean) => number;
 
 const unquote = (word: string): string => /^(["'])(.*)\1$/s.exec(word)?.[2] ?? word;
 
@@ -234,9 +234,31 @@ export function evaluatePush(
   return { gated: false, branch: seen };
 }
 
-// `--amend` adds no files, so a command with an amending commit is exempt. The
-// flag is read from a commit's own arguments: a message that mentions `--amend`
-// does not switch the gate off. The staged count is a value, or a lookup the
+// gitInvocations blanks standalone message and file values. In a short flag
+// group, -m/-F and other value-taking flags consume the rest of the word.
+function commitMode(args: readonly string[]): "staged" | "all" | "amend" {
+  let all = false;
+  for (let i = 0; i < args.length; i++) {
+    const word = unquote(args[i]!);
+    if (word === "--") break;
+    if (word === "--amend") return "amend";
+    if (word === "--all" || word === "--no-all") all = word === "--all";
+    if (/^--(?:author|date|fixup|squash|reedit-message|cleanup|trailer|template|pathspec-from-file)$/.test(word)) i++;
+    if (!/^-[^-]/.test(word)) continue;
+    for (let j = 1; j < word.length; j++) {
+      const flag = word[j]!;
+      if (flag === "a") all = true;
+      if ("mFCct".includes(flag)) {
+        if (j === word.length - 1 && word !== "-m" && word !== "-F") i++;
+        break;
+      }
+      if (flag === "S" || flag === "u") break; // optional attached value
+    }
+  }
+  return all ? "all" : "staged";
+}
+
+// Amends retain their existing exemption. The count is a value, or a lookup the
 // hook runs in the directory of the commit (`git -C ../wt commit`, `cd ../wt
 // && git commit`). A commit in a directory that cannot be read is not counted.
 export function evaluateCommitSize(
@@ -245,13 +267,15 @@ export function evaluateCommitSize(
   tool?: string,
 ): { gated: boolean } {
   const commits = gitCommands(command, tool).filter((git) => git.sub === "commit");
-  if (commits.some((git) => git.args.includes("--amend"))) return { gated: false };
-  if (typeof stagedCount !== "function") return { gated: stagedCount > COMMIT_FILE_LIMIT };
-  const staged = remember(stagedCount);
+  const count = typeof stagedCount === "number"
+    ? () => stagedCount
+    : remember((dirs, mode) => stagedCount(dirs, mode === "all"));
   return {
     gated: commits.some((git) => {
+      const mode = commitMode(git.args);
+      if (mode === "amend") return false;
       const dirs = directoriesOf(git);
-      return dirs !== null && staged(dirs) > COMMIT_FILE_LIMIT;
+      return dirs !== null && count(dirs, mode) > COMMIT_FILE_LIMIT;
     }),
   };
 }

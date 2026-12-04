@@ -109,9 +109,15 @@ function gitCurrentBranch(dirs: readonly string[], tool: string, switchedTo?: st
   return gitIn(dirs, tool, ["rev-parse", "--abbrev-ref", "HEAD"])?.trim() || null;
 }
 
-function gitStagedCount(dirs: readonly string[], tool: string): number {
-  const out = gitIn(dirs, tool, ["diff", "--cached", "--name-only"]);
-  return out === null ? 0 : out.split(/\r?\n/).filter(Boolean).length;
+function gitCommitCount(dirs: readonly string[], tool: string, allTracked: boolean): number {
+  const diff = ["diff", "--name-only", "-z"];
+  let out = gitIn(dirs, tool, [...diff, allTracked ? "HEAD" : "--cached", "--"]);
+  if (allTracked && out === null) {
+    // An initial commit has no HEAD. The empty tree works for both Git object formats.
+    const emptyTree = gitIn(dirs, tool, ["hash-object", "-t", "tree", "--stdin"])?.trim();
+    if (emptyTree) out = gitIn(dirs, tool, [...diff, emptyTree, "--"]);
+  }
+  return out === null ? 0 : out.split("\0").filter(Boolean).length;
 }
 
 const ALLOW: HookPackDecision = { action: "allow", reason: "" };
@@ -129,7 +135,10 @@ function compute(): HookPackDecision {
   if (mode === "off") return ALLOW;
 
   const parsed = parsePayload(readStdin());
-  if (!parsed.ok) return ALLOW;
+  if (!parsed.ok || parsed.value === null || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
+    if (process.env.CI_HOOK_FAILURE === "block") throw new Error("Invalid pre-tool event");
+    if (!parsed.ok) return ALLOW;
+  }
   const event = normalizeEvent(hookAgent(), EVENT, parsed.value);
   if (event.kind !== "shell" || event.shellFlavor === null) return ALLOW;
   // A Claude shell call whose command is not a string is read as the empty
@@ -155,7 +164,7 @@ function gateCommand(mode: ReturnType<typeof parseMode>, command: string, tool: 
     );
   }
   if (kind === "commit") {
-    const res = evaluateCommitSize(command, (dirs) => gitStagedCount(dirs, tool), tool);
+    const res = evaluateCommitSize(command, (dirs, allTracked) => gitCommitCount(dirs, tool, allTracked), tool);
     return decide(
       mode,
       res.gated,

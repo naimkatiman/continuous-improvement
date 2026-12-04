@@ -835,6 +835,27 @@ describe("hooks/hook-pack.mjs commit-size gate (temp repo)", () => {
     }
   });
 
+  it("counts the resulting tracked content for all-files commits", () => {
+    const dir = makeRepoWithStaged(16);
+    const git = (...args: string[]): void => {
+      execFileSync("git", args, { cwd: dir, stdio: "ignore" });
+    };
+    const check = (args: string): string => runHook("Bash", { command: `git commit ${args}` }, "block", dir).decision;
+    try {
+      git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.org", "-c", "commit.gpgsign=false", "commit", "--no-verify", "-qm", "baseline");
+      for (let i = 0; i < 16; i++) writeFileSync(join(dir, `f${i}.txt`), "edited\n");
+      git("add", "f0.txt");
+      writeFileSync(join(dir, "untracked.txt"), "new\n");
+      assert.equal(check("-m update"), "allow");
+      for (const flags of ["-a -m update", "-am update", "--all -m update"]) assert.equal(check(flags), "block", flags);
+      assert.equal(check("-ma"), "allow", "a is an attached message");
+      writeFileSync(join(dir, "f0.txt"), "0\n");
+      assert.equal(check("-am update"), "allow", "the staged change is undone by the working copy");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("blocks a PowerShell-tool commit staging more than 15 files in block mode", () => {
     const dir = makeRepoWithStaged(16);
     try {
