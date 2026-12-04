@@ -197,6 +197,8 @@ async function writePluginBundle() {
         // Imported by both bin/mcp-server.mjs and hooks/session.mjs.
         copyFileTo(join(REPO_ROOT, "lib", "instinct-yaml.mjs"), join(PLUGIN_BUNDLE_DIR, "lib", "instinct-yaml.mjs")),
         // The lesson block, imported by hooks/session.mjs.
+        copyFileTo(join(REPO_ROOT, "lib", "first-recommendation.mjs"), join(PLUGIN_BUNDLE_DIR, "lib", "first-recommendation.mjs")),
+        copyFileTo(join(REPO_ROOT, "lib", "starter-check.mjs"), join(PLUGIN_BUNDLE_DIR, "lib", "starter-check.mjs")),
         copyFileTo(join(REPO_ROOT, "lib", "lesson-render.mjs"), join(PLUGIN_BUNDLE_DIR, "lib", "lesson-render.mjs")),
         copyFileTo(join(REPO_ROOT, "lib", "observe-event.mjs"), join(PLUGIN_BUNDLE_DIR, "lib", "observe-event.mjs")),
         // Imported by both observe-event.mjs and recall-index.mjs.

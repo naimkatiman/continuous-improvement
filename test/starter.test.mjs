@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -30,26 +31,64 @@ it("starts each supported agent from the package CLI, repeats cleanly, and remov
         const args = ["--target", id];
         const installed = start(args);
         assert.equal(installed.status, 0, installed.text);
+        assert.match(installed.text, /Recommended first step: .*small example/);
         const path = join(project, file);
         const rules = readFileSync(path, "utf8");
         assert.match(rules, /check/i);
+        assert.match(rules, /recommend one.*improvement/i);
+        assert.match(rules, /specific task/i);
         if (id === "cursor")
             assert.match(rules, /^---\nalwaysApply: true\n---/);
-        assert.equal(start(args).status, 0);
+        const repeated = start(args);
+        assert.equal(repeated.status, 0);
+        assert.doesNotMatch(repeated.text, /Recommended first step/);
         assert.equal(readFileSync(path, "utf8"), rules);
-        assert.equal(start([...args, "--undo"]).status, 0);
+        const undone = start([...args, "--undo"]);
+        assert.equal(undone.status, 0);
+        assert.doesNotMatch(undone.text, /Recommended first step/);
         assert.equal(existsSync(path), false);
         assert.equal(start([...args, "--undo"]).status, 0);
     }
     assert.deepEqual(readdirSync(home), []);
 });
+it("recommends one detected check or a README walkthrough without running project commands", () => {
+    const args = ["--target", "codex"];
+    writeFileSync(join(project, "README.md"), "Local instructions\n");
+    const docs = start(args);
+    assert.equal(docs.status, 0, docs.text);
+    assert.match(docs.text, /Recommended first step: .*README\.md/);
+    assert.equal(start([...args, "--undo"]).status, 0);
+    writeFileSync(join(project, "package.json"), JSON.stringify({ scripts: { test: `node -e "require('fs').writeFileSync('check-ran', 'yes')"` } }));
+    const withCheck = start(args);
+    assert.equal(withCheck.status, 0, withCheck.text);
+    assert.match(withCheck.text, /Recommended first step: .*npm test/);
+    assert.equal(withCheck.text.split("Recommended first step:").length, 2);
+    assert.ok(!existsSync(join(project, "check-ran")));
+    assert.doesNotMatch(start(["--help"]).text, /Recommended first step/);
+    assert.doesNotMatch(start(["--target", "unknown"]).text, /Recommended first step/);
+});
 it("detects an existing agent, refreshes its check and preserves surrounding bytes on undo", () => {
     const path = join(project, "CLAUDE.md");
     const original = "\uFEFFLocal guidance  \r\n\r\n";
-    writeFileSync(path, original);
-    assert.equal(start().status, 0);
+    // The pre-recommendation starter as written to a project without a known check.
+    const previous = [
+        "Answer simple questions directly. For work that changes this project, use the user's desired outcome to guide the change.",
+        "Inspect what exists, then make the smallest change that delivers that outcome. Ask only when a missing decision affects the result.",
+        "Run the smallest existing check that demonstrates the result, or try the changed behavior directly.",
+        "If your change causes a check to fail, fix the cause and retry once. Finish with a sentence saying what you checked and what happened, including any remaining failure.",
+        "",
+    ].join("\n");
+    const hash = createHash("sha256").update(previous).digest("hex");
+    writeFileSync(path, original + "\r\n\r\n<!-- continuous-improvement:starter added " + hash + " -->\r\n" +
+        previous.replace(/\n/g, "\r\n") + "<!-- continuous-improvement:starter-end -->\r\n");
+    const upgrade = start();
+    assert.equal(upgrade.status, 0, upgrade.text);
+    assert.match(upgrade.text, /Recommended first step/);
+    assert.match(readFileSync(path, "utf8"), /recommend one attainable improvement/);
     writeFileSync(join(project, "package.json"), JSON.stringify({ scripts: { test: "node --test" } }));
-    assert.equal(start().status, 0);
+    const refreshed = start();
+    assert.equal(refreshed.status, 0, refreshed.text);
+    assert.doesNotMatch(refreshed.text, /Recommended first step/);
     const rules = readFileSync(path, "utf8");
     assert.ok(rules.startsWith(original));
     assert.match(rules, /npm test/);
