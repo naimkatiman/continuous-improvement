@@ -641,7 +641,7 @@
     plusLabel = hudEl("plus", "+1 row", "gate", [LOG[0], 1.6, 0], { until: true });
     partLabel = hudEl("part", "", "native", [0, 3.7, 0], { part: true });
     offLabel = hudEl("offl", "<b>Enabled</b> refused before it runs", "off", [0, 3.75, 0]);
-    laneLabel = hudEl("lane", "<code>src/price.ts</code><span>written by echo, around the gate</span>", "limits", [BYPASS_END[0] + 0.55, 0.5, BYPASS_END[1]]);
+    laneLabel = hudEl("lane", "<code>Host boundary</code><span>work outside the agent’s tool calls</span>", "limits", [BYPASS_END[0] + 0.55, 0.5, BYPASS_END[1]]);
   }
   var hookCard = d.getElementById("hook-card"), scrim = d.getElementById("scrim");
   var leader = null;
@@ -943,7 +943,7 @@
   }
   function sceneFar(t, dt) {
     var i;
-    // limits lane: a write by shell redirection slides past the gate on its own lane
+    // The alternate lane represents work outside the host’s tool-call hooks.
     var wl = weights.limits || 0;
     if (wl > 0.02) {
       var a = clamp(wl * 1.4 - 0.2, 0, 1);

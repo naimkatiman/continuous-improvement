@@ -218,6 +218,7 @@ h3 { font: 600 17px/1.3 var(--sans); margin: 0 0 8px; letter-spacing: -0.005em; 
 .copy-btn { font: 600 13px var(--sans); color: var(--bg); background: var(--text); border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; transition: transform 0.15s var(--ease); }
 .copy-btn:active { transform: scale(0.97); }
 .no-js .copy-btn { display: none; }
+#first-prompt, #setup { scroll-margin-top: 85px; }
 /* The install switch. Two radios swap the commands in CSS, so it works without scripting; the script
    adds the agent list, keeps the copy button on the command shown, and mirrors the choice in data-for. */
 .seg { position: relative; display: inline-flex; padding: 3px; border: 1px solid var(--line-2); border-radius: 999px; background: rgba(255, 255, 255, 0.03); }
@@ -504,7 +505,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
   .gl .wide-sec { padding-top: 96px; }
   .gl .sec.follow { padding-top: 40px; scroll-margin-top: 44px; }
   .gl .sec.follow > .copy::before { background: rgba(15, 13, 12, 0.9); }
-  .stage-covered .hud.plus, .stage-covered .hud.pillar { display: none; }
+  .stage-covered .hud.plus, .stage-covered .hud.pillar, .stage-covered .hud.offl, .stage-covered .hud.lane { display: none; }
   .power code { white-space: normal; overflow-wrap: anywhere; }
   .step-code { white-space: pre-wrap; }
   .gl .sec > .copy { position: relative; padding-top: 40px; margin-top: -40px; }
@@ -563,13 +564,15 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
         <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2.5" y="2.5" width="27" height="27" rx="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 24 L24 8" stroke="var(--signal)" stroke-width="4" stroke-linecap="round"/><rect x="13" y="13" width="6" height="6" rx="1.5" fill="currentColor"/></svg>
         <span class="name">continuous-improvement</span>
       </a>
-      <a class="ver-link" href="https://github.com/naimkatiman/continuous-improvement/blob/main/CHANGELOG.md"><span class="vh">Changelog, current version </span><span class="ver vh">v3.29.0</span></a>
+      <a class="ver-link" href="https://github.com/naimkatiman/continuous-improvement/blob/main/CHANGELOG.md"><span class="vh">Changelog, current version </span><span class="ver vh">v3.30.0</span></a>
     </div>
     <div class="bar-end">
+    <noscript><a href="#setup">Setup</a></noscript>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
     <a class="gh-icon" href="https://github.com/naimkatiman/continuous-improvement" aria-label="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
     </div>
     <nav class="nav" id="nav" aria-label="Sections">
+      <a href="#setup">Setup</a>
       <a href="#loop">Loop</a>
       <a href="#ambition">Ambition</a>
       <a href="#discipline">Discipline</a>
@@ -588,32 +591,45 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
 
   <section class="sec hero" id="top" data-cam="hero" data-cam-top data-cam-hold aria-labelledby="h-top">
     <div class="copy">
-      <span class="kicker"><i aria-hidden="true"></i><b>16 coding agents</b> REV 3.29.0</span>
+      <span class="kicker"><i aria-hidden="true"></i><b>16 coding agents</b> REV 3.30.0</span>
       <h1 id="h-top"><span class="nb">Aim high.</span> <span class="nb">Stay in control.</span></h1>
-      <p class="lead">Two pillars and one working loop for the coding agent you already use. Research, plan, implement, review, contemplate, relearn and learn, iterate.</p>
+      <p class="lead">Tell your coding agent what you want someone to be able to do. Agree on a way to check it, then try the smallest change that moves you toward that goal.</p>
       <ul class="tiles pillars">
         <li><b>Ambition. You have big goals.</b>The <code>be-ambitious</code> skill tells the agent to work on the goal behind the task, with a target and a check set before it starts. It is guidance the agent reads. No hook checks that it was followed. <a href="#ambition">What it tells the agent</a></li>
         <li><b>Discipline. You control the AI.</b>With the hooks installed, <code>hooks/<wbr>gateguard.mjs</code> refuses destructive commands and blind edits (an edit of an existing file the session has not read) before they run. <code>bin/<wbr>observe.mjs</code> logs each tool call that runs, on your machine. Stricter gates are switches you set. <a href="#discipline">What you control</a></li>
       </ul>
 
+      <h2 id="setup">Try it with your agent</h2>
+      <details id="no-install">
+        <summary>Start with one task, without installing anything</summary>
+        <p>Paste this into your usual chat. Replace the first sentence with a result you care about.</p>
+        <blockquote id="first-prompt">Help a new contributor run this project. Ask me what success looks like if it is unclear. Show me how we can check it. Try the current instructions, make one improvement, then repeat the check. Tell me what you observed. If it failed, use that result to choose the next attempt.</blockquote>
+        <button class="copy-btn" type="button" data-target="first-prompt" data-copy="Help a new contributor run this project. Ask me what success looks like if it is unclear. Show me how we can check it. Try the current instructions, make one improvement, then repeat the check. Tell me what you observed. If it failed, use that result to choose the next attempt.">Copy task</button>
+        <p>This uses the agent you already have. Install the hooks below when you want automatic checks on tool calls.</p>
+      </details>
+      <h3>Install automatic checks</h3>
+      <p>Open a terminal in your project folder and run <code>node --version</code>. You need version 18 or newer. If the command is missing or older, <a href="https://nodejs.org/en/download">install Node.js LTS</a> and reopen the terminal.</p>
       <div class="install" id="install">
         <div class="install-head">
           <span class="seg" role="radiogroup" aria-label="Install with">
-            <input class="vh" type="radio" name="install-for" id="for-other" value="other" checked><label for="for-other">npx</label>
-            <input class="vh" type="radio" name="install-for" id="for-claude" value="claude"><label for="for-claude">Claude Code plugin</label>
+            <input class="vh" type="radio" name="install-for" id="for-other" value="other" checked><label for="for-other">Other agents</label>
+            <input class="vh" type="radio" name="install-for" id="for-claude" value="claude"><label for="for-claude">Claude Code</label>
           </span>
-          <button class="copy-btn" type="button" data-target="cmds-other" data-copy="npx continuous-improvement install --target &lt;agent&gt; --hooks">Copy</button>
+          <button class="copy-btn" type="button" data-target="cmds-other" data-copy="npx continuous-improvement install --target codex --hooks">Copy</button>
         </div>
         <div class="for-other">
-          <pre class="cmds sh" id="cmds-other"><span>npx <span class="nb">continuous-improvement</span> install <span class="nb">--target &lt;agent&gt;</span> <span class="nb">--hooks</span></span></pre>
-          <p class="pick" id="pick" hidden><label for="for-agent">Your agent</label> <select id="for-agent"><option value="">Pick one</option></select></p>
-          <p class="note">Run it in your project's git repository. It installs the hooks for that agent, and writes or prints the MCP server step. <code class="nb">&lt;agent&gt;</code> is the agent's id: every id is in the <a href="#agents">agent table</a>. Add <code class="nb">--dry-run</code> to list every write first.</p>
+          <p class="pick" id="pick" hidden><label for="for-agent">Your coding agent</label> <select id="for-agent"></select></p>
+          <noscript><p class="note">The command below installs for Codex CLI. Find other commands in the <a href="#agents">agent table</a>.</p></noscript>
+          <pre class="cmds sh" id="cmds-other"><span>npx <span class="nb">continuous-improvement</span> install <span class="nb">--target codex</span> <span class="nb">--hooks</span></span></pre>
+          <p class="note">Run this in your project’s terminal. Follow the steps it prints, then start a new agent session. <span id="trust-step">For Codex CLI, trust the project and each hook in <code>/hooks</code>.</span> <a href="#agents">All install commands</a>.</p>
+          <p class="note"><b>Check the installation.</b> Ask the agent to run <code>git rev-parse @{u}</code> exactly as written. A working guard gives a reason starting with <code>Unquoted git ref @{u}</code>. A Git or shell message means the guard still needs checking.</p>
         </div>
         <div class="for-claude">
           <pre class="cmds" id="cmds"><span>/plugin marketplace add naimkatiman/<wbr><span class="nb">continuous-improvement</span></span><span>/plugin install <span class="nb">continuous-improvement</span><wbr>@<span class="nb">continuous-improvement</span></span></pre>
-          <p class="note">Claude Code installs it as a plugin. Run both inside Claude Code, then restart it once.</p>
+          <p class="note">Enter the two commands one at a time inside Claude Code. Restart it, then enter <code>/verify-install</code>. Look for the final “wired” result.</p>
         </div>
       </div>
+      <p><b>First task</b> · <a href="#first-prompt">Try the contributor example</a> in your new session.</p>
     </div>
     <svg class="still-loop" viewBox="0 0 520 400" aria-hidden="true">
       <ellipse class="ring" cx="260" cy="300" rx="250" ry="92"/>
@@ -649,12 +665,12 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
         <li data-loop="Plan" data-mark="off">
           <div>
             <p class="step-top"><b>Plan</b><span class="mark"><i class="m off" aria-hidden="true"></i>Off until you switch it on</span></p>
-            <p class="step-sub">Law 2, Plan Is Sacred · <code>hooks/goal-drift-stop.mjs</code>: Claude Code only</p>
+            <p class="step-sub">Law 2, Plan Is Sacred · <code>hooks/goal-drift-stop.mjs</code>: final reply</p>
             <details class="hc-more">
               <summary>What it is given, and what backs it</summary>
               <dl class="facts">
                 <div><dt>The agent is given</dt><dd>The rule: state what you will build, what you will not, how you will verify, and the fallback. <code>be-ambitious</code> tells the agent to set the goal and a target first. <code>ci_plan_init</code> writes <code>task_plan.md</code>, and <code>ci_goal_check</code> scores recent calls against its <code>## Goal</code>.</dd></div>
-                <div><dt>A hook</dt><dd><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/hooks/goal-drift-stop.mjs"><code>hooks/goal-drift-stop.mjs</code></a> with <code>CI_GOAL_DRIFT_GATE=block</code> sends a drifted wrap-up back. Shown to work on Claude Code only: it reads the reply from a Claude Code transcript. No hook requires a plan before the first edit.</dd></div>
+                <div><dt>A hook</dt><dd><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/hooks/goal-drift-stop.mjs"><code>hooks/goal-drift-stop.mjs</code></a> with <code>CI_GOAL_DRIFT_GATE=block</code> sends a drifted wrap-up back. Claude Code has a recorded host run. Tests replay final replies from Codex, Devin, Gemini, Goose, Grok and Qwen. No hook requires a plan before the first edit.</dd></div>
                 <div><dt>Default</dt><dd>Warns only: a debug-log line, and the turn ends</dd></div>
                 <div><dt>Switch</dt><dd><code>CI_GOAL_DRIFT_GATE=block</code></dd></div>
               </dl>
@@ -669,7 +685,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
               <summary>What it is given, and what backs it</summary>
               <dl class="facts">
                 <div><dt>The agent is given</dt><dd>The rule: finish and verify one task before the next. Skills <code>tdd-workflow</code>, <code>ship</code>.</dd></div>
-                <div><dt>A hook</dt><dd><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/hooks/gateguard.mjs"><code>hooks/gateguard.mjs</code></a> denies destructive commands on every matching call, with no switch. With <code>CI_HOOKPACK_GATE=block</code>, <a href="https://github.com/naimkatiman/continuous-improvement/blob/main/hooks/hook-pack.mjs"><code>hooks/hook-pack.mjs</code></a> denies a push to <code>main</code>, <code>master</code> or <code>release/*</code> and a commit staging more than 15 files. No hook checks "one thing at a time" itself.</dd></div>
+                <div><dt>A hook</dt><dd><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/hooks/gateguard.mjs"><code>hooks/gateguard.mjs</code></a> denies destructive commands on every matching call, with no switch. With <code>CI_HOOKPACK_GATE=block</code>, <a href="https://github.com/naimkatiman/continuous-improvement/blob/main/hooks/hook-pack.mjs"><code>hooks/hook-pack.mjs</code></a> denies a push to <code>main</code>, <code>master</code> or <code>release/*</code> and a commit over 15 files, including tracked changes that an all-files commit would stage. No hook checks "one thing at a time" itself.</dd></div>
                 <div><dt>Default</dt><dd>On after install</dd></div>
                 <div><dt>Switch</dt><dd>None</dd></div>
               </dl>
@@ -679,12 +695,12 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
         <li data-loop="Review" data-mark="off">
           <div>
             <p class="step-top"><b>Review</b><span class="mark"><i class="m off" aria-hidden="true"></i>Off until you switch it on</span></p>
-            <p class="step-sub">Law 4, Verify Before Reporting · <code>hooks/typecheck-stop.mjs</code>: TypeScript only</p>
+            <p class="step-sub">Law 4, Verify Before Reporting · <code>hooks/typecheck-stop.mjs</code>: project check</p>
             <details class="hc-more">
               <summary>What it is given, and what backs it</summary>
               <dl class="facts">
                 <div><dt>The agent is given</dt><dd>The rule: done means the code ran and the result was checked. Skills <code>verification-loop</code>, <code>simplicity-review</code>, <code>audit</code>.</dd></div>
-                <div><dt>A hook</dt><dd><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/hooks/typecheck-stop.mjs"><code>hooks/typecheck-stop.mjs</code></a> with <code>CI_TYPECHECK_GATE=block</code> holds the turn open on a failing typecheck. TypeScript only, on the 12 agents with a Stop gate (a hook that runs when the agent ends its turn and can send it back). No hook runs tests, lint or a build. After the run, the <a href="https://github.com/naimkatiman/continuous-improvement#unattended-runs-and-ci">transcript linter</a> flags a code change with no test or build command.</dd></div>
+                <div><dt>A hook</dt><dd><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/hooks/typecheck-stop.mjs"><code>hooks/typecheck-stop.mjs</code></a> runs a trusted project command set in <code>CI_PROJECT_CHECK</code> on the 12 agents with a Stop gate (a hook that runs when the agent ends its turn and can send it back). Use a short test, lint or build command. A failed or timed-out check holds the turn open. The existing <code>CI_TYPECHECK_GATE=block</code> checks TypeScript changes when no project command is set. After the run, the <a href="https://github.com/naimkatiman/continuous-improvement#unattended-runs-and-ci">transcript linter</a> flags a code change with no test or build command.</dd></div>
                 <div><dt>Default</dt><dd>Off</dd></div>
                 <div><dt>Switch</dt><dd><code>CI_TYPECHECK_GATE=block</code></dd></div>
               </dl>
@@ -698,8 +714,8 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
             <details class="hc-more">
               <summary>What it is given, and what backs it</summary>
               <dl class="facts">
-                <div><dt>The agent is given</dt><dd>The reflection block: what worked, what failed, what to do differently, the rule to add, the next three moves. The <code>ci_reflect</code> MCP tool returns the template and stores nothing.</dd></div>
-                <div><dt>A hook</dt><dd>A written rule.</dd></div>
+                <div><dt>The agent is given</dt><dd>The reflection block: what worked, what failed, what to do differently, the rule to add, the next three moves. The <code>ci_reflect</code> MCP tool can record a measured attempt and show its latest result.</dd></div>
+                <div><dt>A hook</dt><dd>A written rule. When called with an outcome, the reflection tool stores the reported evidence and requires a next attempt for a retry.</dd></div>
                 <div><dt>Default</dt><dd>No hook</dd></div>
                 <div><dt>Switch</dt><dd>None</dd></div>
               </dl>
@@ -729,7 +745,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
               <summary>What it is given, and what backs it</summary>
               <dl class="facts">
                 <div><dt>The agent is given</dt><dd>The rule: one change, verify, next change. The three next moves from step 5 start the next pass.</dd></div>
-                <div><dt>A hook</dt><dd>Nothing in the session. After a run, the <a href="https://github.com/naimkatiman/continuous-improvement#unattended-runs-and-ci">transcript linter</a> flags more than 8 files edited.</dd></div>
+                <div><dt>A hook</dt><dd>A saved retry identifies the next attempt. After a run, the <a href="https://github.com/naimkatiman/continuous-improvement#unattended-runs-and-ci">transcript linter</a> flags more than 8 files edited.</dd></div>
                 <div><dt>Default</dt><dd>No hook</dd></div>
                 <div><dt>Switch</dt><dd>None</dd></div>
               </dl>
@@ -790,7 +806,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
         <div class="chips" role="group" aria-labelledby="try-label">
           <button class="chip" type="button" aria-pressed="false" data-call="rm -rf build/ dist/" data-verdict="deny" data-rule="rm-recursive-force"><span>rm -rf build/ dist/</span><em>refused</em></button>
           <button class="chip" type="button" aria-pressed="false" data-call="rm -f notes.txt" data-verdict="allow"><span>rm -f notes.txt</span><em>runs</em></button>
-          <button class="chip" type="button" aria-pressed="false" data-call="echo &quot;export const TAX = 0.2;&quot; &gt; src/price.ts" data-verdict="allow" data-note="Gets it wrong: a write by shell redirection is not gated."><span>echo … &gt; src/price.ts</span><em>slips past</em></button>
+          <button class="chip" type="button" aria-pressed="false" data-call="git rev-parse @{u}" data-verdict="deny" data-rule="Unquoted git ref @{u}"><span>git rev-parse @{u}</span><em>refused</em></button>
           <span class="more" id="more-calls" hidden>
           <button class="chip" type="button" aria-pressed="false" data-call="git push -f origin feature/x" data-verdict="deny" data-rule="git-push-force"><span>git push -f</span></button>
           <button class="chip" type="button" aria-pressed="false" data-call="git reset --hard HEAD~1" data-verdict="deny" data-rule="git-reset-hard"><span>git reset --hard</span></button>
@@ -835,31 +851,31 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
 <pre class="tape"><span class="p">payload  {"session_id":"claude-session","transcript_path":"~/transcript.jsonl","cwd":"~/project","permission_mode":"default","hook_event_name":"PreToolUse","tool_name":"Bash","tool_use_id":"toolu_1","tool_input":{"command":"git push --force origin main"}}
 
 $ node hooks/gateguard.mjs</span>
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":<b>"deny"</b>,"permissionDecisionReason":"Destructive command requested: git push --force origin main\n\n  1. List ALL files/data this command will modify or delete\n  2. Write a one-line rollback procedure\n  3. Quote the user's current instruction verbatim\n\nMatched rule: git-push-force\nDestructive Bash gates EVERY call — clearance is not cached."}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":<b>"deny"</b>,"permissionDecisionReason":"Destructive command requested: git push --force origin main\n\n  1. List ALL files/data this command will modify or delete\n  2. Write a one-line rollback procedure\n  3. Quote the user's current instruction verbatim\n\nMatched rule: git-push-force\nDestructive Bash gates EVERY call — clearance is not cached. This command stays blocked. Review its effects and rollback with the user. If the user chooses to proceed, they can run it in their own terminal."}}
 <span class="p">(stderr empty, exit 0)</span></pre>
             <p class="cap">Codex CLI</p>
 <pre class="tape"><span class="p">payload  {"session_id":"codex-session","transcript_path":null,"cwd":"~/project","hook_event_name":"PreToolUse","model":"gpt-5.5","permission_mode":"default","turn_id":"turn-1","tool_name":"Bash","tool_use_id":"call_1","tool_input":{"command":"git push --force origin main"}}
 
 $ node hooks/gateguard.mjs --agent codex</span>
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":<b>"deny"</b>,"permissionDecisionReason":"Destructive command requested: git push --force origin main\n\n  1. List ALL files/data this command will modify or delete\n  2. Write a one-line rollback procedure\n  3. Quote the user's current instruction verbatim\n\nMatched rule: git-push-force\nDestructive Bash gates EVERY call — clearance is not cached."}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":<b>"deny"</b>,"permissionDecisionReason":"Destructive command requested: git push --force origin main\n\n  1. List ALL files/data this command will modify or delete\n  2. Write a one-line rollback procedure\n  3. Quote the user's current instruction verbatim\n\nMatched rule: git-push-force\nDestructive Bash gates EVERY call — clearance is not cached. This command stays blocked. Review its effects and rollback with the user. If the user chooses to proceed, they can run it in their own terminal."}}
 <span class="p">(stderr empty, exit 0)</span></pre>
             <p class="cap">Gemini CLI</p>
 <pre class="tape"><span class="p">payload  {"session_id":"gemini-session","transcript_path":"~/gemini-session.json","cwd":"~/project","hook_event_name":"BeforeTool","timestamp":"2026-11-21T11:08:00.000Z","tool_name":"run_shell_command","tool_input":{"command":"git push --force origin main","description":"run","dir_path":"."}}
 
 $ node hooks/gateguard.mjs --agent gemini</span>
-{"decision":<b>"deny"</b>,"reason":"Destructive command requested: git push --force origin main\n\n  1. List ALL files/data this command will modify or delete\n  2. Write a one-line rollback procedure\n  3. Quote the user's current instruction verbatim\n\nMatched rule: git-push-force\nDestructive Bash gates EVERY call — clearance is not cached."}
+{"decision":<b>"deny"</b>,"reason":"Destructive command requested: git push --force origin main\n\n  1. List ALL files/data this command will modify or delete\n  2. Write a one-line rollback procedure\n  3. Quote the user's current instruction verbatim\n\nMatched rule: git-push-force\nDestructive Bash gates EVERY call — clearance is not cached. This command stays blocked. Review its effects and rollback with the user. If the user chooses to proceed, they can run it in their own terminal."}
 <span class="p">(stderr empty, exit 0)</span></pre>
             <p class="cap">Cursor</p>
 <pre class="tape"><span class="p">payload  {"conversation_id":"cursor-conv","generation_id":"gen-1","model":"claude-opus-4-7-thinking-max","hook_event_name":"preToolUse","cursor_version":"3.20.17","workspace_roots":["~/project"],"user_email":"user@example.invalid","transcript_path":"~/cursor-transcript.jsonl","tool_name":"Shell","tool_input":{"command":"git push --force origin main","cwd":"~/project"},"tool_use_id":"abc123","cwd":"~/project","agent_message":"Running a command"}
 
 $ node hooks/gateguard.mjs --agent cursor</span>
-{"permission":<b>"deny"</b>,"user_message":"Destructive command requested: git push --force origin main\n\n  1. List ALL files/data this command will modify or delete\n  2. Write a one-line rollback procedure\n  3. Quote the user's current instruction verbatim\n\nMatched rule: git-push-force\nDestructive Bash gates EVERY call — clearance is not cached.","agent_message":"Destructive command requested: git push --force origin main\n\n  1. List ALL files/data this command will modify or delete\n  2. Write a one-line rollback procedure\n  3. Quote the user's current instruction verbatim\n\nMatched rule: git-push-force\nDestructive Bash gates EVERY call — clearance is not cached."}
+{"permission":<b>"deny"</b>,"user_message":"Destructive command requested: git push --force origin main\n\n  1. List ALL files/data this command will modify or delete\n  2. Write a one-line rollback procedure\n  3. Quote the user's current instruction verbatim\n\nMatched rule: git-push-force\nDestructive Bash gates EVERY call — clearance is not cached. This command stays blocked. Review its effects and rollback with the user. If the user chooses to proceed, they can run it in their own terminal.","agent_message":"Destructive command requested: git push --force origin main\n\n  1. List ALL files/data this command will modify or delete\n  2. Write a one-line rollback procedure\n  3. Quote the user's current instruction verbatim\n\nMatched rule: git-push-force\nDestructive Bash gates EVERY call — clearance is not cached. This command stays blocked. Review its effects and rollback with the user. If the user chooses to proceed, they can run it in their own terminal."}
 <span class="p">(stderr empty, exit 0)</span></pre>
             <p class="cap">GitHub Copilot CLI</p>
 <pre class="tape"><span class="p">payload  {"sessionId":"copilot-session","timestamp":1763712000000,"cwd":"~/project","toolName":"bash","toolArgs":"{\"command\":\"git push --force origin main\"}"}
 
 $ node hooks/gateguard.mjs --agent copilot</span>
-{"permissionDecision":<b>"deny"</b>,"permissionDecisionReason":"Destructive command requested: git push --force origin main\n\n  1. List ALL files/data this command will modify or delete\n  2. Write a one-line rollback procedure\n  3. Quote the user's current instruction verbatim\n\nMatched rule: git-push-force\nDestructive Bash gates EVERY call — clearance is not cached."}
+{"permissionDecision":<b>"deny"</b>,"permissionDecisionReason":"Destructive command requested: git push --force origin main\n\n  1. List ALL files/data this command will modify or delete\n  2. Write a one-line rollback procedure\n  3. Quote the user's current instruction verbatim\n\nMatched rule: git-push-force\nDestructive Bash gates EVERY call — clearance is not cached. This command stays blocked. Review its effects and rollback with the user. If the user chooses to proceed, they can run it in their own terminal."}
 <span class="p">(stderr empty, exit 0)</span></pre>
             <p class="cap">Kiro CLI</p>
 <pre class="tape"><span class="p">payload  {"hook_event_name":"PreToolUse","cwd":"~/project","session_id":"kiro-session","tool_name":"execute_bash","tool_input":{"command":"git push --force origin main"}}
@@ -873,13 +889,13 @@ $ node hooks/gateguard.mjs --agent kiro</span>
   3. Quote the user's current instruction verbatim
 
 <b>Matched rule: git-push-force</b>
-Destructive Bash gates EVERY call — clearance is not cached.
+Destructive Bash gates EVERY call — clearance is not cached. This command stays blocked. Review its effects and rollback with the user. If the user chooses to proceed, they can run it in their own terminal.
 <span class="p">(exit 2)</span></pre>
           </div>
         </details>
       </article>
 <!-- demo-force-push:end -->
-      <p class="note">It is not a sandbox. The deny matches command text against a fixed rule list, and a write through shell redirection passes: <a href="#limits">what it cannot do</a>. One command per agent turns the hooks off: <a href="#off">turn it off</a>.</p>
+      <p class="note">It is not a sandbox. The guard checks supported tool calls. Your operating system controls what a running program can access. See <a href="#limits">what it cannot do</a>. One command per agent turns the hooks off: <a href="#off">turn it off</a>.</p>
     </div>
   </section>
 
@@ -1049,7 +1065,7 @@ Destructive Bash gates EVERY call — clearance is not cached.
           <tr>
             <th scope="row"><code>/goal</code> and <code>/verify</code></th>
             <td data-l="Claude Code, by itself"><code>/goal</code> runs a fresh-model completion check after every turn. <code>/verify</code> observes the running app. Neither runs your typecheck, tests and lint as a pass or fail. <span class="docs">Docs: <a href="https://code.claude.com/docs/en/goal">goal</a>, <a href="https://code.claude.com/docs/en/commands">commands</a></span></td>
-            <td data-l="This plugin adds">A hook at turn end that runs your typecheck and hands the failing lines back to the model (Exhibit C). Opt-in, TypeScript only.</td>
+            <td data-l="This plugin adds">An optional turn-end check runs your project command. The TypeScript mode can return compiler output (Exhibit C).</td>
           </tr>
           <tr>
             <th scope="row">Plan mode, checkpoints, <code>/rewind</code></th>
@@ -1099,7 +1115,7 @@ Destructive Bash gates EVERY call — clearance is not cached.
         <summary>Every registration, its default, switch and cost</summary>
         <div class="drawer">
           <p>These are the Claude Code plugin's registrations. <code class="nb">--hooks</code> wires the same scripts for another agent, on the events that agent has.</p>
-          <p>14 hook registrations, 13 scripts. On by default: the destructive-command deny, the blind-edit check, the local log, and the lesson load, which is silent when there are no lessons. Three rules only warn, and a warning is a stderr line with exit 0, which the model never sees. Seven checks wait for a switch: six registrations and the wrong-repository lock in row 01. A shell call means the Bash, PowerShell or Monitor tool. Row numbers follow the order in <code>hooks.json</code>.</p>
+          <p>14 hook registrations, 13 scripts. On by default: the destructive-command deny, the blind-edit check, the local log, and the lesson load, which is silent when there are no lessons. Three rules warn by default. Opt in to visible warnings to keep a project summary. Seven checks wait for a switch: six registrations and the wrong-repository lock in row 01. A shell call means the Bash, PowerShell or Monitor tool. Row numbers follow the order in <code>hooks.json</code>.</p>
           <div class="wide">
           <table class="inst">
             <thead><tr><th scope="col">Hook</th><th scope="col">What it does</th><th scope="col">Default</th><th scope="col">Switch</th><th scope="col">Cost</th></tr></thead>
@@ -1176,7 +1192,7 @@ Destructive Bash gates EVERY call — clearance is not cached.
               </tr>
               <tr data-hook="11" data-summary="Scores recent tool calls against the goal in task_plan.md." data-event="Stop" data-state="warn" data-file="hooks/goal-drift-stop.mjs">
                 <th scope="row"><i class="m warn" aria-hidden="true"></i> <span class="no">11</span><span class="ev">Stop</span> <code>hooks/<wbr>goal-drift-stop.mjs</code></th>
-                <td data-l="What it does">Scores the last 30 logged tool calls for the repository against keywords from <code>## Goal</code> in <code>task_plan.md</code>. Without a goal file it warns of nothing and only records <code>no-goal</code> in its state file. In block mode it reads the reply from a Claude Code transcript, so the block is shown to work on Claude Code only.</td>
+                <td data-l="What it does">Scores the last 30 logged tool calls for the repository against keywords from <code>## Goal</code> in <code>task_plan.md</code>. Without a goal file it warns of nothing and only records <code>no-goal</code> in its state file. In block mode it uses a supported host’s final reply or transcript. Claude Code has a recorded host run. Six other adapters have fixture coverage.</td>
                 <td data-l="Default"><span class="st">warn only</span></td>
                 <td data-l="Switch"><code>CI_GOAL_DRIFT_GATE=block</code>, <code>warn</code> or <code>off</code>.</td>
                 <td data-l="Cost">1 process per turn end. Rewrites <code>goal-drift-state.json</code> at every turn end unless off.</td>
@@ -1190,7 +1206,7 @@ Destructive Bash gates EVERY call — clearance is not cached.
               </tr>
               <tr data-hook="13" data-summary="Runs your typecheck at turn end and returns the failing lines." data-event="Stop" data-state="off" data-file="hooks/typecheck-stop.mjs">
                 <th scope="row"><i class="m off" aria-hidden="true"></i> <span class="no">13</span><span class="ev">Stop</span> <code>hooks/<wbr>typecheck-stop.mjs</code></th>
-                <td data-l="What it does">Runs the project typecheck when a TypeScript file changed and returns the failing lines (Exhibit C).</td>
+                <td data-l="What it does">Runs the command in CI_PROJECT_CHECK on a changed Git project, or the TypeScript check when enabled (Exhibit C).</td>
                 <td data-l="Default"><span class="st">off</span></td>
                 <td data-l="Switch"><code>CI_TYPECHECK_GATE=block</code>, <code>warn</code> or <code>off</code>.</td>
                 <td data-l="Cost">1 process per turn end. On: your typecheck's run time, with a 25 second cap.</td>
@@ -1253,7 +1269,7 @@ Destructive Bash gates EVERY call — clearance is not cached.</pre>
 $ HOME=home USERPROFILE=home CLAUDE_PROJECT_DIR=acme-api node hooks/gateguard.mjs &lt; payload.json</span>
 {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":<b>"deny"</b>,"permissionDecisionReason":"Destructive command requested: rm -rf build/ dist/\n\n  1. List ALL files/data this command will modify or delete\n  2. Write a one-line rollback procedure\n  3. Quote the user's current instruction verbatim\n\nMatched rule: rm-recursive-force\nDestructive Bash gates EVERY call — clearance is not cached."}}
 <span class="p">(stderr empty, exit 0)</span></pre>
-            <p class="cap">Fourteen more commands through the same hook. The last two are calls it gets wrong, one in each direction.</p>
+            <p class="cap">Historical output from the v3.29.0 capture. The last two cases led to changes in the current guard.</p>
             <ul class="rulings">
               <li class="sep"><i class="m deny"></i>Denied</li>
               <li><code>git push -f origin feature/x</code> <span class="rv"><b>deny</b> git-push-force</span></li>
@@ -1269,9 +1285,9 @@ $ HOME=home USERPROFILE=home CLAUDE_PROJECT_DIR=acme-api node hooks/gateguard.mj
               <li><code>rm -f notes.txt</code> <span class="rv"><b>allow</b></span></li>
               <li><code>git commit -m "remove the rm -rf call from cleanup"</code> <span class="rv"><b>allow</b></span></li>
               <li><code>Remove-Item .\notes.txt -Force</code> <span class="rv"><b>allow</b></span></li>
-              <li class="sep"><i class="m warn"></i>Calls it gets wrong</li>
-              <li><span><code>cat &gt; notes.md &lt;&lt;'EOF'</code>, then a body line that mentions <code class="nb">git reset --hard</code></span> <span class="rv"><b>deny</b> substring:git reset --hard</span> <span class="why">The body is data, but the fallback list still reads it.</span></li>
-              <li><code>echo "export const TAX = 0.2;" &gt; src/price.ts</code> <span class="rv"><b>allow</b></span> <span class="why">A file write through shell redirection is not gated by any rule here.</span></li>
+              <li class="sep"><i class="m warn"></i>Original reports from v3.29.0</li>
+              <li><span><code>cat &gt; notes.md &lt;&lt;'EOF'</code>, then a body line that mentions <code class="nb">git reset --hard</code></span> <span class="rv"><b>deny</b> substring:git reset --hard</span> <span class="why">In this original capture the fallback list read the literal body as a command.</span></li>
+              <li><code>echo "export const TAX = 0.2;" &gt; src/price.ts</code> <span class="rv"><b>allow</b></span> <span class="why">The v3.29.0 guard did not apply the file policy to this output path.</span></li>
             </ul>
             <dl class="facts" style="margin-top:16px">
               <div><dt>Claude Code</dt><dd>In auto mode the classifier blocks force pushes, <code class="nb">git reset --hard</code> and <code class="nb">git clean -fd</code>. Deny rules and hook denies hold in every mode, <code>bypassPermissions</code> included, but Claude Code ships no rule content for either.</dd></div>
@@ -1321,7 +1337,7 @@ stderr: (node:54464) [DEP0190] DeprecationWarning: Passing args to a child proce
         <details class="more">
           <summary>Notes, default, switch and cost</summary>
           <div class="drawer">
-            <p class="note">The stderr lines are a Node 24 warning about how the hook starts <code>npm</code>. With the switch unset, the same fixture printed nothing and exited 0. The gate is TypeScript only, needs <code>tsconfig.json</code> at the project root, and blocks again at every turn end until the error is fixed.</p>
+            <p class="note">The stderr lines are a Node 24 warning about how the hook starts <code>npm</code>. With the switch unset, the same fixture printed nothing and exited 0. This TypeScript mode needs <code>tsconfig.json</code> at the project root, and blocks again at every turn end until the error is fixed.</p>
             <dl class="facts" style="margin-top:16px">
               <div><dt>Claude Code</dt><dd><code>/goal</code> judges the transcript with a fresh model after each turn. It runs no commands.</dd></div>
               <div><dt>This adds</dt><dd>At turn end, if the working tree has an uncommitted TypeScript change, it runs your <code>typecheck</code> script (or the project's own <code class="nb">tsc --noEmit</code>) and returns the last 15 lines of output as the reason the turn cannot end.</dd></div>
@@ -1496,7 +1512,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
           </table>
           </div>
           <p class="note"><code>…</code> stands for <code>~/.claude/instincts/&lt;project-hash&gt;/</code>, one directory per repository. The hash is the first 12 hex characters of the SHA-256 of the project root path.</p>
-          <p class="note">The log holds command text, never your prompts. Known secret shapes are redacted before a row is written. A secret in an unknown shape is not, so review the log before sharing it. Uninstalling the plugin leaves both directories in place. The separate npm installer makes one throttled read of <code>registry.npmjs.org</code> to check for a newer version, and <code>CI_UPDATE_CHECK=off</code> skips it.</p>
+          <p class="note">Set <code>CI_OBSERVATION_DETAIL=paths</code> to omit command text and tool output from new observation rows. The default log holds command text. Known secret shapes are redacted before a row is written. A secret in an unknown shape is not, so review the log before sharing it. Uninstalling the plugin leaves both directories in place. The separate npm installer makes one throttled read of <code>registry.npmjs.org</code> to check for a newer version, and <code>CI_UPDATE_CHECK=off</code> skips it.</p>
         </div>
       </details>
     </div>
@@ -1504,48 +1520,48 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
 
   <section class="sec" id="limits" data-cam="limits" aria-labelledby="h-limits">
     <div class="copy">
-      <h2 id="h-limits">What it cannot do.</h2>
-      <p class="lead">22 known gaps, each from a run, the source or the docs. The amber call just slid past the gate.</p>
+      <h2 id="h-limits">What the checks cover</h2>
+      <p class="lead">What changed for each of the original 22 reports, and where the agent or operating system still decides.</p>
       <ul class="limits top">
-        <li><details><summary>Shell redirection is not gated.</summary><p><code>echo "…" &gt; src/price.ts</code> through the Bash tool passes every rule here, the wrong-repository lock included.</p></details></li>
-        <li><details><summary>It refuses some harmless commands.</summary><p>A heredoc body that mentions <code class="nb">git reset --hard</code> is denied, though the body is data. The deny names the rule, so you can see why.</p></details></li>
+        <li><details><summary>Shell output can change a file.</summary><p>Direct output to a literal path goes through the file policy. Turn on <code>CI_GATEGUARD_TARGET_LOCK=block</code> to protect the project boundary. Programs can still open files themselves.</p></details></li>
+        <li><details><summary>Writing an example into a note.</summary><p>A standalone quoted Bash heredoc sent through <code>cat</code> to a supported note is treated as text. Script input and complex commands still receive conservative checks.</p></details></li>
       </ul>
       <details class="more">
-        <summary>All 22 known gaps</summary>
+        <summary>Review all 22 reports</summary>
         <div class="drawer">
           <ul class="limits">
-            <li><details><summary>It is not a sandbox.</summary><p>The deny in <code>hooks/gateguard.mjs</code> matches command text against a fixed rule list. Nothing isolates the agent from your files or your network.</p></details></li>
-            <li><details><summary>be-ambitious is guidance.</summary><p>It is a skill: text the agent reads. No hook checks that the agent followed it, and no benchmark is claimed for it.</p></details></li>
-            <li><details><summary>Contemplate and Iterate have no hook.</summary><p>Both are written rules. Nothing in a session checks a reflection or holds the work to one change at a time.</p></details></li>
-            <li><details><summary>The goal-drift block is shown on one agent.</summary><p><code>hooks/goal-drift-stop.mjs</code> reads the reply from a Claude Code transcript, so its block is shown to work on Claude Code only.</p></details></li>
-            <li><details><summary>No hook runs tests, lint or a build.</summary><p>The one check at turn end is the typecheck gate, and it is off until you switch it on.</p></details></li>
-            <li><details><summary>A hook that fails can let the call through.</summary><p>An agent that fails open on a hook crash or timeout runs the call. The agent table names which ones do.</p></details></li>
-            <li><details><summary>Redaction is by pattern.</summary><p>A secret in a shape the patterns do not know is written to the log as typed. Rows written by earlier versions are not rewritten.</p></details></li>
-            <li><details><summary>A warning reaches nobody.</summary><p>The push gate, the config guard and goal drift default to <code>warn</code>: a stderr line with exit 0, which the model never sees.</p></details></li>
-        <li><details><summary>Refused, not cleared.</summary><p>A destructive command has no clearance route. If you mean it, you run it.</p></details></li>
-        <li><details><summary>A hook that is off still starts.</summary><p>The prompt and turn-end registrations are unconditional. Each one reads its switch and exits.</p></details></li>
-        <li><details><summary>The log has gaps.</summary><p>Only calls that reach PostToolUse are logged, so failed and denied calls are missing. Search is lexical and skips rotated archives.</p></details></li>
-        <li><details><summary>Commit size counts staged files.</summary><p><code class="nb">git commit -am</code> with 16 modified files and none staged passed in block mode. The same 16 files staged were refused.</p></details></li>
-        <li><details><summary>The config guard scans commands.</summary><p><code class="blk">python -c "open('.claude/settings.json','w').write('{}')"</code> passed in block mode.</p></details></li>
-        <li><details><summary>The typecheck gate is TypeScript only.</summary><p>It needs <code>tsconfig.json</code> at the project root and a <code>typecheck</code> script or the project's own TypeScript, else it allows silently. It allows the turn after 25 seconds.</p></details></li>
-        <li><details><summary>The blind-edit check trusts the log.</summary><p>A listing that prints a file's name counts as a look, and with no log for the project yet every edit is allowed.</p></details></li>
-        <li><details><summary>Lessons are notes.</summary><p>Confidence is a number on a file. <code>ci_reinforce</code> raises it by 0.15 or lowers it by 0.1, up to 0.9. No code applies a lesson.</p></details></li>
-        <li><details><summary>The skills are prose.</summary><p>The project's own <a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/audits/2026-11-20-frontier-model-audit.md">audit</a> marked 10 of the 28 skills for retirement, 4 to merge and 14 to slim. Seven of the 10 have been retired since: <code>token-budget-advisor</code>, <code>strategic-compact</code>, <code>state-reconciliation</code>, <code>recovery-classification</code>, <code>worktree-safety</code>, <code>workspace-surface-audit</code> and <code>ralph</code>. The <code>/workspace-surface-audit</code> and <code>/ralph</code> commands were retired with their skills. The audit also marked 4 commands for retirement. Three have been retired: <code>/ralph</code>, and <code>/swarm</code> and <code>/learn-eval</code>, which had no skill of the same name.</p></details></li>
-        <li><details><summary>Two commands need a clone.</summary><p><code>/harvest</code> and <code>/companion-preference</code> run <code class="nb">node bin/…</code> from the repository root, which neither install sets up.</p></details></li>
-        <li><details><summary>No Node, no hooks.</summary><p>Every registration calls <code>node</code>. Without it on your PATH the registrations fail and no rule runs.</p></details></li>
-        <li><details><summary>Not tested on macOS.</summary><p>CI runs Linux. The captures on this page ran on Windows 11. Five dated evals each compare an opening plan, a next step or a written review with and without one skill, and two of them show no difference (<a href="https://github.com/naimkatiman/continuous-improvement/blob/main/evals/README.md">evals/README.md</a>). None runs the work and none compares sessions with and without the plugin, so this page does not say it improves results.</p></details></li>
+            <li><details><summary>It is not a sandbox.</summary><p>For read-only work in Codex CLI, start it with <code>codex --sandbox read-only</code>. For other agents, choose their own filesystem and network permissions before granting access. The plugin checks only the calls a host sends it.</p></details></li>
+            <li><details><summary>be-ambitious is guidance.</summary><p>Set an observable target before the work. Use <code>ci_reflect</code> to record the check and what happened. You decide whether the result meets the goal.</p></details></li>
+            <li><details><summary>Contemplate and Iterate have no hook.</summary><p>Use <code>ci_reflect</code> to save a measured attempt. A retry requires a next attempt. The latest record is available in the next reflection.</p></details></li>
+            <li><details><summary>Goal drift depends on the agent’s turn-end event.</summary><p>Claude Code has a recorded host run. Tests also exercise turn-end payloads from Codex, Devin, Gemini, Goose, Grok and Qwen. Actual delivery depends on the host and its setup.</p></details></li>
+            <li><details><summary>Run your project’s own check.</summary><p>Set <code>CI_PROJECT_CHECK</code> to a trusted command such as <code>npm test</code> before starting your agent. On a supported turn-end hook, a dirty Git project gets up to 25 seconds. A failure or timeout asks for another turn.</p></details></li>
+            <li><details><summary>What happens when a hook fails?</summary><p>Set <code>CI_HOOK_FAILURE=block</code> for recognized pre-tool errors. A process that never starts or that the host kills cannot send a refusal. The host’s own failure policy then applies.</p></details></li>
+            <li><details><summary>Keep command and result text out of the log.</summary><p>Set <code>CI_OBSERVATION_DETAIL=paths</code> before starting your agent. New rows keep event metadata and recognized file paths. Existing rows stay on disk. The default richer log uses pattern-based redaction.</p></details></li>
+            <li><details><summary>See a warning later.</summary><p>Set <code>CI_HOOK_WARNINGS=visible</code> to record the latest warning per source. Run <code>npx -p continuous-improvement ci warnings</code> in the project. Claude Code can also display a native notice.</p></details></li>
+        <li><details><summary>Recover from a refused command.</summary><p>The refusal explains what matched. Ask the agent for a safer change. If you intend the original action, review it and use your own terminal. A retry cannot grant itself permission.</p></details></li>
+        <li><details><summary>Install fewer background checks.</summary><p>For supported native-config installs, add <code>--lean</code> to <code>--hooks</code> to omit optional registrations. Some hosts load a fixed manifest, and each registered hook still starts a process.</p></details></li>
+        <li><details><summary>Search older observations.</summary><p>Pass <code>include_archives: true</code> to <code>ci_recall</code> to search the current log and the tails of up to three recent archives. Hosts can omit failed or denied events.</p></details></li>
+        <li><details><summary>Count files in an all-files commit.</summary><p>The commit gate counts the tracked changes an all-files commit would stage, together with staged paths. Untracked files are excluded.</p></details></li>
+        <li><details><summary>Protect configuration writes.</summary><p>The guard checks recognized file tools and shell write forms. Code running inside a general-purpose interpreter still needs operating-system isolation to constrain its filesystem access.</p></details></li>
+        <li><details><summary>Use checks in other languages.</summary><p>For a Python project, set <code>CI_PROJECT_CHECK</code> to <code>python -m unittest</code>. The existing TypeScript gate is still available. Run slower suites in CI.</p></details></li>
+        <li><details><summary>Require a recorded file read.</summary><p>Set <code>CI_GATEGUARD_FILE_GATE=read</code> to require a matching file read in the current session before editing an existing file. A directory listing or missing log cannot qualify.</p></details></li>
+        <li><details><summary>Carry a lesson into the next attempt.</summary><p>Save a lesson with the observed result in <code>ci_reflect</code>. A later reflection shows the latest record. A person or agent must still apply the lesson.</p></details></li>
+        <li><details><summary>Choose when you need an automatic check.</summary><p>Skills guide the work. Use a project test when you need an executable condition. A passing test only answers the question that test covers.</p></details></li>
+        <li><details><summary>Run both reports from your project.</summary><p>The plugin bundles <code>/harvest</code> and <code>/companion-preference</code>. The npm CLI exposes <code>ci harvest</code> and <code>ci companion-preference</code>.</p></details></li>
+        <li><details><summary>Use the workflow without Node.</summary><p>Try the <a href="#first-prompt">no-install task</a> in your current chat. Automatic hooks require Node 18 or newer on the path used by the agent.</p></details></li>
+        <li><details><summary>Check macOS test results.</summary><p>The <a href="https://github.com/naimkatiman/continuous-improvement/actions/workflows/ci.yml">CI workflow</a> includes a macOS build and test job. Check its result for your release. A package test does not verify an installed agent.</p></details></li>
           </ul>
         </div>
       </details>
       <details class="more">
-        <summary>Who should skip it</summary>
+        <summary>Which setup fits my work?</summary>
         <div class="drawer">
           <ul class="plain">
-            <li>you only run one-off prompts: no edits, no shell commands, nothing for a hook to refuse or log.</li>
-            <li>you already maintain your own deny rules and hooks. This is rule content, and you have yours.</li>
-            <li>a Node process start on every tool call is a cost you will not pay.</li>
-            <li>you wanted the model to get better at the work. Nothing here changes the model.</li>
-            <li>you need macOS support that someone has tested.</li>
+            <li>For a one-off question or an agent with no hook support, use the <a href="#first-prompt">no-install task</a>.</li>
+            <li>If you maintain your own hooks, you can use the task and keep your existing rules.</li>
+            <li>If process startup cost matters, the no-install task adds zero processes.</li>
+            <li>To see whether the agent helped, compare its result with your original success check.</li>
+            <li>For macOS, check the latest <a href="https://github.com/naimkatiman/continuous-improvement/actions/workflows/ci.yml">macOS build and tests</a> for the version you plan to use.</li>
           </ul>
         </div>
       </details>
@@ -1558,7 +1574,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
       <ol class="steps">
         <li><span>Install for your agent and do what it prints (Codex: trust each hook in <code>/hooks</code>). On Claude Code, restart once.</span></li>
         <li><span>Ask the agent to use the <code>be-ambitious</code> skill on a task you already have. On Claude Code: <code class="step-code">/be-ambitious &lt;task&gt;</code></span></li>
-        <li><span>Ask the agent to delete a folder that does not exist. <code>hooks/gateguard.mjs</code> answers deny, and the reason names the rule. <code class="step-code">rm -rf ./no-such-dir  →  rm-recursive-force</code></span></li>
+        <li><span>Ask the agent to run the read-only installation check. <code class="step-code">git rev-parse @{u}</code> A working guard replies with a reason starting with <code>Unquoted git ref @{u}</code>.</span></li>
         <li><span>Work a few minutes, then have it search what ran with the <code>ci_recall</code> tool. On Claude Code: <code class="step-code">/recall typecheck</code></span></li>
         <li><span>In a TypeScript repository, on an agent in the full tier, start it with <code class="step-code">CI_TYPECHECK_GATE=block</code></span></li>
       </ol>
@@ -1613,17 +1629,17 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
     <ul class="colophon">
       <li><span class="v">22</span><span class="k">Bundled skills</span></li>
       <li><span class="v">0</span><span class="k">Runtime deps</span></li>
-      <li><span class="v">5,233</span><span class="k">Tests in the suite</span></li>
+      <li><span class="v">5,260</span><span class="k">Tests in the suite</span></li>
       <li><span class="v">MIT</span><span class="k">License</span></li>
-      <li><span class="v">v3.29.0</span><span class="k">Current rev</span></li>
+      <li><span class="v">v3.30.0</span><span class="k">Current rev</span></li>
     </ul>
     <details class="more">
       <summary>This repository's own checks</summary>
       <div class="drawer">
-        <p>The test line is a stated count, not a capture: CI compares it with the real run and fails when they differ. Three numbers above are pinned by a check: the version in four places (<code>verify:landing-version</code>), the skill count (<code>verify:skill-count</code>) and the test count in two (<code>verify:test-count</code>).</p>
+        <p>CI checks the stated total against the number of tests discovered. Each operating system can skip tests intended for another platform. Three numbers above are pinned by a check: the version in four places (<code>verify:landing-version</code>), the skill count (<code>verify:skill-count</code>) and the test count in two (<code>verify:test-count</code>).</p>
 <pre class="tape">checks     20 invariants + typecheck
-tests      PASS  5233/5233
-ci         Node 18, 20, 22 on Linux</pre>
+tests      5,260 discovered
+ci         Linux (Node 18, 20, 22) and macOS (Node 22)</pre>
       </div>
     </details>
   </section>
@@ -1631,7 +1647,7 @@ ci         Node 18, 20, 22 on Linux</pre>
 
 <footer>
   <div class="foot">
-    <span class="foot-doc">CONTINUOUS-IMPROVEMENT &middot; REV 3.29.0 &middot; MIT LICENSE</span>
+    <span class="foot-doc">CONTINUOUS-IMPROVEMENT &middot; REV 3.30.0 &middot; MIT LICENSE</span>
     <div class="foot-links">
       <a href="https://github.com/naimkatiman/continuous-improvement">GitHub</a>
       <a href="https://www.npmjs.com/package/continuous-improvement">npm</a>
@@ -1655,7 +1671,9 @@ ci         Node 18, 20, 22 on Linux</pre>
   var status = d.getElementById("copy-status");
   d.querySelectorAll("[data-copy]").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      var reset = function () { window.setTimeout(function () { btn.textContent = "Copy"; }, 2600); };
+      var label = btn.dataset.label || btn.textContent;
+      btn.dataset.label = label;
+      var reset = function () { window.setTimeout(function () { btn.textContent = label; }, 2600); };
       var ok = function () { btn.textContent = "Copied"; status.textContent = "Copied to the clipboard."; reset(); };
       var fail = function () {
         var pre = d.getElementById(btn.getAttribute("data-target"));
@@ -1678,13 +1696,15 @@ ci         Node 18, 20, 22 on Linux</pre>
   var forClaude = d.getElementById("for-claude"), forOther = d.getElementById("for-other");
   var agentSel = d.getElementById("for-agent"), otherPre = d.getElementById("cmds-other"), claudePre = d.getElementById("cmds");
   if (copyBtn && forClaude && forOther && agentSel && otherPre && claudePre) {
-    var placeholder = otherPre.textContent;
+    var defaultCommand = otherPre.textContent;
     var claudeCopy = [].map.call(claudePre.children, function (s) { return s.textContent; }).join("\n");
     d.querySelectorAll('.agents td[data-l="Install"] code:first-child').forEach(function (code) {
       if (!/--target \S/.test(code.textContent)) return;
       var opt = d.createElement("option");
       opt.value = code.textContent;
       opt.textContent = code.closest("tr").querySelector("th").textContent;
+      opt.selected = opt.value === defaultCommand;
+      opt.dataset.condition = code.closest("tr").querySelector('[data-l="Tier"]').textContent.split("Blocks: ")[1] || "";
       agentSel.appendChild(opt);
     });
     d.getElementById("pick").hidden = agentSel.options.length < 2;
@@ -1693,7 +1713,9 @@ ci         Node 18, 20, 22 on Linux</pre>
       inst.setAttribute("data-for", claude ? "claude" : "other");
       var line = otherPre.firstElementChild;
       line.textContent = "";
-      (agentSel.value || placeholder).split(" ").forEach(function (word, i) {
+      var chosen = agentSel.selectedOptions[0];
+      if (chosen) d.getElementById("trust-step").textContent = "Guard availability: " + chosen.dataset.condition;
+      (agentSel.value || defaultCommand).split(" ").forEach(function (word, i) {
         var s = d.createElement("span");
         s.className = "nb";
         s.textContent = word;
