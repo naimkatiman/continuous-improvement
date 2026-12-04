@@ -52,6 +52,20 @@ function makeTempRepo(): string {
 }
 
 describe("scripts/resolve-verify-ladder.mjs", () => {
+  it("reports the contributor checks required by this checkout", () => {
+    const out = runJson(REPO_ROOT);
+    assert.equal(out.exitCode, 0, out.stderr);
+    assert.deepEqual(out.ladder, {
+      build: { command: "npm run build", source: "manifest" },
+      typecheck: { command: "npm run typecheck", source: "manifest" },
+      lint: { command: "npm run verify:all", source: "manifest" },
+      test: { command: "npm test", source: "manifest" },
+      security: { command: null, source: "manifest:null" },
+      deploy_receipt: { command: null, source: "manifest:null" },
+      synthetic_checks: { command: null, source: "manifest:null" },
+    });
+  });
+
   it("returns ask-operator for every field in an empty directory", () => {
     const tmp = makeTempRepo();
     try {

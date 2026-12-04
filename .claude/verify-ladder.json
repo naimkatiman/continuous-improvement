@@ -1,0 +1,9 @@
+{
+  "build": "npm run build",
+  "typecheck": "npm run typecheck",
+  "lint": "npm run verify:all",
+  "test": "npm test",
+  "security": null,
+  "deploy_receipt": null,
+  "synthetic_checks": null
+}

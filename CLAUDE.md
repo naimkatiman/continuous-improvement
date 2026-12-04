@@ -8,6 +8,13 @@ Project-local rules for AI coding agents. Global rules live in `~/.claude/CLAUDE
 - Marketplace at `.claude-plugin/marketplace.json` ships 5 plugins: 1 native + 4 vendored companions (Obra superpowers, addy/agent-skills, ruflo-swarm, oh-my-claudecode). pm-skills is out-of-band per [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
 - Source layout: `skills/`, `commands/`, `hooks/`, `agents/`, `bin/`, `lib/`, `templates/`, `instinct-packs/`, `synthetic-checks/`, `third-party/`, `plugins/continuous-improvement/`.
 
+## Agent entry points
+
+- To discover this checkout without installing it, run `node bin/cli.mjs describe --json`. It lists the tool schemas for the selected mode and the bundled skill URIs. Use `node bin/cli.mjs mcp` for a beginner-mode stdio session.
+- From the repository root, run `node scripts/resolve-verify-ladder.mjs --json` to read the project's check commands. It reads local metadata without running the checks. The `lint` phase runs the repository invariants through `npm run verify:all`.
+- For a local MCP session, use the stdio launch configuration in [`.mcp.json`](.mcp.json) from the repository root. Discover the tools exposed in that session with `tools/list` and its readable resources with `resources/list`.
+- To contribute, install the locked development dependencies with `npm ci`, then follow [CONTRIBUTING.md](CONTRIBUTING.md). Publishing has a separate procedure in [docs/RELEASING.md](docs/RELEASING.md).
+
 ## Think Before Acting
 
 - For any non-trivial request, produce a short plan before editing files. Under the 7 Laws this is Law 2.
@@ -29,7 +36,7 @@ Project-local rules for AI coding agents. Global rules live in `~/.claude/CLAUDE
 
 ## Environment notes
 
-- CI runs on Linux. The maintainer's host is Windows with Git Bash, and the notes below come from there.
+- CI runs on Linux and macOS. The maintainer's host is Windows with Git Bash, and the notes below come from there.
 - Do not assume `jq`. Use Node for JSON parsing.
 - On Windows with `autocrlf=true`, a clean checkout can show 40+ phantom modifications in `git status`. On any host: **never** stage with `git add .` or `git add -A`. Stage by explicit filename, and use `git diff --stat` (not `git status`) to see real content drift.
 - CLAUDE.md is case-sensitive on the filesystem when checked into Git. Always uppercase.
@@ -70,10 +77,10 @@ A skill is guidance the agent reads. Nothing checks that it was followed. Only a
 | Rule | Guidance the agent reads | What a hook refuses |
 |---|---|---|
 | Think Before Acting | [gateguard](skills/gateguard.md) describes the hook and what to do after a refusal | `hooks/gateguard.mjs` refuses destructive shell commands, and an edit of an existing file the session's log shows no read of (`CI_GATEGUARD_FILE_GATE`, default `evidence`). `CI_GATEGUARD_TARGET_LOCK=block` also refuses file-tool writes outside the project root |
-| Verification Discipline | [verification-loop](skills/verification-loop.md), with a per-project ladder from `templates/verify-ladder.example.json` | Off by default. `hooks/typecheck-stop.mjs` with `CI_TYPECHECK_GATE=block` sends a failing typecheck back at the end of a turn |
+| Verification Discipline | [verification-loop](skills/verification-loop.md), with this checkout's [verification ladder](.claude/verify-ladder.json) | Set `CI_PROJECT_CHECK` to a trusted quick check to hold completion on failure on supported hosts. `CI_TYPECHECK_GATE=block` checks changed TypeScript when no project command is set |
 | Build pipeline | None | No hook. `bin/check-everything-mirror.mjs` and the `verify:generated` script fail CI on a stale generated file |
 | 7 Laws routing | [proceed-with-the-recommendation](skills/proceed-with-the-recommendation.md) walks recommendation lists under all 7 Laws | None |
 | Recommendation shape | [wild-risa-balance](skills/wild-risa-balance.md): 5+2 floor and the R-I-S-A filter | None |
-| Goal-Driven Execution | [goal-monitor](skills/goal-monitor.md) | `hooks/goal-drift-stop.mjs` logs drift by default. `CI_GOAL_DRIFT_GATE=block` sends a drifted wrap-up back, shown to work on Claude Code only |
+| Goal-Driven Execution | [goal-monitor](skills/goal-monitor.md) | `hooks/goal-drift-stop.mjs` logs drift by default. `CI_GOAL_DRIFT_GATE=block` can return an off-goal final reply on a supported host. The [agent support guide](docs/AGENT-SUPPORT.md) distinguishes recorded host use from adapter tests |
 
 CLAUDE.md states the rule, a skill tells the agent how to follow it, and a hook refuses the call where one exists. Keep the three apart: do not write that a skill enforces.
