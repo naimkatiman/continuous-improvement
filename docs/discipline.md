@@ -15,7 +15,7 @@ You control the AI. The AI does not control you. "Full control" is the goal. Her
 | A change to the files and commands that wire the guardrails, such as `.claude/settings.json`, `.mcp.json`, `hooks.json` and the other agents' hook and MCP files | Logged only | `CI_CONFIG_GUARD=block` | [`hooks/config-guard.mjs`](../hooks/config-guard.mjs) |
 | A file-tool write outside the session's repository | Off | `CI_GATEGUARD_TARGET_LOCK=block` | [`hooks/gateguard.mjs`](../hooks/gateguard.mjs) |
 | Ending a turn with a failing typecheck on changed TypeScript files | Off | `CI_TYPECHECK_GATE=block` | [`hooks/typecheck-stop.mjs`](../hooks/typecheck-stop.mjs) |
-| Ending a turn with a wrap-up of 600 or more characters when recent calls drifted from the `## Goal` in `task_plan.md` | Logged only | `CI_GOAL_DRIFT_GATE=block`. Shown to work on Claude Code only | [`hooks/goal-drift-stop.mjs`](../hooks/goal-drift-stop.mjs) |
+| Ending a turn with a wrap-up of 600 or more characters when recent calls drifted from the `## Goal` in `task_plan.md` | Logged only | `CI_GOAL_DRIFT_GATE=block`. Claude Code has a recorded host run. Additional adapters have fixture coverage | [`hooks/goal-drift-stop.mjs`](../hooks/goal-drift-stop.mjs) |
 
 <p><img src="../assets/readme/demo-force-push.svg" width="640" alt="The command git push --force origin main sent by Claude Code, Codex CLI, Gemini CLI, Cursor, GitHub Copilot CLI and Kiro CLI to the same hook file. Each agent gets a deny in its own reply format naming the rule git-push-force, and git status is allowed on all six with no output."><br><sub>Same command, six agents, one hook file: <code>hooks/gateguard.mjs</code>.</sub></p>
 
@@ -43,7 +43,7 @@ One hook file serves every agent: [`hooks/gateguard.mjs`](../hooks/gateguard.mjs
 
 ## What you do not control with it
 
-It is not a sandbox: the deny matches command text against a fixed rule list, and a write through shell redirection passes. The full list, by step of the loop: [Limits](../README.md#limits).
+It is not a sandbox: the guard recognizes particular tool and shell operations, including direct output redirections. A program can open files internally. The full list, by step of the loop: [Limits](../README.md#limits).
 
 ## What turns on, what it costs, how to turn it off
 
@@ -75,12 +75,24 @@ The goal-drift check runs without reaching the model and rewrites `goal-drift-st
 | Prints the repository's lessons into context | `hooks/session.mjs`, `SessionStart` | **On**, silent with no lessons | `CI_INSTINCT_LOAD=off` | At most 10 lines and 1,500 characters |
 | Writes a reminder to run `/continuous-improvement` | `hooks/session.mjs`, `SessionEnd` | Debug log only | None | Nothing |
 | **Claude Code only.** Sends back a reply of 600 or more characters that lacks the headings `What has been done`, `What is next` and `Recommendation` | `hooks/three-section-close.mjs`, `Stop` | Off | `CI_THREE_SECTION_CLOSE=1` or `CLAUDE_THREE_SECTION_CLOSE=1` | A block reason of about 360 characters |
-| Scores recent tool calls against the `## Goal` in `task_plan.md` | `hooks/goal-drift-stop.mjs`, `Stop` | Debug log only | `CI_GOAL_DRIFT_GATE` or `CLAUDE_GOAL_DRIFT_GATE`: `block` or `off` | In `block`, a drifted wrap-up is sent back. Shown to work on Claude Code only |
+| Scores recent tool calls against the `## Goal` in `task_plan.md` | `hooks/goal-drift-stop.mjs`, `Stop` | Debug log only | `CI_GOAL_DRIFT_GATE` or `CLAUDE_GOAL_DRIFT_GATE`: `block` or `off` | In `block`, a drifted wrap-up is sent back. Claude Code has a recorded host run. Additional adapters have fixture coverage |
 | Suggests saving a verified Workflow run as a draft lesson | `hooks/workflow-distill.mjs`, `Stop` | Off | `CI_WORKFLOW_DISTILL_NUDGE=on` or `CLAUDE_WORKFLOW_DISTILL_NUDGE=on` | Nothing. Debug log only, even when on |
 | Runs the project typecheck when TypeScript files changed | `hooks/typecheck-stop.mjs`, `Stop` | Off | `CI_TYPECHECK_GATE` or `CLAUDE_TYPECHECK_GATE`: `block` or `warn` | In `block`, the last 15 lines of the output |
 | Reminds about query cost when SQL or migration files changed | `hooks/query-cost-nudge.mjs`, `Stop` | Off | `CI_QUERY_COST_NUDGE=on` or `CLAUDE_QUERY_COST_NUDGE=on` | One reminder per session |
 
 **Disk, in more detail.** The three-heading check, when switched on, writes `~/.claude/hook-telemetry/`. The log rotates at 10,000 rows and keeps the 10 newest archives. Commands you run can write inside your repository: `/planning-with-files` and the `ci_plan_init` tool write `task_plan.md`, `findings.md` and `progress.md` (to `.plans/<branch>/` for the current branch, or to the project root with no branch or with `CI_PLAN_TRAVEL=off`), `/handoff --repo` writes `handoff.md` beside them, and `/grill-with-docs` updates `CONTEXT.md` and ADRs.
+
+### Use your own project check
+
+Set `CI_PROJECT_CHECK` in the environment of the agent you start in a trusted Git project. For example, in PowerShell run `$env:CI_PROJECT_CHECK = 'npm test'`. In Bash run `export CI_PROJECT_CHECK='npm test'`. Replace the command with a quick check that already works in this repository. Clear the variable or close the terminal when switching projects.
+
+On a host with a turn-end gate, changes in the working tree trigger the command. Success allows completion. Failure, an unavailable check or a timeout asks for another turn. The budget is 25 seconds. Keep slower checks in CI. This command takes precedence over the existing TypeScript-only check.
+
+For warnings, `CI_HOOK_WARNINGS=visible` records the latest timestamp per warning source. Use `npx -p continuous-improvement ci warnings` in the project to read it. Claude Code also supports native notices. With `CI_HOOK_FAILURE=block`, a running pre-tool guard can return a refusal on unreadable input or a recognized guard error. Startup failures and host timeouts remain subject to the host’s policy.
+
+For evidence, `CI_GATEGUARD_FILE_GATE=read` requires a same-session receipt from a recognized successful read of the existing file. Hosts that do not send a qualifying successful read cannot fulfill this optional gate.
+
+For observation logs, `CI_OBSERVATION_DETAIL=paths` stores event metadata and supported file paths without command bodies or output. It applies to future rows. Search has less content in this mode.
 
 ## Environment switches: every one the hooks and tools read
 
