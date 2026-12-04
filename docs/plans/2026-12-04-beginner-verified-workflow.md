@@ -1,0 +1,12 @@
+# First use and verification
+
+Start from v3.29.0. A new user should be able to pick the right install, check the wiring without risking a file, and give the agent a goal with a measurable outcome. Keep existing installations working.
+
+1. Apply the file policy to supported shell output paths and handle quoted literal heredoc data. Exercise policy decisions using inert inputs.
+2. Give projects a bounded opt-in way to run their own checks at turn end. Preserve the existing TypeScript gate. Test passing, failing and unavailable checks.
+3. Correct commit accounting, repair installed command paths and provide a macOS CI check. Verify packaged code from a different working directory.
+4. Put first use ahead of the technical tour. Reconcile the examples and all 22 historical limitations against the implemented behavior. Retain the limits of host enforcement, runtime availability and human judgment.
+
+The requested scope expanded to all 22 reports. The landing page tracks each historical report. Add strict read receipts, optional error handling, visible warnings and reduced registrations. Minimize future observation content on request, include bounded archive recall, record measured attempts and support host final-reply events. Offer a zero-install task for users who only need the method. External filesystem isolation and host startup failure belong to the host.
+
+Run focused regression tests, the project build, the full test suite and verify:all. Check the landing interactions and confirm the published artifact separately from local tests.
