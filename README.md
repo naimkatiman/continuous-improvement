@@ -72,7 +72,7 @@ From a checkout, run `node bin/cli.mjs describe --json` to list the package vers
 
 Start the same interface over stdio with `node bin/cli.mjs mcp`. An MCP client can call `tools/list`, read a skill returned by `resources/list`, and call `ci_status` to inspect the current project. The default mode exposes four tools. Pass `--mode expert` to either command for the 19-tool inventory. The repository’s [MCP configuration](.mcp.json) selects expert mode explicitly.
 
-A package built from this revision exposes the same commands as `continuous-improvement describe --json` and `continuous-improvement mcp`. For contributor checks, run `node scripts/resolve-verify-ladder.mjs --json` from the repository root. [Agent guide](llms.txt)
+With npm, run `npx --yes continuous-improvement@3.31.0 describe --json` for discovery or `npx --yes continuous-improvement@3.31.0 mcp` for the stdio server. For contributor checks, run `node scripts/resolve-verify-ladder.mjs --json` from the repository root. [Agent guide](llms.txt)
 
 ## Install
 

@@ -6,6 +6,8 @@ All notable changes to this skill are documented here.
 
 ## [Unreleased]
 
+## [3.31.0] (2026-12-05)
+
 - Agents can discover mode-specific tool schemas with `continuous-improvement describe --json`, launch the MCP server with `continuous-improvement mcp`, and read the bundled skills as MCP resources. The repository also publishes its verification commands through the existing JSON verification resolver.
 
 ## [3.30.0] (2026-12-04)

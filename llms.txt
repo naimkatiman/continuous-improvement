@@ -11,7 +11,7 @@ For the commands below, use this repository as the working directory. The compil
 - Start read-only: initialize the connection, use `tools/list`, then call `ci_status` with `{}`. Use `resources/list` to discover a skill and `resources/read` with its exact URI to read its Markdown. For example, `skill://continuous-improvement/verification-loop` describes the verification workflow.
 - For changes to this repository, read `AGENTS.md` and run `node scripts/resolve-verify-ladder.mjs --json` to discover the project's checks. It prints the commands without running them.
 
-The package executable built from this revision accepts the same `describe` and `mcp` arguments. Skill resources return reference Markdown. Helper paths such as `${CLAUDE_PLUGIN_ROOT}` belong to the corresponding installed integration. Use only helpers available in the current host. In a project where you just want the everyday workflow, use `npx continuous-improvement@latest start`.
+With npm, run `npx --yes continuous-improvement@3.31.0 describe --json` or `npx --yes continuous-improvement@3.31.0 mcp`. Skill resources return reference Markdown. Helper paths such as `${CLAUDE_PLUGIN_ROOT}` belong to the corresponding installed integration. Use only helpers available in the current host. In a project where you just want the everyday workflow, use `npx continuous-improvement@latest start`.
 
 ## What This Is
 
