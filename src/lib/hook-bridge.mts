@@ -132,7 +132,7 @@ export function readReply(event: string, reply: HookReply): Reply {
   return { kind: "allow" };
 }
 
-function spawnRunner(runtimeDir: string, cwd: () => string): HookRunner {
+function spawnRunner(runtimeDir: string, cwd: () => string, host?: "amp" | "opencode"): HookRunner {
   return (script, payload) => new Promise((resolve) => {
     let stdout = "";
     let stderr = "";
@@ -144,7 +144,9 @@ function spawnRunner(runtimeDir: string, cwd: () => string): HookRunner {
       resolve({ stdout, stderr, exitCode });
     };
     // `node` by name: inside the agent, process.execPath is Bun.
-    const child = spawn("node", [join(runtimeDir, script), "--agent", "claude"], { cwd: cwd(), stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+    const args = [join(runtimeDir, script), "--agent", "claude"];
+    if (host && script === BRIDGE_HOOKS.session) args.push(`--recommend-first=${host}`);
+    const child = spawn("node", args, { cwd: cwd(), stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
     const timer = setTimeout(() => {
       child.kill();
       done(null);
@@ -158,9 +160,9 @@ function spawnRunner(runtimeDir: string, cwd: () => string): HookRunner {
   });
 }
 
-export function createBridge(options: BridgeOptions): Bridge {
+export function createBridge(options: BridgeOptions, host?: "amp" | "opencode"): Bridge {
   const cwd = options.cwd ?? (() => process.cwd());
-  const run = options.run ?? spawnRunner(options.runtimeDir, cwd);
+  const run = options.run ?? spawnRunner(options.runtimeDir, cwd, host);
   const platform = options.platform ?? process.platform;
   const lessons = new Map<string, Promise<string | null>>();
   const continued = new Set<string>();

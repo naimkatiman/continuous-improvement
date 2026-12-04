@@ -95,7 +95,7 @@ const sessionOf = (value: unknown): string | undefined => {
 
 export function createOpenCodePlugin(options: BridgeOptions): OpenCodePlugin {
   let directory: string | undefined;
-  const bridge = createBridge({ ...options, cwd: options.cwd ?? (() => directory ?? process.cwd()) });
+  const bridge = createBridge({ ...options, cwd: options.cwd ?? (() => directory ?? process.cwd()) }, "opencode");
   const gate = async (sessionId: string | undefined, tool: unknown, args: unknown): Promise<void> => {
     const call = openCodeCall(tool, args);
     const reason = call === null ? null : await bridge.preTool(sessionId, call);

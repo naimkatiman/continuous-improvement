@@ -61,7 +61,7 @@ export function createAmpPlugin(options: BridgeOptions): (amp: unknown) => void 
   return (amp) => {
     const api = asRecord(amp);
     if (typeof api.on !== "function") return missingHostApi("Amp", "amp.on", options.failClosed);
-    const bridge = createBridge(options);
+    const bridge = createBridge(options, "amp");
     const started = new Set<string>();
     const on = (name: string, handler: Handler): void => void (api.on as (n: string, h: Handler) => unknown).call(api, name, handler);
     on("tool.call", async (event) => {
