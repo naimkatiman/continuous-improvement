@@ -39,6 +39,7 @@ import { TARGET_IDS, planTargetWrites, resolveTargets } from "../lib/install-tar
 import { parseHookArgs } from "../lib/agent-install-plans.mjs";
 import { AGENT_SUPPORT, blocksPreTool, installFlags } from "../lib/agent-support.mjs";
 import { HEADLINE, LOOP_STAGES, PILLARS } from "../lib/loop-stages.mjs";
+import { firstRecommendation } from "../lib/first-recommendation.mjs";
 import { resolveDocumentsDir, runHookInstall, runHookUninstall } from "../lib/install-runtime.mjs";
 import {
   type UpdateCache,
@@ -140,6 +141,8 @@ const OBSERVER_LIB_FILES = [
   "agent-paths.mjs",
 ] as const;
 const SESSION_LIB_FILES = [
+  "first-recommendation.mjs",
+  "starter-check.mjs",
   "hook-warning.mjs",
   "gateguard-state.mjs",
   "agent-paths.mjs",
@@ -172,7 +175,7 @@ const LEGACY_OBSERVE_SESSION_COMMAND_RE =
 const LEGACY_NODE_SESSION_COMMAND_RE =
   /^node ".*[\\/]\.claude[\\/]instincts[\\/]session\.mjs"$/;
 const NODE_OBSERVE_SESSION_COMMAND_RE =
-  /^node ".*[\\/]\.claude[\\/]instincts[\\/](?:bin[\\/]observe|hooks[\\/]session)\.mjs"$/;
+  /^node ".*[\\/]\.claude[\\/]instincts[\\/](?:bin[\\/]observe\.mjs"|hooks[\\/]session\.mjs"(?: --recommend-first)?)$/;
 
 function isLegacyObserveOrSessionCommand(command: unknown): boolean {
   if (typeof command !== "string") return false;
@@ -587,6 +590,9 @@ function patchClaudeSettings(observePath: string, sessionPath: string): void {
   // — we don't know enough to filter them safely, and dropping risks data loss.
   let changed = false;
 
+  const sessionCommand = `node "${toCommandPath(sessionPath)}"`;
+  const startCommand = `${sessionCommand} --recommend-first`;
+  const seenStartRegistrations = new Set<string>();
   for (const hookType of ALL_HOOK_TYPES) {
     const hookEntries = settings.hooks[hookType];
     if (!Array.isArray(hookEntries)) continue;
@@ -601,11 +607,22 @@ function patchClaudeSettings(observePath: string, sessionPath: string): void {
         continue;
       }
 
-      const filteredHooks = entryHooks.filter(
-        (hook) => !isLegacyObserveOrSessionCommand(hook?.command),
-      );
+      let upgraded = false;
+      const filteredHooks = entryHooks.flatMap(hook => {
+        if (isLegacyObserveOrSessionCommand(hook?.command)) return [];
+        if (hookType !== "SessionStart" || typeof hook?.command !== "string") return [hook];
+        const command = toCommandPath(hook.command);
+        if (command !== sessionCommand && command !== startCommand) return [hook];
+        // Preserve distinct matchers and hook options when migrating user settings.
+        const key = JSON.stringify([{ ...entry, hooks: undefined }, { ...hook, command: startCommand }]);
+        if (seenStartRegistrations.has(key)) return [];
+        seenStartRegistrations.add(key);
+        if (hook.command === startCommand) return [hook];
+        upgraded = true;
+        return [{ ...hook, command: startCommand }];
+      });
 
-      if (filteredHooks.length === entryHooks.length) {
+      if (!upgraded && filteredHooks.length === entryHooks.length) {
         cleanedEntries.push(entry);
         continue;
       }
@@ -648,17 +665,16 @@ function patchClaudeSettings(observePath: string, sessionPath: string): void {
   }
 
   if (preserveSessionHooks) {
-    const sessionCommand = `node "${toCommandPath(sessionPath)}"`;
-
     for (const hookType of SESSION_HOOK_TYPES) {
       if (!Array.isArray(settings.hooks[hookType])) {
         settings.hooks[hookType] = [];
       }
       const hookEntries = settings.hooks[hookType] as HookEntry[];
-      if (!hookAlreadyPatched(hookEntries, sessionCommand)) {
+      const command = hookType === "SessionStart" ? startCommand : sessionCommand;
+      if (!hookAlreadyPatched(hookEntries, command)) {
         hookEntries.push({
           matcher: "",
-          hooks: [{ type: "command", command: sessionCommand }],
+          hooks: [{ type: "command", command }],
         });
         changed = true;
       }
@@ -975,6 +991,13 @@ function getProjectHashSync(): ProjectHash {
   return { root, hash: hashProjectRoot(root) };
 }
 
+function printInstallRecommendation(root: string): void {
+  const project = hookProjectRoot(root === "global" ? process.cwd() : root);
+  const step = project ? firstRecommendation(project) : "Open the project you want to improve and pick one task a user should be able to finish.";
+  console.log("Recommended first step: " + step);
+  console.log('In your project chat, ask: “Use continuous-improvement to recommend one improvement here.”');
+}
+
 const args = process.argv.slice(2);
 const command = args[0];
 if (command === "start") {
@@ -1039,7 +1062,12 @@ if (hookArgs.mode !== "none") {
     out: (line: string) => console.log(line),
     err: (line: string) => console.error(line),
   };
-  process.exit(hookArgs.mode === "install" ? runHookInstall(hookArgs, hookIo) : runHookUninstall(hookArgs, hookIo));
+  if (hookArgs.mode === "install") {
+    const status = runHookInstall(hookArgs, hookIo);
+    if (status === 0 && !hookArgs.dryRun) printInstallRecommendation(project.root);
+    process.exit(status);
+  }
+  process.exit(runHookUninstall(hookArgs, hookIo));
 }
 
 if (args.includes("--uninstall")) {
@@ -1099,6 +1127,7 @@ if (nonClaudeTargets.length > 0) {
   installNonClaudeTargets(nonClaudeTargets);
   if (!requestedTargets.includes("claude")) {
     console.log("\nDone. Claude Code install skipped (not in --target list).");
+    printInstallRecommendation(getProjectHashSync().root);
     process.exit(0);
   }
 }
@@ -1186,13 +1215,7 @@ if (packIndex !== -1 && rawArgs[packIndex + 1]) {
 
 const installedNextSteps = `${modeInfo[INSTALL_MODE]}
 
-Next steps:
-  1. Start a new Claude Code session
-  2. Say: "Use the continuous-improvement framework to [your task]"
-  3. For one defect, run: /ship [one-line defect description]
-  4. If a task needs persistent planning, run: /planning-with-files
-  5. After your first task, run: /continuous-improvement
-  6. Try: /discipline for quick reference, /dashboard for instinct health
+Open a new Claude Code session in your project to load the installed skills.
 ${INSTALL_MODE === "expert" ? `\nMCP tools available (${getToolNames("expert").length}): ${getToolNames("expert").join(", ")}` : ""}
 Available instinct packs: npx continuous-improvement install --pack react|python|go|meta`;
 const installSummary =
@@ -1203,6 +1226,7 @@ const installSummary =
       : "Failed.\nInstallation incomplete. Fix the errors above and rerun the installer. Do not assume hooks, skills, or commands are ready.";
 
 console.log(`\n${installSummary}\n`);
+if (installOutcome === "installed") printInstallRecommendation(getProjectHashSync().root);
 
 // Update-available nudge for the npm/CLI install path (the marketplace path is
 // covered by Claude Code's native plugin auto-update). Reads the public npm

@@ -87,8 +87,8 @@ function slash(path) {
 const instincts = (b) => join(b.home, ".claude", "instincts");
 const runtime = (b, version = VERSION) => join(instincts(b), "runtime", version);
 const ledgerPath = (b) => join(instincts(b), "global", "install-ledger.json");
-describe("install --target without --hooks is unchanged", () => {
-    it("writes the same rules files and prints the same bytes as before, with no runtime and no ledger", () => {
+describe("install --target without --hooks", () => {
+    it("installs project rules and recommends a first step without adding a runtime or ledger", () => {
         const b = box();
         const out = run(b, ["install", "--target", "codex,windsurf"]);
         assert.equal(out.status, 0, out.stderr);
@@ -104,6 +104,8 @@ describe("install --target without --hooks is unchanged", () => {
             ...[...new Set([...codex.notes, ...windsurf.notes])].map((note) => `  ℹ ${note}`),
             "",
             "Done. Claude Code install skipped (not in --target list).",
+            "Recommended first step: Choose one task you want this project to make easier. Ask your agent to try a small example and suggest the first improvement you can check.",
+            "In your project chat, ask: “Use continuous-improvement to recommend one improvement here.”",
             "",
         ].join("\n");
         assert.equal(out.stdout, expected);
