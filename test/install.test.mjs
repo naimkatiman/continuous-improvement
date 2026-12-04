@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, linkSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync, } from "node:fs";
+import { existsSync, linkSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync, } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -24,6 +24,37 @@ const ALL_COMMAND_FILES = [
     "harvest.md",
 ];
 describe("installer", () => {
+    it("offers one grounded first recommendation on successful installs and keeps previews quiet", () => {
+        const fixture = mkdtempSync(join(tmpdir(), "ci-install-first-step-"));
+        const project = join(fixture, "project");
+        const home = join(fixture, "home");
+        mkdirSync(project);
+        mkdirSync(home);
+        try {
+            execFileSync("git", ["init", "-q"], { cwd: project });
+            writeFileSync(join(project, "package.json"), JSON.stringify({ scripts: { test: "node --test" } }));
+            const run = (...args) => spawnSync(process.execPath, [INSTALL_SCRIPT, "install", ...args], {
+                cwd: project, encoding: "utf8",
+                env: { ...process.env, HOME: home, USERPROFILE: home, CLAUDE_PROJECT_DIR: project,
+                    CI_INSTINCTS_HOME: join(home, "state"), CLAUDE_CI_UPDATE_CHECK: "off" },
+            });
+            for (const args of [[], ["--target", "codex"], ["--target", "codex", "--hooks"]]) {
+                const result = run(...args);
+                assert.equal(result.status, 0, result.stderr);
+                assert.equal((result.stdout.match(/Recommended first step:/g) ?? []).length, 1);
+                assert.match(result.stdout, /Recommended first step:[^\n]*npm test/);
+            }
+            const preview = run("--target", "codex", "--hooks", "--dry-run");
+            assert.equal(preview.status, 0, preview.stderr);
+            assert.doesNotMatch(preview.stdout, /Recommended first step:/);
+            const invalid = run("--target", "unknown-target");
+            assert.notEqual(invalid.status, 0);
+            assert.doesNotMatch(invalid.stdout, /Recommended first step:/);
+        }
+        finally {
+            rmSync(fixture, { recursive: true, force: true });
+        }
+    });
     let tempHome = "";
     before(() => {
         tempHome = join(tmpdir(), `ci-test-${Date.now()}`);
@@ -222,7 +253,7 @@ describe("installer", () => {
             assert.equal(observeCommands.filter((command) => command.includes("bin/observe.mjs")).length, 1, "legacy observe hook should be replaced, not duplicated");
             assert.ok(observeCommands.every((command) => !command.startsWith("bash ")));
             assert.ok(sessionCommand, "session.mjs hook command should exist in expert mode");
-            assert.match(sessionCommand, /^node ".+session\.mjs"$/);
+            assert.match(sessionCommand, /^node ".+session\.mjs" --recommend-first$/);
             assert.doesNotMatch(sessionCommand, /\\/);
         }
         finally {
@@ -462,7 +493,7 @@ describe("installer - installed entrypoints start from the installed tree", () =
     function hookScripts(entries) {
         return (entries ?? [])
             .flatMap((entry) => entry?.hooks ?? [])
-            .map((hook) => /^node "(.+)"$/.exec(hook.command ?? "")?.[1])
+            .map((hook) => /^node "([^"]+)"(?: --recommend-first)?$/.exec(hook.command ?? "")?.[1])
             .filter((script) => Boolean(script))
             .map((script) => resolve(script));
     }
@@ -642,7 +673,7 @@ describe("installer - session hook starts when ~/.claude/instincts is a link", (
         const settings = JSON.parse(readFileSync(join(home, ".claude", "settings.json"), "utf8"));
         const script = (settings.hooks?.[hookType] ?? [])
             .flatMap((entry) => entry?.hooks ?? [])
-            .map((hook) => /^node "(.+)"$/.exec(hook.command ?? "")?.[1])
+            .map((hook) => /^node "([^"]+)"(?: --recommend-first)?$/.exec(hook.command ?? "")?.[1])
             .find((candidate) => Boolean(candidate));
         assert.ok(script, `${hookType} should be wired to a node script`);
         return resolve(script);
@@ -742,6 +773,40 @@ describe("installer - migrates the pre-move session hook location", () => {
             .flatMap((entry) => entry.hooks || [])
             .map((hook) => hook.command ?? "");
     }
+    it("upgrades and deduplicates the current start hook without changing its neighbors or session end", () => {
+        const home = mkdtempSync(join(tmpdir(), "ci-first-session-upgrade-"));
+        try {
+            const { settingsPath } = seedOldLayout(home);
+            const command = `node "${join(home, ".claude", "instincts", "hooks", "session.mjs").replace(/\\/g, "/")}"`;
+            const flagged = command + " --recommend-first";
+            const foreign = 'node "my-session-hook.mjs"';
+            const entry = (cmd) => ({ type: "command", command: cmd });
+            writeFileSync(settingsPath, JSON.stringify({ theme: "dark", hooks: {
+                    SessionStart: [
+                        { matcher: "startup", hooks: [entry(command), entry(foreign), entry(flagged)] },
+                        { matcher: "resume", hooks: [{ ...entry(command), timeout: 8 }] },
+                    ],
+                    SessionEnd: [{ matcher: "", hooks: [entry(command)] }],
+                } }));
+            const env = { ...process.env, HOME: home, USERPROFILE: home, CLAUDE_CI_UPDATE_CHECK: "off" };
+            for (let i = 0; i < 2; i++) {
+                execFileSync(process.execPath, [INSTALL_SCRIPT, "install", "--mode", "expert"], { env });
+                const starts = sessionCommands(settingsPath, "SessionStart");
+                assert.deepEqual(starts.sort(), [flagged, flagged, foreign].sort());
+                const groups = JSON.parse(readFileSync(settingsPath, "utf8")).hooks.SessionStart;
+                assert.deepEqual(groups.map((group) => group.matcher), ["startup", "resume"]);
+                assert.deepEqual(groups[1].hooks, [{ ...entry(flagged), timeout: 8 }]);
+                assert.deepEqual(sessionCommands(settingsPath, "SessionEnd"), [command]);
+            }
+            execFileSync(process.execPath, [INSTALL_SCRIPT, "--uninstall"], { env });
+            assert.deepEqual(sessionCommands(settingsPath, "SessionStart"), [foreign]);
+            assert.deepEqual(sessionCommands(settingsPath, "SessionEnd"), []);
+            assert.equal(JSON.parse(readFileSync(settingsPath, "utf8")).theme, "dark");
+        }
+        finally {
+            rmSync(home, { recursive: true, force: true });
+        }
+    });
     it("install replaces the old row with the new location and removes the old file", () => {
         const tempHome = join(tmpdir(), `ci-test-session-move-${process.pid}-${Date.now()}`);
         try {
@@ -755,7 +820,8 @@ describe("installer - migrates the pre-move session hook location", () => {
                 });
                 for (const hookType of ["SessionStart", "SessionEnd"]) {
                     const commands = sessionCommands(settingsPath, hookType);
-                    assert.equal(commands.filter((command) => command === newCommand).length, 1, `${hookType} run ${run}`);
+                    const expected = hookType === "SessionStart" ? newCommand + " --recommend-first" : newCommand;
+                    assert.equal(commands.filter((command) => command === expected).length, 1, `${hookType} run ${run}`);
                     assert.equal(commands.includes(oldCommand), false, `${hookType} must drop the old row`);
                 }
                 assert.ok(existsSync(newFile), "session.mjs should be installed at instincts/hooks");
@@ -864,7 +930,8 @@ describe("installer - lifecycle mode transitions", () => {
                     const commands = (settings.hooks?.[hookType] || [])
                         .flatMap((entry) => entry.hooks || [])
                         .map((hook) => hook.command);
-                    assert.equal(commands.filter((command) => command === expected).length, 1);
+                    const registered = hookType === "SessionStart" ? expected + " --recommend-first" : expected;
+                    assert.equal(commands.filter((command) => command === registered).length, 1);
                     assert.ok(commands.every((command) => !command?.includes("session.sh")));
                 }
                 assert.ok(existsSync(join(tempHome, ".claude", "instincts", "hooks", "session.mjs")));
@@ -983,7 +1050,7 @@ describe("installer - exact hook matching", () => {
             .map((hook) => hook.command)
             .filter((command) => Boolean(command));
         assert.equal(preToolCommands.filter((command) => command === observeCommand).length, 1, "real Node observer hook should be installed exactly once");
-        assert.equal(sessionStartCommands.filter((command) => command === sessionCommand).length, 1, "real Node session hook should be installed exactly once");
+        assert.equal(sessionStartCommands.filter((command) => command === sessionCommand + " --recommend-first").length, 1, "real Node session hook should be installed exactly once");
     });
 });
 describe("installer - cleanup persistence coexistence", () => {
