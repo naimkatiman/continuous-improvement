@@ -29,6 +29,8 @@
 // not Claude's but matches no sniff gets the fail-closed id, so a misdetection
 // cannot turn a deny into an allow.
 import { readFileSync } from "node:fs";
+import { eventWorkingDirectory } from "./agent-paths.mjs";
+import { recordHookWarning } from "./hook-warning.mjs";
 import { inboundCommand, inboundPaths, profileTool, resolveInboundTool, } from "./agent-profiles.mjs";
 /** The agents with an encoder. */
 export const AGENT_IDS = [
@@ -317,7 +319,8 @@ export function normalizeEvent(agent, event, payload) {
         filePaths,
         prompt: typeof fields.prompt === "string" ? fields.prompt : null,
         sessionId: payloadSessionId(fields),
-        cwd: nonEmptyString(fields.cwd),
+        cwd: kind !== "other" || fields.cwd !== undefined || fields.working_dir !== undefined || fields.workspace_roots !== undefined
+            ? eventWorkingDirectory(fields) : undefined,
         stopActive: fields.stop_hook_active === true || fields.stopHookActive === true,
         stopReason: typeof fields.reason === "string" ? fields.reason : undefined,
         loopCount: loopCount(fields),
@@ -487,6 +490,13 @@ function encodeAgent(encoder, event, decision, stderr) {
 /** The bytes `agent` reads for `decision` on the hook event `event` (its Claude Code name). */
 export function encode(agent, event, decision) {
     const stderr = noticeLines(decision);
+    if (decision.kind === "allow" && stderr && process.env.CI_HOOK_WARNINGS === "visible") {
+        const payload = parsePayload(stdinText ?? null);
+        recordHookWarning(payload.ok ? payload.value : undefined);
+        if (agent === "claude" && (event === "PreToolUse" || event === "Stop")) {
+            return jsonLine({ systemMessage: stderr.trimEnd() }, stderr);
+        }
+    }
     if (agent === "claude")
         return encodeClaude(event, decision, stderr);
     const encoder = ENCODERS.get(agent);
@@ -563,6 +573,9 @@ export async function settleHook(body, agent, event) {
         }
         catch {
             // An agent that cannot be read is not Claude Code.
+        }
+        if (event === "PreToolUse" && process.env.CI_HOOK_FAILURE === "block") {
+            return encode(id, event, { kind: "deny", reason: "A guard failed to check this call. Review the hook configuration and retry after it is working." });
         }
         if (id === "claude")
             throw error;
