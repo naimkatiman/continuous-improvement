@@ -768,6 +768,8 @@ Claude Code installs it as a plugin, from inside Claude Code:
 ${PLUGIN_COMMANDS.map((line) => `  ${line}`).join("\n")}
 
 Subcommands:
+  describe     Print the package capability description as JSON (--json, --mode beginner|expert)
+  mcp          Start the stdio MCP server (--mode beginner|expert, default beginner)
   start        Add the lightweight workflow to this project's agent instructions
   install      Install for the agents --target names
   backfill     Tag legacy thin-schema rows in observations.jsonl files
