@@ -15,7 +15,7 @@ Memory and lessons
 /recall                           BM25 search over the tool-call log                              [MCP]
 /dashboard                        Lesson and log counts as a text dashboard
 /distill                          Turn repeated successful tool sequences into draft lessons      [MCP]
-/harvest                          Classify friction in the log into typed lessons                 [clone]
+/harvest                          Classify friction in the log into typed lessons
 
 Git, review and shipping
 /reconcile                        Git ground truth before a mutation; verify a push landed
@@ -43,16 +43,22 @@ Reference and setup
 /verify-install                   Three-check post-install probe: commands, guard hook, log
 /discipline                       Reference card of the 7 Laws
 /model-forward                    Restate the model-forward stance
-/companion-preference             Summarize companion-preference hook telemetry                   [clone]
+/companion-preference             Summarize companion-preference hook telemetry
 ```
 
-All 26 ship in the plugin bundle. `[MCP]` means the command calls an MCP tool; the plugin install registers the server, so it works after the two-command install. `[clone]` means the command runs `node bin/<script>.mjs` from the current directory and the plugin bundle does not ship that script, so run the command from inside a clone of this repository.
+All 26 ship in the plugin bundle. `[MCP]` means the command calls an MCP tool; the plugin install registers the server, so it works after the two-command install. The plugin includes the runners for `/harvest` and `/companion-preference`. In a terminal use `npx -p continuous-improvement ci harvest` or `npx -p continuous-improvement ci companion-preference` in the project you want to inspect.
 
 The npm installer writes 10 of them: continuous-improvement, dashboard, discipline, harvest, planning-with-files, proceed-with-the-recommendation, release-train, seven-laws, superpowers and verify-install. Earlier versions also wrote `workspace-surface-audit.md`, `ralph.md`, `swarm.md` and `learn-eval.md`. The first two commands were retired with their skills, and `/swarm` and `/learn-eval` had no skill of the same name and were retired as commands. Both `install` and `install --uninstall` now delete the four files from `~/.claude/commands/` when they find them.
 
 ## Command-line tools in the npm package
 
 Run them after `npm i -g continuous-improvement`, or as `npx -p continuous-improvement <command>`.
+
+To see nonblocking guard warnings, set `CI_HOOK_WARNINGS=visible` in the environment that launches the agent. Claude Code displays the warning. From the same project, `npx -p continuous-improvement ci warnings` lists the last recorded time for each check. The summary contains no command text or file paths and retains at most four timestamps per project.
+
+For a native hook installation, `--hooks --lean` leaves out optional prompt and turn-end checks. The guard, observer, supported session hooks and goal-drift check keep their usual registrations. Install again without `--lean` before enabling the omitted checks. The Claude Code marketplace plugin, Amp and OpenCode use fixed registrations.
+
+Set `CI_HOOK_FAILURE=block` to make the guard deny unreadable tool requests and send a deny decision for caught pre-tool hook failures. A hook that never starts or exceeds its host timeout cannot send a decision. The installer's `--fail-closed` option enables the host's own error handling on agents that support it.
 
 | Command | What it does |
 |---|---|

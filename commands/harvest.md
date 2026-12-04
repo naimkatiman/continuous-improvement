@@ -21,14 +21,14 @@ Reads `~/.claude/instincts/<project-hash>/observations.jsonl` produced by the Mu
 ## How to invoke
 
 ```
-node bin/harvest-friction.mjs
-node bin/harvest-friction.mjs <project-hash>
-node bin/harvest-friction.mjs --list
+node "${CLAUDE_PLUGIN_ROOT}/bin/harvest-friction.mjs"
+node "${CLAUDE_PLUGIN_ROOT}/bin/harvest-friction.mjs" <project-hash>
+node "${CLAUDE_PLUGIN_ROOT}/bin/harvest-friction.mjs" --list
 ```
 
 `--list` shows new classifications without writing to `instincts.jsonl` — useful for dry-run before committing the harvest output.
 
-The plugin bundle does not include this script. Run it from a clone or an npm checkout of the package, where `bin/harvest-friction.mjs` exists.
+Run this in the project you want to inspect. The plugin expands `${CLAUDE_PLUGIN_ROOT}` to its install path. With an npm installation, use `npx -p continuous-improvement ci harvest` with the same arguments.
 
 ## Idempotency
 

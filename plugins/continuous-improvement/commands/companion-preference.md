@@ -18,7 +18,7 @@ The rows show which routing rows the `companion_preference` setting would touch,
 
 ## What happens
 
-1. Run `node bin/companion-preference-status.mjs` from the root of a clone of this repository, with the operator's chosen window. The plugin bundle does not ship this script. Default `--days 7`. Pass `--all` for the entire file or `--days N` for a different window.
+1. Run `node "${CLAUDE_PLUGIN_ROOT}/bin/companion-preference-status.mjs"` in the project you want to inspect. With an npm installation, use `npx -p continuous-improvement ci companion-preference` with the same arguments. Default `--days 7`. Pass `--all` for the entire file or `--days N` for a different window.
 2. Render the table the CLI emits to the user verbatim. Do not paraphrase the numbers — the JSONL is authoritative.
 3. If the CLI prints "no telemetry recorded yet," check two things in order: (a) a `Skill` call has named one of the four mapped skills (`tdd-workflow`, `verification-loop`, `context-budget`, `ralph`) by its bare name or with a `ci:` prefix since the hook was installed. This plugin ships neither `context-budget` nor `ralph`, so a row for one of those two came from a skill of that name from somewhere else. The hook writes a row under every setting, `ci-first` included, but a plugin-namespaced name such as `continuous-improvement:tdd-workflow` does not match, so a plugin install often records nothing; (b) the hook's PreToolUse registration is intact in `plugins/continuous-improvement/hooks/hooks.json`.
 4. Offer one decision-ready next step based on the totals — e.g., "ratio of `observation` rows with `companion_installed=true` suggests `companions-first` is safe to flip for X but not Y."
@@ -34,7 +34,7 @@ Same as `/companion-preference`.
 Emit the machine-readable JSON report. Useful when you want to pipe the output into another tool or write your own aggregator.
 
 ```bash
-node bin/companion-preference-status.mjs --json --all
+node "${CLAUDE_PLUGIN_ROOT}/bin/companion-preference-status.mjs" --json --all
 ```
 
 ## CLI flags
