@@ -55,6 +55,8 @@ Project-local rules for AI coding agents. Global rules live in `~/.claude/CLAUDE
 
 ## Past Mistakes → [docs/past-mistakes.md](docs/past-mistakes.md)
 
+2026-12-04: The setup guide assumed a fixed demo directory did not exist. Verify installation with the read-only `git rev-parse @{u}` probe and check for the guard’s specific refusal.
+
 Ask `recall` first — it searches the observation log across all sessions and finds matching past failures without anyone having curated them. The doc is the curated subset: each mistake paired with the invariant that now enforces it. Newest entry 2026-08-07 (`safety-guard` claimed enforcement it never shipped).
 
 ## Deferred → [docs/deferred.md](docs/deferred.md)
