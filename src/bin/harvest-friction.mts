@@ -285,8 +285,7 @@ function defaultProjectHash(): string {
   return hashProjectRoot(resolveProjectRoot());
 }
 
-function main(): void {
-  const args = argv.slice(2);
+export function runHarvest(args: string[]): void {
   const listOnly = args.includes("--list");
   const positional = args.filter((a) => !a.startsWith("--"));
   const projectHash = positional[0] ?? defaultProjectHash();
@@ -341,6 +340,6 @@ function main(): void {
 
 const invokedDirectly = argv[1]?.endsWith("harvest-friction.mjs");
 if (invokedDirectly) {
-  main();
+  runHarvest(argv.slice(2));
   exit(0);
 }

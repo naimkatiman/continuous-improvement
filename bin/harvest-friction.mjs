@@ -228,8 +228,7 @@ function defaultProjectHash() {
     // this repo reads the bucket the hook writes (C:/ vs c:/ vs cwd backslashes).
     return hashProjectRoot(resolveProjectRoot());
 }
-function main() {
-    const args = argv.slice(2);
+export function runHarvest(args) {
     const listOnly = args.includes("--list");
     const positional = args.filter((a) => !a.startsWith("--"));
     const projectHash = positional[0] ?? defaultProjectHash();
@@ -278,6 +277,6 @@ function main() {
 }
 const invokedDirectly = argv[1]?.endsWith("harvest-friction.mjs");
 if (invokedDirectly) {
-    main();
+    runHarvest(argv.slice(2));
     exit(0);
 }
