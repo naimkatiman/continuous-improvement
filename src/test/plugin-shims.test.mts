@@ -206,6 +206,18 @@ describe("hook-bridge", () => {
     assert.equal(await bridge.preTool("real", { tool: "Bash", input: { command: "ls" } }), null);
   });
 
+  it("OpenCode and Amp each receive first-session guidance once in the opened non-Git project", async () => {
+    const bridgeAt = (cwd: string, host: "amp" | "opencode") =>
+      createBridge({ runtimeDir: REPO_ROOT, failClosed: false, cwd: () => cwd }, host);
+    for (const host of ["amp", "opencode"] as const) {
+      const first = bridgeAt(PROJECT, host);
+      assert.match(await first.lessons("first") ?? "", /recommend/i);
+      assert.equal(await first.lessons("next"), null);
+      const other = bridgeAt(tempDir("ci-shims-other-project-"), host);
+      assert.match(await other.lessons("first") ?? "", /recommend/i);
+    }
+  });
+
   it("fileUrl is a file URL for a drive or POSIX path, spaces and # escaped, whatever the platform", () => {
     assert.equal(fileUrl("C:/Users/A B/rt/lib/x.mjs"), "file:///C:/Users/A%20B/rt/lib/x.mjs");
     assert.equal(fileUrl("C:\\Users\\a\\x.mjs"), "file:///C:/Users/a/x.mjs");
