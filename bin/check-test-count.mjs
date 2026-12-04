@@ -53,6 +53,8 @@ const toNumber = (raw) => Number(raw.replace(/,/g, ""));
 export function extractClaims(html) {
     const strip = [...html.matchAll(STRIP_RE)].map((m) => toNumber(m[1]));
     const ladder = [...html.matchAll(LADDER_RE)].flatMap((m) => [toNumber(m[1]), toNumber(m[2])]);
+    for (const match of html.matchAll(/^tests[ \t]+([\d,]+)[ \t]+discovered[ \t]*$/gim))
+        ladder.push(toNumber(match[1]));
     return { strip, ladder };
 }
 export function parseActualCount(runOutput) {
@@ -82,7 +84,7 @@ export function findViolations(claims, actual) {
         violations.push(`the spec strip states no test count (expected a <span class="v">N</span> cell labelled "Tests in the suite").`);
     }
     if (claims.ladder.length === 0) {
-        violations.push(`the verification-loop ladder states no test count (expected a "tests      PASS  N/N" line).`);
+        violations.push(`the verification-loop ladder states no test count (expected a "tests      N discovered" line).`);
     }
     if (violations.length > 0)
         return violations;

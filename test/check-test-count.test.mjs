@@ -21,6 +21,7 @@ describe("check-test-count — extractClaims", () => {
     it("reads both sides of the verification-loop ladder line", () => {
         const claims = extractClaims(page(strip("1,271"), ladder("1271", "1271")));
         assert.deepEqual(claims.ladder, [1271, 1271]);
+        assert.deepEqual(extractClaims(page(strip("1,271"), "tests      1,271 discovered")).ladder, [1271]);
     });
     it("accepts a strip value written without a comma", () => {
         const claims = extractClaims(page(strip("999"), ladder("999", "999")));
