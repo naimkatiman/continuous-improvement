@@ -12,3 +12,5 @@ The requested scope expanded to all 22 reports. The landing page tracks each his
 Run focused regression tests, the project build, the full test suite and verify:all. Check the landing interactions and confirm the published artifact separately from local tests.
 
 The first interaction should be the user's own task. Offer a prompt that works immediately with any chat agent, then a one-command project setup that remembers the same workflow. The agent uses the project's existing checks, fixes a change-caused failure and retries once. Keep routine questions brief and reserve blocking hooks for users who choose them. Test clipboard behavior, existing project instructions, repeat setup, removal and the packed CLI in a temporary project.
+
+After installation, offer one first step grounded in the project. Let the first agent reply explain why it is worth doing and what success would look like. A specific user request takes precedence. Verify the starter, npm install paths and supported session hooks, including a second session and unsuccessful setup.

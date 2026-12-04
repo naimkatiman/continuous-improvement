@@ -310,6 +310,8 @@ async function writePluginBundle(): Promise<void> {
       join(PLUGIN_BUNDLE_DIR, "lib", "instinct-yaml.mjs"),
     ),
     // The lesson block, imported by hooks/session.mjs.
+    copyFileTo(join(REPO_ROOT, "lib", "first-recommendation.mjs"), join(PLUGIN_BUNDLE_DIR, "lib", "first-recommendation.mjs")),
+    copyFileTo(join(REPO_ROOT, "lib", "starter-check.mjs"), join(PLUGIN_BUNDLE_DIR, "lib", "starter-check.mjs")),
     copyFileTo(
       join(REPO_ROOT, "lib", "lesson-render.mjs"),
       join(PLUGIN_BUNDLE_DIR, "lib", "lesson-render.mjs"),

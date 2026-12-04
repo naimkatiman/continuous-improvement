@@ -3,6 +3,7 @@ import { chmodSync, constants, copyFileSync, existsSync, linkSync, lstatSync, mk
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { writeFileAtomic } from "./gateguard-state.mjs";
+import { firstRecommendation, FIRST_REPLY_GUIDANCE } from "./first-recommendation.mjs";
 import { starterCheck } from "./starter-check.mjs";
 
 const agents = {
@@ -79,6 +80,7 @@ async function chooseAgent(root: string): Promise<Agent> {
 
 function instructions(check: string | undefined): string {
   return [
+    FIRST_REPLY_GUIDANCE,
     "Answer simple questions directly. For work that changes this project, use the user's desired outcome to guide the change.",
     "Inspect what exists, then make the smallest change that delivers that outcome. Ask only when a missing decision affects the result.",
     check ? "Run a relevant existing check. A project check is " + check + ". Prefer a narrower check when it proves the change." :
@@ -185,7 +187,13 @@ export async function runProjectStarter(args: string[], home: string): Promise<n
       }
     }
     if (undo) console.log("Starter " + (next === existing ? "already absent from " : "removed from ") + file + ".");
-    else console.log(agents[target].name + " is set up in " + file + ". Open a new project chat and ask for your task as usual.\nUndo: npx continuous-improvement start --target " + target + " --undo");
+    else {
+      console.log(agents[target].name + " is set up in " + file + ". Open a new project chat and ask for your task as usual.");
+      if (next !== existing && !existing?.includes(FIRST_REPLY_GUIDANCE)) {
+        console.log("Recommended first step: " + firstRecommendation(root));
+      }
+      console.log("Undo: npx continuous-improvement start --target " + target + " --undo");
+    }
     return 0;
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
