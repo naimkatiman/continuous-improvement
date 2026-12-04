@@ -129,6 +129,8 @@ const RETIRED_COMMAND_FILES = [
 // gateguard-state, hook-io and instinct-yaml); a hook with a missing import dies at
 // module load.
 const OBSERVER_LIB_FILES = [
+  "hook-warning.mjs",
+  "gateguard-evidence.mjs",
   "observe-event.mjs",
   "hook-io.mjs",
   "redact-secrets.mjs",
@@ -138,6 +140,7 @@ const OBSERVER_LIB_FILES = [
   "agent-paths.mjs",
 ] as const;
 const SESSION_LIB_FILES = [
+  "hook-warning.mjs",
   "gateguard-state.mjs",
   "agent-paths.mjs",
   "instinct-yaml.mjs",
@@ -909,6 +912,8 @@ Options for 'install':
   --scope <scope>   With --hooks: project (default) or user; user-level agent
                     config is written only with --scope user
   --dry-run         With --hooks: print what would be written and run; write nothing
+  --lean            With native --hooks: omit optional prompt and turn-end checks.
+                    Reinstall without --lean for CI_PROJECT_CHECK and TypeScript checks.
   --run             With --hooks: run the vendor commands that need no security
                     consent (<agent> mcp add); otherwise they are printed
   --fail-closed     With --hooks: set the agent's fail-closed hook option where

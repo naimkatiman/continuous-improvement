@@ -10,6 +10,18 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { HOOK_AGENT_IDS, emptyLedger, parseHookArgs, parseInstallScope, parseLedger, planAgentInstall, recordInstall, removeOwnedConfig, renderAgentHooks, resolveHookAgent, runtimesInUse, } from "../lib/agent-install-plans.mjs";
 import { planSkillExport } from "../lib/skill-export.mjs";
+it("installs only the essential registrations for a lean native hook install", () => {
+    const parsed = parseHookArgs(["install", "--target", "codex", "--hooks", "--lean"]);
+    assert.equal(parsed.mode, "install");
+    if (parsed.mode !== "install")
+        return;
+    const plan = planAgentInstall("codex", { ...ctx(), ...parsed });
+    const hooks = plan.writes.flatMap((file) => file.hookCommands).join("\n");
+    assert.match(hooks, /gateguard\.mjs/);
+    assert.match(hooks, /observe\.mjs/);
+    assert.match(hooks, /goal-drift-stop\.mjs/);
+    assert.doesNotMatch(hooks, /route-prompt|recall-briefing|typecheck-stop|three-section-close|workflow-distill|query-cost-nudge/);
+});
 const RT = "/home/u/.claude/instincts/runtime/9.9.9";
 const HOME = "/home/u";
 const ROOT = "/work/repo";

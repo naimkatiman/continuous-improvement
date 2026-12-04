@@ -125,6 +125,7 @@ export interface PlanContext {
   platform: string;
   env: Readonly<Record<string, string | undefined>>;
   failClosed: boolean;
+  lean?: boolean;
   /** A file's text, or null when it does not exist. */
   read: (path: string) => string | null;
   /** A directory's entry names, or [] when it does not exist. */
@@ -554,18 +555,22 @@ function nativeMatcher(agent: string, spec: AgentSpec, claudeMatcher: string): s
  * Always Claude's {matcher, hooks} groups; a flat or Kiro layout is made from
  * it when the file is planned.
  */
-export function renderAgentHooks(agent: string, runtimeDir: string, failClosed: boolean): HooksMap {
+export function renderAgentHooks(agent: string, runtimeDir: string, failClosed: boolean, lean = false): HooksMap {
   const spec = specFor(agent);
   const rt = slash(runtimeDir);
   const plugin = getPluginHooksConfig().hooks as Record<string, Array<{ matcher?: string; hooks: Array<{ command: string; timeout?: number }> }>>;
   const out: HooksMap = {};
   for (const event of Object.keys(plugin)) {
-    if (!spec.events.includes(event)) continue;
+    if (!spec.events.includes(event) || (lean && event === "UserPromptSubmit")) continue;
     const groups: Group[] = [];
     for (const group of plugin[event]!) {
       const matcher = group.matcher === undefined ? undefined : nativeMatcher(agent, spec, group.matcher);
       if (matcher === null) continue;
-      const hooks = group.hooks.map((hook) => {
+      const selected = lean && event === "Stop"
+        ? group.hooks.filter((hook) => hook.command.includes("/goal-drift-stop.mjs"))
+        : group.hooks;
+      if (selected.length === 0) continue;
+      const hooks = selected.map((hook) => {
         const seconds = hook.timeout ?? 30;
         const handler: Handler = {
           type: "command",
@@ -947,7 +952,7 @@ export function planAgentInstall(agent: string, ctx: PlanContext): InstallPlan {
     const hooksFile = spec.hooksFile(ctx);
     const mcpFile = spec.mcpFile?.(ctx) ?? null;
     const sameFile = mcpFile !== null && mcpFile.path === hooksFile.path;
-    const hooks = renderAgentHooks(agent, ctx.runtimeDir, ctx.failClosed);
+    const hooks = renderAgentHooks(agent, ctx.runtimeDir, ctx.failClosed, ctx.lean);
     if (spec.script) plan.writes.push(...planScripts(ctx, agent, hooksFile.path, hooks));
     else plan.writes.push(planFile(ctx, spec, agent, hooksFile.path, hooksFile.hooksAt, hooks, sameFile ? mcpFile.mcpAt : null, sameFile ? mcp : null));
     if (mcpFile !== null && !sameFile) plan.writes.push(planFile(ctx, spec, agent, mcpFile.path, null, null, mcpFile.mcpAt, mcp));
@@ -965,6 +970,7 @@ export function planAgentInstall(agent: string, ctx: PlanContext): InstallPlan {
   if (ctx.failClosed && spec.failClosed === null) {
     plan.notes.push(`${spec.label} has no fail-closed hook option, so --fail-closed changes nothing there: a hook that crashes or times out still fails open.`);
   }
+  if (ctx.lean) plan.notes.push("Lean install omits the optional prompt and turn-end checks. Install again without --lean to restore the full registrations.");
   return plan;
 }
 
@@ -1124,6 +1130,7 @@ export type HookArgs =
       dryRun: boolean;
       run: boolean;
       failClosed: boolean;
+      lean?: boolean;
     };
 
 // Like resolveTargets, but unknown names keep their place in the list.
@@ -1148,7 +1155,7 @@ export function parseHookArgs(args: readonly string[]): HookArgs {
   const has = (flag: string): boolean => args.includes(flag);
   const scope = flagValue(args, "--scope");
   const target = flagValue(args, "--target");
-  const newFlags = has("--hooks") || has("--dry-run") || has("--run") || has("--fail-closed") || scope.present;
+  const newFlags = has("--hooks") || has("--dry-run") || has("--run") || has("--fail-closed") || has("--lean") || scope.present;
   const listed = target.value === undefined ? [] : splitTargets(target.value);
   const hookOnly = listed.filter((name) => resolveHookAgent(name) !== null && !TARGET_IDS.includes(name));
   const uninstall = has("--uninstall");
@@ -1172,6 +1179,9 @@ export function parseHookArgs(args: readonly string[]): HookArgs {
     }
     if (!agents.includes(agent)) agents.push(agent);
   }
+  if (has("--lean") && agents.some((id) => PLUGIN_AGENT_IDS.includes(id))) {
+    return fail("--lean applies to native hook configurations. Amp and OpenCode use a fixed plugin registration.");
+  }
   return {
     mode: uninstall ? "uninstall" : "install",
     agents,
@@ -1181,5 +1191,6 @@ export function parseHookArgs(args: readonly string[]): HookArgs {
     dryRun: has("--dry-run"),
     run: has("--run"),
     failClosed: has("--fail-closed"),
+    ...(has("--lean") ? { lean: true } : {}),
   };
 }

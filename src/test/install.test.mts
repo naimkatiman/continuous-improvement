@@ -702,6 +702,29 @@ describe("installer - installed entrypoints start from the installed tree", () =
     );
   });
 
+  it("runs the observer after a fresh beginner install and a reinstall over an older copy", () => {
+    const userHome = join(root, "beginner home");
+    mkdirSync(join(userHome, ".claude"), { recursive: true });
+    const userEnv = { ...env, HOME: userHome, USERPROFILE: userHome, CI_INSTINCTS_HOME: join(userHome, ".claude", "instincts") };
+    const evidence = join(userEnv.CI_INSTINCTS_HOME, "lib", "gateguard-evidence.mjs");
+    for (const session of ["fresh", "reinstalled"]) {
+      if (session === "reinstalled") rmSync(evidence);
+      const install = spawnSync(process.execPath, [INSTALL_SCRIPT, "install"], { env: userEnv, cwd: projectRoot, encoding: "utf8" });
+      assert.equal(install.status, 0, install.stderr);
+      const settings = JSON.parse(readFileSync(join(userHome, ".claude", "settings.json"), "utf8")) as TestSettings;
+      const [observer] = hookScripts(settings.hooks?.PostToolUse);
+      assert.ok(observer);
+      const result = spawnSync(process.execPath, [observer], {
+        env: userEnv, cwd: projectRoot, encoding: "utf8",
+        input: JSON.stringify({ session_id: session, hook_event_name: "PostToolUse", tool_name: "Read", tool_input: { file_path: "hello.txt" } }),
+      });
+      assert.equal(result.status, 0, result.stderr);
+      const [log] = findFiles(userEnv.CI_INSTINCTS_HOME, "observations.jsonl");
+      assert.ok(log);
+      assert.match(readFileSync(log, "utf8"), new RegExp(session));
+    }
+  });
+
   // The lesson block is the one path by which a recorded instinct reaches a
   // later session, so the installed copy must print it, not only the packaged one.
   it("the wired session hook prints the same lesson block as the packaged hook", () => {
