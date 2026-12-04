@@ -18,6 +18,7 @@ import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
+import { getBundledSkills, readBundledSkill } from "../lib/agent-discovery.mjs";
 
 import {
   PACKAGE_NAME,
@@ -114,6 +115,7 @@ interface JsonRpcResponse {
   error?: {
     code: number;
     message: string;
+    data?: unknown;
   };
   id?: JsonRpcId;
   jsonrpc: "2.0";
@@ -1633,6 +1635,7 @@ function handleMessage(message: JsonRpcMessage): void {
             name: PACKAGE_NAME,
             version: VERSION,
           },
+          instructions: "List tools for this server's mode. List resources to find project lessons and bundled skill instructions, then read a listed URI.",
         },
       });
       break;
@@ -1686,6 +1689,7 @@ function handleMessage(message: JsonRpcMessage): void {
               description: "Cross-project instincts",
               mimeType: "application/json",
             },
+            ...getBundledSkills().map((skill) => ({ ...skill, mimeType: "text/markdown" })),
           ],
         },
       });
@@ -1693,25 +1697,27 @@ function handleMessage(message: JsonRpcMessage): void {
     }
 
     case "resources/read": {
-      const uri = getString(params.uri);
-      const project = getProjectHash();
-      const instincts = uri === "instincts://global"
-        ? readInstincts(GLOBAL_PROJECT).filter((instinct) => instinct.scope === "global")
-        : readInstincts(project);
-
-      send({
-        jsonrpc: "2.0",
-        id,
-        result: {
-          contents: [
-            {
-              uri,
-              text: JSON.stringify(instincts, null, 2),
-              mimeType: "application/json",
-            },
-          ],
-        },
-      });
+      if (typeof params.uri !== "string") {
+        send({ jsonrpc: "2.0", id, error: { code: -32602, message: "resources/read requires a URI string" } });
+        break;
+      }
+      const uri = params.uri;
+      let text: string | undefined;
+      let mimeType = "application/json";
+      if (uri.startsWith("skill://")) {
+        mimeType = "text/markdown";
+        text = readBundledSkill(uri);
+      } else if (uri === "instincts://global") {
+        text = JSON.stringify(readInstincts(GLOBAL_PROJECT).filter((instinct) => instinct.scope === "global"), null, 2);
+      } else if (uri.startsWith("instincts://project/")) {
+        const project = getProjectHash();
+        if (uri === `instincts://project/${project.hash}`) text = JSON.stringify(readInstincts(project), null, 2);
+      }
+      if (text === undefined) {
+        send({ jsonrpc: "2.0", id, error: { code: -32002, message: "Resource not found", data: { uri } } });
+      } else {
+        send({ jsonrpc: "2.0", id, result: { contents: [{ uri, mimeType, text }] } });
+      }
       break;
     }
 
