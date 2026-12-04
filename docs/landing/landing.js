@@ -702,7 +702,7 @@
     lessons: function () { return [LOG[0], 0.1 + Math.floor(stackN) * SLAB_STEP + 0.45, 0]; },
     aside: function () { return [0, 3.6, 0]; },
   };
-  var PART_TEXT = { gate: "<b>This plugin</b> the rules, as a deny in every mode", seam: "<b>This plugin</b> your typecheck at turn end", log: "<b>This plugin</b> one redacted row per tool call", lessons: "<b>This plugin</b> up to 10 lessons at session start", aside: "<b>This plugin</b> a git-state report, not a hook", native: "<b>Claude Code</b> covers this already" };
+  var PART_TEXT = { gate: "<b>This plugin</b> the rules, as a deny in every mode", seam: "<b>This plugin</b> your configured check at turn end", log: "<b>This plugin</b> one redacted row per tool call", lessons: "<b>This plugin</b> up to 10 lessons at session start", aside: "<b>This plugin</b> a git-state report, not a hook", native: "<b>Claude Code</b> covers this already" };
   var pw = d.getElementById("power");
   if (pw) pw.addEventListener("click", function () {
     var on = pw.getAttribute("aria-checked") !== "true";

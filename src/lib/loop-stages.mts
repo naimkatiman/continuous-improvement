@@ -127,7 +127,7 @@ export interface LoopStage {
   /** The hook files that back the mark. Empty when the mark is `none`. */
   hooks: readonly LoopHook[];
   defaultMode: LoopDefault;
-  /** The variable that changes the default, as `NAME=value`, or "" when there is none. */
+  /** The switch as a variable name or NAME=value, or an empty string when there is none. */
   switch: string;
   /** README cell: what the agent is given. Markdown. */
   given: string;
@@ -188,7 +188,7 @@ export const LOOP_STAGES: readonly LoopStage[] = [
     mark: "off until you switch it on",
     hooks: [{ file: "hooks/typecheck-stop.mjs", event: "Stop" }],
     defaultMode: "off",
-    switch: "CI_TYPECHECK_GATE=block",
+    switch: "CI_PROJECT_CHECK",
     given: "The rule: done means the code ran and the result was checked. Skills `verification-loop`, `simplicity-review`, `audit`",
     does: (f) => `${link("hooks/typecheck-stop.mjs")} runs a trusted project command set in \`CI_PROJECT_CHECK\` on the ${f.stopGate} agents with a Stop gate (a hook that runs when the agent ends its turn and can send it back). Use a short test, lint or build command. A failed or timed-out check holds the turn open. The existing \`CI_TYPECHECK_GATE=block\` checks TypeScript changes when no project command is set. After the run, the ${LINTER} flags a code change with no test or build command`,
     covers: "project check",

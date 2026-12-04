@@ -104,7 +104,7 @@ describe("the hooks behind each step", () => {
         assert.ok(always.length > 0 && always.every((hook) => hook.event === "PreToolUse"), `${stage.name}: its default hook runs before the tool call`);
       } else if (stage.mark === "off until you switch it on") {
         assert.ok(stage.defaultMode === "off" || stage.defaultMode === "warn", stage.name);
-        assert.match(stage.switch, /^CI_[A-Z_]+=block$/, `${stage.name} names the variable that switches it on`);
+        assert.match(stage.switch, stage.name === "Review" ? /^CI_PROJECT_CHECK$/ : /^CI_[A-Z_]+=block$/, `${stage.name} names the variable that switches it on`);
         assert.ok(always.length > 0 && always.every((hook) => hook.event === "Stop"), `${stage.name}: its gate runs at turn end`);
       } else if (stage.mark === "records and loads") {
         assert.equal(stage.defaultMode, "on", stage.name);
@@ -121,7 +121,7 @@ describe("the hooks behind each step", () => {
     for (const stage of LOOP_STAGES) {
       const named = [stage.switch, ...(stage.does(facts).match(/CI_[A-Z_]+=\w+/g) ?? [])].filter((s) => s !== "");
       for (const pair of named) {
-        const name = pair.slice(0, pair.indexOf("="));
+        const name = pair.split("=")[0]!;
         assert.ok(runtime.includes(name), `${stage.name}: no runtime file reads ${name}`);
       }
       if (stage.switch !== "") assert.ok(stage.does(facts).includes(`\`${stage.switch}\``), `${stage.name}: the cell prints its switch`);
@@ -521,7 +521,7 @@ describe("the landing page's first screen", () => {
     for (const key of ["description", "og:description", "twitter:description"]) assert.ok(metaOf(key).startsWith(lead), key);
     const ld = JSON.parse(/<script type="application\/ld\+json">([^<]*)<\/script>/.exec(landing)![1]!) as { description: string; softwareRequirements: string };
     assert.ok(ld.description.startsWith(lead), "JSON-LD");
-    assert.equal(ld.softwareRequirements, "A supported coding agent, Node.js 18 or newer");
+    assert.equal(ld.softwareRequirements, "A coding agent for the prompt. Node.js 18 or newer for local setup.");
   });
 
   it("shows the two pillars as tiles in the owner's words, the first called guidance and the second naming its hooks", () => {

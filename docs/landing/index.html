@@ -6,13 +6,13 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f0d0c">
 <title>continuous-improvement · Aim high, stay in control: two pillars and a working loop for coding agents</title>
-<meta name="description" content="Ambition and discipline for coding agents: the be-ambitious skill for big goals, and a seven-step loop (research, plan, implement, review, contemplate, relearn and learn, iterate) backed by hooks that refuse destructive commands and blind edits. It works in 16 coding agents, each with its own setup step and its own gaps.">
+<meta name="description" content="Ambition and discipline for coding agents: the be-ambitious skill for big goals, and a seven-step loop (research, plan, implement, review, contemplate, relearn and learn, iterate) backed by hooks that refuse destructive commands and blind edits. Try a goal in any chat, save the workflow for five supported agents with the starter, or install optional hooks for 16 coding agents.">
 <link rel="canonical" href="https://continuous-improvement.dev/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="continuous-improvement">
 <meta property="og:url" content="https://continuous-improvement.dev/">
 <meta property="og:title" content="continuous-improvement · Aim high, stay in control: two pillars and a working loop for coding agents">
-<meta property="og:description" content="Ambition and discipline for coding agents: the be-ambitious skill for big goals, and a seven-step loop (research, plan, implement, review, contemplate, relearn and learn, iterate) backed by hooks that refuse destructive commands and blind edits. The be-ambitious skill is guidance the agent reads. The refusals come from one hook file, hooks/gateguard.mjs. It works in 16 coding agents, each with its own setup step and its own gaps.">
+<meta property="og:description" content="Ambition and discipline for coding agents: the be-ambitious skill for big goals, and a seven-step loop (research, plan, implement, review, contemplate, relearn and learn, iterate) backed by hooks that refuse destructive commands and blind edits. The starter saves project guidance for five agents. Optional hooks for 16 coding agents check recognized shell calls and edits.">
 <meta property="og:image" content="https://continuous-improvement.dev/social-preview.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
@@ -20,11 +20,11 @@
 <meta property="og:image:alt" content="A paper-coloured card. Label: two pillars, one loop, 16 coding agents. Headline: Aim high. Stay in control. Under it: Ambition, the be-ambitious skill. Discipline, hooks, a local log, switches. Beside it, the loop as seven numbered steps, each with its mark. Research and Implement: refuses by default. Plan and Review: off until you switch it on. Relearn and learn: records and loads. Contemplate and Iterate: none. At the foot: continuous-improvement.dev, and the line: only a hook can refuse a call.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="continuous-improvement · Aim high, stay in control: two pillars and a working loop for coding agents">
-<meta name="twitter:description" content="Ambition and discipline for coding agents: the be-ambitious skill for big goals, and a seven-step loop (research, plan, implement, review, contemplate, relearn and learn, iterate) backed by hooks that refuse destructive commands and blind edits. It works in 16 coding agents, each with its own setup step and its own gaps.">
+<meta name="twitter:description" content="Ambition and discipline for coding agents: the be-ambitious skill for big goals, and a seven-step loop (research, plan, implement, review, contemplate, relearn and learn, iterate) backed by hooks that refuse destructive commands and blind edits. Try a goal in any chat, save the workflow for five supported agents with the starter, or install optional hooks for 16 coding agents.">
 <meta name="twitter:image" content="https://continuous-improvement.dev/social-preview.png">
 <meta name="twitter:image:alt" content="A paper-coloured card. Label: two pillars, one loop, 16 coding agents. Headline: Aim high. Stay in control. Under it: Ambition, the be-ambitious skill. Discipline, hooks, a local log, switches. Beside it, the loop as seven numbered steps, each with its mark. Research and Implement: refuses by default. Plan and Review: off until you switch it on. Relearn and learn: records and loads. Contemplate and Iterate: none. At the foot: continuous-improvement.dev, and the line: only a hook can refuse a call.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2.5' y='2.5' width='27' height='27' rx='6' fill='%23faf7f0' stroke='%23231f17' stroke-width='2'/%3E%3Cpath d='M8 24 L24 8' stroke='%23d24a2e' stroke-width='4' stroke-linecap='round'/%3E%3Crect x='13' y='13' width='6' height='6' rx='1.5' fill='%23231f17'/%3E%3C/svg%3E">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"continuous-improvement","description":"Ambition and discipline for coding agents: the be-ambitious skill for big goals, and a seven-step loop (research, plan, implement, review, contemplate, relearn and learn, iterate) backed by hooks that refuse destructive commands and blind edits. The be-ambitious skill is guidance the agent reads, and no hook checks that it was followed. The refusals come from one hook file, hooks/gateguard.mjs. Opt-in hooks refuse pushes to protected branches and, where the agent has a Stop gate, hold a turn open on a failing typecheck. Tool calls that run go to a local, searchable log. It works in 16 coding agents, each with its own setup step and its own gaps.","url":"https://continuous-improvement.dev/","applicationCategory":"DeveloperApplication","operatingSystem":"Linux, Windows","softwareRequirements":"A supported coding agent, Node.js 18 or newer","license":"https://opensource.org/license/mit","isAccessibleForFree":true,"sameAs":["https://github.com/naimkatiman/continuous-improvement","https://www.npmjs.com/package/continuous-improvement"]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"continuous-improvement","description":"Ambition and discipline for coding agents: the be-ambitious skill for big goals, and a seven-step loop (research, plan, implement, review, contemplate, relearn and learn, iterate) backed by hooks that refuse destructive commands and blind edits. Try a goal in chat or save guidance for a supported project with the starter. Optional hooks check tool calls. On hosts with a turn-end gate, CI_PROJECT_CHECK can run a trusted project check.","url":"https://continuous-improvement.dev/","applicationCategory":"DeveloperApplication","operatingSystem":"Linux, Windows, macOS","softwareRequirements":"A coding agent for the prompt. Node.js 18 or newer for local setup.","license":"https://opensource.org/license/mit","isAccessibleForFree":true,"sameAs":["https://github.com/naimkatiman/continuous-improvement","https://www.npmjs.com/package/continuous-improvement"]}</script>
 <style>
 /*
   continuous-improvement.dev. Static files, no build step, no framework, no third-party request:
@@ -730,7 +730,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
                 <div><dt>The agent is given</dt><dd>The rule: done means the code ran and the result was checked. Skills <code>verification-loop</code>, <code>simplicity-review</code>, <code>audit</code>.</dd></div>
                 <div><dt>A hook</dt><dd><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/hooks/typecheck-stop.mjs"><code>hooks/typecheck-stop.mjs</code></a> runs a trusted project command set in <code>CI_PROJECT_CHECK</code> on the 12 agents with a Stop gate (a hook that runs when the agent ends its turn and can send it back). Use a short test, lint or build command. A failed or timed-out check holds the turn open. The existing <code>CI_TYPECHECK_GATE=block</code> checks TypeScript changes when no project command is set. After the run, the <a href="https://github.com/naimkatiman/continuous-improvement#unattended-runs-and-ci">transcript linter</a> flags a code change with no test or build command.</dd></div>
                 <div><dt>Default</dt><dd>Off</dd></div>
-                <div><dt>Switch</dt><dd><code>CI_TYPECHECK_GATE=block</code></dd></div>
+                <div><dt>Switch</dt><dd><code>CI_PROJECT_CHECK</code></dd></div>
               </dl>
             </details>
           </div>
@@ -823,10 +823,10 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
       <h2 id="h-discipline"><span class="nb">Pillar two.</span> <span class="nb">You control the AI.</span></h2>
       <p class="lead">The AI does not control you. That is the goal. Here is what you control today, in four parts.</p>
       <ul class="tiles">
-        <li tabindex="0" data-part="gate"><b>Refused</b><code>hooks/<wbr>gateguard.mjs</code> denies destructive commands and blind edits before they run. On after install.</li>
+        <li tabindex="0" data-part="gate"><b>Refused</b><code>hooks/<wbr>gateguard.mjs</code> denies destructive commands and blind edits before they run when the guard hooks are installed and trusted.</li>
         <li tabindex="0" data-part="log"><b>Logged</b><code>bin/<wbr>observe.mjs</code> writes one redacted row per tool call that runs, on your own disk.</li>
         <li><b>Switches</b>Stricter gates wait for a variable you set: pushes to <code>main</code>, guardrail config, a failing typecheck. <a href="#installs">Every switch</a></li>
-        <li><b>Where it runs</b>On your machine, as Node processes. No model call, no network call. Each agent has its own condition: <a href="#agents">the agent table</a>.</li>
+        <li><b>Where it runs</b>On your machine, as Node processes. The built-in rules make no model or network calls. Each agent has its own condition: <a href="#agents">the agent table</a>.</li>
       </ul>
 
       <div class="try">
@@ -1046,7 +1046,7 @@ Destructive Bash gates EVERY call — clearance is not cached. This command stay
         </details>
       </div>
 <!-- agent-matrix:end -->
-      <p class="note">Full: blocks, lessons through a session hook, and a Stop gate. Partial: blocks, with one of the other two missing. An agent installed with <code class="nb">--hooks</code> runs the hooks from a stable copy at <code>&lt;instincts root&gt;/runtime/&lt;version&gt;/</code> (<code>CI_INSTINCTS_HOME</code> when set, else <code>~/.claude/instincts</code>). Without <code class="nb">--hooks</code>, <code class="nb">--target</code> writes only a rules file. Each agent's follow-up step and sources, and the agents where nothing is blocked: <a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/AGENT-SUPPORT.md">docs/AGENT-SUPPORT.md</a>.</p>
+      <p class="note">Full: blocks, lessons through a session hook, and a Stop gate. Partial: blocks, with one of the other two missing. An agent installed with <code class="nb">--hooks</code> runs the hooks from a stable copy at <code>&lt;instincts root&gt;/runtime/&lt;version&gt;/</code> (<code>CI_INSTINCTS_HOME</code> when set, else <code>~/.claude/instincts</code>). For a supported rules-only target, omitting <code class="nb">--hooks</code> installs project guidance. Each agent's follow-up step and sources, and the agents where nothing is blocked: <a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/AGENT-SUPPORT.md">docs/AGENT-SUPPORT.md</a>.</p>
     </div>
   </section>
 
@@ -1120,11 +1120,11 @@ Destructive Bash gates EVERY call — clearance is not cached. This command stay
   <section class="sec" id="installs" data-cam="installs" aria-labelledby="h-installs">
     <div class="copy">
       <h2 id="h-installs">14 hooks. Four are on.</h2>
-      <p class="lead">Counted on Claude Code, where the plugin registers all 14. The rest warn on stderr, which the model never sees, or wait for a switch. Pick a pylon.</p>
+      <p class="lead">Counted on Claude Code, where the plugin registers all 14. Other rules warn on stderr by default or wait for a switch. Set <code>CI_HOOK_WARNINGS=visible</code> to keep a warning summary. Pick a pylon.</p>
       <ul class="legend">
         <li><i class="deny"></i>denies by default</li>
         <li><i></i>on, never denies</li>
-        <li><i class="warn"></i>warns: reaches nobody</li>
+        <li><i class="warn"></i>warns on stderr by default</li>
         <li><i class="off"></i>off until switched</li>
       </ul>
       <div class="hook-card" id="hook-card" aria-live="polite">
@@ -1150,9 +1150,9 @@ Destructive Bash gates EVERY call — clearance is not cached. This command stay
             <tbody>
               <tr data-hook="01" data-summary="Denies destructive shell commands, and edits of files the session has not looked at." data-event="PreToolUse" data-state="deny" data-file="hooks/gateguard.mjs">
                 <th scope="row"><i class="m deny" aria-hidden="true"></i> <span class="no">01</span><span class="ev">PreToolUse</span> <code>hooks/<wbr>gateguard.mjs</code></th>
-                <td data-l="What it does">Four rules in one script. (a) Denies destructive shell commands. (b) Denies an unquoted git <code>@{u}</code> ref and prints the quoted command to run. (c) Denies an Edit or Write of an existing file unless this session's log shows a read of it, or a shell or search call whose command or output names the file. (d) Wrong-repository write lock.</td>
+                <td data-l="What it does">Four rules in one script. (a) Denies destructive shell commands. (b) Denies an unquoted git <code>@{u}</code> ref and prints the quoted command to run. (c) Denies an Edit or Write of an existing file unless this session's log shows a read of it, or a shell or search call whose command or output names the file. Direct literal shell redirections also pass through the file policy. (d) Wrong-repository write lock.</td>
                 <td data-l="Default"><span class="st">(a) (b) (c) deny</span> <span class="st">(d) off</span></td>
-                <td data-l="Switch">(a) and (b): none. (c): <code>CI_GATEGUARD_FILE_GATE=off</code>, or <code>strict</code> for a fact list on every first edit. (d): <code>CI_GATEGUARD_TARGET_LOCK=block</code>. <code>CI_GATEGUARD_EXCLUDE</code> skips (c) and (d) for matching path fragments.</td>
+                <td data-l="Switch">(a) and (b): none. (c): <code>CI_GATEGUARD_FILE_GATE=off</code>, <code>read</code> for a recognized same-session read receipt, or <code>strict</code> for a fact list on every first edit. (d): <code>CI_GATEGUARD_TARGET_LOCK=block</code>. <code>CI_GATEGUARD_EXCLUDE</code> skips (c) and (d) for matching path fragments.</td>
                 <td data-l="Cost">1 process per edit or shell call. A deny reason to the model: about 300 characters for (a), two lines for (c).</td>
               </tr>
               <tr data-hook="02" data-summary="Logs a Skill call for four named skills, then allows it." data-event="PreToolUse" data-state="on" data-file="hooks/companion-preference.mjs">
@@ -1162,9 +1162,9 @@ Destructive Bash gates EVERY call — clearance is not cached. This command stay
                 <td data-l="Switch">Not an environment variable: the key <code>continuous_improvement.<wbr>companion_preference</code> in <code>~/.claude/settings.json</code>. The value <code>strict-companions</code> denies.</td>
                 <td data-l="Cost">1 process per Skill call. Writes <code>companion-preference.jsonl</code>.</td>
               </tr>
-              <tr data-hook="03" data-summary="Flags pushes to main and commits of more than 15 staged files." data-event="PreToolUse" data-state="warn" data-file="hooks/hook-pack.mjs">
+              <tr data-hook="03" data-summary="Flags protected-branch pushes and commits over 15 files, including all-files commits." data-event="PreToolUse" data-state="warn" data-file="hooks/hook-pack.mjs">
                 <th scope="row"><i class="m warn" aria-hidden="true"></i> <span class="no">03</span><span class="ev">PreToolUse</span> <code>hooks/<wbr>hook-pack.mjs</code></th>
-                <td data-l="What it does">Flags <code>git push</code> to <code>main</code>, <code>master</code> or <code>release/*</code>, and <code>git commit</code> with more than 15 staged files (Exhibit B).</td>
+                <td data-l="What it does">Flags <code>git push</code> to <code>main</code>, <code>master</code> or <code>release/*</code>, and commits over 15 files, including tracked changes staged by <code>--all</code> (Exhibit B).</td>
                 <td data-l="Default"><span class="st">warn only</span></td>
                 <td data-l="Switch"><code>CI_HOOKPACK_GATE=block</code>, <code>warn</code> or <code>off</code>.</td>
                 <td data-l="Cost">1 process per shell call, plus <code>git</code> on push and commit commands.</td>
@@ -1178,9 +1178,9 @@ Destructive Bash gates EVERY call — clearance is not cached. This command stay
               </tr>
               <tr data-hook="05" data-summary="Writes one redacted row per tool call to the local log." data-event="PostToolUse" data-state="on" data-file="bin/observe.mjs">
                 <th scope="row"><i class="m" aria-hidden="true"></i> <span class="no">05</span><span class="ev">PostToolUse</span> <code>bin/<wbr>observe.mjs</code></th>
-                <td data-l="What it does">Appends one redacted row per tool call to the local log (Exhibit D).</td>
+                <td data-l="What it does">Appends a local observation for each post-tool event. The default row uses redacted summaries (Exhibit D).</td>
                 <td data-l="Default"><span class="st">on, logs</span></td>
-                <td data-l="Switch">None.</td>
+                <td data-l="Switch"><code>CI_OBSERVATION_DETAIL=paths</code> omits command bodies and tool output.</td>
                 <td data-l="Cost">1 process per tool call. Writes <code>observations.jsonl</code>, rotated at 10,000 rows, and <code>project.json</code>.</td>
               </tr>
               <tr data-hook="06" data-summary="Suggests a relevant skill and one practical next step." data-event="UserPromptSubmit" data-state="off" data-file="hooks/route-prompt.mjs">
@@ -1232,12 +1232,12 @@ Destructive Bash gates EVERY call — clearance is not cached. This command stay
                 <td data-l="Switch"><code>CI_WORKFLOW_DISTILL_<wbr>NUDGE=on</code>.</td>
                 <td data-l="Cost">1 process per turn end.</td>
               </tr>
-              <tr data-hook="13" data-summary="Runs your typecheck at turn end and returns the failing lines." data-event="Stop" data-state="off" data-file="hooks/typecheck-stop.mjs">
+              <tr data-hook="13" data-summary="Runs the configured project check or TypeScript check at turn end." data-event="Stop" data-state="off" data-file="hooks/typecheck-stop.mjs">
                 <th scope="row"><i class="m off" aria-hidden="true"></i> <span class="no">13</span><span class="ev">Stop</span> <code>hooks/<wbr>typecheck-stop.mjs</code></th>
                 <td data-l="What it does">Runs the command in CI_PROJECT_CHECK on a changed Git project, or the TypeScript check when enabled (Exhibit C).</td>
                 <td data-l="Default"><span class="st">off</span></td>
-                <td data-l="Switch"><code>CI_TYPECHECK_GATE=block</code>, <code>warn</code> or <code>off</code>.</td>
-                <td data-l="Cost">1 process per turn end. On: your typecheck's run time, with a 25 second cap.</td>
+                <td data-l="Switch"><code>CI_PROJECT_CHECK</code> sets a trusted command. <code>CI_TYPECHECK_GATE</code> enables the TypeScript check when no project command is set.</td>
+                <td data-l="Cost">1 process per turn end. When enabled, the check has a 25-second budget.</td>
               </tr>
               <tr data-hook="14" data-summary="Adds a query-cost reminder when database paths changed." data-event="Stop" data-state="off" data-file="hooks/query-cost-nudge.mjs">
                 <th scope="row"><i class="m off" aria-hidden="true"></i> <span class="no">14</span><span class="ev">Stop</span> <code>hooks/<wbr>query-cost-nudge.mjs</code></th>
@@ -1250,7 +1250,7 @@ Destructive Bash gates EVERY call — clearance is not cached. This command stay
           </table>
           </div>
           <h3 style="margin-top:18px">How the switches read.</h3>
-          <p>Every switch but one is an environment variable, set in the shell your agent starts from or, on Claude Code, in a settings file's <code>env</code> block. Where a <code>CI_*</code> switch has an older <code>CLAUDE_*</code> name, such as <code>CLAUDE_TYPECHECK_GATE</code> or <code>CLAUDE_CI_HOOKPACK_GATE</code>, either name works. When both are set, the older name wins. The captures on this page use the older names. Values are read without case, and an unknown value falls back to the default. One exception: <code>CI_THREE_SECTION_<wbr>CLOSE_DISABLED</code> must be exactly <code>1</code>.</p>
+          <p>Every switch but one is an environment variable, set in the shell your agent starts from or, on Claude Code, in a settings file's <code>env</code> block. Where a <code>CI_*</code> switch has an older <code>CLAUDE_*</code> name, such as <code>CLAUDE_TYPECHECK_GATE</code> or <code>CLAUDE_CI_HOOKPACK_GATE</code>, either name works. When both are set, the older name wins. The captures on this page use the older names. Use the spelling shown for each switch. <code>CI_THREE_SECTION_<wbr>CLOSE_DISABLED</code> accepts exactly <code>1</code>.</p>
           <h3 style="margin-top:18px">Also in the bundle, not hooks.</h3>
           <ul class="plain">
             <li><b>An MCP server</b>, registered by the plugin and local to your machine: 19 tools for search, lessons, goal checks and planning files.</li>
@@ -1342,11 +1342,11 @@ $ HOME=home USERPROFILE=home CLAUDE_PROJECT_DIR=acme-api node hooks/gateguard.mj
 (stdout empty)
 stderr: [hook-pack] Direct push to protected branch "main" — open a feature branch + PR instead.
 <span class="p">(exit 0)</span></pre>
-            <p class="note">The config guard also defaults to warn: <code>CI_CONFIG_GUARD=block</code> refuses a change to the files that wire the guardrails (settings, MCP config, hooks and installed plugins). The wrong-repository lock defaults to off: <code>CI_GATEGUARD_TARGET_LOCK=block</code> refuses a file-tool write whose absolute path is outside the session's repository.</p>
+            <p class="note">The config guard also defaults to warn: <code>CI_CONFIG_GUARD=block</code> refuses a change to the files that wire the guardrails (settings, MCP config, hooks and installed plugins). The wrong-repository lock defaults to off: <code>CI_GATEGUARD_TARGET_LOCK=block</code> refuses supported file writes and shell redirections with a recognized target outside the project.</p>
             <dl class="facts" style="margin-top:16px">
               <div><dt>Claude Code</dt><dd>The auto mode classifier allows a push to any branch of the repository you are working in, the default branch included.</dd></div>
-              <div><dt>This adds</dt><dd>A refusal of <code>git push</code> to <code>main</code>, <code>master</code> or <code>release/*</code>, and of <code>git commit</code> with more than 15 staged files.</dd></div>
-              <div><dt>Default</dt><dd>Warn: a stderr line with exit 0. It reaches nobody. Treat it as off.</dd></div>
+              <div><dt>This adds</dt><dd>A refusal of <code>git push</code> to <code>main</code>, <code>master</code> or <code>release/*</code>, and of commits over 15 files, including tracked changes an all-files commit would stage.</dd></div>
+              <div><dt>Default</dt><dd>Warn writes to stderr by default. With <code>CI_HOOK_WARNINGS=visible</code>, run <code>ci warnings</code> for the project summary.</dd></div>
               <div><dt>Switch</dt><dd><code>CI_HOOKPACK_GATE=block</code></dd></div>
               <div><dt>Cost</dt><dd>One Node process per shell call, plus <code>git</code> on push and commit commands.</dd></div>
             </dl>
@@ -1424,10 +1424,10 @@ $ tail -1 home/.claude/instincts/67c11d834ccf/observations.jsonl</span>
 No past observations matched "kubernetes ingress". Try broader or different terms — recall is lexical, not semantic.</pre>
             <dl class="facts" style="margin-top:16px">
               <div><dt>Claude Code</dt><dd>Transcripts can be resumed or forked. No search command over them is documented.</dd></div>
-              <div><dt>This adds</dt><dd><code>/recall</code> and the <code>ci_recall</code> tool: BM25 ranking over this repository's current log file. Lexical, not semantic.</dd></div>
+              <div><dt>This adds</dt><dd><code>/recall</code> and the <code>ci_recall</code> tool: BM25 ranking over this repository’s current log file. Use <code>include_archives: true</code> to include the tails of up to three recent archives.</dd></div>
               <div><dt>Default</dt><dd>The plugin registers a local MCP server with 19 tools. A search runs when you or the model call it.</dd></div>
               <div><dt>Switch</dt><dd><code>CI_RECALL_BRIEFING=1</code> also injects the top 3 hits once per session.</dd></div>
-              <div><dt>Cost</dt><dd>19 tool definitions: 8,279 characters as the server lists them, about 2,070 tokens, unless your client defers tool schemas.</dd></div>
+              <div><dt>Cost</dt><dd>19 tool definitions: 9,733 characters when the definition array is serialized, about 2,433 tokens, unless your client defers tool schemas.</dd></div>
             </dl>
           </div>
         </details>
@@ -1483,7 +1483,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
   <section class="sec centered" id="cost" data-cam="cost" aria-labelledby="h-cost">
     <div class="copy">
       <h2 id="h-cost">It costs Node processes, not tokens.</h2>
-      <p class="lead">No model call, no network call, zero runtime dependencies. Each block is one Node process, counted on Claude Code. On another agent, each hook its install wired is one Node process per call.</p>
+      <p class="lead">The built-in checks make no model or network calls and have zero runtime dependencies. A project command you configure uses its own dependencies and permissions. Each block is one Node process, counted on Claude Code. On another agent, each hook its install wired is one Node process per call.</p>
       <ul class="starts" aria-label="Node processes started">
         <li data-cost="1" data-label="Session start"><b>1</b>Session start, and session end</li>
         <li data-cost="2" data-label="Each prompt"><b>2</b>Each prompt (both exit at once when off)</li>
@@ -1503,7 +1503,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
           <ul class="plain">
             <li><b>Session start:</b> new project chats on supported hosts receive brief skill guidance even before a lesson is saved. The first eligible chat also gets the welcome. Saved lessons use up to 1,500 additional characters (Exhibit F).</li>
             <li><b>Skill and command listing:</b> 33 names with descriptions. <code class="nb">claude plugin details</code> projected the always-on cost at about 4,500 tokens on Claude Code v2.1.325 for an earlier set of 41 names (before <code>be-ambitious</code> was added and <code>token-budget-advisor</code>, <code>strategic-compact</code>, <code>state-reconciliation</code>, <code>recovery-classification</code>, <code>worktree-safety</code>, <code>workspace-surface-audit</code> and <code>ralph</code> were retired, the last two with their commands, and before the <code>/swarm</code> and <code>/learn-eval</code> commands were retired), MCP tools not counted, and counts <code>agents/README.md</code> as a fourth agent.</li>
-            <li><b>MCP tool definitions:</b> 19 tools, 8,279 characters (about 2,070 tokens), unless your client defers tool schemas.</li>
+            <li><b>MCP tool definitions:</b> 19 tools, 9,733 characters (about 2,433 tokens), unless your client defers tool schemas.</li>
             <li><b>Agent listing:</b> 3 agents, 574 characters.</li>
             <li><b>A denied call:</b> the deny reason. About 300 characters for a destructive command, two lines for a blind edit.</li>
             <li><b>Everything else:</b> nothing until you switch it on.</li>
@@ -1516,13 +1516,13 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
 
   <section class="sec" id="local" data-cam="local" aria-labelledby="h-local">
     <div class="copy">
-      <h2 id="h-local">Nothing leaves your machine.</h2>
-      <p class="lead">The hooks, the logger and the MCP server contain no network code. The log stays in <code>~/.claude/instincts/</code>, for every agent.</p>
-      <p class="caveat">One exception you start yourself: <code class="nb">ci-reconcile --verify-push</code> asks your git remote for the branch tip.</p>
+      <h2 id="h-local">The plugin keeps its logs on your machine.</h2>
+      <p class="lead">The built-in hooks, logger and MCP server run locally. By default the observation log lives under <code>~/.claude/instincts/</code>. A project command you enable can use its own network access.</p>
+      <p class="caveat">When you request remote verification, <code class="nb">ci-reconcile --verify-push</code> asks your git remote for the branch tip.</p>
       <details class="more">
-        <summary>Every file the plugin writes</summary>
+        <summary>Files the plugin can write</summary>
         <div class="drawer">
-          <p>What they write stays on your machine: under <code>~/.claude/instincts/</code> and <code>~/.claude/hook-telemetry/</code>, plus three planning files in your project root when you ask for them.</p>
+          <p>What they write stays on your machine: under <code>~/.claude/instincts/</code> and <code>~/.claude/hook-telemetry/</code>, plus the planning files in the branch plan directory or project root when you ask for them.</p>
           <div class="wide">
           <table class="files">
             <thead><tr><th scope="col">Path</th><th scope="col">Holds</th><th scope="col">Written</th></tr></thead>
@@ -1532,15 +1532,16 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
               <tr><th scope="row">…/&lt;id&gt;.yaml<br>~/.claude/instincts/<wbr>global/&lt;id&gt;.yaml</th><td>A lesson: trigger, confidence, dates, body. The <code>global</code> directory holds lessons for every repository. Drafts from the distill tools go to <code>…/drafts/</code>.</td><td data-l="Written">When a lesson is recorded</td></tr>
               <tr><th scope="row">…/companion-preference.jsonl</th><td>One row per matching Skill call.</td><td data-l="Written">On a Skill call for one of four skills</td></tr>
               <tr><th scope="row">…/goal-drift-state.json</th><td>The last drift status, score and action.</td><td data-l="Written">At every turn end, unless the drift gate is off</td></tr>
+              <tr><th scope="row">…/first-reply-&lt;agent&gt;.seen<br>…/latest-attempt.json<br>…/warnings/</th><td>The welcome marker, latest measured attempt and warning timestamps.</td><td data-l="Written">On the first eligible session, when recording an attempt, or when visible warnings are enabled</td></tr>
               <tr><th scope="row">…/sessions/&lt;session-id&gt;/<wbr>gateguard-session.json</th><td>Files cleared through the file gate, with times, including files the log showed were read.</td><td data-l="Written">When the file gate records a clearance</td></tr>
               <tr><th scope="row">…/route-prompt.jsonl<br>…/recall-briefing-session.json<br>…/workflow-distill-state.json<br>…/query-cost-nudge/</th><td>State for four hooks that are off by default. <code>route-prompt.jsonl</code> holds one row per prompt, with no prompt text.</td><td data-l="Written">By those hooks</td></tr>
               <tr><th scope="row">~/.claude/hook-telemetry/<wbr>&lt;hash&gt;.jsonl</th><td>One row per turn end with a reply: time, action (skipped, passed or blocked), reply length, missing headings and run time. No reply text.</td><td data-l="Written">By the three-section close hook, which is off by default</td></tr>
-              <tr><th scope="row">task_plan.md<br>findings.md<br>progress.md</th><td>Planning files, in <code>.plans/&lt;branch&gt;/</code> for the current branch, or in the project root with no branch or with <code>CI_PLAN_TRAVEL=off</code>. <code>/handoff --repo</code> writes <code>handoff.md</code> beside them. Nothing else is written inside your repository.</td><td data-l="Written">Only when you run <code>/planning-with-files</code> or the <code>ci_plan_init</code> tool</td></tr>
+              <tr><th scope="row">task_plan.md<br>findings.md<br>progress.md</th><td>Planning files, in <code>.plans/&lt;branch&gt;/</code> for the current branch, or in the project root with no branch or with <code>CI_PLAN_TRAVEL=off</code>. <code>/handoff --repo</code> writes <code>handoff.md</code> beside them. Project setup can also write agent instructions and hook configuration.</td><td data-l="Written">When you run a planning or handoff command</td></tr>
             </tbody>
           </table>
           </div>
           <p class="note"><code>…</code> stands for <code>~/.claude/instincts/&lt;project-hash&gt;/</code>, one directory per repository. The hash is the first 12 hex characters of the SHA-256 of the project root path.</p>
-          <p class="note">Set <code>CI_OBSERVATION_DETAIL=paths</code> to omit command text and tool output from new observation rows. The default log holds command text. Known secret shapes are redacted before a row is written. A secret in an unknown shape is not, so review the log before sharing it. Uninstalling the plugin leaves both directories in place. The separate npm installer makes one throttled read of <code>registry.npmjs.org</code> to check for a newer version, and <code>CI_UPDATE_CHECK=off</code> skips it.</p>
+          <p class="note">Set <code>CI_OBSERVATION_DETAIL=paths</code> to omit command text and tool output from new observation rows. The default log stores redacted command summaries. A secret in an unknown shape is not, so review the log before sharing it. Uninstalling the plugin leaves both directories in place. The separate npm installer makes one throttled read of <code>registry.npmjs.org</code> to check for a newer version, and <code>CI_UPDATE_CHECK=off</code> skips it.</p>
         </div>
       </details>
     </div>
@@ -1613,15 +1614,15 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
       <details class="more">
         <summary>Verify, remove, update, and other install paths</summary>
         <div class="drawer">
-          <p>Node 18 or newer is the only requirement (CI runs 18, 20 and 22). The hooks need Node 18 or newer on your PATH. The directory in step 3 does not exist, so a broken install deletes nothing. A turn that leaves a type error in a changed file is sent back.</p>
-          <p>On any agent, <code><span class="nb">npx -p</span> <span class="nb">continuous-improvement</span> ci doctor <span class="nb">--agent &lt;agent&gt;</span></code> shows what the agent loaded, using only its own listing commands. On Claude Code, run <code>/verify-install</code>. It confirms the commands loaded, probes the guard hook with an unquoted <code class="nb">git rev-parse @{u}</code>, which the hook refuses in every file-gate mode, and reads the log for a row. A wired install ends with <code>✓ wired — commands, gateguard, observe all confirmed.</code></p>
+          <p>For hooks, use a supported agent with Node 18 or newer on its PATH. The step 3 probe only reads a Git reference. A refusal starting with <code>Unquoted git ref @{u}</code> confirms the guard ran.</p>
+          <p>For non-Claude agents, <code><span class="nb">npx -p</span> <span class="nb">continuous-improvement</span> ci doctor <span class="nb">--agent &lt;agent&gt;</span></code> shows what the agent loaded, using only its own listing commands. On Claude Code, run <code>/verify-install</code>. It confirms the commands loaded, probes the guard hook with an unquoted <code class="nb">git rev-parse @{u}</code>, which the hook refuses in every file-gate mode, and reads the log for a row. A wired install ends with <code>✓ wired — commands, gateguard, observe all confirmed.</code></p>
           <dl class="cmdlist">
             <div><dt>One rule</dt><dd>Its switch in <a href="#installs">Hooks</a>.</dd></div>
             <div><dt>Claude Code: everything, kept installed</dt><dd><code>claude plugin disable <span class="nb">continuous-improvement</span><wbr>@<span class="nb">continuous-improvement</span></code></dd></div>
             <div><dt>Claude Code: remove</dt><dd><code>/plugin uninstall <span class="nb">continuous-improvement</span><wbr>@<span class="nb">continuous-improvement</span></code> Then delete <code>~/.claude/instincts/</code> and <code class="nb">~/.claude/hook-telemetry/</code> yourself.</dd></div>
             <div><dt>Claude Code: update</dt><dd><code>claude plugin marketplace update <span class="nb">continuous-improvement</span></code> Then <code>claude plugin update <span class="nb">continuous-improvement</span><wbr>@<span class="nb">continuous-improvement</span></code>. The new version loads in your next session.</dd></div>
             <div><dt>Claude Code through npm</dt><dd><code>npx <span class="nb">continuous-improvement</span> install</code> Installs the logger, 2 skills and 10 commands into <code>~/.claude</code>. With <code class="nb">--mode expert</code> it also registers the session hook and writes an MCP server entry into <code>~/.claude/settings.json</code>. Whether current Claude Code loads a server from that file was not verified. It installs none of the guard hooks, so <code>/verify-install</code> reports the missing guard on this path. Do not run both paths against the same <code>~/.claude</code>.</dd></div>
-            <div><dt>Any other agent: install</dt><dd><code>npx <span class="nb">continuous-improvement</span> install <span class="nb">--target</span> codex <span class="nb">--hooks</span></code> Installs the hooks for that agent, and writes or prints the MCP server step. Without <code class="nb">--hooks</code>, <code class="nb">--target</code> writes a rules file only. Every agent, its tier and what it cannot do: <a href="#agents">Agents</a>.</dd></div>
+            <div><dt>Any other agent: install</dt><dd><code>npx <span class="nb">continuous-improvement</span> install <span class="nb">--target</span> codex <span class="nb">--hooks</span></code> Installs the hooks for that agent, and writes or prints the MCP server step. For a supported rules-only target, omitting <code class="nb">--hooks</code> installs project guidance. Every agent, its tier and what it cannot do: <a href="#agents">Agents</a>.</dd></div>
             <div><dt>Any other agent: remove</dt><dd><code>npx <span class="nb">continuous-improvement</span> install <span class="nb">--uninstall</span> <span class="nb">--target</span> codex</code> Run it in the same project: it removes what <code class="nb">--hooks</code> recorded. A vendor <code class="nb">mcp add</code> has its own undo.</dd></div>
           </dl>
           <p class="note">The <code>claude plugin</code> commands are from the <a href="https://code.claude.com/docs/en/plugins/cli-reference">plugin CLI reference</a>. They were not run against a live install here. The switch above only dims the gate in this picture.</p>

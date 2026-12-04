@@ -113,7 +113,7 @@ The score depends on what else is in the log. Search is lexical. A query that sh
 No past observations matched "kubernetes ingress". Try broader or different terms — recall is lexical, not semantic.
 ```
 
-The refused command from step 2 is not in the log. Only tool calls that succeeded are logged.
+The post-tool observer records the events your host sends it. A refusal before execution can leave no completion row. A host that reports a failed tool result can have that result recorded.
 
 The log is `~/.claude/instincts/<project-hash>/observations.jsonl`, one JSON row per tool call. The directory is named `~/.claude` for historical reasons and is the same for every agent; `CI_INSTINCTS_HOME` moves it. Known secret shapes are redacted before a row is written. This captured row comes from a command that carried a fake bearer token, a fake API token and a fake password in its output:
 
@@ -191,7 +191,7 @@ Ask your agent, on a task you already have:
 Use the be-ambitious skill on this task: <your task>
 ```
 
-On Claude Code, `/be-ambitious <your task>` does the same. The skill tells the agent to work on the goal behind the task and to set a numeric target and a check before it starts. It is guidance: no hook checks that the agent followed it, and a destructive command in that run still gets the deny from step 2. A small task is answered directly, so give it a real one.
+On Claude Code, `/be-ambitious <your task>` does the same. The skill tells the agent to work on the goal behind the task and to set a numeric target and a check before it starts. The installed guard rules still apply to tool calls. A small task gets a direct answer.
 
 ## 7. Undo it
 
@@ -211,12 +211,12 @@ claude plugin uninstall continuous-improvement@continuous-improvement    # remov
 claude plugin marketplace remove continuous-improvement                  # remove the marketplace entry
 ```
 
-Then delete two directories by hand. The hooks of every agent write there:
+You can keep the stored history for a later installation. If you choose to erase it, check the shared directories first:
 
 - `~/.claude/instincts/`: the log and the lessons for every repository, and the copy of the hooks that `--target` installs run from, so delete it only when no agent uses it
 - `~/.claude/hook-telemetry/`, if it exists
 
-The hooks wrote nothing inside your repository. The `--target` install wrote your agent's project config and skills there, which its uninstall removes, and the plugin install wrote nothing there.
+The default hooks store their logs outside the repository. A command you select with `CI_PROJECT_CHECK` can write project files. The project-scoped `--target` hook install also writes agent configuration and skills into the project. Its uninstall uses the install record to remove its own changes.
 
 ## Where next
 
