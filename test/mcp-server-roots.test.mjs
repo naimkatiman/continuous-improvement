@@ -11,7 +11,7 @@
  */
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -98,7 +98,8 @@ describe("MCP server: the client's roots pick the project (expert)", () => {
     let outside = "";
     const wires = [];
     before(() => {
-        base = mkdtempSync(join(tmpdir(), "ci-mcp-roots-"));
+        // A child process reports the physical cwd even when TMPDIR is reached through a symlink.
+        base = realpathSync(mkdtempSync(join(tmpdir(), "ci-mcp-roots-")));
         home = join(base, "home");
         store = join(base, "store");
         repo = join(base, "repo");
