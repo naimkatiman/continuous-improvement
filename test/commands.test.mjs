@@ -296,6 +296,70 @@ describe("commands/verify-install.md", () => {
         assert.ok(headings.includes(heading), `README.md should have a heading "${heading}"`);
     });
 });
+it("shows a warning in Claude Code and gives the project a private warning summary", () => {
+    const project = mkdtempSync(join(tmpdir(), "ci-hook-warning-"));
+    const env = { ...process.env, CI_INSTINCTS_HOME: project, CLAUDE_PROJECT_DIR: "",
+        CI_HOOK_WARNINGS: "visible", CLAUDE_CI_HOOKPACK_GATE: "warn" };
+    try {
+        assert.equal(spawnSync("git", ["init", "-q"], { cwd: project }).status, 0);
+        const result = spawnSync(process.execPath, [join(__dirname, "../hooks/hook-pack.mjs"), "--agent", "claude"], {
+            cwd: __dirname, env, encoding: "utf8",
+            input: JSON.stringify({ cwd: project, tool_name: "Bash", tool_input: { command: "git push origin main" } }),
+        });
+        assert.equal(result.status, 0);
+        assert.match(JSON.parse(result.stdout).systemMessage, /protected branch/i);
+        const list = spawnSync(process.execPath, [join(__dirname, "../bin/unified-cli.mjs"), "warnings"], { cwd: project, env, encoding: "utf8" });
+        assert.equal(list.status, 0, list.stderr);
+        assert.match(list.stdout, /hook-pack/);
+        assert.doesNotMatch(list.stdout, /git push/);
+    }
+    finally {
+        rmSync(project, { recursive: true, force: true });
+    }
+});
+it("lets a strict guard refuse unreadable input and explains how a user handles a destructive refusal", () => {
+    const run = (input) => spawnSync(process.execPath, [join(__dirname, "../hooks/gateguard.mjs"), "--agent", "claude"], {
+        input, encoding: "utf8", env: { ...process.env, CI_HOOK_FAILURE: "block" },
+    });
+    for (const invalid of ["{", "null", "[]", "{}", '{"tool_name":"Bash","tool_input":{}}']) {
+        const result = run(invalid);
+        assert.equal(result.status, 0);
+        assert.equal(JSON.parse(result.stdout).hookSpecificOutput.permissionDecision, "deny");
+    }
+    for (const hook of ["config-guard", "hook-pack"]) {
+        const result = spawnSync(process.execPath, [join(__dirname, `../hooks/${hook}.mjs`), "--agent", "claude"], {
+            input: "{", encoding: "utf8", env: { ...process.env, CI_HOOK_FAILURE: "block", CI_CONFIG_GUARD: "block", CLAUDE_CI_HOOKPACK_GATE: "block" },
+        });
+        assert.equal(JSON.parse(result.stdout).hookSpecificOutput.permissionDecision, "deny", hook);
+    }
+    const probe = run(JSON.stringify({ tool_name: "Bash", tool_input: { command: "git reset --hard" } }));
+    assert.match(JSON.parse(probe.stdout).hookSpecificOutput.permissionDecisionReason, /their own terminal/i);
+});
+it("runs harvest and companion-preference from the installed plugin and npm CLI in a separate project", () => {
+    const project = mkdtempSync(join(tmpdir(), "ci-installed-commands-"));
+    const bundle = join(__dirname, "..", "plugins", "continuous-improvement");
+    const env = { ...process.env, CI_INSTINCTS_HOME: project, CI_PROJECT_DIR: project };
+    try {
+        for (const [command, file, flag, expected] of [
+            ["harvest", "harvest-friction", "--list", /new instincts:/],
+            ["companion-preference", "companion-preference-status", "--all", /no telemetry recorded yet/],
+        ]) {
+            const text = readFileSync(join(bundle, "commands", command + ".md"), "utf8");
+            assert.ok(text.includes('node "${CLAUDE_PLUGIN_ROOT}/bin/' + file + '.mjs"'), command);
+            for (const args of [
+                [join(bundle, "bin", file + ".mjs"), flag],
+                [join(__dirname, "..", "bin", "unified-cli.mjs"), command, flag],
+            ]) {
+                const result = spawnSync(process.execPath, args, { cwd: project, env, encoding: "utf8" });
+                assert.equal(result.status, 0, result.stderr);
+                assert.match(result.stdout, expected);
+            }
+        }
+    }
+    finally {
+        rmSync(project, { recursive: true, force: true });
+    }
+});
 // No npm package is named ci-reconcile: it is a bin of the package
 // continuous-improvement, so `npx ci-reconcile` 404s on a plugin-only install.
 // Claude Code substitutes ${CLAUDE_PLUGIN_ROOT} in command and skill bodies,
