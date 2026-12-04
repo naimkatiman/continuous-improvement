@@ -13,7 +13,9 @@
 // Idea ported from karanb192/claude-code-hooks `config-guard` (MIT); the code
 // and the pattern list are ours. Fail-open by construction: an unrecognized mode
 // resolves to warn, and a call that names no protected path is always allowed.
-import { inboundCommand, inboundPathKeys, inboundPaths, pathRequiredFor, profileInboundTool, resolveInboundTool } from "./agent-profiles.mjs";
+import { posix } from "node:path";
+import { classifierShells, inboundCommand, inboundPathKeys, inboundPaths, pathRequiredFor, profileInboundTool, resolveInboundTool } from "./agent-profiles.mjs";
+import { shellOutputPaths } from "./destructive-bash.mjs";
 /**
  * Path patterns, matched case-insensitively on the forward-slash form.
  * A trailing "/" means a directory: anything inside it, and the directory
@@ -722,14 +724,22 @@ export function classifyMutation(toolName, toolInput, agent = "claude") {
         return null;
     }
     if (SHELL_TOOLS.has(toolName) && typeof toolInput.command === "string" && toolInput.command.trim() !== "") {
-        return classifyShellCommand(toolInput.command);
+        const flavor = profileInboundTool(agent, toolName)?.flavor ?? (toolName === "PowerShell" ? "powershell" : "posix");
+        return classifyShellCommand(toolInput.command, flavor);
     }
     return classifyAliasMutation(toolName, toolInput, agent);
 }
 function noPathMutation(tool) {
     return { target: inboundPathKeys(tool).join(", "), pattern: "no-path", via: "no-path" };
 }
-function classifyShellCommand(command) {
+function classifyShellCommand(command, flavor) {
+    for (const shell of classifierShells(flavor)) {
+        for (const path of shellOutputPaths(command, shell === "PowerShell") ?? []) {
+            const pattern = matchProtectedPath(posix.normalize(path.replace(/\\/g, "/")));
+            if (pattern)
+                return { target: path, pattern, via: "bash" };
+        }
+    }
     for (const segment of allSimpleCommands(command)) {
         const hit = classifyBashSegment(segment);
         if (hit)
@@ -757,7 +767,7 @@ function classifyAliasMutation(toolName, toolInput, agent) {
         return null;
     }
     const command = alias === null ? null : inboundCommand(alias, toolInput);
-    return command !== null && command.trim() !== "" ? classifyShellCommand(command) : null;
+    return command !== null && command.trim() !== "" ? classifyShellCommand(command, alias.flavor) : null;
 }
 export function decide(mode, gated, reason) {
     if (!gated || mode === "off")
