@@ -728,6 +728,10 @@ ${PILLARS.map((pillar) => `  ${pillar.name}: ${pillar.claim}. ${pillar.ships} ($
 
 Usage: npx continuous-improvement <subcommand> [options]
 
+Start with a project task:
+  npx continuous-improvement start
+  Chooses your coding agent or asks once. Use start --help for target and undo options.
+
 In your project's git repository (add --dry-run to preview):
   npx continuous-improvement install --target <agent> --hooks
 
@@ -740,6 +744,7 @@ Claude Code installs it as a plugin, from inside Claude Code:
 ${PLUGIN_COMMANDS.map((line) => `  ${line}`).join("\n")}
 
 Subcommands:
+  start        Add the lightweight workflow to this project's agent instructions
   install      Install for the agents --target names
   backfill     Tag legacy thin-schema rows in observations.jsonl files
   --uninstall  Remove the npm install for Claude Code; keeps ~/.claude/instincts.
@@ -831,6 +836,10 @@ function getProjectHashSync() {
 }
 const args = process.argv.slice(2);
 const command = args[0];
+if (command === "start") {
+    const { runProjectStarter } = await import("../lib/project-starter.mjs");
+    process.exit(await runProjectStarter(args.slice(1), getHomeDir()));
+}
 const validCommands = new Set(["install", "backfill", "--help", "-h", "--uninstall"]);
 if (args.includes("--help") || args.includes("-h")) {
     printUsage();
