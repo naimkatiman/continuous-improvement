@@ -139,6 +139,18 @@ jobs:
       - name: Verify the stated test count matches the actual run
         run: node bin/check-test-count.mjs --actual-from shard-1/test-run.log --actual-from shard-2/test-run.log
 
+  macos:
+    name: macOS build and tests
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+
   lint-transcript:
     runs-on: ubuntu-latest
     steps:
