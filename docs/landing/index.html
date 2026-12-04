@@ -626,7 +626,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
       </div>
       <div class="project-start">
         <h3>Use this for every task</h3>
-        <p>Run this once in your project folder. It saves the workflow for future sessions, so you can ask for work in your own words.</p>
+        <p>Run this once in your project folder. Setup recommends a first step and saves the workflow. Open your agent and ask “Where should I start?” to get one improvement based on your project, or give it a task of your own.</p>
         <div class="start-line"><code id="start-command">npx continuous-improvement start</code><button class="copy-btn" type="button" data-target="start-command" data-copy="npx continuous-improvement start">Copy command</button></div>
       </div>
       <details id="guard-setup">
@@ -1198,8 +1198,8 @@ Destructive Bash gates EVERY call — clearance is not cached. This command stay
               </tr>
               <tr data-hook="08" data-summary="Prints your recorded lessons at session start." data-event="SessionStart" data-state="on" data-file="hooks/session.mjs">
                 <th scope="row"><i class="m" aria-hidden="true"></i> <span class="no">08</span><span class="ev">SessionStart</span> <code>hooks/<wbr>session.mjs</code></th>
-                <td data-l="What it does">Prints this repository's and the global recorded lessons at confidence 0.5 or higher into context (Exhibit F), and a status line to stderr.</td>
-                <td data-l="Default"><span class="st">on, silent with no lessons</span></td>
+                <td data-l="What it does">Gives supported hosts first-reply guidance once per project and agent. Loads recorded lessons at confidence 0.5 or higher into context (Exhibit F).</td>
+                <td data-l="Default"><span class="st">on, with first-use guidance where supported</span></td>
                 <td data-l="Switch"><code>CI_INSTINCT_LOAD=off</code>.</td>
                 <td data-l="Cost">1 process per session start, resume, <code>/clear</code> and compaction. At most 10 lessons and 1,500 characters.</td>
               </tr>
@@ -1442,11 +1442,11 @@ Notes from continuous-improvement instinct files: this repository's, and those m
         <details class="more">
           <summary>How lessons are written, default, switch and cost</summary>
           <div class="drawer">
-            <p>A lesson is written when you run <code>/seven-laws</code> or when one of the plugin's tools creates it. Three were created with those tools for the capture. stdout of the hook was 636 characters; stderr carried one status line, exit 0. Apart from its listings and a deny reason, this is the only text the plugin puts in front of the model by default, and only when lessons exist. The model reads the printed lines. Nothing applies them.</p>
+            <p>A lesson is written when you run <code>/seven-laws</code> or when one of the plugin's tools creates it. Three were created for this capture. The hook printed 636 characters of lessons and one status line, and exited with code 0. A fresh session on a supported host also receives guidance for its first recommendation.</p>
             <dl class="facts" style="margin-top:16px">
               <div><dt>Claude Code</dt><dd>Auto memory is on by default in local sessions and loads the first 200 lines or 25KB of <code>MEMORY.md</code> into every conversation.</dd></div>
               <div><dt>This adds</dt><dd>A second, smaller note channel: this repository's recorded lessons, plus global ones that load in every repository, at confidence 0.5 or higher. Highest first, with entries from a starter pack last. At most 10 lessons and 1,500 characters.</dd></div>
-              <div><dt>Default</dt><dd>On. It prints nothing when no lesson reaches 0.5.</dd></div>
+              <div><dt>Default</dt><dd>On. Lessons appear at confidence 0.5 or higher. Supported hosts also receive first-reply guidance once per project and agent.</dd></div>
               <div><dt>Switch</dt><dd><code>CI_INSTINCT_LOAD=off</code></dd></div>
               <div><dt>Cost</dt><dd>One Node process per session start, resume, <code>/clear</code> and compaction. At most about 375 tokens of context.</dd></div>
             </dl>
@@ -1656,7 +1656,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
     <ul class="colophon">
       <li><span class="v">22</span><span class="k">Bundled skills</span></li>
       <li><span class="v">0</span><span class="k">Runtime deps</span></li>
-      <li><span class="v">5,271</span><span class="k">Tests in the suite</span></li>
+      <li><span class="v">5,276</span><span class="k">Tests in the suite</span></li>
       <li><span class="v">MIT</span><span class="k">License</span></li>
       <li><span class="v">v3.30.0</span><span class="k">Current rev</span></li>
     </ul>
@@ -1665,7 +1665,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
       <div class="drawer">
         <p>CI checks the stated total against the number of tests discovered. Each operating system can skip tests intended for another platform. Three numbers above are pinned by a check: the version in four places (<code>verify:landing-version</code>), the skill count (<code>verify:skill-count</code>) and the test count in two (<code>verify:test-count</code>).</p>
 <pre class="tape">checks     20 invariants + typecheck
-tests      5,271 discovered
+tests      5,276 discovered
 ci         Linux (Node 18, 20, 22) and macOS (Node 22)</pre>
       </div>
     </details>
