@@ -88,9 +88,16 @@ function gitCurrentBranch(dirs, tool, switchedTo) {
     }
     return gitIn(dirs, tool, ["rev-parse", "--abbrev-ref", "HEAD"])?.trim() || null;
 }
-function gitStagedCount(dirs, tool) {
-    const out = gitIn(dirs, tool, ["diff", "--cached", "--name-only"]);
-    return out === null ? 0 : out.split(/\r?\n/).filter(Boolean).length;
+function gitCommitCount(dirs, tool, allTracked) {
+    const diff = ["diff", "--name-only", "-z"];
+    let out = gitIn(dirs, tool, [...diff, allTracked ? "HEAD" : "--cached", "--"]);
+    if (allTracked && out === null) {
+        // An initial commit has no HEAD. The empty tree works for both Git object formats.
+        const emptyTree = gitIn(dirs, tool, ["hash-object", "-t", "tree", "--stdin"])?.trim();
+        if (emptyTree)
+            out = gitIn(dirs, tool, [...diff, emptyTree, "--"]);
+    }
+    return out === null ? 0 : out.split("\0").filter(Boolean).length;
 }
 const ALLOW = { action: "allow", reason: "" };
 // The shell tools are the event kind "shell" (lib/hook-io.mjs). Claude Code on
@@ -106,8 +113,12 @@ function compute() {
     if (mode === "off")
         return ALLOW;
     const parsed = parsePayload(readStdin());
-    if (!parsed.ok)
-        return ALLOW;
+    if (!parsed.ok || parsed.value === null || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
+        if (process.env.CI_HOOK_FAILURE === "block")
+            throw new Error("Invalid pre-tool event");
+        if (!parsed.ok)
+            return ALLOW;
+    }
     const event = normalizeEvent(hookAgent(), EVENT, parsed.value);
     if (event.kind !== "shell" || event.shellFlavor === null)
         return ALLOW;
@@ -130,7 +141,7 @@ function gateCommand(mode, command, tool) {
         return decide(mode, res.gated, `Direct push to protected branch "${res.branch}" — open a feature branch + PR instead.`);
     }
     if (kind === "commit") {
-        const res = evaluateCommitSize(command, (dirs) => gitStagedCount(dirs, tool), tool);
+        const res = evaluateCommitSize(command, (dirs, allTracked) => gitCommitCount(dirs, tool, allTracked), tool);
         return decide(mode, res.gated, `This commit stages more than ${COMMIT_FILE_LIMIT} files — exceeds the one-concern limit. Split by layer, or set CLAUDE_CI_HOOKPACK_GATE=off for genuinely generated bulk.`);
     }
     return ALLOW;
