@@ -319,7 +319,7 @@ export function runHookInstall(args: ParsedArgs, io: HookRunIo): number {
   }
   const planned = args.agents.map((agent) => planAgentInstall(agent, {
     scope: args.scope, runtimeDir: rt, projectRoot: io.projectRoot, home: io.home, platform: io.platform, env: io.env,
-    failClosed: args.failClosed, read: readText, listDir, documentsDir, catalog,
+    failClosed: args.failClosed, lean: args.lean, read: readText, listDir, documentsDir, catalog,
   }));
   const failed = planned.filter((plan) => plan.error !== undefined);
   if (failed.length > 0) {
