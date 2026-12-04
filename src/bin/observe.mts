@@ -27,8 +27,10 @@ import {
 import { basename, join } from "node:path";
 
 import { resolveInstinctsRoot, resolveProjectRoot } from "../lib/agent-paths.mjs";
+import { resolveInboundTool } from "../lib/agent-profiles.mjs";
 import { canonicalizeProjectRoot, hashProjectRoot } from "../lib/gateguard-state.mjs";
-import { selectAgent } from "../lib/hook-io.mjs";
+import { normalizeEvent, selectAgent } from "../lib/hook-io.mjs";
+import { confirmedReadDigest } from "../lib/gateguard-evidence.mjs";
 import { parseHookPayload, summariseInput, summariseOutput } from "../lib/observe-event.mjs";
 
 const ROTATION_LINE_THRESHOLD = 10_000;
@@ -73,15 +75,25 @@ function runObserver(): void {
   const ts = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
   const event = payload.complete ? "tool_complete" : "tool_start";
   if (isRecorded(obsFile, payload.session_id, payload.tool_use_id, event)) return;
+  const pathsOnly = process.env.CI_OBSERVATION_DETAIL === "paths";
+  const readMode = process.env.CI_GATEGUARD_FILE_GATE?.trim().toLowerCase() === "read";
+  const readDigest = readMode && payload.complete
+    ? confirmedReadDigest(normalizeEvent(agent, "PostToolUse", object), payload.tool_response)
+    : undefined;
+  // Only these summariser branches return a single path and never fall back to raw arguments.
+  const toolKind = resolveInboundTool(payload.tool_name)?.kind;
+  const pathTool = ["Read", "Edit", "Write", "NotebookEdit"].includes(payload.tool_name)
+    || toolKind === "file-read" || toolKind === "file-write";
   const row = {
     ts,
     event,
     session: payload.session_id,
     tool: payload.tool_name,
-    input_summary: summariseInput(payload.tool_name, payload.tool_input),
-    output_summary: summariseOutput(payload.tool_response),
+    input_summary: pathsOnly && !pathTool ? "" : summariseInput(payload.tool_name, payload.tool_input),
+    output_summary: pathsOnly ? "" : summariseOutput(payload.tool_response),
     project_id: projectHash,
     project_name: projectName,
+    ...(readDigest ? { read_digest: readDigest } : {}),
     // Only other agents' rows name the agent and the call id, so Claude rows
     // stay byte for byte what they were (owner decision: an optional field).
     ...(agent === "claude" ? {} : { agent, ...(payload.tool_use_id === "" ? {} : { tool_use_id: payload.tool_use_id }) }),
