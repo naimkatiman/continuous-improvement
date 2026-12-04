@@ -40,6 +40,8 @@ it("starts each supported agent from the package CLI, repeats cleanly, and remov
     assert.match(rules, /check/i);
     assert.match(rules, /recommend one.*improvement/i);
     assert.match(rules, /specific task/i);
+    assert.match(rules, /verification-loop/);
+    assert.match(rules, /skip skill tips/i);
     if (id === "cursor") assert.match(rules, /^---\nalwaysApply: true\n---/);
     const repeated = start(args);
     assert.equal(repeated.status, 0);
