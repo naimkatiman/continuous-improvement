@@ -2,7 +2,7 @@
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { eventWorkingDirectory, resolveInstinctsRoot, resolveProjectRoot } from "../lib/agent-paths.mjs";
-import { FIRST_REPLY_GUIDANCE } from "../lib/first-recommendation.mjs";
+import { FIRST_REPLY_GUIDANCE, ONGOING_SKILL_GUIDANCE } from "../lib/first-recommendation.mjs";
 import { hashProjectRoot } from "../lib/gateguard-state.mjs";
 import { claudeEventName, emit, encode, hookAgent, parsePayload, readStdin, settleHook, supportsSessionContext, type Decision } from "../lib/hook-io.mjs";
 import { readLessonSources, renderLessonBlock } from "../lib/lesson-render.mjs";
@@ -38,7 +38,7 @@ function readPayload(): { event: SessionEvent; payload: Record<string, unknown> 
   return { event: event === "SessionStart" || event === "SessionEnd" ? event : "unknown", payload };
 }
 const ALLOW: Decision = { kind: "allow" };
-function firstReply(root: string, instinctsRoot: string, payload: Record<string, unknown>): string {
+function sessionGuidance(root: string, instinctsRoot: string, payload: Record<string, unknown>): string {
   if (payload.source !== undefined && payload.source !== "startup" && payload.source !== "new") return "";
   if (payload.is_background_agent === true) return "";
   const agent = hookAgent();
@@ -57,13 +57,16 @@ function firstReply(root: string, instinctsRoot: string, payload: Record<string,
   const workspace = inside !== undefined && !isAbsolute(inside) && inside !== ".." && !inside.startsWith(".." + sep) ? root : cwd;
   try {
     if (!statSync(workspace).isDirectory()) return "";
+  } catch { return ""; }
+  try {
     const projectDir = join(instinctsRoot, hashProjectRoot(workspace));
     mkdirSync(projectDir, { recursive: true });
     // Exclusive creation lets exactly one concurrent session claim the introduction.
     writeFileSync(join(projectDir, `first-reply-${host}.seen`), "", { flag: "wx", mode: 0o600 });
-    return FIRST_REPLY_GUIDANCE;
+    return FIRST_REPLY_GUIDANCE + "\n\n" + ONGOING_SKILL_GUIDANCE;
   } catch {
-    return "";
+    // An existing welcome marker or a read-only store never suppresses the standing guidance.
+    return ONGOING_SKILL_GUIDANCE;
   }
 }
 
@@ -99,9 +102,9 @@ function decideSession(): { event: SessionEvent; decision: Decision } {
   }
   const notices = [`[continuous-improvement] Level: ${level} | Observations: ${observations} | Instincts: ${files.length}`];
   if (event !== "SessionStart") return { event, decision: { kind: "allow", notices } };
-  const welcome = firstReply(root, instinctsRoot, payload);
+  const guidance = sessionGuidance(root, instinctsRoot, payload);
   const lessons = LOAD_OFF.has((process.env.CI_INSTINCT_LOAD ?? "").trim().toLowerCase()) ? "" : renderLessonBlock(contents, projectCount);
-  const block = [welcome, lessons].filter(Boolean).join("\n\n");
+  const block = [guidance, lessons].filter(Boolean).join("\n\n");
   return { event, decision: block ? { kind: "context", text: block, notices } : { kind: "allow", notices } };
 }
 function main(): { event: SessionEvent; decision: Decision } {

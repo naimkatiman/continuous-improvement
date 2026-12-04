@@ -178,8 +178,10 @@ describe("hook-bridge", () => {
         const bridgeAt = (cwd, host) => createBridge({ runtimeDir: REPO_ROOT, failClosed: false, cwd: () => cwd }, host);
         for (const host of ["amp", "opencode"]) {
             const first = bridgeAt(PROJECT, host);
-            assert.match(await first.lessons("first") ?? "", /recommend/i);
-            assert.equal(await first.lessons("next"), null);
+            assert.match(await first.lessons("first") ?? "", /first conversation after setup/i);
+            const next = await first.lessons("next") ?? "";
+            assert.match(next, /verification-loop/);
+            assert.doesNotMatch(next, /first conversation after setup/i);
             const other = bridgeAt(tempDir("ci-shims-other-project-"), host);
             assert.match(await other.lessons("first") ?? "", /recommend/i);
         }
