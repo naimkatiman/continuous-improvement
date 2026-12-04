@@ -267,7 +267,7 @@ const BEGINNER_TOOL_ENTRIES: ToolCatalogEntry[] = [
   {
     name: "ci_reflect",
     description:
-      "Generate a structured reflection for the current session. Provide a summary of what you worked on.",
+      "Show a reflection template and the latest reported attempt. Optionally record the outcome of a project check with evidence and one next attempt on retry.",
     manifestWhat: "Reflect on what you did this session",
     inputSchema: {
       type: "object",
@@ -276,6 +276,12 @@ const BEGINNER_TOOL_ENTRIES: ToolCatalogEntry[] = [
           type: "string",
           description: "Brief summary of what was done this session",
         },
+        goal: { type: "string", description: "When recording an attempt, name the outcome for the user." },
+        check: { type: "string", description: "How you tested whether the goal was met." },
+        result: { type: "string", description: "Reported result, either pass or retry." },
+        evidence: { type: "string", description: "What the check actually showed." },
+        next_attempt: { type: "string", description: "One change to try next. Required for retry, omitted for pass." },
+        lesson: { type: "string", description: "Optional lesson to carry into the next reflection." },
       },
       required: ["summary"],
     },
@@ -501,6 +507,11 @@ const EXPERT_TOOL_ENTRIES: ToolCatalogEntry[] = [
       type: "object",
       properties: {
         query: { type: "string", description: "Search terms, e.g. an error message or a past task" },
+        include_archives: {
+          type: "boolean",
+          description: "Also search the three newest rotated logs for this project, up to the last 2 MiB per archive.",
+          default: false,
+        },
         k: {
           type: "number",
           description: "How many results to return (default: 5)",

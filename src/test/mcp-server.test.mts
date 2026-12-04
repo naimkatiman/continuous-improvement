@@ -352,14 +352,32 @@ describe("MCP server — beginner mode", () => {
     assert.match(text, /Fixed a login bug/);
     assert.match(text, /What worked/);
     assert.match(text, /What failed/);
-    // The tool stores nothing, so the template must not say the rule becomes
-    // an instinct. It carries the Saved as line and names the tool that saves.
+    // A summary alone is read-only. Saving an attempt is separate from creating a lesson.
     assert.doesNotMatch(text, /becomes an instinct/);
-    assert.match(text, /This tool stores nothing/);
+    assert.match(text, /A summary alone returns this template/);
     assert.match(text, /- \*\*Rule to add:\*\* When <situation>, <action>\. Evidence:/);
     assert.match(text, /- \*\*Saved as:\*\* <instinct id, as ci_instincts or the file shows it> \| not saved: <reason> \| nothing to save/);
     assert.match(text, /call `ci_create_instinct` with `id`/);
     assert.match(text, /Iteration — Next best recommendations \(ranked, top 3\)/);
+  });
+
+  it("a beginner can record an evidenced attempt and retrieve the next step", async () => {
+    let id = 700;
+    const reflect = (args: Record<string, unknown>): Promise<JsonRpcResponse> => client.send({
+      jsonrpc: "2.0", id: id++, method: "tools/call",
+      params: { name: "ci_reflect", arguments: { summary: "Tried first-time setup", ...args } },
+    });
+    const attempt = { goal: "A new user can install unaided", check: "Three people can finish setup",
+      result: "retry", evidence: "Two of three finished", lesson: "Explain where to paste the command" };
+    assert.ok((await reflect(attempt)).result.isError, "a retry needs one next attempt");
+    assert.ok((await reflect({ ...attempt, result: "pass", evidence: " " })).result.isError, "a pass needs evidence");
+    assert.match((await reflect({ ...attempt, next_attempt: "Label the terminal step" })).result.content[0].text, /Recorded/);
+    const previous = (await reflect({})).result.content[0].text;
+    assert.match(previous, /Two of three finished/);
+    assert.match(previous, /Label the terminal step/);
+    assert.match(previous, /Explain where to paste the command/);
+    assert.match((await reflect({ ...attempt, result: "pass", evidence: "Three of three finished" })).result.content[0].text, /Recorded/);
+    assert.doesNotMatch((await reflect({})).result.content[0].text, /Label the terminal step/);
   });
 
   it("rejects expert tools in beginner mode", async () => {
@@ -1162,6 +1180,35 @@ describe("MCP server — a failing request is answered, not dropped (expert)", (
     assert.equal(recall.error, undefined, recall.error?.message);
     assert.ok(!recall.result.isError, recall.result.content[0].text);
     assert.match(recall.result.content[0].text, /nullrow/);
+  });
+
+  it("ci_recall searches recent project archives only when requested", async () => {
+    mkdirSync(projectDir, { recursive: true });
+    const observation = (term: string): string => JSON.stringify({ tool: "Read", input_summary: term, ts: "2026-12-01T00:00:00Z" }) + "\n";
+    writeFileSync(join(projectDir, "observations.jsonl"), observation("currentrecallprobe"));
+    for (const [date, term] of [
+      ["2026-11-29T18-45-00-000", "excludedoldest"],
+      ["2026-11-29-230000", "olderretained"],
+      ["2026-11-30-120000", "shellarchived"],
+      ["2026-12-01T10-23-11-000", "nodearchived"],
+    ]) writeFileSync(join(projectDir, `observations.${date}.jsonl`), "null\n" + observation(term));
+    const search = async (query: string, include?: boolean): Promise<string> => {
+      const result = await call("ci_recall", { query, include_archives: include });
+      assert.ok(!result.result.isError, result.result.content[0].text);
+      return result.result.content[0].text;
+    };
+    assert.match(await search("nodearchived"), /No past observations matched/);
+    assert.match(await search("nodearchived", true), /1 match\(es\)/);
+    assert.match(await search("shellarchived", true), /1 match\(es\)/);
+    assert.match(await search("olderretained", true), /1 match\(es\)/);
+    assert.match(await search("excludedoldest", true), /No past observations matched/);
+    assert.match(await search("currentrecallprobe", true), /1 match\(es\)/);
+    writeFileSync(join(projectDir, "observations.2026-12-02T10-23-11-000.jsonl"),
+      observation("outsidetail") + JSON.stringify({ input_summary: "x".repeat(2 * 1024 * 1024) }) + "\n" + observation("insidetail"));
+    assert.match(await search("outsidetail", true), /No past observations matched/);
+    const recent = await search("insidetail", true);
+    assert.match(recent, /1 match\(es\)/);
+    assert.match(recent, /3 rotated log/);
   });
 });
 
