@@ -620,13 +620,14 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
             <summary>Read the task</summary>
             <blockquote id="first-prompt"><span id="task-outcome">Help a new contributor run this project.</span>
 
-<span id="task-method">Look at how things work today and make the smallest useful improvement toward this goal. Use the closest existing check, or try one local example. If your change causes a failure, fix it and retry it once. Tell me what you changed and what you observed.</span></blockquote>
+<span id="task-method">Look at how things work today and make the smallest useful improvement toward this goal. Use the closest existing check, or try one local example. If your change causes a failure, fix it and retry it once. Tell me what you changed and what you observed. When an available skill would help with a new stage, briefly show me how it helps. Skip skill tips if I ask.</span></blockquote>
           </details>
         </div>
       </div>
       <div class="project-start">
         <h3>Use this for every task</h3>
         <p>Run this once in your project folder. Setup recommends a first step and saves the workflow. Open your agent and ask “Where should I start?” to get one improvement based on your project, or give it a task of your own.</p>
+        <p>As the work changes, the agent can point out a useful skill. Ask “Which skill would help here?” or say “Skip skill tips” to pause suggestions for this chat. <a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/skill-use-cases.md">See skills by task</a>.</p>
         <div class="start-line"><code id="start-command">npx continuous-improvement start</code><button class="copy-btn" type="button" data-target="start-command" data-copy="npx continuous-improvement start">Copy command</button></div>
       </div>
       <details id="guard-setup">
@@ -1182,9 +1183,9 @@ Destructive Bash gates EVERY call — clearance is not cached. This command stay
                 <td data-l="Switch">None.</td>
                 <td data-l="Cost">1 process per tool call. Writes <code>observations.jsonl</code>, rotated at 10,000 rows, and <code>project.json</code>.</td>
               </tr>
-              <tr data-hook="06" data-summary="Suggests a skill when a prompt matches one of 5 patterns." data-event="UserPromptSubmit" data-state="off" data-file="hooks/route-prompt.mjs">
+              <tr data-hook="06" data-summary="Suggests a relevant skill and one practical next step." data-event="UserPromptSubmit" data-state="off" data-file="hooks/route-prompt.mjs">
                 <th scope="row"><i class="m off" aria-hidden="true"></i> <span class="no">06</span><span class="ev">UserPromptSubmit</span> <code>hooks/<wbr>route-prompt.mjs</code></th>
-                <td data-l="What it does">Tests the prompt against 5 patterns and suggests a skill on the first match.</td>
+                <td data-l="What it does">Matches requests such as testing a fix, reviewing a change or handing off work. Suggests one bundled skill to use where available.</td>
                 <td data-l="Default"><span class="st">off</span></td>
                 <td data-l="Switch"><code>CI_ROUTE_PROMPT=1</code> turns it on. <code>CI_ROUTE_PROMPT_DISABLE=1</code> forces it off.</td>
                 <td data-l="Cost">1 process per prompt. On: a short reminder on a match. Writes <code>route-prompt.jsonl</code>, one row per prompt with no prompt text.</td>
@@ -1198,8 +1199,8 @@ Destructive Bash gates EVERY call — clearance is not cached. This command stay
               </tr>
               <tr data-hook="08" data-summary="Prints your recorded lessons at session start." data-event="SessionStart" data-state="on" data-file="hooks/session.mjs">
                 <th scope="row"><i class="m" aria-hidden="true"></i> <span class="no">08</span><span class="ev">SessionStart</span> <code>hooks/<wbr>session.mjs</code></th>
-                <td data-l="What it does">Gives supported hosts first-reply guidance once per project and agent. Loads recorded lessons at confidence 0.5 or higher into context (Exhibit F).</td>
-                <td data-l="Default"><span class="st">on, with first-use guidance where supported</span></td>
+                <td data-l="What it does">Gives supported hosts guidance for choosing skills in new project chats. The first chat also gets an introduction. Loads recorded lessons at confidence 0.5 or higher (Exhibit F).</td>
+                <td data-l="Default"><span class="st">on, with guidance where supported</span></td>
                 <td data-l="Switch"><code>CI_INSTINCT_LOAD=off</code>.</td>
                 <td data-l="Cost">1 process per session start, resume, <code>/clear</code> and compaction. At most 10 lessons and 1,500 characters.</td>
               </tr>
@@ -1446,9 +1447,9 @@ Notes from continuous-improvement instinct files: this repository's, and those m
             <dl class="facts" style="margin-top:16px">
               <div><dt>Claude Code</dt><dd>Auto memory is on by default in local sessions and loads the first 200 lines or 25KB of <code>MEMORY.md</code> into every conversation.</dd></div>
               <div><dt>This adds</dt><dd>A second, smaller note channel: this repository's recorded lessons, plus global ones that load in every repository, at confidence 0.5 or higher. Highest first, with entries from a starter pack last. At most 10 lessons and 1,500 characters.</dd></div>
-              <div><dt>Default</dt><dd>On. Lessons appear at confidence 0.5 or higher. Supported hosts also receive first-reply guidance once per project and agent.</dd></div>
+            <div><dt>Default</dt><dd>On. Lessons appear at confidence 0.5 or higher. Supported hosts receive skill guidance in new project chats and an introduction once per project and agent.</dd></div>
               <div><dt>Switch</dt><dd><code>CI_INSTINCT_LOAD=off</code></dd></div>
-              <div><dt>Cost</dt><dd>One Node process per session start, resume, <code>/clear</code> and compaction. At most about 375 tokens of context.</dd></div>
+              <div><dt>Cost</dt><dd>One Node process per registered session event. The lesson block is capped at 1,500 characters. New foreground chats on supported hosts also receive a short skill guide.</dd></div>
             </dl>
           </div>
         </details>
@@ -1494,13 +1495,13 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
       </ul>
       <div class="numbers">
         <div><b>0</b><span>model calls</span></div>
-        <div><b>~375</b><span>tokens at session start, at most</span></div>
+        <div><b>1,500</b><span>character limit for saved lessons</span></div>
       </div>
       <details class="more">
         <summary>Context added by default, itemised</summary>
         <div class="drawer">
           <ul class="plain">
-            <li><b>Session start:</b> nothing when the repository has no lesson at 0.5 or above. Otherwise a header and up to 10 lines, 1,500 characters at most, about 375 tokens (Exhibit F).</li>
+            <li><b>Session start:</b> new project chats on supported hosts receive brief skill guidance even before a lesson is saved. The first eligible chat also gets the welcome. Saved lessons use up to 1,500 additional characters (Exhibit F).</li>
             <li><b>Skill and command listing:</b> 33 names with descriptions. <code class="nb">claude plugin details</code> projected the always-on cost at about 4,500 tokens on Claude Code v2.1.325 for an earlier set of 41 names (before <code>be-ambitious</code> was added and <code>token-budget-advisor</code>, <code>strategic-compact</code>, <code>state-reconciliation</code>, <code>recovery-classification</code>, <code>worktree-safety</code>, <code>workspace-surface-audit</code> and <code>ralph</code> were retired, the last two with their commands, and before the <code>/swarm</code> and <code>/learn-eval</code> commands were retired), MCP tools not counted, and counts <code>agents/README.md</code> as a fourth agent.</li>
             <li><b>MCP tool definitions:</b> 19 tools, 8,279 characters (about 2,070 tokens), unless your client defers tool schemas.</li>
             <li><b>Agent listing:</b> 3 agents, 574 characters.</li>
@@ -1656,7 +1657,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
     <ul class="colophon">
       <li><span class="v">22</span><span class="k">Bundled skills</span></li>
       <li><span class="v">0</span><span class="k">Runtime deps</span></li>
-      <li><span class="v">5,276</span><span class="k">Tests in the suite</span></li>
+      <li><span class="v">5,278</span><span class="k">Tests in the suite</span></li>
       <li><span class="v">MIT</span><span class="k">License</span></li>
       <li><span class="v">v3.30.0</span><span class="k">Current rev</span></li>
     </ul>
@@ -1665,7 +1666,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
       <div class="drawer">
         <p>CI checks the stated total against the number of tests discovered. Each operating system can skip tests intended for another platform. Three numbers above are pinned by a check: the version in four places (<code>verify:landing-version</code>), the skill count (<code>verify:skill-count</code>) and the test count in two (<code>verify:test-count</code>).</p>
 <pre class="tape">checks     20 invariants + typecheck
-tests      5,276 discovered
+tests      5,278 discovered
 ci         Linux (Node 18, 20, 22) and macOS (Node 22)</pre>
       </div>
     </details>
