@@ -72,6 +72,7 @@ async function writeBundledSkills() {
         });
     }
     await writeFile(join(targetSkillsDir, "README.md"), renderBundledSkillsReadme(skillsForReadme));
+    await writeJson(join(targetSkillsDir, "catalog.json"), skillsForReadme.map(({ name, description }) => ({ name, description })));
     await writeSkillCatalogHtml(skillsForReadme);
 }
 /**
@@ -174,6 +175,7 @@ async function writePluginBundle() {
         copyFileTo(join(REPO_ROOT, "bin", "harvest-friction.mjs"), join(PLUGIN_BUNDLE_DIR, "bin", "harvest-friction.mjs")),
         copyFileTo(join(REPO_ROOT, "bin", "companion-preference-status.mjs"), join(PLUGIN_BUNDLE_DIR, "bin", "companion-preference-status.mjs")),
         copyFileTo(join(REPO_ROOT, "lib", "git-state.mjs"), join(PLUGIN_BUNDLE_DIR, "lib", "git-state.mjs")),
+        copyFileTo(join(REPO_ROOT, "lib", "agent-discovery.mjs"), join(PLUGIN_BUNDLE_DIR, "lib", "agent-discovery.mjs")),
         copyFileTo(join(REPO_ROOT, "lib", "hook-warning.mjs"), join(PLUGIN_BUNDLE_DIR, "lib", "hook-warning.mjs")),
         copyFileTo(join(REPO_ROOT, "bin", "gateguard-clear.mjs"), join(PLUGIN_BUNDLE_DIR, "bin", "gateguard-clear.mjs")),
         copyFileTo(join(REPO_ROOT, "lib", "gateguard-state.mjs"), join(PLUGIN_BUNDLE_DIR, "lib", "gateguard-state.mjs")),

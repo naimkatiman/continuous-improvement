@@ -147,6 +147,9 @@ describe("renderExportedSkill", () => {
         const instincts = temp("ci-skill-rt-");
         const rt = installRuntime(REPO_ROOT, instincts, "9.9.9");
         const catalog = readSkillCatalog(REPO_ROOT);
+        for (const skill of catalog.skills) {
+            assert.equal(readFileSync(join(rt, "plugins", "continuous-improvement", "skills", skill.name, "SKILL.md"), "utf8"), skill.text);
+        }
         const referenced = new Set();
         for (const source of [...catalog.skills, ...catalog.commands]) {
             for (const match of source.text.matchAll(/\$\{CLAUDE_PLUGIN_ROOT\}\/([\w./-]+)/g))
