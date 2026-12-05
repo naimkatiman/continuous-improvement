@@ -44,7 +44,7 @@ const COUNTS = {
 // must contain to pass.
 function goodDocs() {
     return {
-        "README.md": "The plugin ships 26 skills — 1 core + 1 featured + 6 tier-1 + 15 tier-2 + 3 always-bundled. Adding a 27th skill.",
+        "docs/reference.md": "The plugin ships 26 skills.",
         "docs/skills.md": "# the full 26-skill catalog\n1 core + 1 featured + 6 tier-1 + 15 tier-2 + 3 always-bundled = 26 skills. how to add a 27th skill.",
         "docs/skill-use-cases.md": "ships 26 skills (1 core + 1 featured + 6 tier-1 + 15 tier-2 + 3 always-bundled companions).",
         "CONTRIBUTING.md": 'The "26 skills" count appears in both.',
@@ -107,12 +107,12 @@ describe("check-skill-count-prose — checkProseSurfaces", () => {
     });
     it("flags a stale total (25 skills) on the named surface", () => {
         const docs = goodDocs();
-        docs["README.md"] = docs["README.md"].replace("26 skills", "25 skills");
+        docs["docs/reference.md"] = 'The plugin ships 25 skills. <img alt="Dry run for 26 skills">';
         const root = setupDocsRepo(docs);
         try {
             const failures = checkProseSurfaces(root, COUNTS);
-            const hit = failures.find((f) => f.file === "README.md" && f.check === "total-skills");
-            assert.ok(hit, "expected a total-skills failure on README.md");
+            const hit = failures.find((f) => f.file === "docs/reference.md" && f.check === "total-skills");
+            assert.ok(hit, "expected a total-skills failure on docs/reference.md");
             assert.equal(hit?.reason, "stale");
             assert.match(hit?.expected ?? "", /26 skills/);
         }
@@ -135,12 +135,12 @@ describe("check-skill-count-prose — checkProseSurfaces", () => {
     });
     it("flags a stale ordinal (26th instead of 27th)", () => {
         const docs = goodDocs();
-        docs["README.md"] = docs["README.md"].replace("27th skill", "26th skill");
+        docs["docs/skills.md"] = docs["docs/skills.md"].replace("27th skill", "26th skill");
         const root = setupDocsRepo(docs);
         try {
             const failures = checkProseSurfaces(root, COUNTS);
-            const hit = failures.find((f) => f.file === "README.md" && f.check === "next-ordinal");
-            assert.ok(hit, "expected a next-ordinal failure on README.md");
+            const hit = failures.find((f) => f.file === "docs/skills.md" && f.check === "next-ordinal");
+            assert.ok(hit, "expected a next-ordinal failure on docs/skills.md");
             assert.match(hit?.expected ?? "", /27th skill/);
         }
         finally {
@@ -174,8 +174,8 @@ describe("check-skill-count-prose — CLI", () => {
     it("exits 1 and names the stale surface on a drifted fixture", () => {
         const root = setupSkillRepo({ feat: "featured", a: "1", b: "2", c: "companion" });
         // core + featured + 1 tier-1 + 1 tier-2 + 1 companion = 5, next = 6
-        writeFileSync(join(root, "README.md"), "ships 99 skills — 1 core + 1 featured + 1 tier-1 + 1 tier-2 + 1 always-bundled. Adding a 6th skill.");
         mkdirSync(join(root, "docs"), { recursive: true });
+        writeFileSync(join(root, "docs/reference.md"), "The plugin ships 99 skills.");
         writeFileSync(join(root, "docs", "skills.md"), "# the full 5-skill catalog\n1 core + 1 featured + 1 tier-1 + 1 tier-2 + 1 always-bundled = 5 skills. how to add a 6th skill.");
         writeFileSync(join(root, "docs", "skill-use-cases.md"), "ships 5 skills (1 core + 1 featured + 1 tier-1 + 1 tier-2 + 1 always-bundled companions).");
         writeFileSync(join(root, "CONTRIBUTING.md"), 'The "5 skills" count.');
@@ -190,10 +190,10 @@ describe("check-skill-count-prose — CLI", () => {
                 const e = err;
                 assert.equal(e.status, 1, `expected exit 1, got ${e.status}`);
                 assert.match(e.stderr ?? "", /FAIL skill-count-prose:/);
-                assert.match(e.stderr ?? "", /README\.md/);
+                assert.match(e.stderr ?? "", /docs\/reference\.md/);
                 assert.match((e.stderr ?? "").trimEnd(), /npm run fix:counts$/, "a failure ends by naming the fix command");
             }
-            assert.ok(exited, "CLI should have exited non-zero on the drifted README");
+            assert.ok(exited, "CLI should have exited non-zero on the drifted reference");
         }
         finally {
             rmSync(root, { recursive: true, force: true });
@@ -251,7 +251,7 @@ describe("check-skill-count-prose — fixProseSurfaces", () => {
             assert.deepEqual(result.remaining, []);
             assert.deepEqual(readDocs(root, Object.keys(goodDocs())), goodDocs());
             assert.deepEqual(checkProseSurfaces(root, COUNTS), []);
-            assert.ok(result.fixes.some((f) => f.file === "README.md" && f.from === "25 skills" && f.to === "26 skills"), `expected a README.md total-skills fix, got ${JSON.stringify(result.fixes)}`);
+            assert.ok(result.fixes.some((f) => f.file === "docs/reference.md" && f.from === "25 skills" && f.to === "26 skills"), `expected a docs/reference.md total-skills fix, got ${JSON.stringify(result.fixes)}`);
         }
         finally {
             rmSync(root, { recursive: true, force: true });
@@ -276,13 +276,13 @@ describe("check-skill-count-prose — fixProseSurfaces", () => {
         const fixed = "Ships 26 skills across 7 Laws with 30 slash commands: 1 core + 1 featured + 6 tier-1 + 15 tier-2 + 3 always-bundled. " +
             "These 9 skills are the minimum set, and the 1st skill to read is the core one. Adding a 27th skill takes 6 steps.\n" +
             "\nInstalls all 26 skills, 12 hooks and 3 skills from a companion.\n";
-        const root = setupDocsRepo({ "README.md": stale });
+        const root = setupDocsRepo({ "docs/reference.md": stale });
         try {
             const surfaces = [
-                { file: "README.md", checks: ["breakdown", "total-skills", "next-ordinal"] },
+                { file: "docs/reference.md", checks: ["breakdown", "total-skills", "next-ordinal"] },
             ];
             const result = fixProseSurfaces(root, COUNTS, surfaces);
-            assert.equal(readFileSync(join(root, "README.md"), "utf8"), fixed);
+            assert.equal(readFileSync(join(root, "docs/reference.md"), "utf8"), fixed);
             assert.deepEqual(result.remaining, []);
         }
         finally {
@@ -293,11 +293,11 @@ describe("check-skill-count-prose — fixProseSurfaces", () => {
         const picture = '<p><img src="dry-run.svg" alt="The dry run lists the 25 skills it would write."></p>\n';
         const stale = picture + "The plugin ships **25 skills**: 1 core + 1 featured + 6 tier-1 + 14 tier-2 + 3 always-bundled.\n";
         const fixed = picture + "The plugin ships **26 skills**: 1 core + 1 featured + 6 tier-1 + 15 tier-2 + 3 always-bundled.\n";
-        const root = setupDocsRepo({ "README.md": stale });
+        const root = setupDocsRepo({ "docs/reference.md": stale });
         try {
-            const surfaces = [{ file: "README.md", checks: ["breakdown", "total-skills"] }];
+            const surfaces = [{ file: "docs/reference.md", checks: ["breakdown", "total-skills"] }];
             const result = fixProseSurfaces(root, COUNTS, surfaces);
-            assert.equal(readFileSync(join(root, "README.md"), "utf8"), fixed);
+            assert.equal(readFileSync(join(root, "docs/reference.md"), "utf8"), fixed);
             assert.deepEqual(result.remaining, []);
         }
         finally {
@@ -379,7 +379,7 @@ describe("check-skill-count-prose — CLI --write", () => {
         return root;
     }
     const RIGHT = {
-        "README.md": "ships 5 skills on 3 agents: 1 core + 1 featured + 1 tier-1 + 1 tier-2 + 1 always-bundled. Adding a 6th skill.",
+        "docs/reference.md": "ships 5 skills on 3 agents.",
         "docs/skills.md": "# the full 5-skill catalog\n1 core + 1 featured + 1 tier-1 + 1 tier-2 + 1 always-bundled = 5 skills. how to add a 6th skill.",
         "docs/skill-use-cases.md": "ships 5 skills (1 core + 1 featured + 1 tier-1 + 1 tier-2 + 1 always-bundled companions).",
         "CONTRIBUTING.md": 'The "5 skills" count.',

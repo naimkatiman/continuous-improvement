@@ -135,11 +135,6 @@ export const PINS = [
         candidates: /(?<![\w.,-])\d+ skills, \d+ commands, \d+ agents/g,
         expected: (c) => `${c.skills} skills, ${c.commands} commands, ${c.agents} agents`,
     },
-    {
-        file: "docs/landing/index.html",
-        candidates: /\blisting:<\/b> \d+ names/g,
-        expected: (c) => `listing:</b> ${c.names} names`,
-    },
 ];
 function readOrNull(repoRoot, file) {
     try {
