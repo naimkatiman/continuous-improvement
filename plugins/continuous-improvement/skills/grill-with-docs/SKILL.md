@@ -1,7 +1,7 @@
 ---
 name: grill-with-docs
 tier: "2"
-description: "Has the agent interview the user about a plan one question at a time, check each answer against the project's glossary and code, and write resolved terms to CONTEXT.md and hard-to-reverse decisions to ADRs under docs/adr/ as they are settled. Use when the project has a CONTEXT.md or should start one and the decisions must outlast the session. Not for conversation-only grilling with nothing to record (use grill-me). Ported from mattpocock/skills under MIT. Guidance for Law 1 (Research Before Executing) and Law 7 (Learn From Every Session)."
+description: "Interviews the user about a plan one question at a time, checks terminology against the domain model and glossary, and records resolved terms in CONTEXT.md and hard-to-reverse decisions in ADRs under docs/adr/. Use when a design discussion or language decision needs a permanent record, or the project glossary must change as decisions land. For conversation-only grilling, use grill-me. Ported from mattpocock/skills under MIT. Guidance for Law 1 (Research Before Executing) and Law 7 (Learn From Every Session)."
 origin: https://github.com/mattpocock/skills
 ---
 
@@ -15,11 +15,7 @@ The two format specs (CONTEXT.md format, ADR format) are inlined as appendices i
 
 <what-to-do>
 
-Interview the user relentlessly about every aspect of this plan until shared understanding is reached. Walk down each branch of the design tree, resolving dependencies between decisions one-by-one. For each question, provide a recommended answer.
-
-Ask questions one at a time, waiting for feedback on each before continuing.
-
-If a question can be answered by exploring the codebase, explore the codebase instead.
+Inspect the code and existing decisions first. Handle routine work independently and honor decisions the user already made or delegated. When an open choice would change the outcome, offer three concise, viable options, recommend one and explain why. Pause only the work that depends on that choice. Ask directly for an essential missing fact or required permission.
 
 </what-to-do>
 

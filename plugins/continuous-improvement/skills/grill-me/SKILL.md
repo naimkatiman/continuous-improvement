@@ -1,7 +1,7 @@
 ---
 name: grill-me
 tier: "2"
-description: "Has the agent interview the user about a plan or design one question at a time, each with a recommended answer, walking every branch of the decision tree and reading the codebase first when it can answer the question. Use when a goal is stated with no spec or details under it, before drafting an RFC or PRD, or when the user says ask me what you need, grill me or stress-test this plan. Not for open-ended ideation. Stop once a fresh agent could carry out the plan. Ported from mattpocock/skills under MIT. Guidance for Law 1 (Research Before Executing)."
+description: "Interviews the user about a plan or design one question at a time. Read the codebase first. Ask about unresolved decisions that affect the outcome; give three viable options and recommend one. Use to poke holes in a plan, close gaps in a vague goal such as speed up the API, or when the user says ask me what you need, grill me or stress-test this plan. Stop when the plan is clear. Ported from mattpocock/skills under MIT. Guidance for Law 1 (Research Before Executing)."
 origin: https://github.com/mattpocock/skills
 ---
 
@@ -11,15 +11,11 @@ Ported from [mattpocock/skills `productivity/grill-me`](https://github.com/mattp
 
 ## What this skill does
 
-Interview the user relentlessly about every aspect of the plan until shared understanding is reached. Walk down each branch of the design tree, resolving dependencies between decisions one-by-one. For each question, provide a recommended answer.
-
-Ask questions one at a time.
-
-If a question can be answered by exploring the codebase, explore the codebase instead.
+Inspect the code and existing decisions first. Handle routine work independently and honor decisions the user already made or delegated. When an open choice would change the outcome, offer three concise, viable options, recommend one and explain why. Pause only the work that depends on that choice. Ask directly for an essential missing fact or required permission.
 
 ## When to fire it
 
-- The user has just stated a goal at a high level ("add auth", "speed up the API") with no spec underneath.
+- After inspecting the project, a high-level goal ("add auth", "speed up the API") still leaves a user-owned trade-off unresolved, or the user explicitly requests an interview.
 - A `/proceed-with-the-recommendation` walk is about to start but the recommendation list itself is ambiguous about scope or success criteria.
 - An RFC, PRD, or plan doc is being drafted and the user wants pressure on the assumptions before writing it.
 - The user types "grill me", "stress-test this plan", or "interview me about X".
@@ -38,13 +34,7 @@ If a question can be answered by exploring the codebase, explore the codebase in
 
 ## Interview discipline
 
-Five rules the agent should hold while grilling:
-
-1. **One question at a time.** Multi-question turns let the user skim and answer the easy ones. Force depth on each branch.
-2. **Always recommend.** Every question carries a "my answer would be X because Y" so the user can confirm, override, or expose a third option you hadn't considered.
-3. **Explore before asking.** If `grep` / `ls` / a quick read can answer the question, do that first. Do not waste user attention on questions the codebase already answers.
-4. **Walk the tree, do not jump.** Resolve dependencies in order — do not ask about deployment if you have not pinned the data model yet.
-5. **Stop when the spec is shippable.** The end state is a plan a fresh agent could execute cold, not an endless interview. When the next agent could pick up the doc and run, stop.
+Read the existing plan and prior decisions before raising a new question. Focus on a missing fact or an unresolved trade-off with meaningful consequences. Use the selected direction to continue. End the interview when useful work can proceed.
 
 ## How it fits the 7 Laws
 
@@ -52,7 +42,7 @@ Five rules the agent should hold while grilling:
 |---|---|
 | Law 1 (Research Before Executing) | Pre-execution interrogation closes the alignment gap that misaligns the agent with the user before any tool call. |
 | Law 2 (Plan Is Sacred) | The interview produces a plan grounded in real decisions, not invented defaults. |
-| Law 4 (Verify Before Reporting) | Every recommended answer is a falsifiable claim the user can correct in the moment. |
+| Law 4 (Verify Before Reporting) | An outcome-changing recommendation explains the trade-off the user can verify. |
 
 ## Companion / alternative skills
 

@@ -5,7 +5,7 @@ description: "Grilling session that challenges your plan against the existing do
 
 # /grill-with-docs
 
-Stress-test the current plan or design by interviewing the user one question at a time AND updating the project's domain-language doc (`CONTEXT.md`) and architecture decision records (`docs/adr/`) inline as decisions land.
+Resolve meaningful plan choices against the project's domain language. Record settled terms in `CONTEXT.md` and decisions worth preserving in `docs/adr/`.
 
 ## Trigger phrases
 
@@ -17,7 +17,7 @@ Stress-test the current plan or design by interviewing the user one question at 
 ## What happens
 
 1. Read `CONTEXT.md` (or `CONTEXT-MAP.md` + per-context `CONTEXT.md`) and `docs/adr/` if they exist. Use them as the source of truth for project language and prior decisions.
-2. Walk the decision tree top-down. One question at a time with a recommended answer.
+2. Handle routine work independently and honor decisions the user already made or delegated. When an open choice would change the outcome, offer three concise, viable options, recommend one and explain why. Pause only the work that depends on that choice. Ask directly for an essential missing fact or required permission.
 3. Challenge fuzzy terms against the glossary. Sharpen vague language. Stress-test relationships with concrete scenarios. Cross-reference user statements against the code.
 4. When a term is resolved, update `CONTEXT.md` immediately (lazy-create if missing). Use the format in the skill's Appendix A.
 5. Offer an ADR only when all three are true: hard to reverse, surprising without context, result of a real trade-off. Use the format in Appendix B.
