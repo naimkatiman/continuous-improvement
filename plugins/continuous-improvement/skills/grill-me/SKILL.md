@@ -1,7 +1,7 @@
 ---
 name: grill-me
 tier: "2"
-description: "Interviews the user about a plan or design one question at a time. Read the codebase first. Ask about unresolved decisions that affect the outcome; give three viable options and recommend one. Use to poke holes in a plan, close gaps in a vague goal such as speed up the API, or when the user says ask me what you need, grill me or stress-test this plan. Stop when the plan is clear. Ported from mattpocock/skills under MIT. Guidance for Law 1 (Research Before Executing)."
+description: "Interviews the user about a plan or design one question at a time. Read the codebase first. Ask about unresolved decisions that affect the outcome; present the viable options and recommend one. Use to poke holes in a plan, close gaps in a vague goal such as speed up the API, or when the user says ask me what you need, grill me or stress-test this plan. Stop when the plan is clear. Ported from mattpocock/skills under MIT. Guidance for Law 1 (Research Before Executing)."
 origin: https://github.com/mattpocock/skills
 ---
 
@@ -11,7 +11,7 @@ Ported from [mattpocock/skills `productivity/grill-me`](https://github.com/mattp
 
 ## What this skill does
 
-Inspect the code and existing decisions first. Handle routine work independently and honor decisions the user already made or delegated. When an open choice would change the outcome, offer three concise, viable options, recommend one and explain why. Pause only the work that depends on that choice. Ask directly for an essential missing fact or required permission.
+Inspect the code and existing decisions first. Handle routine work independently and honor decisions the user already made or delegated. When an open choice would change the outcome, offer three concise, viable options when available. If fewer are viable, use only those. Recommend one and explain why. Pause only the work that depends on that choice. Ask directly for an essential missing fact or required permission.
 
 ## When to fire it
 
