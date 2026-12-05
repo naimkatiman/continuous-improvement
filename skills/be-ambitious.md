@@ -11,7 +11,7 @@ argument-hint: "[task] | rewrite [prompt] | audit"
 
 One task in. The work comes out done at the altitude, depth and range the best person in the field would bring to it, checked by something other than you, with one piece left behind that makes the next run need less of the human.
 
-This is the Ambition pillar of continuous-improvement. Begin with the user's desired outcome. The Drive pillar lets the user steer meaningful choices as you work. Try reversible ideas within the agreed scope and use the judge to see which ideas worked. The skill is guidance. Where installed, `hooks/gateguard.mjs` still refuses matching destructive commands.
+This is the Ambition pillar of continuous-improvement. Begin with the user's desired outcome. Follow their steering preference. With milestone steering, agree on the goal and success check up front, then try reversible ideas within scope until a milestone needs their decision. Use the judge to see which ideas worked. The skill is guidance. Where installed, `hooks/gateguard.mjs` still refuses matching destructive commands.
 
 Credit: the method is from Felix Rieseberg, *How to be more ambitious: A tutorial for humans with models* (13 October 2026), https://felixrieseberg.com/how-to-be-more-ambitious-a-tutorial-for-humans-with-models/. The article coaches a person who prompts a model. This skill turns it around: you apply each technique to yourself, then do the work. The four depth questions in step 2 restate the article's. The other wording, the examples and the rules marked *(added)* are this skill's own.
 

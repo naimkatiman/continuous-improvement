@@ -45,6 +45,11 @@ describe("Reflection follows the state of the user's task", () => {
     }
     it("reserves alternatives for an open decision across the skill, routing fallback and completed example", () => {
         const skill = readFileSync(join(REPO_ROOT, "SKILL.md"), "utf8");
+        const planning = skill.slice(skill.indexOf("## Law 2"), skill.indexOf("## Law 3"));
+        assert.match(planning, /choose at meaningful decisions/i);
+        assert.match(planning, /steer at milestones/i);
+        assert.match(planning, /goal and success check/i);
+        assert.match(planning, /independently between milestones/i);
         assert.match(skill.slice(skill.indexOf(NEXT_ACTION), skill.indexOf("## Law 6")), /meaningful choice.*Law 2/i);
         const routes = JSON.parse(readFileSync(join(REPO_ROOT, "scripts/route-recommendation.routes.json"), "utf8"));
         const retro = routes.rows.find(row => row.name === "Multi-session retrospective across a sprint");
