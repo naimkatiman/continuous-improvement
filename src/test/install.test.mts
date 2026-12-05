@@ -121,7 +121,7 @@ describe("installer", () => {
   // target does not wire. The ids come from the agent table.
   it("leads the help with the two pillars and the command for every agent that can block, then the Claude Code plugin", () => {
     const help = execFileSync("node", [INSTALL_SCRIPT, "--help"], { env: { ...process.env, HOME: tempHome }, encoding: "utf8" });
-    assert.ok(help.trimStart().startsWith("continuous-improvement: ambition and discipline for coding agents."), help.slice(0, 120));
+    assert.ok(help.trimStart().startsWith("continuous-improvement: ambition and drive for coding agents."), help.slice(0, 120));
     assert.ok(help.includes(HEADLINE));
     for (const pillar of PILLARS) assert.ok(help.includes(`${pillar.name}: ${pillar.claim}. ${pillar.ships} (${pillar.kind})`), pillar.name);
     const command = help.indexOf("npx continuous-improvement install --target <agent> --hooks");

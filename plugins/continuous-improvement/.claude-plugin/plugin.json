@@ -1,7 +1,7 @@
 {
   "name": "continuous-improvement",
   "version": "3.31.0",
-  "description": "Ambition and discipline for coding agents: the be-ambitious skill and a seven-step loop. A hook denies known destructive shell commands. Opt-in hooks deny pushes to protected branches and edits to the files that wire the guardrails, and hold a turn open on a failing typecheck. Tool calls go to a local searchable log; saved lessons load by session hook. Ships 22 bundled skills and an MCP server.",
+  "description": "Ambition and drive for coding agents: the be-ambitious skill sets the goal. A seven-step loop guides routine work. Meaningful decisions get three options and one recommendation. Hooks refuse destructive commands. Opt-in checks cover protected branches, guardrails and typecheck. A searchable log records tool calls. Session hooks load saved lessons. Ships 22 bundled skills and an MCP server.",
   "author": {
     "name": "naimkatiman",
     "url": "https://github.com/naimkatiman"
@@ -12,6 +12,7 @@
   "keywords": [
     "coding-agents",
     "ambition",
+    "drive",
     "be-ambitious",
     "ai-discipline",
     "claude-code",

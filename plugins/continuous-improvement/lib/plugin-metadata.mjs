@@ -21,6 +21,7 @@ const AUTHOR = {
 const KEYWORDS = [
     "coding-agents",
     "ambition",
+    "drive",
     "be-ambitious",
     "ai-discipline",
     "claude-code",
@@ -36,7 +37,7 @@ const KEYWORDS = [
     "transcript-linter",
 ];
 const CLAUDE_PLUGIN_CATEGORY = "productivity";
-const SHARED_PLUGIN_DESCRIPTION = "Ambition and discipline for coding agents: the be-ambitious skill and a seven-step loop. A hook denies known destructive shell commands. Opt-in hooks deny pushes to protected branches and edits to the files that wire the guardrails, and hold a turn open on a failing typecheck. Tool calls go to a local searchable log; saved lessons load by session hook. Ships 22 bundled skills and an MCP server.";
+const SHARED_PLUGIN_DESCRIPTION = "Ambition and drive for coding agents: the be-ambitious skill sets the goal. A seven-step loop guides routine work. Meaningful decisions get three options and one recommendation. Hooks refuse destructive commands. Opt-in checks cover protected branches, guardrails and typecheck. A searchable log records tool calls. Session hooks load saved lessons. Ships 22 bundled skills and an MCP server.";
 // Four vendored upstream companions registered alongside the CI plugin.
 // Each entry points at a pinned-SHA snapshot under third-party/<name>/.
 // See third-party/MANIFEST.md for refresh recipes and per-snapshot
@@ -418,12 +419,12 @@ const EXPERT_TOOL_ENTRIES = [
 // mode serves and the hooks the plugin registers.
 const MODE_METADATA = {
     beginner: {
-        description: `Ambition and discipline for coding agents, beginner mode of the MCP server: ${BEGINNER_TOOL_ENTRIES.length} tools for status, the saved lessons, a reflection template and a file-gate clearance. The bundled skills, be-ambitious among them, are guidance the agent reads. Only a hook refuses a call.`,
+        description: `Ambition and drive for coding agents, beginner mode of the MCP server: ${BEGINNER_TOOL_ENTRIES.length} tools for status, the saved lessons, a reflection template and a file-gate clearance. The bundled skills, be-ambitious among them, are guidance the agent reads. Only a hook refuses a call.`,
         hooks: ["PreToolUse", "PostToolUse", "UserPromptSubmit"],
         hookDescription: "Where the hooks are installed (the Claude Code plugin, or install --target <agent> --hooks; per agent in docs/AGENT-SUPPORT.md): hooks/gateguard.mjs denies destructive commands and blind edits before they run, and bin/observe.mjs logs each tool call that runs. The prompt hooks stay off until you set CI_ROUTE_PROMPT=1 or CI_RECALL_BRIEFING=1.",
     },
     expert: {
-        description: `Ambition and discipline for coding agents, expert mode of the MCP server: all ${BEGINNER_TOOL_ENTRIES.length + EXPERT_TOOL_ENTRIES.length} tools. Search the log (ci_recall), save and weigh lessons (ci_create_instinct, ci_reinforce), write the plan files (ci_plan_init) and score recent calls against the goal (ci_goal_check). The bundled skills, be-ambitious among them, are guidance the agent reads. Nothing applies a lesson for you.`,
+        description: `Ambition and drive for coding agents, expert mode of the MCP server: all ${BEGINNER_TOOL_ENTRIES.length + EXPERT_TOOL_ENTRIES.length} tools. Search the log (ci_recall), save and weigh lessons (ci_create_instinct, ci_reinforce), write the plan files (ci_plan_init) and score recent calls against the goal (ci_goal_check). The bundled skills, be-ambitious among them, are guidance the agent reads. Nothing applies a lesson for you.`,
         hooks: ["PreToolUse", "PostToolUse", "UserPromptSubmit", "SessionStart", "SessionEnd"],
         hookDescription: "The hooks of beginner mode: bin/observe.mjs logs each tool call that runs, and hooks/gateguard.mjs denies destructive commands and blind edits where it is installed. hooks/session.mjs also prints up to 10 saved lessons at session start, where the agent has a session hook, and writes a reminder to reflect at session end (debug log only).",
     },

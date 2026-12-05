@@ -2,7 +2,7 @@
   "name": "continuous-improvement",
   "version": "3.31.0",
   "mode": "beginner",
-  "description": "Ambition and discipline for coding agents, beginner mode of the MCP server: 4 tools for status, the saved lessons, a reflection template and a file-gate clearance. The bundled skills, be-ambitious among them, are guidance the agent reads. Only a hook refuses a call.",
+  "description": "Ambition and drive for coding agents, beginner mode of the MCP server: 4 tools for status, the saved lessons, a reflection template and a file-gate clearance. The bundled skills, be-ambitious among them, are guidance the agent reads. Only a hook refuses a call.",
   "tools": [
     {
       "name": "ci_status",

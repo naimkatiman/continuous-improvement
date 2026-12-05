@@ -745,7 +745,7 @@ function agentIds(indent) {
 }
 function printUsage() {
     console.log(`
-continuous-improvement: ambition and discipline for coding agents.
+continuous-improvement: ambition and drive for coding agents.
 ${HEADLINE}
 
 ${PILLARS.map((pillar) => `  ${pillar.name}: ${pillar.claim}. ${pillar.ships} (${pillar.kind})`).join("\n")}
