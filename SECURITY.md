@@ -10,13 +10,11 @@
 
 ## Security Model
 
-continuous-improvement operates with these security properties:
+The observer records tool activity on your machine. By default it saves up to 500 characters of input and 200 characters of output per observed call in `~/.claude/instincts/<project-hash>/observations.jsonl`. It redacts recognized secret formats before writing. Custom formats and older records can still contain credentials. Set `CI_OBSERVATION_DETAIL=paths` before launching the agent to keep command bodies and output out of future rows. Review existing logs and their rotated archives before sharing them. Rotate any exposed credential.
 
-- **No network access** — hooks and MCP server are fully local
-- **Secrets redacted at write time, not guaranteed absent** — the observer stores the head of every tool call locally (up to 500 characters of the command or other input, 200 of the output) in `~/.claude/instincts/<hash>/observations.jsonl` and transmits nothing; common secret shapes (AWS access keys, bearer tokens, JWTs, `X_KEY=...` / `X_SECRET=...` / `X_TOKEN=...` / `X_PASSWORD=...` style assignments, long hex strings) are redacted before a row is written, but the match is pattern-based and can miss one, and rows written by earlier versions were not redacted, so review that file before sharing it. Upgrading does not rewrite those earlier rows: delete `~/.claude/instincts/<hash>/observations.jsonl` and the rotated `observations.<timestamp>.jsonl` archives beside it to remove them, or rotate any credential they may hold
-- **Read-only hooks** — `observe.sh` only appends to local JSONL files, never modifies code
-- **No code execution** — instincts are text suggestions, never executed as code
-- **Project isolation** — instincts are scoped per-project by SHA-256 hash
+The built-in checks run locally. If you set `CI_PROJECT_CHECK`, the turn-end hook launches your command in the project directory. If you enable `CI_TYPECHECK_GATE=block` without a project check, the hook can run the project's npm `typecheck` script or its local TypeScript compiler. These programs inherit the agent process's permissions and can read or change files and use the network. Review the project scripts and their dependencies before enabling either option.
+
+Saved lessons are text suggestions. The project hash identifies the project's local records. Lessons explicitly marked global can appear in other projects.
 
 ## What We Consider Vulnerabilities
 
@@ -27,12 +25,7 @@ continuous-improvement operates with these security properties:
 
 ## Reporting a Vulnerability
 
-**Do not open a public issue for security vulnerabilities.**
-
-Instead, email the maintainer or open a private security advisory on GitHub:
-1. Go to the repository's Security tab
-2. Click "Report a vulnerability"
-3. Provide details and reproduction steps
+Send the affected version, impact and steps to reproduce through GitHub's private reporting form. Sign in with a GitHub account to submit the report. Keep vulnerability details and credentials out of public issues. [Report a vulnerability privately](https://github.com/naimkatiman/continuous-improvement/security/advisories/new)
 
 We will respond within 72 hours and aim to release a fix within 7 days for critical issues.
 
