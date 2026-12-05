@@ -7,7 +7,7 @@ description: Quick reference card for the 7 Laws of AI Agent Discipline
 
 Print this card and check yourself against each law.
 
-Start with the outcome the user wants. Take routine steps independently. For an open decision that changes the outcome, present three concise options, recommend one with a reason, then follow the user's choice.
+Start with the outcome the user wants. Take routine steps independently. By default, ask when a choice changes the outcome. With milestone steering, agree on the goal and success check up front and work independently until a milestone needs a decision. When you ask, present three concise options, recommend one with a reason and follow the user's choice.
 
 ## The Laws
 

@@ -32,7 +32,7 @@ If both Obra `superpowers` and continuous-improvement are loaded, you can call e
 
 ## Choosing a workflow
 
-Handle routine work independently and honor decisions the user already made or delegated. When an open choice would change the outcome, offer three concise, viable options, recommend one and explain why. Pause only the work that depends on that choice. Ask directly for an essential missing fact or required permission.
+Handle routine work independently and honor decisions the user already made or delegated. Follow the user's steering preference. With milestone steering, bring a choice to the user when a milestone needs their judgment. When you ask, offer three concise, viable options, recommend one and explain why. Pause only the work that depends on that choice. Ask directly for an essential missing fact or required permission.
 
 Use an installed skill when it fits the current stage and follow its invocation rules. Use parallel review for genuinely independent work, TDD for changed behavior and isolated checkouts when the project requires them. Respect branch protections and the user's merge or deployment scope. Distinguish the Obra companion from this plugin's dispatcher when both are installed.
 
