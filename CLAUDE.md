@@ -36,7 +36,7 @@ Project-local rules for AI coding agents. Global rules live in `~/.claude/CLAUDE
 
 ## Environment notes
 
-- CI runs on Linux and macOS. The maintainer's host is Windows with Git Bash, and the notes below come from there.
+- CI runs the full test suite on Linux and macOS. The Windows job exercises installation and removal from the packed npm artifact.
 - Do not assume `jq`. Use Node for JSON parsing.
 - On Windows with `autocrlf=true`, a clean checkout can show 40+ phantom modifications in `git status`. On any host: **never** stage with `git add .` or `git add -A`. Stage by explicit filename, and use `git diff --stat` (not `git status`) to see real content drift.
 - CLAUDE.md is case-sensitive on the filesystem when checked into Git. Always uppercase.
@@ -61,6 +61,8 @@ Project-local rules for AI coding agents. Global rules live in `~/.claude/CLAUDE
 - Plugin manifests at `.claude-plugin/marketplace.json` and `plugins/continuous-improvement/.claude-plugin/plugin.json` are **generated** by `bin/generate-plugin-manifests.mjs`. Source is `package.json` + `marketplace.json` plus discovery walk.
 
 ## Past Mistakes → [docs/past-mistakes.md](docs/past-mistakes.md)
+
+2026-12-05: An installer test checked that a pre-existing Cursor rule survived uninstall by filename. Its original contents had already been overwritten. Compare the original bytes after a refused install and after removal for both Cursor and Windsurf.
 
 2026-12-04: The setup guide assumed a fixed demo directory did not exist. Verify installation with the read-only `git rev-parse @{u}` probe and check for the guard’s specific refusal.
 
