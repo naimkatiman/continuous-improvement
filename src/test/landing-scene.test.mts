@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
 import { LOOP_STAGES, type LoopMark } from "../lib/loop-stages.mjs";
+import { getPluginHooksConfig } from "../lib/plugin-metadata.mjs";
 
 const REPO_ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const read = (rel: string): string => readFileSync(join(REPO_ROOT, rel), "utf8").replace(/\r\n/g, "\n");
@@ -27,6 +28,18 @@ const sectionOf = (id: string): string => {
   assert.notEqual(at, -1, `the landing page has no #${id} section`);
   return html.slice(at, html.indexOf("</section>", at));
 };
+
+it("documents the active hook registrations and the real cost of ending a turn", () => {
+  const hooks = getPluginHooksConfig().hooks;
+  const registered = Object.entries(hooks).flatMap(([event, groups]) =>
+    groups.flatMap(group => group.hooks.map(hook => [event, /\/(\w+\/[\w-]+\.mjs)"/.exec(hook.command)?.[1]])));
+  const rows = tagsWith(html, "data-hook");
+  assert.ok(rows.every(row => row.get("data-file") !== "hooks/three-section-close.mjs"));
+  assert.deepEqual(rows.map(row => [row.get("data-event"), row.get("data-file")]), registered);
+  assert.deepEqual(rows.map(row => Number(row.get("data-hook"))), rows.map((_, index) => index + 1));
+  const stopCost = tagsWith(html, "data-cost").find(row => row.get("data-label") === "Turn end");
+  assert.equal(Number(stopCost?.get("data-cost")), registered.filter(([event]) => event === "Stop").length);
+});
 /** The attributes of every opening tag that carries `attribute`, in document order. */
 const tagsWith = (markup: string, attribute: string): Array<Map<string, string>> =>
   [...markup.matchAll(new RegExp(`<\\w+ ([^>]*\\b${attribute}(?:="[^"]*")?[^>]*)>`, "g"))].map((tag) =>

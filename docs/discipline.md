@@ -57,7 +57,7 @@ It is not a sandbox: the guard recognizes particular tool and shell operations, 
 
 ### Every hook, its event, default and switch
 
-The plugin registers 13 hook scripts and one MCP server on Claude Code, and `--hooks` wires the same scripts for another agent on the events that agent has ([AGENT-SUPPORT](AGENT-SUPPORT.md)). Events below use Claude Code's names: `PreToolUse` runs before a tool call, `PostToolUse` after it, `UserPromptSubmit` on each prompt, `Stop` at turn end, and `SessionStart` and `SessionEnd` at the edges of a session.
+The plugin registers 12 hook scripts and one MCP server on Claude Code, and `--hooks` wires the same scripts for another agent on the events that agent has ([AGENT-SUPPORT](AGENT-SUPPORT.md)). Events below use Claude Code's names: `PreToolUse` runs before a tool call, `PostToolUse` after it, `UserPromptSubmit` on each prompt, `Stop` at turn end, and `SessionStart` and `SessionEnd` at the edges of a session.
 
 The goal-drift check runs without reaching the model and rewrites `goal-drift-state.json` at every turn end. On Claude Code, companion-preference writes its log row the same way. A `CI_*` name and its older `CLAUDE_*` twin do the same; when both are set, the `CLAUDE_*` one wins. "Debug log only" means a stderr line from a hook that exits 0. It is not part of the hook's answer, so treat it as unread.
 
@@ -74,13 +74,12 @@ The goal-drift check runs without reaching the model and rewrites `goal-drift-st
 | Injects the top 3 log hits on the first prompt of a session | `hooks/recall-briefing.mjs`, `UserPromptSubmit` | Off | `CI_RECALL_BRIEFING=1` or `CLAUDE_RECALL_BRIEFING=1` | One reminder per session |
 | Supplies project lessons and skill guidance to the agent | `hooks/session.mjs`, `SessionStart` | **On**, with a one-time welcome and guidance in later eligible chats | `CI_INSTINCT_LOAD=off` disables the lesson block | A short skill guide plus up to 10 lessons totaling at most 1,500 characters |
 | Writes a reminder to run `/continuous-improvement` | `hooks/session.mjs`, `SessionEnd` | Debug log only | None | Nothing |
-| **Claude Code only.** Sends back a reply of 600 or more characters that lacks the headings `What has been done`, `What is next` and `Recommendation` | `hooks/three-section-close.mjs`, `Stop` | Off | `CI_THREE_SECTION_CLOSE=1` or `CLAUDE_THREE_SECTION_CLOSE=1` | A block reason of about 360 characters |
 | Scores recent tool calls against the `## Goal` in `task_plan.md` | `hooks/goal-drift-stop.mjs`, `Stop` | Debug log only | `CI_GOAL_DRIFT_GATE` or `CLAUDE_GOAL_DRIFT_GATE`: `block` or `off` | In `block`, a drifted wrap-up is sent back. Claude Code has a recorded host run. Additional adapters have fixture coverage |
 | Suggests saving a verified Workflow run as a draft lesson | `hooks/workflow-distill.mjs`, `Stop` | Off | `CI_WORKFLOW_DISTILL_NUDGE=on` or `CLAUDE_WORKFLOW_DISTILL_NUDGE=on` | Nothing. Debug log only, even when on |
 | Runs the project typecheck when TypeScript files changed | `hooks/typecheck-stop.mjs`, `Stop` | Off | `CI_TYPECHECK_GATE` or `CLAUDE_TYPECHECK_GATE`: `block` or `warn` | In `block`, the last 15 lines of the output |
 | Reminds about query cost when SQL or migration files changed | `hooks/query-cost-nudge.mjs`, `Stop` | Off | `CI_QUERY_COST_NUDGE=on` or `CLAUDE_QUERY_COST_NUDGE=on` | One reminder per session |
 
-**Disk, in more detail.** The three-heading check, when switched on, writes `~/.claude/hook-telemetry/`. The log rotates at 10,000 rows and keeps the 10 newest archives. Commands you run can write inside your repository: `/planning-with-files` and the `ci_plan_init` tool write `task_plan.md`, `findings.md` and `progress.md` (to `.plans/<branch>/` for the current branch, or to the project root with no branch or with `CI_PLAN_TRAVEL=off`), `/handoff --repo` writes `handoff.md` beside them, and `/grill-with-docs` updates `CONTEXT.md` and ADRs.
+**Disk, in more detail.** The log rotates at 10,000 rows and keeps the 10 newest archives. Commands you run can write inside your repository: `/planning-with-files` and the `ci_plan_init` tool write `task_plan.md`, `findings.md` and `progress.md` (to `.plans/<branch>/` for the current branch, or to the project root with no branch or with `CI_PLAN_TRAVEL=off`), `/handoff --repo` writes `handoff.md` beside them, and `/grill-with-docs` updates `CONTEXT.md` and ADRs.
 
 ### Use your own project check
 
@@ -96,7 +95,7 @@ For observation logs, `CI_OBSERVATION_DETAIL=paths` stores event metadata and su
 
 ## Environment switches: every one the hooks and tools read
 
-Set a switch where your agent starts. An unrecognized value falls back to the default. Values are read without regard to case, except the three-section-close disable switch, which must be exactly `1`. Where an older `CLAUDE_*` name exists, either name works; when both are set, the older name wins.
+Set a switch where your agent starts. An unrecognized value falls back to the default. Where an older `CLAUDE_*` name exists, either name works; when both are set, the older name wins.
 
 | Variable | Older name | Values | Default | Effect |
 |---|---|---|---|---|
@@ -110,8 +109,6 @@ Set a switch where your agent starts. An unrecognized value falls back to the de
 | `CI_TYPECHECK_GATE` | `CLAUDE_TYPECHECK_GATE` | `off`, `warn`, `block` | `off` | Typecheck at turn end (`hooks/typecheck-stop.mjs`) |
 | `CI_GOAL_DRIFT_GATE` | `CLAUDE_GOAL_DRIFT_GATE` | `warn`, `block`, `off` | `warn` | Goal-drift check at turn end (`hooks/goal-drift-stop.mjs`) |
 | `CI_PLAN_TRAVEL` | | `off` | on | `off` keeps the planning files in the project root, as before, where nothing says to commit them. By default `ci_plan_init` writes them to `.plans/<branch>/` and the goal check reads that folder first (`lib/plan-paths.mjs`) |
-| `CI_THREE_SECTION_CLOSE` | `CLAUDE_THREE_SECTION_CLOSE` | `1`, `on`, `true`, `yes` | off | Turns the three-heading reply check on (`hooks/three-section-close.mjs`). It never sends back a turn that a Stop hook already continued (`stop_hook_active`), so it cannot loop |
-| `CI_THREE_SECTION_CLOSE_DISABLED` | `CLAUDE_THREE_SECTION_CLOSE_DISABLED` | `1` | unset | Forces that check off |
 | `CI_ROUTE_PROMPT` | | `1`, `on`, `true`, `yes` | off | Turns the prompt router on (`hooks/route-prompt.mjs`) |
 | `CI_ROUTE_PROMPT_DISABLE` | | `1`, `true` | unset | Forces the router off |
 | `CI_RECALL_BRIEFING` | `CLAUDE_RECALL_BRIEFING` | `1`, `on`, `true`, `yes` | off | Injects the top 3 log hits on the first prompt of a session (`hooks/recall-briefing.mjs`) |
