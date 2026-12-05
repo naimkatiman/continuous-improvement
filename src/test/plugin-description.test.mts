@@ -82,7 +82,7 @@ describe("plugin description", () => {
   // the destructive-command guard is one proof under discipline, never the
   // first thing a card says.
   it("leads with the two pillars and names the be-ambitious skill before any guard", () => {
-    assert.match(DESCRIPTION, /^Ambition and discipline for coding agents: /);
+    assert.match(DESCRIPTION, /^Ambition and drive for coding agents: /);
     assert.match(DESCRIPTION, /\bbe-ambitious skill\b/);
     assert.match(DESCRIPTION, new RegExp(`\\b${["zero", "one", "two", "three", "four", "five", "six", "seven"][LOOP_STAGES.length]}-step loop\\b`));
     assert.ok(DESCRIPTION.indexOf("be-ambitious") < DESCRIPTION.search(/destructive/i), "the guard comes after the pillars");
@@ -97,7 +97,7 @@ describe("plugin description", () => {
   it("has keywords that carry both pillars, as package.json's do", () => {
     const npm = (JSON.parse(readRepoFile("package.json")) as { keywords: string[] }).keywords;
     const keywords = getClaudePluginManifest().keywords;
-    for (const word of ["coding-agents", "ambition", "be-ambitious", "ai-discipline"]) {
+    for (const word of ["coding-agents", "ambition", "drive", "be-ambitious", "ai-discipline"]) {
       assert.ok(npm.includes(word), `package.json keywords: ${word}`);
       assert.ok(keywords.includes(word), `plugin.json keywords: ${word}`);
     }
@@ -114,7 +114,7 @@ describe(".cloudplugin/marketplace.json lists", () => {
   it("list the be-ambitious skill first after the core skill, and its command", () => {
     assert.deepEqual(manifest.skills.slice(0, 2).map((s) => [s.name, s.file]), [["continuous-improvement", "SKILL.md"], ["be-ambitious", "skills/be-ambitious.md"]]);
     assert.ok(manifest.commands.some((c) => c.name === "be-ambitious"));
-    assert.ok(manifest.tags.includes("ambition") && manifest.tags.includes("discipline"));
+    assert.ok(manifest.tags.includes("ambition") && manifest.tags.includes("drive") && manifest.tags.includes("discipline"));
   });
 
   it("name only skills and commands that ship", () => {
@@ -141,7 +141,7 @@ describe("mode manifests", () => {
     const texts = [manifest.description, manifest.hooks.description];
 
     it(`${mode} leads with the two pillars and the tools the mode serves, before any guard`, () => {
-      assert.ok(manifest.description.startsWith(`Ambition and discipline for coding agents, ${mode} mode`), manifest.description);
+      assert.ok(manifest.description.startsWith(`Ambition and drive for coding agents, ${mode} mode`), manifest.description);
       const tools = getToolNames(mode);
       assert.ok(manifest.description.includes(`${tools.length} tools`));
       const named = texts.flatMap((text) => text.match(/\bci_\w+/g) ?? []);
@@ -209,7 +209,7 @@ describe("package description (npm and llms.txt)", () => {
 
   // PR 17 of the all-agents train changed the positioning on purpose, the
   // owner changed it on 2026-11-22 (no agent named first) and again on
-  // 2026-11-25: two pillars, ambition and discipline, and the loop that joins
+  // The two pillars, ambition and drive, and the loop that joins
   // them. The lead names the be-ambitious skill, then the loop's steps in the
   // order lib/loop-stages.mjs holds them, then the two refusals that are on by
   // default. It never opens with the guard, and it never counts steps a hook
@@ -219,9 +219,9 @@ describe("package description (npm and llms.txt)", () => {
   // count it states comes from the support table, so it cannot drift from the
   // agents the tier table says can block.
   it("leads with the two pillars and the loop, and states how many other agents can block, from lib/agent-support.mjs", () => {
-    assert.match(pkg.description, /^Ambition and discipline for coding agents: the be-ambitious skill for big goals, and a seven-step loop \(/);
+    assert.match(pkg.description, /^Ambition and drive for coding agents: the be-ambitious skill sets the goal, and a seven-step loop \(/);
     assert.equal(LOOP_STAGES.length, 7);
-    assert.ok(pkg.description.includes(`a seven-step loop (${loopWords()}) backed by hooks that refuse destructive commands and blind edits.`), "the steps are listed in the loop's order");
+    assert.ok(pkg.description.includes(`a seven-step loop (${loopWords()}) gives you control over meaningful decisions.`), "the steps are listed in the loop's order");
     for (const stage of LOOP_STAGES.filter((s) => s.mark === "refuses by default")) {
       assert.deepEqual(stage.hooks.filter((h) => h.optIn !== true).map((h) => h.file), ["hooks/gateguard.mjs"], `${stage.name} is refused by the guard hook`);
     }
@@ -285,7 +285,7 @@ describe("llms.txt install steps", () => {
   it("states how lessons reach each agent with the support table's counts, and the guard with its per-agent conditions", () => {
     const facts = loopFacts();
     const words = ["no", "one", "two", "three", "four", "five", "six"];
-    const discipline = llms.split("\n").find((line) => line.startsWith("Discipline: "))!;
+    const discipline = llms.split("\n").find((line) => line.startsWith("Drive: "))!;
     assert.ok(discipline.includes(`at session start where the agent has a session hook (${facts.lessonsByHook} of the ${facts.agents})`), discipline);
     const names = facts.lessonsByRulesFile;
     const count = words[names.length]!;
