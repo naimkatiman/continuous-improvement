@@ -592,17 +592,16 @@ describe("the landing page's first screen", () => {
 });
 
 describe("the landing page's pillar sections", () => {
-  const sections = [...landing.matchAll(/<section class="[^"]*" id="([^"]+)" data-cam="([^"]+)"/g)].map((m) => ({ id: m[1]!, cam: m[2]! }));
-
-  it("follow the hero in the order loop, Ambition, Discipline, agents, each on its own camera", () => {
-    assert.deepEqual(sections.slice(0, 6).map((s) => `${s.id}:${s.cam}`), ["top:hero", "loop:loop", "ambition:ambition", "discipline:gate", "agents:agents", "native:native"]);
+  it("keeps the workflow, pillars and agent reference in reading order", () => {
+    const ids = [...landing.matchAll(/<section\b[^>]*\bid="([^"]+)"/g)].map((tag) => tag[1]);
+    const readingOrder = ["top", "setup-panel", "loop", "ambition", "discipline", "agents", "native"];
+    assert.deepEqual(ids.filter((id) => readingOrder.includes(id!)), readingOrder);
   });
 
-  it("use only camera names landing.js has a view for, so no section falls back to the hero view by accident", () => {
-    const js = read("docs/landing/landing.js");
-    const views = [...(/var SECT = \{([\s\S]*?)\n  \};/.exec(js)![1]!).matchAll(/^\s+(\w+):\s+\{/gm)].map((m) => m[1]);
-    assert.ok(views.length >= 9, "the SECT table was read");
-    for (const { id, cam } of sections) assert.ok(views.includes(cam), `#${id} names camera "${cam}"`);
+  it("provides native disclosures for the guide and technical reference, and a link back to the tour", () => {
+    assert.match(landing, /<details id="guide">\s*<summary[^>]*>[\s\S]*?Read the guide[\s\S]*?<\/summary>/);
+    assert.match(landing, /<details id="technical-reference"[^>]*>\s*<summary[^>]*>[\s\S]*?Technical reference[\s\S]*?<\/summary>/i);
+    assert.match(landing, /<a [^>]*href="#top"[^>]*>Back to animation<\/a>/);
   });
 
   it("explain how to use be-ambitious and credit the original method", () => {
