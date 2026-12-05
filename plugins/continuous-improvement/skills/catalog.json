@@ -25,11 +25,11 @@
   },
   {
     "name": "grill-me",
-    "description": "Has the agent interview the user about a plan or design one question at a time, each with a recommended answer, walking every branch of the decision tree and reading the codebase first when it can answer the question. Use when a goal is stated with no spec or details under it, before drafting an RFC or PRD, or when the user says ask me what you need, grill me or stress-test this plan. Not for open-ended ideation. Stop once a fresh agent could carry out the plan. Ported from mattpocock/skills under MIT. Guidance for Law 1 (Research Before Executing)."
+    "description": "Interviews the user about a plan or design one question at a time. Read the codebase first. Ask about unresolved decisions that affect the outcome; give three viable options and recommend one. Use to poke holes in a plan, close gaps in a vague goal such as speed up the API, or when the user says ask me what you need, grill me or stress-test this plan. Stop when the plan is clear. Ported from mattpocock/skills under MIT. Guidance for Law 1 (Research Before Executing)."
   },
   {
     "name": "grill-with-docs",
-    "description": "Has the agent interview the user about a plan one question at a time, check each answer against the project's glossary and code, and write resolved terms to CONTEXT.md and hard-to-reverse decisions to ADRs under docs/adr/ as they are settled. Use when the project has a CONTEXT.md or should start one and the decisions must outlast the session. Not for conversation-only grilling with nothing to record (use grill-me). Ported from mattpocock/skills under MIT. Guidance for Law 1 (Research Before Executing) and Law 7 (Learn From Every Session)."
+    "description": "Interviews the user about a plan one question at a time, checks terminology against the domain model and glossary, and records resolved terms in CONTEXT.md and hard-to-reverse decisions in ADRs under docs/adr/. Use when a design discussion or language decision needs a permanent record, or the project glossary must change as decisions land. For conversation-only grilling, use grill-me. Ported from mattpocock/skills under MIT. Guidance for Law 1 (Research Before Executing) and Law 7 (Learn From Every Session)."
   },
   {
     "name": "handoff",
@@ -85,6 +85,6 @@
   },
   {
     "name": "wild-risa-balance",
-    "description": "When a user needs a short list of what to do next, frame the choice around their goal. Give three concise options, recommend one and explain why. Use for a recommendation when different directions change the outcome, or on request to brainstorm options including risky ideas and bold bets apart from safe recommendations. Routine work continues. Use the WILD/RISA format only for an explicitly requested broad portfolio. Guidance for Law 2 (Plan Is Sacred)."
+    "description": "Use when the user explicitly requests a brainstorm of risky ideas, bold options, moonshots or safe recommendations. Explore WILD experiments and practical RISA routes, at a depth that fits the goal. Distill a real decision to three concise options with one reasoned recommendation. Guidance for Law 2 (Plan Is Sacred)."
   }
 ]

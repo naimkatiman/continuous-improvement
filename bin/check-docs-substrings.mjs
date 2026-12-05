@@ -163,12 +163,12 @@ export const DOCS_ASSERTIONS = [
     { file: "commands/planning-with-files.md", pattern: /checkpoint/i, source: "commands.test.mts:102" },
     { file: "commands/planning-with-files.md", pattern: /recover/i, source: "commands.test.mts:103" },
     // Reflection-block mirror files (src/test/reflection-iteration-field.test.mts)
-    // Each must contain the literal "Iteration — Next best recommendations (ranked, top 3)" string.
-    { file: "SKILL.md", pattern: "Iteration — Next best recommendations (ranked, top 3)", source: "reflection-iteration-field.test.mts:43" },
-    { file: "commands/continuous-improvement.md", pattern: "Iteration — Next best recommendations (ranked, top 3)", source: "reflection-iteration-field.test.mts:43" },
-    { file: "plugins/continuous-improvement/skills/continuous-improvement/SKILL.md", pattern: "Iteration — Next best recommendations (ranked, top 3)", source: "reflection-iteration-field.test.mts:43" },
-    { file: "plugins/continuous-improvement/commands/continuous-improvement.md", pattern: "Iteration — Next best recommendations (ranked, top 3)", source: "reflection-iteration-field.test.mts:43" },
-    { file: "skills/proceed-with-the-recommendation.md", pattern: "Iteration — Next best recommendations (ranked, top 3)", source: "reflection-iteration-field.test.mts:43" },
+    // Each must contain the optional next-action label.
+    { file: "SKILL.md", pattern: "Next action (if needed):", source: "reflection-iteration-field.test.mts:43" },
+    { file: "commands/continuous-improvement.md", pattern: "Next action (if needed):", source: "reflection-iteration-field.test.mts:43" },
+    { file: "plugins/continuous-improvement/skills/continuous-improvement/SKILL.md", pattern: "Next action (if needed):", source: "reflection-iteration-field.test.mts:43" },
+    { file: "plugins/continuous-improvement/commands/continuous-improvement.md", pattern: "Next action (if needed):", source: "reflection-iteration-field.test.mts:43" },
+    { file: "skills/proceed-with-the-recommendation.md", pattern: "Next action (if needed):", source: "reflection-iteration-field.test.mts:43" },
     // Past Mistake Acknowledgment Gate / P-MAG (src/test/past-mistake-gate.test.mts)
     // Source skill + plugin mirror must both contain the Phase 0 heading, the negative-prompt field marker,
     // and the Stop Conditions clearance bullet. Dropping any of the three silently removes part of the gate.
@@ -192,17 +192,8 @@ export const DOCS_ASSERTIONS = [
     { file: "plugins/continuous-improvement/skills/proceed-with-the-recommendation/SKILL.md", pattern: "memory/feedback_*.md", source: "past-mistake-gate.test.mts" },
     { file: "skills/proceed-with-the-recommendation.md", pattern: "feedback_past_mistake_gate.md", source: "past-mistake-gate.test.mts" },
     { file: "plugins/continuous-improvement/skills/proceed-with-the-recommendation/SKILL.md", pattern: "feedback_past_mistake_gate.md", source: "past-mistake-gate.test.mts" },
-    // superpowers Stacked-PR Plan Precondition — locked 2026-05-07 (PR B of second-release train).
-    // The dispatcher gained a non-negotiable rule for ≥3-file changes: produce a stacked-PR plan
-    // (per-PR table, dependency graph, worktree-per-PR, out-of-scope) before the first edit. The
-    // rule excludes markdown-only / lockfile-only / generated-only / vendor-refresh / skill-mirror
-    // changes. Each assertion below catches a specific class of regression:
-    //   - "## Stacked-PR Plan Precondition (≥3 files)" → removing the whole rule heading
-    //   - "Per-PR table"                                → losing the required-output enumeration
-    { file: "skills/superpowers.md", pattern: "## Stacked-PR Plan Precondition (≥3 files)", source: "docs-substrings-manifest:superpowers-stacked-pr-precondition" },
-    { file: "plugins/continuous-improvement/skills/superpowers/SKILL.md", pattern: "## Stacked-PR Plan Precondition (≥3 files)", source: "docs-substrings-manifest:superpowers-stacked-pr-precondition" },
-    { file: "skills/superpowers.md", pattern: "Per-PR table", source: "docs-substrings-manifest:superpowers-stacked-pr-precondition" },
-    { file: "plugins/continuous-improvement/skills/superpowers/SKILL.md", pattern: "Per-PR table", source: "docs-substrings-manifest:superpowers-stacked-pr-precondition" },
+    // The optional release-train command links to this planning guidance.
+    ...["skills/superpowers.md", "plugins/continuous-improvement/skills/superpowers/SKILL.md"].map((file) => ({ file, pattern: "## Planning a release train", source: "docs-substrings-manifest:superpowers-release-train" })),
     // superpowers Companion-Preference Override — locked 2026-05-13 (PR 1 of dispatcher-bias train).
     // The dispatcher gained an opt-in settings key (~/.claude/settings.json →
     // continuous_improvement.companion_preference: "ci-first" | "companions-first" | "strict-companions")
@@ -275,16 +266,12 @@ export const DOCS_ASSERTIONS = [
     { file: "plugins/continuous-improvement/skills/continuous-improvement/SKILL.md", pattern: "Friction Harvest Pipeline", source: "docs-substrings-manifest:harvest-slash-command-and-law7-prose" },
     { file: "SKILL.md", pattern: "dedup_key = sha1(type + tool", source: "docs-substrings-manifest:harvest-slash-command-and-law7-prose" },
     { file: "plugins/continuous-improvement/skills/continuous-improvement/SKILL.md", pattern: "dedup_key = sha1(type + tool", source: "docs-substrings-manifest:harvest-slash-command-and-law7-prose" },
-    // wild-risa-balance recommendation floor (src/test/wild-risa-floor.test.mts)
-    // Source skill + plugin mirror must both contain the literal "2 WILD + 5 RISA = 7 items minimum".
-    { file: "skills/wild-risa-balance.md", pattern: "2 WILD + 5 RISA = 7 items minimum", source: "wild-risa-floor.test.mts:38" },
-    { file: "plugins/continuous-improvement/skills/wild-risa-balance/SKILL.md", pattern: "2 WILD + 5 RISA = 7 items minimum", source: "wild-risa-floor.test.mts:38" },
     // Keep the meaningful decision contract and the explicit portfolio escape hatch in both install paths.
-    ...["skills/wild-risa-balance.md", "plugins/continuous-improvement/skills/wild-risa-balance/SKILL.md"].flatMap((file) => ["three concise, viable options", "Mark exactly one", "explicitly asks for a broad WILD/RISA portfolio"].map((pattern) => ({ file, pattern, source: "wild-risa-tiers.test.mts" }))),
+    ...["skills/wild-risa-balance.md", "plugins/continuous-improvement/skills/wild-risa-balance/SKILL.md"].flatMap((file) => ["three concise, viable options", "Mark exactly one", "explicitly asks for a broad WILD/RISA portfolio", "no fixed size"].map((pattern) => ({ file, pattern, source: "wild-risa-tiers.test.mts" }))),
     ...["skills/proceed-with-the-recommendation.md", "plugins/continuous-improvement/skills/proceed-with-the-recommendation/SKILL.md"].flatMap((file) => ["only the selected direction", "approved additive checklist", "finish without another menu"].map((pattern) => ({ file, pattern, source: "phase7-close-spec.test.mts" }))),
     // proceed-with-the-recommendation --once fast-path mode — locked 2026-05-13 (PR 2 of dispatcher-bias train).
     // The orchestrator gained an opt-in mode that runs Phase 1 + Phase 3 + Phase 4 only on single-item
-    // safe-tagged confirmations, skipping P-MAG, Plan, Reflect, and the three-section close. Hard
+    // safe-tagged confirmations, skipping P-MAG, Plan and the longer reflection. Hard
     // preconditions refuse --once and fall back to the full flow if list size != 1, item is not safe,
     // it touches > 3 files / > 150 LOC, hits restricted dirs, or is destructive. Each assertion below
     // catches a specific class of regression:
