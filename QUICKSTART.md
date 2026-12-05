@@ -22,7 +22,12 @@ Setup prints one recommended first step. Open your project chat and say “Hi, w
 
 ### When you choose the direction
 
-You set the goal. The agent handles routine work, including trying a small change and checking the result. When a choice would change the outcome and you haven't already decided, it gives three concise options and explains one recommendation.
+During setup, choose when the agent should bring you in.
+
+- **Choose at meaningful decisions (default).** The agent does routine work on its own. When your choice would change the outcome, it offers three concise options and explains one recommendation.
+- **Steer at milestones.** Agree on the goal and how you’ll know it worked. The agent handles the work between milestones and checks back when a milestone needs your decision.
+
+Setup remembers your choice for this project. You can change it with `npx continuous-improvement start --steering milestones` or `npx continuous-improvement start --steering decisions`. If you installed the skills directly, you can also tell the agent which approach to use for this task.
 
 For example, suppose the goal is to keep a team informed without interrupting its day. The decision is when people should receive updates.
 
