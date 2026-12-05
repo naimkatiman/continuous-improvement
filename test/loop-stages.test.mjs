@@ -15,6 +15,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { runInNewContext } from "node:vm";
 import { pillarsLoop } from "../bin/render-readme-assets.mjs";
 import { HOOK_AGENT_IDS, PLUGIN_AGENT_IDS } from "../lib/agent-install-plans.mjs";
 import { AGENT_SUPPORT, blocksPreTool, installFlags, supportTier } from "../lib/agent-support.mjs";
@@ -511,6 +512,41 @@ describe("the landing page's first screen", () => {
         assert.match(setup, /<textarea id="task-goal"/);
         assert.match(setup, /data-target="first-prompt"/);
         assert.match(setup, /id="first-prompt"[\s\S]*?id="task-method"[\s\S]*?retry it once/i);
+        // Run the page's task editor with its actual default and both browser selections.
+        const editor = /  var goal = d\.getElementById\("task-goal"\)[\s\S]*?\n  updateSteering\(\);/.exec(landing)[0];
+        const defaultMode = /<option value="([^"]+)" selected>/.exec(setup)[1];
+        const startCommand = { textContent: /<code id="start-command">([^<]+)</.exec(setup)[1] };
+        const copied = new Map();
+        let change = () => assert.fail("the steering control has no change listener");
+        const steering = { value: defaultMode, addEventListener: (event, listener) => {
+                if (event === "change")
+                    change = listener;
+            } };
+        const elements = {
+            "task-goal": { value: "", addEventListener() { } },
+            "task-outcome": { textContent: "My goal" },
+            "first-prompt": { textContent: "My task" },
+            "copy-task": { setAttribute() { } },
+            "task-steering": steering,
+            "task-steering-prompt": { textContent: "My steering choice" },
+            "start-command": startCommand,
+            "task-preview": {},
+        };
+        runInNewContext(editor, { d: {
+                getElementById: (id) => elements[id],
+                querySelector: () => ({ setAttribute: (name, value) => copied.set(name, value) }),
+            } });
+        function checkCommand(mode) {
+            const expected = `npx continuous-improvement start --steering ${mode}`;
+            assert.equal(startCommand.textContent, expected);
+            assert.equal(copied.get("data-copy"), expected);
+        }
+        checkCommand("decisions");
+        for (const mode of ["milestones", "decisions"]) {
+            steering.value = mode;
+            change();
+            checkCommand(mode);
+        }
     });
     it("works without scripting: CSS swaps the two states, and the copy button is not shown", () => {
         assert.match(landing, /\.for-claude \{ display: none; \}/);
