@@ -29,7 +29,7 @@ Credit: the method is from Felix Rieseberg, *How to be more ambitious: A tutoria
 3. **Do it, do not describe it.** The output is work: data pulled, models fit, code run, checks passed. A list of ambitious ideas fails this skill, unless ideas are what the user asked for.
 4. **Activities, not costumes.** No role-play. Do what that professional does: pull the filings, rebuild the numbers, find the gap.
 5. **You do not grade yourself.** Something other than you says the work is right: a test, a benchmark, held-out data, a different agent, or the user.
-6. **Hard to reverse or outward-facing still needs a yes** *(added)*. Never push, send, publish, deploy, spend, delete, schedule or edit the agent's rules file without confirmation. Install software only into a scratch environment. Security work runs only on systems the user owns, in a local or sandboxed copy.
+6. **Hard to reverse or outward-facing still needs a yes** *(added)*. Use the user's explicit authorization for a push, send, publication, deployment, spend, deletion, schedule or change to agent rules. Ask when the proposed action or destination falls outside that authorization. Install software only into a scratch environment. Security work runs only on systems the user owns, in a local or sandboxed copy.
 
 ## 0. Pick the tier, and say it in one line
 
@@ -105,7 +105,7 @@ A second model is a judge only when nothing runnable exists, and only with a rub
 
 ## 5. Show the brief, then go
 
-Write the brief: asked rung, executed rung, target, crew, judge and its baseline. Show the user the short version and start routine work in the same turn. If choosing a different rung would change the outcome and the user has not decided or delegated that choice, give exactly three concise, viable options. Recommend exactly one, give a short reason, and carry out only the selected direction. Ask for missing information and any permission required by ground rule 6 directly. Write the brief into the project only if the user asks.
+Write the brief: asked rung, executed rung, target, crew, judge and its baseline. Show the user the short version and start routine work in the same turn. If choosing a different rung would change the outcome and the user has not decided or delegated that choice, give three concise, viable options when available. If fewer options are viable, use only those. Recommend exactly one, give a short reason, and carry out only the selected direction. Ask for missing information and any permission required by ground rule 6 directly. Write the brief into the project only if the user asks.
 
 ## 6. Execute
 

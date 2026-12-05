@@ -1,7 +1,7 @@
 ---
 name: wild-risa-balance
 tier: "2"
-description: Use when the user explicitly requests a brainstorm of risky ideas, bold options, moonshots or safe recommendations. Explore WILD experiments and practical RISA routes, at a depth that fits the goal. Distill a real decision to three concise options with one reasoned recommendation. Guidance for Law 2 (Plan Is Sacred).
+description: Use when the user explicitly requests a brainstorm of risky ideas, bold options, moonshots or safe recommendations. Explore WILD experiments and practical RISA routes, at a depth that fits the goal. For a real decision, offer up to three viable options with one reasoned recommendation. Guidance for Law 2 (Plan Is Sacred).
 origin: continuous-improvement
 user-invocable: false
 ---
@@ -12,7 +12,7 @@ user-invocable: false
 
 This creative technique is for a requested brainstorm. Continue routine, reversible work within the agreed goal. Choose tools, run checks and fix ordinary implementation errors yourself. If a remaining choice would change the outcome, scope, cost or risk in a way the user cares about, bring that choice to them.
 
-Offer three concise, viable options. For each, say what would change. Mark exactly one option “recommended” and give one sentence explaining why it best fits the user's goal or constraints. Wait for their selection and carry out only the selected direction. Never invent a third option when fewer are viable. Ask directly for a missing fact or required permission, and finish without another menu when the goal is met.
+Offer three concise, viable options when available. For each, say what would change. Mark exactly one option “recommended” and give one sentence explaining why it best fits the user's goal or constraints. Wait for their selection and carry out only the selected direction. Never invent a third option when fewer are viable. Ask directly for a missing fact or required permission, and finish without another menu when the goal is met.
 
 For example, a team needs weekly reports and has two days to launch:
 

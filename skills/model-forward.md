@@ -8,7 +8,7 @@ user-invocable: true
 
 # Model-Forward Skill
 
-The standing mental model for every session: **always go with Claude — not against it — until the user says otherwise.**
+Prefer the host agent’s native capability when it meets the user’s goal and project rules.
 
 Models improve continuously. Mechanics that skills hand-hold today (planning etiquette, routing, verification reminders) keep merging into the model itself. Betting against that trend produces scaffolding that fights the harness. Betting with it keeps only what stays valuable as models get smarter.
 
@@ -25,8 +25,8 @@ Skill mechanics are scaffolding around those two. The invariants are the product
 
 | Situation | Model-forward call |
 |---|---|
-| A native Claude Code feature now covers what a custom skill or hook does | Prefer the native path; propose retiring the scaffold instead of maintaining a parallel one |
-| A skill's instructions conflict with current Claude Code best practice | Follow Claude Code best practice; flag the skill for update |
+| A native host feature now covers what a custom skill or hook does | Prefer the native path; propose retiring the scaffold instead of maintaining a parallel one |
+| A skill's instructions conflict with the current host’s documented behavior | Follow the host’s documented behavior; flag the skill for update |
 | Tempted to add scaffolding to compensate for a model weakness | First confirm the current model still has that weakness; do not patch yesterday's model |
 | A guardrail keeps firing on behavior the model no longer exhibits | Propose loosening or retiring it — stacking stale guardrails is also drift |
 | The user explicitly says to go against a default | The user wins. "Until said otherwise" is the contract. |

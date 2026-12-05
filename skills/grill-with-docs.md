@@ -15,7 +15,7 @@ The two format specs (CONTEXT.md format, ADR format) are inlined as appendices i
 
 <what-to-do>
 
-Inspect the code and existing decisions first. Handle routine work independently and honor decisions the user already made or delegated. When an open choice would change the outcome, offer three concise, viable options, recommend one and explain why. Pause only the work that depends on that choice. Ask directly for an essential missing fact or required permission.
+Inspect the code and existing decisions first. Handle routine work independently and honor decisions the user already made or delegated. When an open choice would change the outcome, offer three concise, viable options when available. If fewer are viable, use only those. Recommend one and explain why. Pause only the work that depends on that choice. Ask directly for an essential missing fact or required permission.
 
 </what-to-do>
 

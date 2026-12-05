@@ -254,7 +254,7 @@ If an `~/.claude/instincts/<project-hash>/observations.jsonl` exists, append thi
 
 Give the verified outcome in one or two sentences. Name the check and its actual result. Mention remaining work when it matters to the user's goal. For a completed goal, finish without another menu.
 
-Follow the user's steering preference. With milestone steering, continue the approved work until a milestone needs their decision. If a remaining choice would change the outcome and needs the user's judgment, show three concise, genuinely viable alternatives. Mark exactly one option recommended and explain why it fits the goal. Treat the alternatives as separate paths. An approved checklist instead consists of compatible steps. Ask directly for a missing fact or required permission. Never pad a decision with a made-up option.
+Follow the user's steering preference. With milestone steering, continue the approved work until a milestone needs their decision. If a remaining choice would change the outcome and needs the user's judgment, show three concise alternatives when available. If fewer are viable, use only those. Mark exactly one option recommended and explain why it fits the goal. Treat the alternatives as separate paths. An approved checklist instead consists of compatible steps. Ask directly for a missing fact or required permission.
 
 Choose the format that fits the task. Use WILD/RISA only for an explicitly requested broad portfolio. A verified result can stand on its own.
 
