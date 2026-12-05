@@ -6,6 +6,12 @@ All notable changes to this skill are documented here.
 
 ## [Unreleased]
 
+## [3.32.2] (2026-12-05)
+
+- Cursor and Windsurf setup now stops before replacing an existing project rule. The installer checks all requested targets first. A Windows release check exercises installation and removal from the packed npm artifact.
+- The setup guide shows the evidence behind each agent's hook support next to its install command. The homepage introduces the toolkit and links to its source on the first screen.
+- The security policy links to the private vulnerability reporting form and explains the permissions inherited by optional project checks.
+
 ## [3.32.1] (2026-12-05)
 
 - Simplified the README and animation-led setup guide. The linked technical reference holds the workflow, supported integrations and limits.
