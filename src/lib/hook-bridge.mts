@@ -79,8 +79,7 @@ const FILE_TOOLS = ["Edit", "Write", "apply_patch"];
  * its matcher names; a group that names file tools also takes patches, as the
  * install planner renders it for Codex. The Skill group (companion-preference)
  * routes Claude Code companion plugins, so it is Claude-only. Stop: the two
- * gates that continue a turn on their own evidence; three-section-close reads
- * the Claude transcript, and workflow-distill and query-cost-nudge never
+ * gates that continue a turn on their own evidence; workflow-distill and query-cost-nudge never
  * continue a non-Claude turn (plan PR 9). A test keeps this in step with the
  * plugin table.
  */

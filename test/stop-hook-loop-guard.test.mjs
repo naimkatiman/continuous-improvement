@@ -2,8 +2,7 @@
  * Stop-hook loop guard and crash-safe hook entry points
  * (docs/plans/2026-11-21-all-agents.md, PR 9).
  *
- * The Stop hooks that can continue a turn (goal-drift-stop, typecheck-stop,
- * three-section-close) stay out of a Stop fire that an agent marks as a repeat:
+ * The Stop hooks that can continue a turn (goal-drift-stop, typecheck-stop) stay out of a Stop fire that an agent marks as a repeat:
  * stop_hook_active (Codex, Qwen, Gemini AfterAgent, Copilot, Devin, Droid,
  * Junie), Grok's camelCase stopHookActive, or Cursor's loop_count above 0
  * (imported Claude hooks get loop_limit null, so Cursor never caps them). On
@@ -209,7 +208,6 @@ const FAKE_TSC = 'console.error("fake tsc: error TS2322 in a.ts");\nprocess.exit
 const STOP_HOOKS = [
     { script: "hooks/goal-drift-stop.mjs", env: { CLAUDE_GOAL_DRIFT_GATE: "block" }, marker: "DRIFT" },
     { script: "hooks/typecheck-stop.mjs", env: { CLAUDE_TYPECHECK_GATE: "block" }, marker: "fake tsc: error TS2322" },
-    { script: "hooks/three-section-close.mjs", env: { CLAUDE_THREE_SECTION_CLOSE: "1" }, marker: "3-section close" },
 ];
 let root = "";
 let home = "";
@@ -298,10 +296,8 @@ function assertContinued(runs, where) {
         assert.ok(output.stdout.includes(hook.marker) || output.stderr.includes(hook.marker), detail(hook, output, where));
     });
 }
-function assertStayedOut(runs, where, hooks = STOP_HOOKS) {
+function assertStayedOut(runs, where) {
     STOP_HOOKS.forEach((hook, index) => {
-        if (!hooks.includes(hook))
-            return;
         const output = runs[index];
         assert.equal(output.status, 0, detail(hook, output, where));
         assert.equal(output.stdout, "", detail(hook, output, where));
@@ -361,13 +357,11 @@ describe("Claude Code Stop bytes are unchanged (owner decision)", () => {
     const claude = JSON.parse(readFileSync(join(MATRIX_DIR, "claude.json"), "utf8")).events.Stop.stdin;
     it("goal-drift-stop and typecheck-stop still continue on stop_hook_active, loop_count and a non-end_turn reason", async () => {
         const runs = await fireStop([], { ...claude, stop_hook_active: true, loop_count: 3, reason: "shutdown" });
-        STOP_HOOKS.slice(0, 2).forEach((hook, index) => {
+        STOP_HOOKS.forEach((hook, index) => {
             const output = runs[index];
             assert.equal(output.status, 0, detail(hook, output, "claude"));
             assert.equal(JSON.parse(output.stdout).decision, "block", detail(hook, output, "claude"));
         });
-        // three-section-close has guarded on stop_hook_active for Claude Code since before this train.
-        assertStayedOut(runs, "claude", [STOP_HOOKS[2]]);
     });
 });
 describe("bare Stop payloads: the guard applies only where the agent is selected", () => {
@@ -430,8 +424,8 @@ describe("hook entry points", () => {
     const code = (file) => readFileSync(join(REPO_ROOT, "hooks", file), "utf8")
         .replace(/\/\*[\s\S]*?\*\//g, "")
         .replace(/^\s*\/\/.*$/gm, "");
-    it("covers the twelve hooks", () => {
-        assert.equal(hooks.length, 12);
+    it("covers the eleven hooks", () => {
+        assert.equal(hooks.length, 11);
     });
     for (const file of hooks) {
         it(`${file} emits what settleHook returns, reading the agent through hookAgent`, () => {
@@ -450,7 +444,7 @@ describe("hook entry points", () => {
             assert.equal(passes, preTool);
         });
     }
-    for (const file of ["goal-drift-stop.mjs", "typecheck-stop.mjs", "three-section-close.mjs"]) {
+    for (const file of ["goal-drift-stop.mjs", "typecheck-stop.mjs"]) {
         it(`${file} checks skipsStopGate`, () => {
             assert.match(code(file), /\bskipsStopGate\(/);
         });

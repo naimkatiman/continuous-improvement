@@ -153,6 +153,27 @@ describe("install --hooks --dry-run", () => {
 });
 
 describe("install --hooks", () => {
+  it("drops an old response-format registration on upgrade and preserves foreign and evidence-based hooks", () => {
+    const b = box();
+    const config = join(b.project, ".codex", "hooks.json");
+    const retired = `node "${slash(runtime(b, "3.31.0"))}/hooks/three-section-close.mjs" --agent codex`;
+    const foreign = { type: "command", command: "node my-project-hook.mjs" };
+    mkdirSync(dirname(config), { recursive: true });
+    writeFileSync(config, JSON.stringify({ hooks: { Stop: [{ hooks: [
+      { type: "command", command: retired }, foreign,
+    ] }] } }));
+    const result = run(b, ["install", "--target", "codex", "--hooks"]);
+    assert.equal(result.status, 0, result.stderr);
+    const hooks = (JSON.parse(readFileSync(config, "utf8")) as { hooks: Hooks }).hooks;
+    const stop = hooks.Stop!.flatMap((group) => group.hooks);
+    assert.ok(stop.some((hook) => hook.command === foreign.command));
+    assert.doesNotMatch(JSON.stringify(stop), /three-section-close/);
+    assert.match(JSON.stringify(stop), /goal-drift-stop\.mjs/);
+    assert.match(JSON.stringify(stop), /typecheck-stop\.mjs/);
+    assert.match(JSON.stringify(hooks.PreToolUse), /gateguard\.mjs/);
+    assert.equal(existsSync(join(runtime(b), "hooks", "three-section-close.mjs")), false);
+  });
+
   it("defaults to the project scope: the config lands in the project, the home gets only the runtime and the ledger", () => {
     const b = box();
     const out = run(b, ["install", "--target", "qwen", "--hooks"]);
