@@ -3,7 +3,7 @@
   "positive": [
     { "prompt": "what should we do next on this repo? give me options, including a couple of risky ones" },
     { "prompt": "your suggestions are all too safe, where are the bold bets?" },
-    { "prompt": "I'm new to this, just give me a short list of what to do next" },
+    { "prompt": "I'm new to this, brainstorm risky pilots and safe recommendations for our roadmap" },
     { "prompt": "list your recommendations for the onboarding flow, but keep the moonshots apart from the sure things" }
   ],
   "negative": [
