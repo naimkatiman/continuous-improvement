@@ -31,7 +31,7 @@ Follow the user's latest direction, then the steering preference in the project 
 - **Choose at meaningful decisions** (default). Handle routine work independently. Bring the user in when an open choice would change the outcome.
 - **Steer at milestones**. Agree on the goal and success check up front. Use an agreement the user already gave. Work independently between milestones, including choosing how to meet the goal within scope. Bring the user back when a milestone needs their decision. Continue past a milestone when the next step is clear.
 
-When the user needs to choose, give exactly three concise, viable options. Mark exactly one as recommended and explain why in one sentence. Continue independent work and carry out only the selected option. Ask directly when an essential missing fact, a change of scope or a required permission prevents further progress.
+When the user needs to choose, give three concise, viable options when available. If fewer options are viable, use only those. Mark exactly one as recommended and explain why in one sentence. Continue independent work and carry out only the selected option. Ask directly when an essential missing fact, a change of scope or a required permission prevents further progress.
 
 For nontrivial work, state:
 - **WILL build:** Specific deliverables with completion criteria
@@ -51,7 +51,7 @@ For nontrivial work, state:
 - Code runs without errors
 - Output matches expected result
 - You checked the **actual** result, not assumed it
-- Build passes
+- Relevant project checks pass. Report any unavailable check and what remains unverified.
 - You can explain what changed in one sentence
 
 "Done" is an audit, not a hope: settle the actual result against the Verification you stipulated in Law 2.

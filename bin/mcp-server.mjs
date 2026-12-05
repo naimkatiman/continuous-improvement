@@ -644,7 +644,7 @@ function handleTool(name, params) {
                 "- **Rule to add:** When <situation>, <action>. Evidence: <what happened, with a log time or file path>. (or `None` if no rule would have caught the problem)",
                 "- **Saved as:** <instinct id, as ci_instincts or the file shows it> | not saved: <reason> | nothing to save",
                 "- **Next action (if needed):** Record the next step within the user's goal, or one retry after a failed check. If the goal is met, finish with the evidence and omit this field.",
-                "Follow the user's steering preference. With milestone steering, continue in scope until a milestone needs the user's decision. When the user needs to choose, give three viable options, recommend one with a reason and follow only the user's selection.",
+                "Follow the user's steering preference. With milestone steering, continue in scope until a milestone needs the user's decision. When the user needs to choose, give three viable options when available. Use fewer if only those are viable. Recommend one with a reason and follow only the user's selection.",
                 "",
                 "To save the rule: call `ci_instincts` and check that no instinct already states it, then call `ci_create_instinct` with `id` (kebab-case), `trigger` (the situation) and `body` (the action, then the evidence). It starts at 0.6 confidence unless you pass another value. Call `ci_instincts` again and write the id it lists in **Saved as**.",
                 "`ci_create_instinct` needs expert mode. If it is absent or refuses, write the instinct file by hand as Law 7 of the continuous-improvement skill describes, or write `not saved: <reason>` and put the rule in your final report so the user can save it.",
