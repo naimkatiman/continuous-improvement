@@ -303,7 +303,6 @@ const BAD_STDIN = ["{not json", ""];
 // The env that switches each opt-in Stop and prompt hook on.
 const ENABLED_MODE: Record<string, Record<string, string>> = {
   "hooks/recall-briefing.mjs": { CLAUDE_RECALL_BRIEFING: "1" },
-  "hooks/three-section-close.mjs": { CLAUDE_THREE_SECTION_CLOSE: "1" },
   "hooks/goal-drift-stop.mjs": { CLAUDE_GOAL_DRIFT_GATE: "block" },
   "hooks/workflow-distill.mjs": { CLAUDE_WORKFLOW_DISTILL_NUDGE: "on" },
   "hooks/typecheck-stop.mjs": { CLAUDE_TYPECHECK_GATE: "block" },
@@ -501,8 +500,8 @@ describe("CI_* knob aliases replay the Claude goldens", { concurrency: 8 }, () =
     }
   }
 
-  it("has an acting golden for every knob but the older three-section-close opt-out", () => {
-    const expected = Object.keys(aliasOf).filter((knob) => knob !== "CLAUDE_THREE_SECTION_CLOSE_DISABLED").sort();
+  it("has an acting golden for every hook knob", () => {
+    const expected = Object.keys(aliasOf).sort();
     assert.deepEqual([...actingCase.keys()].sort(), expected);
   });
 
@@ -513,12 +512,4 @@ describe("CI_* knob aliases replay the Claude goldens", { concurrency: 8 }, () =
     });
   }
 
-  it("CI_THREE_SECTION_CLOSE_DISABLED=1 silences the hook like CLAUDE_THREE_SECTION_CLOSE_DISABLED=1", async () => {
-    const goldenCase = actingCase.get("CLAUDE_THREE_SECTION_CLOSE");
-    assert.ok(goldenCase, "no acting three-section-close golden");
-    const silent: Golden = { stdout: "", stderr: "", exitCode: 0 };
-    for (const name of ["CLAUDE_THREE_SECTION_CLOSE_DISABLED", "CI_THREE_SECTION_CLOSE_DISABLED"]) {
-      await expectAll(withEnv(goldenCase, (env) => ({ ...env, [name]: "1" })), `not silenced by ${name}=1`, () => silent);
-    }
-  });
 });
