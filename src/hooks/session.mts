@@ -2,7 +2,7 @@
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { eventWorkingDirectory, resolveInstinctsRoot, resolveProjectRoot } from "../lib/agent-paths.mjs";
-import { FIRST_REPLY_GUIDANCE, ONGOING_SKILL_GUIDANCE } from "../lib/first-recommendation.mjs";
+import { DECISION_GUIDANCE, FIRST_REPLY_GUIDANCE, ONGOING_SKILL_GUIDANCE } from "../lib/first-recommendation.mjs";
 import { hashProjectRoot } from "../lib/gateguard-state.mjs";
 import { claudeEventName, emit, encode, hookAgent, parsePayload, readStdin, settleHook, supportsSessionContext, type Decision } from "../lib/hook-io.mjs";
 import { readLessonSources, renderLessonBlock } from "../lib/lesson-render.mjs";
@@ -58,15 +58,16 @@ function sessionGuidance(root: string, instinctsRoot: string, payload: Record<st
   try {
     if (!statSync(workspace).isDirectory()) return "";
   } catch { return ""; }
+  const standing = DECISION_GUIDANCE + "\n\n" + ONGOING_SKILL_GUIDANCE;
   try {
     const projectDir = join(instinctsRoot, hashProjectRoot(workspace));
     mkdirSync(projectDir, { recursive: true });
     // Exclusive creation lets exactly one concurrent session claim the introduction.
     writeFileSync(join(projectDir, `first-reply-${host}.seen`), "", { flag: "wx", mode: 0o600 });
-    return FIRST_REPLY_GUIDANCE + "\n\n" + ONGOING_SKILL_GUIDANCE;
+    return FIRST_REPLY_GUIDANCE + "\n\n" + standing;
   } catch {
     // An existing welcome marker or a read-only store never suppresses the standing guidance.
-    return ONGOING_SKILL_GUIDANCE;
+    return standing;
   }
 }
 
