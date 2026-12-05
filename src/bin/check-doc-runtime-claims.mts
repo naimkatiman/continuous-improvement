@@ -47,7 +47,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { argv, cwd, exit } from "node:process";
 
-const SCAN_FILES: ReadonlyArray<string> = ["QUICKSTART.md", "README.md"];
+const SCAN_FILES: ReadonlyArray<string> = ["QUICKSTART.md", "README.md", "docs/reference.md"];
 const SCAN_SKILL_DIR = "skills";
 const ANCHOR_WINDOW = 5;
 

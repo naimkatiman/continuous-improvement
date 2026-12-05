@@ -46,10 +46,10 @@ export interface DocsAssertion {
 }
 
 export const DOCS_ASSERTIONS: DocsAssertion[] = [
-  // README.md (src/test/community.test.mts)
-  { file: "README.md", pattern: /planning-with-files/i, source: "community.test.mts:88" },
-  { file: "README.md", pattern: /task_plan\.md/, source: "community.test.mts:89" },
-  { file: "README.md", pattern: /ci_plan_init/, source: "community.test.mts:90" },
+  // Planning commands in the technical reference.
+  { file: "docs/reference.md", pattern: /planning-with-files/i, source: "community.test.mts:88" },
+  { file: "docs/reference.md", pattern: /task_plan\.md/, source: "community.test.mts:89" },
+  { file: "docs/reference.md", pattern: /ci_plan_init/, source: "community.test.mts:90" },
 
   // Install decision rule — locked 2026-05-05 to prevent silent rewording. The
   // "Two install paths" section leads with this one line because the previous
@@ -58,19 +58,13 @@ export const DOCS_ASSERTIONS: DocsAssertion[] = [
   // names the two paths "plugin" and "npm", and "beginner" is also the npm
   // installer's default mode, which installs no guards, so the old wording
   // pointed a reader at the wrong install. The section moved from the README to
-  // docs/claude-code.md on 2026-12-01, and the README's Install section links
+  // docs/claude-code.md on 2026-12-01, and the reference's Install section links
   // to its heading, so the heading is pinned with it.
   { file: "docs/claude-code.md", pattern: "If you don't know which to pick, use the plugin.", source: "docs-substrings-manifest:readme-install-decision-rule" },
   { file: "docs/claude-code.md", pattern: "## Two install paths", source: "docs-substrings-manifest:readme-link-targets" },
 
-  // Headings the README and the rendered loop table link to — locked
-  // 2026-12-01, when the README handed its detail to pages under docs/. The
-  // loop table (src/lib/loop-stages.mts, LINTER) and the landing page link to
-  // the README's "Unattended runs and CI" heading, and QUICKSTART.md,
-  // CONTRIBUTING.md and docs/discipline.md itself link to "What turns on".
-  // A rename of either breaks those links, and this manifest is the only check
-  // that says so: the repository has no link checker.
-  { file: "README.md", pattern: "## Unattended runs and CI", source: "docs-substrings-manifest:readme-link-targets" },
+  // Keep these anchors reachable from the generated workflow reference and the setup guide.
+  { file: "docs/reference.md", pattern: "## Unattended runs and CI", source: "docs-substrings-manifest:readme-link-targets" },
   { file: "docs/discipline.md", pattern: "## What turns on, what it costs, how to turn it off", source: "docs-substrings-manifest:readme-link-targets" },
 
   // The other headings that a link in another file names — locked 2026-12-01
@@ -79,9 +73,9 @@ export const DOCS_ASSERTIONS: DocsAssertion[] = [
   // ignores a fragment that matches no heading, so a rename leaves a dead
   // anchor that nothing else reports. Each pattern is the whole heading line,
   // so a longer heading that starts the same way does not satisfy it.
-  { file: "README.md", pattern: /^## The loop\r?$/m, source: "docs-substrings-manifest:cross-file-link-targets" },
-  { file: "README.md", pattern: /^## Works with these agents\r?$/m, source: "docs-substrings-manifest:cross-file-link-targets" },
-  { file: "README.md", pattern: /^## Limits\r?$/m, source: "docs-substrings-manifest:cross-file-link-targets" },
+  { file: "docs/reference.md", pattern: /^## The loop\r?$/m, source: "docs-substrings-manifest:cross-file-link-targets" },
+  { file: "docs/reference.md", pattern: /^## Works with these agents\r?$/m, source: "docs-substrings-manifest:cross-file-link-targets" },
+  { file: "docs/reference.md", pattern: /^## Limits\r?$/m, source: "docs-substrings-manifest:cross-file-link-targets" },
   { file: "docs/discipline.md", pattern: /^## What it refuses\r?$/m, source: "docs-substrings-manifest:cross-file-link-targets" },
   { file: "docs/discipline.md", pattern: /^## Unattended runs and CI\r?$/m, source: "docs-substrings-manifest:cross-file-link-targets" },
   { file: "docs/memory.md", pattern: /^## Memory\r?$/m, source: "docs-substrings-manifest:cross-file-link-targets" },
@@ -95,12 +89,12 @@ export const DOCS_ASSERTIONS: DocsAssertion[] = [
 
   // Keep the everyday starter command copyable. The optional installations
   // below it retain their concrete commands, verification and removal steps.
-  { file: "README.md", pattern: "npx continuous-improvement start", source: "loop-stages.test.mts:the README first screen" },
-  { file: "README.md", pattern: "/plugin marketplace add naimkatiman/continuous-improvement", source: "loop-stages.test.mts:the README first screen" },
-  { file: "README.md", pattern: "/plugin install continuous-improvement@continuous-improvement", source: "loop-stages.test.mts:the README first screen" },
-  { file: "README.md", pattern: "npx continuous-improvement install --target codex --hooks", source: "loop-stages.test.mts:the README first screen" },
-  { file: "README.md", pattern: "### Check that it worked", source: "loop-stages.test.mts:the README first screen" },
-  { file: "README.md", pattern: "### Turn it off", source: "loop-stages.test.mts:the README first screen" },
+  { file: "README.md", pattern: "npx continuous-improvement start", source: "loop-stages.test.mts:the linked setup reference" },
+  { file: "docs/reference.md", pattern: "/plugin marketplace add naimkatiman/continuous-improvement", source: "loop-stages.test.mts:the linked setup reference" },
+  { file: "docs/reference.md", pattern: "/plugin install continuous-improvement@continuous-improvement", source: "loop-stages.test.mts:the linked setup reference" },
+  { file: "docs/reference.md", pattern: "npx continuous-improvement install --target codex --hooks", source: "loop-stages.test.mts:the linked setup reference" },
+  { file: "docs/reference.md", pattern: "### Check that it worked", source: "loop-stages.test.mts:the linked setup reference" },
+  { file: "docs/reference.md", pattern: "### Turn it off", source: "loop-stages.test.mts:the linked setup reference" },
 
   // CONTRIBUTING.md (src/test/community.test.mts)
   { file: "CONTRIBUTING.md", pattern: /Contributing/, source: "community.test.mts:16" },
@@ -164,7 +158,7 @@ export const DOCS_ASSERTIONS: DocsAssertion[] = [
   { file: "commands/discipline.md", pattern: /I'll just quickly/, source: "commands.test.mts:36" },
   { file: "commands/discipline.md", pattern: /This should work/, source: "commands.test.mts:37" },
   { file: "commands/discipline.md", pattern: /Code runs without errors/, source: "commands.test.mts:41" },
-  { file: "commands/discipline.md", pattern: /Build passes/, source: "commands.test.mts:42" },
+  { file: "commands/discipline.md", pattern: /Relevant project checks pass/, source: "commands.test.mts:42" },
 
   // commands/dashboard.md (src/test/commands.test.mts)
   { file: "commands/dashboard.md", pattern: /^---\r?\n/, source: "commands.test.mts:56" },

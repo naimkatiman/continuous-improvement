@@ -91,9 +91,9 @@ describe("llms.txt", () => {
   });
 });
 
-describe("README.md", () => {
+describe("the workflow reference", () => {
   it("mentions the planning workflow", () => {
-    const path = join(ROOT, "README.md");
+    const path = join(ROOT, "docs/reference.md");
     const content = readFileSync(path, "utf8");
     assert.match(content, /planning-with-files/i);
     assert.match(content, /task_plan\.md/);
