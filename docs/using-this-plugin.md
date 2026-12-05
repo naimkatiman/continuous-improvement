@@ -4,9 +4,9 @@ A practical guide to the plugin on Claude Code: what to invoke at each point of 
 
 ## What this plugin actually is
 
-Ambition starts with the goal behind the task. The `be-ambitious` skill helps set a target and a way to check it. Drive keeps the work moving: the agent handles routine steps and brings you three options with one recommendation when your choice would change the outcome. These features support the work:
+Ambition starts with the goal behind the task. The `be-ambitious` skill helps set a target and a way to check it. Drive keeps the work moving: the agent handles routine steps and follows your project’s steering preference. By default you choose when a decision changes the outcome. Under milestone steering you agree on the goal and success check, then choose when a milestone needs your judgment. These features support the work:
 
-- **Guard hooks.** `hooks/gateguard.mjs` denies an edit of an existing file the session has not read, and every destructive shell command. Other hooks ship switched off or log-only until you set a variable: the "What it refuses" table in [discipline.md](discipline.md#what-it-refuses) lists each one with its switch.
+- **Guard hooks.** `hooks/gateguard.mjs` denies an edit of an existing file the session has not read, and shell commands that match its destructive-command rules. Other hooks ship switched off or log-only until you set a variable: the "What it refuses" table in [discipline.md](discipline.md#what-it-refuses) lists each one with its switch.
 - **A log and lessons.** `bin/observe.mjs` appends one redacted row per tool call to a local log, and `/recall` searches it. `/continuous-improvement` records a correction as a lesson when you run it, and `hooks/session.mjs` prints the lessons at 0.5 confidence and above (at most 10) into the next session's context. Nothing applies a lesson for you: it works because the model reads it.
 - **Skills and commands.** 22 skills and 26 slash commands. They are text the agent reads. No hook checks that the agent followed one.
 
@@ -14,7 +14,7 @@ Only the first two run as code. When this page says a hook "denies", a script do
 
 ## Is it for you?
 
-These two lists apply on every agent in the [agent table](../README.md#works-with-these-agents), not only on Claude Code.
+These two lists apply on every agent in the [agent table](reference.md#works-with-these-agents), not only on Claude Code.
 
 Use it if you:
 
@@ -35,19 +35,18 @@ Skip it if you:
 
 The last column of each table says where the thing comes from:
 
-- **Ships**: in this plugin after the two `/plugin` commands in the [README](../README.md).
+- **Ships**: in this plugin after the two `/plugin` commands in [Install](reference.md#install).
 - **npm**: a command-line tool in the npm package. Run it as `npx -p continuous-improvement <command>`.
 - **Companion**: an optional plugin from the same marketplace, a pinned snapshot of another project. Install it with the command shown. Nothing here requires it.
-- **Clone**: the command runs a script the plugin bundle does not carry, so run it from inside a clone of this repository.
 
 ## The daily loop (the minimal high-value path)
 
-If you do nothing else, do this. Each step ends in something you can check.
+Use the steps that fit the task. Each includes a way to check the result.
 
 1. **State the goal.** Run `/planning-with-files` and put the goal in one sentence under `## Goal` in `task_plan.md`. Check: `/goal-check` names `task_plan.md` as its goal source and answers ON GOAL or DRIFT. It scores keyword overlap between the goal and recent tool calls, not meaning.
 2. **Plan before code.** For a change with unclear scope, run `/intent-driven-development` to get numbered acceptance criteria. Check: each criterion names how it will be verified. No hook requires a plan before the first edit, so this step is yours to hold.
 3. **Edit through the guard.** `hooks/gateguard.mjs` denies an edit of an existing file the session has not read. When the agent gets that deny, the fix is to read the file and retry. A denied destructive command has no clearance route: if you mean it, run it yourself. Check: `/verify-install` ends with a line that starts `✓ wired`.
-4. **Verify before you claim done.** Ask for the `verification-loop` skill. It tells the agent to find the project's own build, typecheck, lint and test commands, run them and print a PASS/FAIL report. Check: the report shows the commands that ran and their results. To have code hold a turn open on a failing TypeScript typecheck, set `CI_TYPECHECK_GATE=block` (`hooks/typecheck-stop.mjs`, off by default).
+4. **Verify before you claim done.** Ask for the `verification-loop` skill. It tells the agent to find the project's own build, typecheck, lint and test commands, run them and print a PASS/FAIL report. Check: the report shows the commands that ran and their results. On supported hosts, `hooks/typecheck-stop.mjs` can run a quick project command set in `CI_PROJECT_CHECK`. For the built-in TypeScript check, set `CI_TYPECHECK_GATE=block`.
 5. **Reflect.** Run `/continuous-improvement` (alias `/seven-laws`). It writes a reflection and, when there is a rule worth keeping, saves it as a lesson at 0.6 confidence. Check: the new lesson appears in `/dashboard`.
 6. **Start the next session with what you kept.** `hooks/session.mjs` loads saved lessons and `/recall <words>` searches the tool-call log. Eligible new project chats also receive guidance on using skills, even if you have never saved a lesson.
 
@@ -76,7 +75,7 @@ If you do nothing else, do this. Each step ends in something you can check.
 | Run independent tasks in parallel | `superpowers:dispatching-parallel-agents` | Companion: `/plugin install superpowers@continuous-improvement` |
 | Loop over a PRD story by story | `/proceed-with-the-recommendation`: the story loop is written in the first row of its routing table. A dedicated loop skill is `oh-my-claudecode:ralph` | The story loop ships. `oh-my-claudecode:ralph` is a companion: `/plugin install oh-my-claudecode@continuous-improvement` |
 | Ship a stack of single-concern pull requests | `/release-train`, from a written and approved plan | Ships |
-| Run with fewer permission prompts | A hook deny holds in every Claude Code permission mode, bypass included, so the destructive-command deny still applies. Add `CI_GATEGUARD_TARGET_LOCK=block` to have `hooks/gateguard.mjs` deny a file-tool write outside the session's repository. The lock covers file tools and absolute paths only; shell commands pass. It is not a sandbox | Ships |
+| Run with fewer permission prompts | A hook deny holds in every Claude Code permission mode, bypass included, so the destructive-command deny still applies. Add `CI_GATEGUARD_TARGET_LOCK=block` to have `hooks/gateguard.mjs` deny a file-tool write outside the session's repository. It checks supported writes and literal shell redirections, resolving relative targets from the reported working directory. Programs can open files directly | Ships |
 | Check that the agent is still on the goal | `/goal-check`. `hooks/goal-drift-stop.mjs` only logs until you set `CI_GOAL_DRIFT_GATE=block`, and a long off-goal final reply can be sent back on supported hosts | Ships |
 
 ## Compound the system
@@ -84,7 +83,7 @@ If you do nothing else, do this. Each step ends in something you can check.
 | Habit | Invoke | From |
 |---|---|---|
 | Turn a repeated tool sequence into a draft lesson | `/distill` (the `skill-distillation` skill): candidates come from the log, and a draft is not loaded into any session until you promote it | Ships |
-| Classify friction in the log into typed lessons | `/harvest` | Clone |
+| Classify friction in the log into typed lessons | `/harvest` in the plugin or `npx -p continuous-improvement ci harvest` in the project | Ships and npm |
 | Write or edit a skill | `superpowers:writing-skills` | Companion: `/plugin install superpowers@continuous-improvement` |
 | Review before merge | `/audit` for recent commits, with each finding confirmed before any fix. `/simplicity-review` for over-engineering in the diff and `/production-readiness-review` for a ranked list across five dimensions: these two report and change nothing | Ships |
 | Score a finished agent run | `ci-lint-transcript <file.jsonl>`, or the GitHub Action in [discipline.md](discipline.md#unattended-runs-and-ci). It runs after the session and refuses nothing in it | npm |
@@ -98,11 +97,11 @@ So you do not go looking for them here:
 - **Hand-off to another vendor's coding agent.** `--target <agent> --hooks` installs the guard for other agents ([AGENT-SUPPORT.md](AGENT-SUPPORT.md)), but no command delegates a task from one agent to another.
 - **Media, voice or hardware.** No video generation, no voice input, no terminal or machine setup.
 - **A cross-project memory store.** The log is per repository, and so are the lessons unless you mark one global. Both live under `~/.claude/instincts/`. Claude Code's own auto memory is separate, and [claude-code.md](claude-code.md#what-it-costs-on-claude-code) explains how the two overlap.
-- **A check that a skill was followed.** Only the hooks refuse anything. The full list of limits is the "Limits" section of the [README](../README.md#limits).
+- **A check that a skill was followed.** Only the hooks refuse anything. The full list of limits is the [limits section of the reference](reference.md#limits).
 
 ## See also
 
 - [skills.md](skills.md): the full 22-skill catalog, with the Law tag and the code behind each skill
 - [skill-use-cases.md](skill-use-cases.md): when to reach for each skill, and how to tell similar-sounding skills apart
-- [README](../README.md): install, the loop and the limits
+- [Workflow reference](reference.md): install, the loop and the limits
 - [discipline.md](discipline.md): every hook with its default and switch

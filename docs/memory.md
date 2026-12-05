@@ -1,10 +1,10 @@
 # Memory and the MCP server
 
-This page is the detail behind step 6 of the loop in the [README](../README.md): the tool-call log, the search over it, saved lessons, what leaves the machine, and every tool of the MCP server.
+This page is the detail behind [step 6 of the loop](reference.md#the-loop): the tool-call log, the search over it, saved lessons, what leaves the machine, and every tool of the MCP server.
 
 ## Memory
 
-This is step 6 of [the loop](../README.md#the-loop), Relearn and learn, in detail. Three separate things. None of them is a model that learns.
+This is step 6 of [the loop](reference.md#the-loop), Relearn and learn, in detail. Three separate things. None of them is a model that learns.
 
 <p><img src="../assets/readme/memory-parts.svg" width="640" alt="Two separate parts. Left: bin/observe.mjs logs one redacted row per tool call, and ci_recall searches that log with BM25. Right: ci_create_instinct saves a lesson as a YAML note starting at 0.6, which ci_reinforce moves, and hooks/session.mjs prints lessons at 0.5 or higher when the next session starts. Nothing applies a lesson."></p>
 
@@ -28,7 +28,7 @@ The model reads those lines. Nothing applies them.
 
 ## MCP server
 
-The server is [`bin/mcp-server.mjs`](../bin/mcp-server.mjs), stdio. Every agent in the [agent table](../README.md#works-with-these-agents) gets it: the Claude Code plugin registers it, and `--hooks` writes the agent's MCP entry or prints the agent's own `mcp add` step (`--run` runs that step). Codex at project scope prints a block to paste into `.codex/config.toml` instead, and `--run` does not change that. Both start it with `--mode expert`. With no flag it runs in beginner mode (4 tools, about 2,000 characters of definitions).
+The server is [`bin/mcp-server.mjs`](../bin/mcp-server.mjs), stdio. Every agent in the [agent table](reference.md#works-with-these-agents) gets it: the Claude Code plugin registers it, and `--hooks` writes the agent's MCP entry or prints the agent's own `mcp add` step (`--run` runs that step). Codex at project scope prints a block to paste into `.codex/config.toml` instead, and `--run` does not change that. Both start it with `--mode expert`. With no flag it runs in beginner mode (4 tools, about 2,000 characters of definitions).
 
 Expert mode exposes all the MCP tools (19 of them, including `ci_plan_init` and `ci_plan_status`, which create and summarize the `task_plan.md`, `findings.md` and `progress.md` planning files that `/planning-with-files` also maintains). Those files are the one part of this memory that lives in the repository: in `.plans/<branch>/`, one folder per branch, so they can be committed with the work and reach whoever checks the branch out. With no branch, or with `CI_PLAN_TRAVEL=off`, they are in the project root.
 
