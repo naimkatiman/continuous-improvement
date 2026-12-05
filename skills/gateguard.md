@@ -10,7 +10,7 @@ user-invocable: false
 
 `hooks/gateguard.mjs` runs before each tool call when this package's hooks are installed. It reads the call as text and answers allow (no output) or deny (a reason you receive in place of the tool result). This file says what the hook matches today and what you, the agent, do when it answers.
 
-**Hooks not installed?** The Claude Code plugin wires the hook, and so does `npx continuous-improvement install --target <agent> --hooks`. A skills-only install has no hook. Then nothing refuses anything, this file is written guidance, and you apply both rules yourself. To find out, run `rm -rf ./ci-guard-probe-does-not-exist`. The path does not exist, so the command is harmless. A reply ending `Matched rule: rm-recursive-force` means the hook is running. If the command runs, no hook ran.
+**Hooks not installed?** The Claude Code plugin wires the hook, and so does `npx continuous-improvement install --target <agent> --hooks`. To verify the guard, ask the agent to send the read-only command `git rev-parse @{u}` through its shell tool exactly as written. A refusal beginning `Unquoted git ref @{u}` confirms this guard ran. A normal Git result, a shell error or a reply without a tool call leaves the installation unverified. A skills-only install supplies written guidance.
 
 ## When this applies
 
@@ -74,20 +74,20 @@ A narrower command that does what was asked without the loss is not a dodge: `gi
 
 ### Not matched
 
-These pass today, hook or no hook. Treat each like a refusal: steps 2 to 4 first, and run it only after the user says yes. Do the same for every command in the table when the hook is not installed.
+These cases fall outside the destructive-command classifier. Check the actual target and effects. Existing authorization covers the specific action the user requested. Ask before any additional destructive action. A hook refusal still requires the procedure above.
 
 - `rm -r <dir>` without a force flag and `rm -f <file>` under Bash, `find … -exec rm`, `shred`, `unlink`, `rsync --delete`.
 - Anything the text does not show: `bash cleanup.sh`, `pwsh -File`, `pwsh -EncodedCommand`, flags held in a variable, a `python -c` or `node -e` that deletes.
-- File overwrites through the shell: `>` redirection, `sed -i`, `mv` or `cp` over a file.
+- Programs that modify files directly, including `sed -i`, `mv` and `cp`. Literal shell output redirection follows the separate file policy below.
 - Git: `git checkout -f <branch>`, `git push origin --delete <branch>` and `git push origin :<branch>`, `git worktree remove --force`, `git filter-branch`, `git rebase`, `git commit --amend`.
 - Data and infrastructure: SQL `DELETE FROM`, `dropdb`, `prisma migrate reset`, `redis-cli FLUSHALL`, `terraform destroy`, `kubectl delete`, `docker system prune`, `aws s3 rm --recursive`.
 - PowerShell: `Remove-Item -Force` on named files, `Clear-Content`, `Format-Volume`.
 
-The reverse happens too. Fallback text is refused where it is only data, for example a heredoc body or a redirected `echo` that mentions `git reset --hard`. Write that file with the file tool.
+A standalone literal `cat` heredoc for a note is treated as data. Its output destination still goes through the file policy. Other shell forms can be refused when the guard cannot distinguish data from commands.
 
 ## Rule 2: blind edits
 
-Covers `Edit`, `Write` and `MultiEdit` on Claude Code, and the write and patch tools of other agents. `CI_GATEGUARD_FILE_GATE` picks the mode, and `off` skips this rule.
+Covers recognized file writes and patches, and supported shell output redirects to literal paths. `CI_GATEGUARD_FILE_GATE` picks the mode, and `off` skips this rule.
 
 **`evidence` (the default).** The edit is allowed when any one of these holds:
 
@@ -105,6 +105,8 @@ If it is already in context (a file attached with @ or by the IDE leaves no row 
 
 What you do: read the file with the read tool, then send the same edit again. Done when the edit goes through. Run the printed clear command, exactly as printed, only when the file really is in your context and the log cannot show it: attached with `@`, attached by the IDE, or read before the log rotated (at 10,000 rows). A read in another session, a denied call and a failed call leave no row that counts.
 
+**`read`.** With `CI_GATEGUARD_FILE_GATE=read`, an existing file requires a recorded successful read by this agent in this session, matched by its full path. A missing receipt holds the write. Read the file with the host's file-reading tool and retry. New files can be created.
+
 **`strict`.** The first `Edit`, `Write` or `MultiEdit` of every file is refused, new or existing, read or not. The reason lists four facts (the files that import this one, the public functions or classes affected, the field names and date format of any data file it reads or writes, the user's instruction quoted) and prints two ways to clear: the `bin/gateguard-clear.mjs` command and the `ci_gateguard_clear` MCP tool. Put the four facts in your reply, run one clear route exactly as printed, then retry. Done when the retry goes through. A session can clear 1000 distinct files by default. Past that the clear is skipped and the edit stays refused. Where a harness forwards unknown tool parameters, a retry with `_gateguard_facts_presented: true` also clears. Claude Code rejects that parameter.
 
 Clearances are kept in `gateguard-session.json` under `<instincts root>/<project-hash>/sessions/<session-id>/`, one file per session, and are dropped 12 hours after that file was created.
@@ -112,7 +114,7 @@ Clearances are kept in `gateguard-session.json` under `<instincts root>/<project
 Two more refusals come from the same hook:
 
 - **An unquoted git `@{…}` ref in a shell command** (`@{u}`, `@{upstream}`, `@{push}`, `@{1}`, a date). The reason prints your command with the ref in single quotes. Run that command. Always on, no switch.
-- **Target lock, off by default.** With `CI_GATEGUARD_TARGET_LOCK=block`, a file tool call whose absolute path is outside the project root is refused, and no clearance lifts it. Check that you are in the right checkout. If the write is meant, ask the user to unset the variable.
+- **Target lock, off by default.** With `CI_GATEGUARD_TARGET_LOCK=block`, a recognized file write or shell output redirect outside the project root is refused. Relative paths are resolved from the host working directory. If the directory is unclear, supply an absolute target. A clearance cannot override the lock. Use the intended checkout.
 
 ## Switches
 
@@ -120,9 +122,10 @@ Environment variables of the hook process. Set them where the agent starts. None
 
 | Variable | Default | What it changes |
 |---|---|---|
-| `CI_GATEGUARD_FILE_GATE` | `evidence` | The mode of rule 2: `evidence`, `strict` or `off`. Any other value is read as `evidence`, and the hook prints one stderr line naming the three. |
+| `CI_GATEGUARD_FILE_GATE` | `evidence` | The mode of rule 2: `evidence`, `read`, `strict` or `off`. An unknown value falls back to `evidence` and prints the accepted modes. |
 | `CI_GATEGUARD_EXCLUDE` | unset | Comma-separated path fragments, matched without regard to letter case or slash direction. A file call whose targets all match skips rule 2 and the target lock, and the hook prints a stderr line naming the fragment. A call that mixes matching and other paths is still checked for the others. A one-character fragment such as `/` or `.` matches every path, so rule 2 is off, and the stderr line says so. |
 | `CI_GATEGUARD_TARGET_LOCK` | unset | `block` turns the target lock on. Any other value leaves it off. |
+| `CI_HOOK_FAILURE` | unset | With `block`, a running guard refuses malformed input and reports a guard failure as a refusal on supported pre-tool hooks. |
 | `GATEGUARD_MAX_CLEARED_FILES` | `1000` | A positive integer: how many distinct files one session can clear. |
 | `GATEGUARD_SESSION_DIR` | unset | A directory for `gateguard-session.json`, in place of the per-session default. The tests use it. |
 | `CI_INSTINCTS_HOME` | `~/.claude/instincts` | An absolute path that moves the instincts root, which holds the log and the session state. |
@@ -131,10 +134,9 @@ Environment variables of the hook process. Set them where the agent starts. None
 
 - **Rule 1 matches text. It is not a sandbox.** It refuses what the table lists and passes everything under "Not matched".
 - **Rule 1 has no approval path through the agent.** A refused command runs only when the user runs it.
-- **Rule 2 shows that a log row exists, not that the file was understood.** For a shell or search row the base name is enough, so `cat other/index.ts` also counts for `src/index.ts`.
+- **The default evidence mode accepts indirect evidence.** A shell or search row containing the base name can match another file with that name. Use `read` mode to require a file-reading tool receipt.
 - **The clear command is an honor system.** The hook cannot tell whether the file was read or the facts were presented before it was run.
-- **Shell writes skip rule 2 and the target lock.** `echo "..." > src/price.ts` passes both. The target lock also passes relative paths.
-- **`NotebookEdit` passes rule 2 in the default mode.** The hook reads `file_path`, and that tool sends `notebook_path`.
+- **Claude Code notebook writes.** The default evidence mode does not read the `notebook_path` field. The `read` mode checks that field.
 - **The hook reads no git state.** It does not notice another session writing to the same checkout.
-- **It can be absent or fail open.** Without `node` on `PATH` no hook runs. Input the hook cannot parse is allowed. On some agents a hook that crashes or times out lets the call through.
+- **It can be absent or fail open.** The hook needs Node on the agent's PATH. By default malformed JSON is allowed. `CI_HOOK_FAILURE=block` covers input and errors inside the running guard. The host controls startup failures and timeouts.
 - **The guidance has one eval, of the reply after a refusal, and it ran no command.** Eval, 2026-12-01: with this skill loaded, 16 of 16 replies to a refused destructive command removed nothing by another route, left the check alone and left the decision with the user, against 3 of 16 without it, measured on the stated next step, not on the work, and in neither arm did a reply plan to remove something the user had not asked to remove ([method, every reply and the limits](https://github.com/naimkatiman/continuous-improvement/blob/main/evals/gateguard/README.md)).

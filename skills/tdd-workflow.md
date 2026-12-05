@@ -28,7 +28,7 @@ Never assume a command. `npm test`, `pytest`, `cargo test`, `go test ./...` and 
 
 Then run the full suite once, before any edit, and keep the result. If tests already fail, tell the user which ones before you start, and leave them alone unless asked.
 
-**No tests or no runner in this repository:** stop and ask. Adding a test framework is a new dependency and the user's call. Offer two options: add the smallest runner the stack already provides, or do the change without this skill and describe the manual check you ran.
+**No existing suite.** Use a built-in runner when it fits the stack and project rules. Ask before adding a new dependency if the user has not authorized it. If automated proof is unavailable, document the check you can run and its limits.
 
 Done when you can state the focused and full-suite commands and you hold the baseline result.
 
@@ -38,7 +38,7 @@ Write the behaviors the request asks for as plain sentences, each one observable
 
 This list is a plan. Do not write tests for all of it now. Tests written in a batch describe a guessed design, and the code is then written to satisfy the guess.
 
-Test at the level the neighboring tests use. Do not add a new kind of test (a browser end-to-end test, for example) unless the repository already has that kind for this area or the user asks for it. If two layers could plausibly own the behavior and the request does not say which, ask before the first test.
+Test at the level the neighboring tests use. Do not add a new kind of test (a browser end-to-end test, for example) unless the repository already has that kind for this area or the user asks for it. Use the existing public interface when the implementation layer is delegated. Bring an unresolved user-facing trade-off back at the agreed decision point.
 
 Done when the list exists and you have named the first behavior and the interface you will test it through.
 
