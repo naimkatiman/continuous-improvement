@@ -1,7 +1,7 @@
 ---
 name: proceed-with-the-recommendation
 tier: featured
-description: "Walks the list of recommendations or suggestions the agent gave in its previous turn, in the original order: restate and tag each item, route it to a skill or an inline fallback, verify it before the next one, reflect at the end, and close with three sections (done, next, recommendation). Use when the user approves that list or plan or gives it the green light, for example go ahead, do all of it, or yes do it. Not when the previous turn held no list. It holds a destructive step the user has not named and asks. Standalone, with inline fallbacks. Guidance for all 7 Laws."
+description: "Executes a selected recommendation, or walks the user-approved plan or checklist in order. Use when the user picks an option, says go ahead with the recommended one, approves the plan, or asks to work through every item in a list of compatible actions. Route and verify each approved change before moving on. Hold any destructive step the user has not authorized. Standalone, with inline fallbacks. Guidance for all 7 Laws."
 origin: https://github.com/naimkatiman/continuous-improvement
 ---
 
@@ -9,9 +9,7 @@ origin: https://github.com/naimkatiman/continuous-improvement
 
 ## Overview
 
-One reusable skill that ties the continuous-improvement framework to a concrete execution engine. When the user greenlights a list of recommendations, this skill walks them in order under the **7 Laws**, routes each item to the best companion (`superpowers:*`, continuous-improvement helpers), and falls back to explicit inline behavior when a companion is not installed. Never silent no-op, never drive-by, never skip verification.
-
-Core principle: **execute in order, one concern at a time, verify before advancing, reflect at the end.**
+Use the user’s reply to determine the scope. A selection from alternatives authorizes a single direction. An approved plan may contain several compatible actions. Check the outcome of each authorized change before moving on.
 
 ## The 7 Laws (inline summary)
 
@@ -43,29 +41,19 @@ This skill is the orchestrator for the other companions in this repo. It does no
 
 ## When to Use
 
-**Hard precondition (must be true before this skill runs):** The agent emitted a numbered, bulleted, or otherwise enumerated list of recommendations / next steps / suggested actions in the **immediately prior turn**. If no such list exists in the prior turn, this skill MUST NOT activate — the trigger phrases are ambiguous on their own and "yes do it" / "all of them" can refer to anything.
+Use this skill when the immediately preceding turn offered a choice or proposed a plan, and the user responds to it. A number or label selects that option. “The recommended one” selects the uniquely marked recommendation. A bare “yes” with no clear referent needs one short clarification. If the user clearly approves a single proposal, proceed with it.
 
-If the precondition holds, activate when:
-- User invokes `/proceed-with-the-recommendation`
-- User says "proceed with your recommendation", "do all of it", "go ahead with the plan", "execute the recommendations"
-- User confirms with "yes do it" or "all of them"
-- Auto mode is active AND the recommendation list is unambiguous
-
-Do NOT use when:
-- No enumerated recommendation list exists in the prior turn — ask what to proceed with instead of guessing
-- Recommendations include destructive actions (deploy, force-push, DB drops, secret changes) without prior explicit authorization
-- User scoped the work ("just the first one", "only the safe ones") — honor the scope
-- Recommendations conflict with project agent-instruction files (CLAUDE.md / AGENTS.md / GEMINI.md / equivalent)
+For an approved additive checklist, “do the whole list” means carry out its compatible steps in order. If “all” would combine mutually exclusive alternatives, ask which direction the user wants. Routine work inside an already chosen direction continues without a new menu. Any required permission still applies.
 
 ## Fast-Path: `--once` Mode
 
-For single-item, low-risk confirmations, the seven-phase flow below is overkill — P-MAG + plan-restate + reflect + three-section close add more ceremony than the work itself. `--once` is an opt-in fast path that runs **Phase 1 (Pre-Flight) + Phase 3 (Execute) + Phase 4 (Verify) only**. Phase 0 (P-MAG), Phase 2 (Plan), Phase 5 (Iterate-on-failure restart), Phase 6 (Reflect), and Phase 7 (three-section close) are skipped.
+For single-item, low-risk confirmations, the seven-phase flow below is overkill — a long plan and retrospective can cost more time than the change. `--once` is an opt-in fast path that runs **Phase 1 (Pre-Flight) + Phase 3 (Execute) + Phase 4 (Verify) only**. Phase 0 (P-MAG), Phase 2 (Plan), Phase 5 (Iterate-on-failure restart), Phase 6 (Reflect), and Phase 7 (completion summary) are skipped.
 
 ### When `--once` applies
 
 Invoke `--once` only when ALL of the following hold:
 
-- The prior turn's recommendation list contained **exactly one** item.
+- The user approved **exactly one** item, either a single proposal or one selection from alternatives.
 - The item is tagged **`safe`** in Phase 1 (not `caution`, not `needs-approval`).
 - The item is fully verifiable with a single smallest check (one typecheck, one curl, one read-back, one command output snippet).
 - The user explicitly added `--once` to the trigger or invoked `/proceed-with-the-recommendation --once`.
@@ -89,13 +77,13 @@ Invoke `--once` only when ALL of the following hold:
 | Phase 4 — Verify | **Runs.** Smallest check, with the output snippet quoted verbatim. |
 | Phase 5 — Iterate | **Halts on failure.** If Phase 4 fails, do NOT silently restart — report the failure and stop. The operator decides whether to re-invoke the full flow. |
 | Phase 6 — Reflect | **Skipped.** No Reflection block, no `observations.jsonl` append, no `Will NOT repeat:` carry-forward. |
-| Phase 7 — Three-section close | **Skipped.** The reply ends with a single line: `Done: <item>. Verified: <check + output>.` No tiered tables, no WILD/RISA, no `Want me to: A or B?` closer. |
+| Phase 7 — User-facing close | **Skipped.** The reply ends with a single line: `Done: <item>. Verified: <check + output>.` |
 
 ### Hard preconditions (refuse `--once` if any fail)
 
 `--once` MUST refuse and fall back to the full flow if:
 
-- The recommendation list has more than one item. The seven-phase flow exists because multi-item runs accumulate state across items; the fast path cannot guarantee that.
+- More than one item was approved. Use the full flow for a multi-item run.
 - The item is tagged `caution` or `needs-approval`. P-MAG is the gate that catches "we already broke this last week"; skipping it on caution-tagged work is exactly the failure pattern the gate was built for.
 - The item touches `>3` files, `>150` LOC, or any of `.github/`, `bin/`, `lib/`, `src/`, `third-party/`. Those surfaces have explicit invariants (`verify:all`, the third-party vendor contract, the `.mts` build pipeline) that the seven-phase flow protects.
 - The item is destructive (deploy, force-push, DB drop, secret rotation, file delete that is not a generated artifact). These always route through the full flow regardless of size.
@@ -127,15 +115,15 @@ Routed to: inline (Bash). Item: "Run npm run verify:docs-substrings and confirm 
 Done: ran `npm run verify:docs-substrings`. Verified: `OK docs-substrings: all 150 substring assertion(s) match their target files.`
 ```
 
-No Phase 0 quote, no `Will NOT repeat:`, no Reflection, no tiered tables, no `Want me to:` closer.
+The verification line completes the fast path.
 
 ## Phase 0: Acknowledge (Past Mistake Acknowledgment Gate / P-MAG)
 
-Before research begins, the skill must read its own track record. The instinct system records corrections; this gate forces the read at the moment they actually matter — before a new recommendation list is touched. **Three rules, in order. None is optional.**
+First resolve the user's selection or the scope of their approved checklist. Use these three rules to carry relevant previous corrections into that work.
 
 ### Rule 1 — Acknowledge before context (right context from the beginning)
 
-Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scan-past-mistakes.mjs"` (source: `scripts/scan-past-mistakes.mjs`) at the project root. Scan three surfaces in one pass and surface every entry with a citation:
+Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scan-past-mistakes.mjs"` (source: `scripts/scan-past-mistakes.mjs`) at the project root. Scan three surfaces for corrections relevant to the approved work:
 
 - `~/.claude/instincts/<project-hash>/observations.jsonl` — last N (default 10) entries with `type: failure` or `correction` (legacy `event` field also matched for pre-2026-05-06 rows)
 - `~/.claude/projects/<project-hash>/memory/feedback_*.md` — every file whose frontmatter declares `type: feedback`; the canonical home of the operator's named corrections (e.g. `feedback_past_mistake_gate.md`, `feedback_no_git_add_all_on_windows.md`)
@@ -143,60 +131,39 @@ Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scan-past-mistakes.mjs"` (source: `scri
 
 Pass `--json` for machine consumption, or override paths via `--observations <path>`, `--memory-dir <dir>`, `--claude-md <path>` (the auto-detection derives all three from the project root via the standard `<hash>` convention). If the script outputs `No prior mistakes recorded — proceed.`, all three surfaces were empty and Rule 1 is satisfied.
 
-For each scanned entry, emit one line: `Past mistake observed: <quote>. Source: <file:line>. Active in current scope: yes|no.` The script provides the quote + source citation; the active-in-scope judgment is yours — read each surface against the recommendation list and decide.
-
-Skipping this scan because the surface paths are project-host-specific is the historically most common silent failure of this gate; the script removes that excuse. If the script must run, a skip surfaces as no output emitted at all — making the bypass detectable rather than invisible.
+When a recorded correction affects the selected work, use its evidence: `Past mistake observed: <quote>. Source: <file:line>.` Omit unrelated history from the reply.
 
 ### Rule 2 — Clearance gate (don't proceed until the mistake is gone)
 
-Hard halt before Phase 1 if any of these hold:
-
-- The past mistake's residue is **still present** in the working tree (unrotated key, stale README dates, unreverted bug, broken migration)
-- The verification step from the prior fix was never run
-- A `needs-approval` item from a prior session sits unresolved
-
-Halt output: `BLOCKED on prior mistake: <X>. Residue: <Y at file:line>. Required clearance: <Z>. New recommendation list will not start until cleared.` This is also enumerated under Stop Conditions below.
+Hold an item only when the unresolved issue is a prerequisite for the selected work. For example, residue from a prior fix (a stale artifact still in use) can block the selected change, its required verification step was never run, or a `needs-approval` operation is required for this item. Report the precise dependency: `BLOCKED on prior mistake: <specific issue>. Required clearance: <action and evidence>.` Continue independent approved work. An unrelated queued approval or an unselected alternative stays outside this run.
 
 ### Rule 3 — Negative prompt (determine not to do it again)
 
-Carry one named past failure forward into Phase 2 as `Will NOT repeat: <pattern>`. The pattern must cite a specific prior session — generic anti-patterns ("will not skip verification") do not qualify. Concrete shape: `Will NOT repeat: skipped per-item typecheck on lib/ extraction the way item 3 did 2026-04-26`.
+For a relevant recorded failure, cite a specific prior session or file when using `Will NOT repeat: <pattern>`. Generic promises (“will not skip verification”) do not qualify. If there is no relevant record, omit this field and proceed.
 
-Phase 6 reflection scores the run against this declared negative prompt — if honored, instincts strengthen; if violated, the violation itself becomes the next session's Rule 1 quote.
+When a relevant correction was recorded, use its evidence in any Phase 6 reflection.
 
 ## Phase 1: Pre-Flight (Law 1 — Research)
 
 **If** the recommendation list references files, plugins, or MCP servers not obviously present in the current repo, **then** confirm each one exists before restating the list: read the file, and list the plugins and MCP servers the agent has installed. Otherwise skip.
 
-Restate the recommendation list back in one compact block:
+For a decision composed under `wild-risa-balance`, resolve which option the user selected. Execute only the selected direction. Keep the other alternatives outside the plan. Apply the same rule when the user chooses one idea from an explicitly requested portfolio.
 
-1. Numbered list of recommendations (original order, never silently reordered)
-2. Tag each: `safe` / `caution` / `needs-approval`
-3. For each item, declare: "Routed to `<skill>`" OR "Inline fallback: `<behavior>`"
-4. Proceed without waiting ONLY if every item is `safe` AND the user already said "all of them" / auto mode is active
-5. For any `needs-approval` item (deploy, force-push, DB drop, secret change), stop and ask — even if other items are safe
-
-**Upstream block-shape contract:** if the recommendation list was composed under `wild-risa-balance`, expect a **tier-shaped** block:
-
-- **Expert tier (default):** ≥7 items split as exactly 2 WILD + at least 5 RISA.
-- **Beginner tier:** 3 ≤ n ≤ 5 goal-driven items, no WILD/RISA labels (see `wild-risa-balance` → "Audience Tiers").
-
-Detect the tier from the prior turn's `## Recommendation (expert|beginner)` header signal first; if the suffix is absent, infer from item count + label presence (≥7 with WILD/RISA labels = expert; 3–5 unlabeled items = beginner; anything else = malformed).
-
-Shorter-than-tier or wrong-split blocks mean the upstream skill was bypassed or violated — flag the gap to the user (one line: `block arrived as N items; expected expert ≥7 (2 WILD + ≥5 RISA) or beginner 3–5 unlabeled; was wild-risa-balance applied?`) before walking. Do not silently proceed. A 3-item beginner block is **not** "below floor" — it is a legitimate tier shape and walks normally.
+For an approved additive checklist, retain the item order and any exclusions. Carry out authorized routine steps without another confirmation. Identify any step that still needs a missing fact or explicit permission and ask for that directly. The later phases apply only to the approved scope.
 
 ## Phase 2: Plan (Law 2 — Plan Is Sacred)
 
 If the list has **>3 items OR touches >150 LOC**, call `superpowers:writing-plans` to generate a bite-sized task breakdown. Save the plan to `docs/plans/YYYY-MM-DD-<slug>.md`.
 
-Otherwise, inline: restate each item as `WILL build: <X>`, `Will NOT build: <Y>`, `Verification: <Z>`, `Fallback: <W>`, `Will NOT repeat: <named past failure pattern carried in from P-MAG Rule 3>`.
+Otherwise, state the approved change, its verification and the fallback. Include a past-failure note only when Rule 3 identified a relevant record.
 
 Create a `TodoWrite` list mirroring the plan.
 
 ## Phase 3: Execute (Law 3 — One Thing at a Time)
 
-For each item in the ORIGINAL order:
+For each approved item in its original order:
 
-1. If `needs-approval` — STOP. Ask. Wait. Do not proceed to later items until the user explicitly greenlights this one.
+1. For a `needs-approval` item, stop that item and ask directly for permission. Independent items already approved as part of the same checklist can continue.
 2. Match to a preferred skill via the routing table below; if not installed, apply the inline fallback. Never silent no-op.
 3. Finish this item completely before touching the next. No "also quickly add" drive-bys — log them as deferred follow-ups instead.
 
@@ -266,7 +233,7 @@ If the user course-corrects mid-loop, stop cleanly and restart from Phase 2 with
 
 ## Phase 6: Reflect (Laws 5 + 7 — Reflect, Learn)
 
-At end-of-run, emit a Reflection block:
+When a reflection is requested or useful for learning from the run, use the Reflection block. Its candidate next moves are optional notes for the next session:
 
 ```
 ## Reflection
@@ -283,107 +250,28 @@ At end-of-run, emit a Reflection block:
 
 Save the rule before you print the block, with the Law 7 steps of the core `continuous-improvement` skill: check `ci_instincts` for a duplicate, call `ci_create_instinct` (or write `<id>.yaml` in the project's instinct directory), then confirm the id and write it in `Saved as`. A block with that line empty is not finished. If no rule would have caught the problem, write `None` and `nothing to save`.
 
-The "Iteration — Next best recommendations" field is the Law 6 handoff. List the **top 3 ranked** core-development moves that advance the system based on what is now true in the codebase — what to build, fix, refactor, or investigate next. Item #1 is the strongest recommendation; #2 and #3 give the user alternative directions to pick from. NOT git steps (commit, push, PR), NOT verification re-runs (tests, type-check), NOT deploy actions — those belong in the Phase 7 end-of-run summary.
-
-Format per item: `<verb> <object at path:line> (<why, one clause grounded in current context>)`.
-
-Good examples (development progression):
-- `Wire the quiz prize-line writer in src/scheduled.ts (real_contest writer is wired; quiz path is recognized but inert)`
-- `Refactor the duplicated 4-mode switch shared by /admin/mode and contestModeGuard (drift risk after this session's mode add)`
-- `Investigate the intermittent Saturday cron skip in src/scheduled.ts:625 (one missed activation last week, root cause unknown)`
-
-Anti-examples (rejected — these are workflow, not development):
-- `Commit and push the changes` → Phase 7 summary, not here
-- `Re-run the full test suite` → already done in Phase 4 verification
-- `Deploy to prod` → operational, needs-approval
-
-Rules:
-- Always exactly 3 items, ranked. Not 2, not 5.
-- All 3 must be distinct directions — do not pad with rephrases of #1.
-- If fewer than 3 real moves exist, fill remaining slots with `None — goal met from this angle.` rather than inventing busywork.
-- If the original recommendation list is fully resolved across all angles, write `1. None — goal met, stop.` and omit #2 and #3.
+Record only follow-up findings supported by the work. If the goal is met, record that and stop. A reflection does not automatically become a recommendation list, a user decision, or permission to expand scope.
 
 If an `~/.claude/instincts/<project-hash>/observations.jsonl` exists, append this reflection as one JSONL line. This feeds the instinct system (Law 7) per the core `continuous-improvement` skill.
 
 ## Phase 7: End-of-Run Summary (User-Facing Close)
 
-Emit exactly three sections, in this order, as the final user-facing block. Use these heading names verbatim — the shape is not optional.
+Give the verified outcome in one or two sentences. Name the check and its actual result. Mention remaining work when it matters to the user's goal. For a completed goal, finish without another menu.
 
-### 1. What has been done
+If a remaining choice would change the outcome, show three concise, genuinely viable alternatives. Mark exactly one option recommended and explain why it fits the goal. Treat the alternatives as separate paths. An approved checklist instead consists of compatible steps. Ask directly for a missing fact or required permission. Never pad a decision with a made-up option.
 
-One bulleted line per completed item: `<item> — Verified: <actual check + output snippet>`. No "should work" claims, no aggregate phrasing like "all tests green" without naming the suite. Files touched and commits created (one concern per commit) belong in this section, grouped under the item they implemented.
-
-### 2. What is next
-
-Three optional subsections — include only the ones that apply, in this order:
-
-- **Deferred** — drive-bys logged, scope-creep avoided. One line per item with the reason it is not being done now.
-- **Blocked** — `needs-approval` items, verification failures with non-obvious fixes, user input required. One line per item with the exact blocker AND the next action the user must take.
-- **Immediate operator action** — push, deploy, review, cherry-pick, file rotation. Only include if the goal cannot advance without it. Name the exact command or step.
-
-If everything is fully complete and there is no blocker, deferred item, or operator action, write `Nothing — goal met, stop.` and skip section 3.
-
-### 3. Recommendation
-
-**Tier signal in the heading.** When `wild-risa-balance` is in play, the heading carries an explicit tier suffix so the audit trail is self-describing:
-
-- Expert: `## Recommendation (expert)`
-- Beginner: `## Recommendation (beginner)`
-
-The Stop hook regex (`^#+ +Recommendation(?:\s|$)`) accepts both forms — the suffix is documentation, not a gate. If the upstream block was beginner-tier, render the lite shape (3–5 items, no WILD/RISA labels, no tiered tables) inside this section instead of the expert tiered-table format described below.
-
-**The "no" escape valve (both tiers).** If you cannot produce a real recommendation under the active tier — expert cannot reach 7 items without padding, or beginner cannot reach 3 items without inventing busywork — write the literal `no` on its own line as the entire body of this section. The tier-suffixed heading still ships (so the audit trail records which tier exhausted itself), but no tiered tables, no WILD/RISA blocks, no "My recommendation" paragraph, and no "Want me to: A or B?" closer follow. `no` is an explicit handoff signal: the current session/perspective is exhausted and the operator should switch context (fresh session, different specialist agent, different framing, sleep on it). Padding to hit the floor is the failure mode this escape exists to prevent.
-
-**Tiny-list exemption:** if the original list had **≤1 item AND the goal is fully resolved with no deferred / blocked / operator items**, omit section 3 entirely and end after section 2's `Nothing — goal met, stop.` line. The tiered table + binary closer is forcing-function discipline for multi-item runs; on a 1-item win it is ceremony. Phase 6's Reflection block still happens internally (Laws 5+7 require it) — it just isn't user-facing-rendered here.
-
-For all other runs (≥2 items, or 1 item with deferred/blocked/operator follow-ups), this is the user-facing rendering of Phase 6's reflection. Use the **tiered table format** below — never a flat ranked list. Tier 1 must cite **direct evidence** from the current session, repo, global rules, or prior commits. Tier 2 is optional polish. The Skip section names items the user might reasonably assume belong, but which are already covered elsewhere (prevents duplicate-suggestion noise).
-
-```
-**Tier 1 — strong fit, you already operate this way**
-
-| Item | Why it belongs | Evidence from this session/setup |
-|---|---|---|
-| <name> | <one-clause rationale> | <concrete file/line/rule citation> |
-
-**Tier 2 — high-fit complements (optional polish)**
-
-| Item | Why |
-|---|---|
-| <name> | <one-clause rationale> |
-
-**Skip these — already covered**
-- <name> — <where it is already handled>
-```
-
-Then a **My recommendation** paragraph — one short, decisive paragraph picking a side. Name the single highest-value move and why everything else in the list points at it. No hedging, no "you could do either."
-
-End with a **Want me to:** block — exactly two options, A and B, each one line. A is typically the larger / bundled action; B is typically the smaller / focused first step. Format:
-
-```
-**Want me to:**
-- **A** — <larger / bundled action — name the artifact + cadence>; or
-- **B** — <smaller / focused first step — name the single concrete commit/file>?
-```
-
-### Rules for the close
-
-- Tier 1 evidence must be a real citation — filename, line number, rule path, prior commit SHA, or a verbatim quote from the user's global instructions. No "best practices say…", no "industry standard…" — those are fabricated citations and violate Law 4 + the global rule against invented facts.
-- Tier 2 may be empty. If it is, omit the section entirely — do not write a stub.
-- Skip section is mandatory whenever the recommendation overlaps with anything the user already runs (e.g. existing skills, hooks, scheduled agents). Listing nothing in Skip when overlap exists is itself a fabrication.
-- "My recommendation" is **one** decisive paragraph. Recommending both Tier 1 + Tier 2 together is not a recommendation — it is a punt.
-- "Want me to:" is exactly **two** options. Never three, never zero, never an open-ended "what would you like next?".
-- If no real next move exists across all three tiers, write `Nothing — goal met, stop.` in section 2 and omit section 3 entirely.
+Use the longer WILD/RISA format only for an explicitly requested broad portfolio. If the user chose the opt-in `CI_THREE_SECTION_CLOSE` check, use its headings for a substantive close. Under Recommendation, report that the goal is met when no decision remains.
 
 ## Stop Conditions (Hard Halt)
 
 Stop immediately on any of:
 - A `needs-approval` item (deploy, force-push, DB drop, secret change, shared-state mutation)
-- Verification failed and the fix is non-obvious
+- Verification reveals a material choice or needs a fact the agent cannot obtain
 - User course-corrects mid-loop
 - New information contradicts the remaining list (root-cause shifted)
 - Context >80% full — write a Context Bridge before clearing
-- Any drive-by temptation that is NOT in the original list
-- Prior-mistake residue still present in working tree or operator queue (P-MAG Rule 2 — clear it before starting the new list)
+- An additional action requires work outside the approved scope; leave it out unless explicitly requested
+- Prior-mistake residue still present that blocks the approved item (P-MAG Rule 2). Continue independent approved work.
 
 ### Definitions (close common rationalization routes)
 
@@ -406,15 +294,14 @@ Stop immediately on any of:
 
 ## Common Mistakes
 
-The five failure modes that actually bite. (Stop Conditions and Red Flags above already cover the rest — `needs-approval` halts, drive-by edits, urgency-as-authorization, transitive-verification rationalization.)
+Common execution errors: (Stop Conditions and Red Flags above already cover the rest — `needs-approval` halts, drive-by edits, urgency-as-authorization, transitive-verification rationalization.)
 
 | Mistake | Fix |
 |---|---|
 | Skipping verification on "easy" items | Every item gets the smallest proof. "Should work" is not verification (Law 4). |
 | Adding new items not in the list | Log as deferred follow-up. Even one drive-by line is out of scope. |
-| Forgetting the end-of-run summary | Always emit the 3-section close: **What has been done → What is next → Recommendation**. |
-| Tier 1 recommendation with no real citation | Tier 1 requires a concrete file/line/rule/commit citation — no "best practices say…", no "industry standard…". |
-| "Want me to:" with 0, 1, or 3+ options | Always exactly two: A (bundled) and B (focused first step). Three options is a punt, one is a leading question. |
+| Treating alternatives as a checklist | Carry out the selected direction and leave the others untouched. |
+| Asking for a new choice after a completed task | Report the verified result and stop. |
 
 ## Installation
 
@@ -437,14 +324,14 @@ Install them together for the full continuous-improvement experience, or use thi
 
 A concrete trace covering the most-failed paths: a `needs-approval` halt, a verification failure-and-retry, and the Phase 7 close. Use this to calibrate output shape — don't copy the wording.
 
-**Prior turn (the agent's recommendation block):**
+**Prior turn (an additive checklist of compatible actions):**
 ```
 1. Add input validation to the /api/users POST handler
 2. Drop the unused `legacy_users` table
 3. Refactor the duplicated paginate() helper in lib/db.ts and lib/api.ts
 ```
 
-**This turn (user):** "yes do it"
+**This turn (user):** “Do the checklist. Leave the table in place until I explicitly approve deleting it.”
 
 **Phase 1 — Restated:**
 ```
@@ -466,7 +353,7 @@ Edit `routes/users.ts` adding zod schema. Run `curl -X POST .../api/users -d '{}
 HALT. Item 2 is `needs-approval`. Emit:
 > Item 2 (drop `legacy_users` table) is destructive — D1 schema change. Need explicit "drop the legacy_users table" from you before I touch this. Continuing to item 3 in the meantime.
 
-(NOTE: continuing past a `needs-approval` item to LATER `safe` items is allowed, per Phase 3 rule 1 — what's forbidden is silently skipping or silently doing the destructive item. The user is told and the destructive item is parked.)
+The user explicitly approved item 3 as part of the same checklist; it is independent of the blocked deletion.
 
 **Phase 3 — Execute item 3:**
 Extract `paginate()`, update callsites. Run `npx tsc --noEmit` → ❌ fails: `lib/api.ts` had a slightly different signature (`limit?: number` vs `limit: number = 20`). Phase 5 kicks in:
@@ -476,7 +363,7 @@ Extract `paginate()`, update callsites. Run `npx tsc --noEmit` → ❌ fails: `l
 
 **Phase 4 verification line:** `Done: paginate refactor. Verified: tsc clean + paginate.test.ts → 1 passing. Routed to: simplify.`
 
-**Phase 6 — Reflection (internal):**
+**Phase 6 — Reflection (where useful):**
 - What worked: stopping at item 2 instead of guessing on the destructive op.
 - What failed: missed the signature mismatch in plan — should have grepped both callsites first.
 - What I'd do differently: pre-check signature compatibility before extracting shared helpers.
@@ -487,40 +374,4 @@ Extract `paginate()`, update callsites. Run `npx tsc --noEmit` → ❌ fails: `l
   2. Audit other duplicated helpers in `lib/` for the same signature-drift pattern.
   3. Investigate whether `legacy_users` is referenced in any cron or migration before the user authorizes the drop.
 
-**Phase 7 — Close:**
-
-### 1. What has been done
-- Item 1: input validation on /api/users POST — Verified: curl bad-payload → 400 with field error. Files: `routes/users.ts`, `schemas/users.ts`. Commit: `feat(users): validate POST body, return 400 on missing fields`.
-- Item 3: paginate() refactor — Verified: `tsc --noEmit` clean + `paginate.test.ts` 1/1 passing. Files: `lib/pagination.ts` (new), `lib/db.ts`, `lib/api.ts`. Commit: `refactor(lib): extract shared paginate() helper`.
-
-### 2. What is next
-- **Blocked**: Item 2 (drop `legacy_users` table) — needs explicit "yes drop legacy_users" from you. Next action: confirm the table is unreferenced in cron/migrations, then authorize.
-- **Immediate operator action**: push the two commits — `git push origin <branch>`.
-
-### 3. Recommendation
-
-**Tier 1 — strong fit, you already operate this way**
-
-| Item | Why it belongs | Evidence from this session/setup |
-|---|---|---|
-| Add a paginate() smoke test covering both callsite shapes | Closes the signature-drift gap that just bit us | This session's failed `tsc` on item 3 |
-| Audit other duplicated helpers in `lib/` for signature drift | Same pattern likely lurks elsewhere | The drift was invisible until extraction; suggests a class of bugs |
-
-**Skip these — already covered**
-- Re-run the full test suite — already done in Phase 4 verification
-- Open a PR — Phase 7 operator action handles this once `legacy_users` is resolved
-
-**My recommendation:** Land the smoke test for paginate first. The signature-drift bug nearly shipped because the refactor relied on the type checker rather than a behavioral test, and that gap will recur on the next shared-helper extraction.
-
-**Want me to:**
-- **A** — bundle the smoke test + a quick grep-pass for similar drift across `lib/` into one cleanup PR; or
-- **B** — open a focused commit adding just the paginate smoke test against both callsites?
-
----
-
-What this example demonstrates:
-- Original-order walk preserved through a `needs-approval` halt
-- Per-item verification (curl, then tsc + targeted test) — non-transitive
-- Phase 5 retry on a real failure, smallest fix, re-verify before moving on
-- Reflection feeds Phase 7 with concrete citations (the actual `tsc` failure)
-- "Want me to" is exactly two options, not three; the tiered close is mandatory because this run had ≥2 items completed
+**Phase 7 — Close:** Input validation now returns HTTP 400 for a missing email, and the pagination test and typecheck pass. The `legacy_users` table remains in place pending the user's explicit authorization.
