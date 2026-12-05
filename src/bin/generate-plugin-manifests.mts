@@ -374,7 +374,8 @@ async function writePluginBundle(): Promise<void> {
 
   await writeJson(
     join(PLUGIN_BUNDLE_DIR, "hooks", "hooks.json"),
-    getPluginHooksConfig(),
+    // The Claude Code plugin has a /setup command to offer; no other install does.
+    getPluginHooksConfig({ offerSetup: true }),
   );
   await writeJson(join(PLUGIN_BUNDLE_DIR, ".mcp.json"), getPluginMcpConfig());
   await writeBundledSkills();

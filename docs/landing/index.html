@@ -1211,8 +1211,8 @@ Destructive Bash gates EVERY call — clearance is not cached. This command stay
           <p>Every switch but one is an environment variable, set in the shell your agent starts from or, on Claude Code, in a settings file's <code>env</code> block. Where a <code>CI_*</code> switch has an older <code>CLAUDE_*</code> name, such as <code>CLAUDE_TYPECHECK_GATE</code> or <code>CLAUDE_CI_HOOKPACK_GATE</code>, either name works. When both are set, the older name wins. The captures on this page use the older names. Use the spelling shown for each switch.</p>
           <h3 style="margin-top:18px">Also in the bundle, not hooks.</h3>
           <ul class="plain">
-            <li><b>An MCP server</b>, registered by the plugin and local to your machine: 19 tools for search, lessons, goal checks and planning files.</li>
-            <li><b>22 skills, 26 commands, 3 agents.</b> Prose the model reads on request. Only the hooks, the MCP server and the command-line tools execute.</li>
+            <li><b>An MCP server</b>, registered by the plugin and local to your machine: 20 tools for search, lessons, goal checks and planning files.</li>
+            <li><b>22 skills, 27 commands, 3 agents.</b> Prose the model reads on request. Only the hooks, the MCP server and the command-line tools execute.</li>
             <li><b><code>ci-reconcile</code></b>: git ground truth as a command with an exit code (Exhibit G).</li>
             <li><b>A GitHub Action</b>, <code>naimkatiman/<wbr>continuous-improvement@v3</code>: lints an agent transcript in CI and outputs a score from 0 to 100.</li>
           </ul>
@@ -1383,9 +1383,9 @@ No past observations matched "kubernetes ingress". Try broader or different term
             <dl class="facts" style="margin-top:16px">
               <div><dt>Claude Code</dt><dd>Transcripts can be resumed or forked. No search command over them is documented.</dd></div>
               <div><dt>This adds</dt><dd><code>/recall</code> and the <code>ci_recall</code> tool: BM25 ranking over this repository’s current log file. Use <code>include_archives: true</code> to include the tails of up to three recent archives.</dd></div>
-              <div><dt>Default</dt><dd>The plugin registers a local MCP server with 19 tools. A search runs when you or the model call it.</dd></div>
+              <div><dt>Default</dt><dd>The plugin registers a local MCP server with 20 tools. A search runs when you or the model call it.</dd></div>
               <div><dt>Switch</dt><dd><code>CI_RECALL_BRIEFING=1</code> also injects the top 3 hits once per session.</dd></div>
-              <div><dt>Cost</dt><dd>19 tool definitions: 9,733 characters when the definition array is serialized, about 2,433 tokens, unless your client defers tool schemas.</dd></div>
+              <div><dt>Cost</dt><dd>20 tool definitions: 10,375 characters when the definition array is serialized, about 2,594 tokens, unless your client defers tool schemas.</dd></div>
             </dl>
           </div>
         </details>
@@ -1405,7 +1405,7 @@ Notes from continuous-improvement instinct files: this repository's, and those m
             <dl class="facts" style="margin-top:16px">
               <div><dt>Claude Code</dt><dd>Auto memory is on by default in local sessions and loads the first 200 lines or 25KB of <code>MEMORY.md</code> into every conversation.</dd></div>
               <div><dt>This adds</dt><dd>A second, smaller note channel: this repository's recorded lessons, plus global ones that load in every repository, at confidence 0.5 or higher. Highest first, with entries from a starter pack last. At most 10 lessons and 1,500 characters.</dd></div>
-            <div><dt>Default</dt><dd>On. Lessons appear at confidence 0.5 or higher. Supported hosts receive skill guidance in new project chats and an introduction once per project and agent.</dd></div>
+            <div><dt>Default</dt><dd>On. Lessons appear at confidence 0.5 or higher. Supported hosts receive skill guidance in new project chats and an introduction once per project and agent (on the Claude Code plugin, with one line shown to you that names /setup).</dd></div>
               <div><dt>Switch</dt><dd><code>CI_INSTINCT_LOAD=off</code></dd></div>
               <div><dt>Cost</dt><dd>One Node process per registered session event. The lesson block is capped at 1,500 characters. New foreground chats on supported hosts also receive a short skill guide.</dd></div>
             </dl>
@@ -1526,7 +1526,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
     <ul class="colophon">
       <li><span class="v">22</span><span class="k">Bundled skills</span></li>
       <li><span class="v">0</span><span class="k">Runtime deps</span></li>
-      <li><span class="v">5,318</span><span class="k">Tests in the suite</span></li>
+      <li><span class="v">5,362</span><span class="k">Tests in the suite</span></li>
       <li><span class="v">MIT</span><span class="k">License</span></li>
       <li><span class="v">v3.32.2</span><span class="k">Current rev</span></li>
     </ul>
@@ -1535,7 +1535,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
       <div class="drawer">
         <p>CI checks the stated total against the number of tests discovered. Each operating system can skip tests intended for another platform. Three numbers above are pinned by a check: the version in four places (<code>verify:landing-version</code>), the skill count (<code>verify:skill-count</code>) and the test count in two (<code>verify:test-count</code>).</p>
 <pre class="tape">checks     20 invariants + typecheck
-tests      5,318 discovered
+tests      5,362 discovered
 ci         Linux (Node 18, 20, 22) and macOS (Node 22)
 installer  Windows (Node 24), from the packed npm release candidate</pre>
       </div>

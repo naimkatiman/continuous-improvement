@@ -2,7 +2,7 @@
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { eventWorkingDirectory, resolveInstinctsRoot, resolveProjectRoot } from "../lib/agent-paths.mjs";
-import { DECISION_GUIDANCE, FIRST_REPLY_GUIDANCE, ONGOING_SKILL_GUIDANCE } from "../lib/first-recommendation.mjs";
+import { DECISION_GUIDANCE, FIRST_REPLY_GUIDANCE, ONGOING_SKILL_GUIDANCE, SETUP_NOTICE } from "../lib/first-recommendation.mjs";
 import { hashProjectRoot } from "../lib/gateguard-state.mjs";
 import { claudeEventName, emit, encode, hookAgent, parsePayload, readStdin, settleHook, supportsSessionContext, type Decision } from "../lib/hook-io.mjs";
 import { readLessonSources, renderLessonBlock } from "../lib/lesson-render.mjs";
@@ -38,36 +38,44 @@ function readPayload(): { event: SessionEvent; payload: Record<string, unknown> 
   return { event: event === "SessionStart" || event === "SessionEnd" ? event : "unknown", payload };
 }
 const ALLOW: Decision = { kind: "allow" };
-function sessionGuidance(root: string, instinctsRoot: string, payload: Record<string, unknown>): string {
-  if (payload.source !== undefined && payload.source !== "startup" && payload.source !== "new") return "";
-  if (payload.is_background_agent === true) return "";
+interface Guidance { text: string; userNotice?: string }
+const NO_GUIDANCE: Guidance = { text: "" };
+function sessionGuidance(root: string, instinctsRoot: string, payload: Record<string, unknown>): Guidance {
+  if (payload.source !== undefined && payload.source !== "startup" && payload.source !== "new") return NO_GUIDANCE;
+  if (payload.is_background_agent === true) return NO_GUIDANCE;
   const agent = hookAgent();
-  if (!supportsSessionContext(agent)) return "";
+  if (!supportsSessionContext(agent)) return NO_GUIDANCE;
   // The two plugin bridges speak Claude's wire format but are separate installations.
   const args = process.argv.slice(2);
   const host = agent === "claude" && args.includes("--recommend-first=opencode") ? "opencode"
     : agent === "claude" && args.includes("--recommend-first=amp") ? "amp"
     : args.includes("--recommend-first") ? agent : undefined;
-  if (!host) return "";
+  if (!host) return NO_GUIDANCE;
   // A user-scope install can open a folder with no Git metadata. Scope its
   // introduction to that folder, never to "global" or to the hook runner's repository.
   const cwd = eventWorkingDirectory(payload);
-  if (!cwd) return "";
+  if (!cwd) return NO_GUIDANCE;
   const inside = isAbsolute(root) ? relative(root, cwd) : undefined;
   const workspace = inside !== undefined && !isAbsolute(inside) && inside !== ".." && !inside.startsWith(".." + sep) ? root : cwd;
   try {
-    if (!statSync(workspace).isDirectory()) return "";
-  } catch { return ""; }
+    if (!statSync(workspace).isDirectory()) return NO_GUIDANCE;
+  } catch { return NO_GUIDANCE; }
   const standing = DECISION_GUIDANCE + "\n\n" + ONGOING_SKILL_GUIDANCE;
   try {
     const projectDir = join(instinctsRoot, hashProjectRoot(workspace));
     mkdirSync(projectDir, { recursive: true });
     // Exclusive creation lets exactly one concurrent session claim the introduction.
     writeFileSync(join(projectDir, `first-reply-${host}.seen`), "", { flag: "wx", mode: 0o600 });
-    return FIRST_REPLY_GUIDANCE + "\n\n" + standing;
+    // The Claude Code plugin registers --offer-setup. There the session that
+    // gets the welcome also shows the user one line naming the /setup command.
+    // Claude Code prints the line itself, so it does not depend on the model
+    // and is not part of a reply. It rides on the welcome's marker: once per
+    // project, and never for a project that already had its welcome.
+    const userNotice = host === "claude" && args.includes("--offer-setup") ? SETUP_NOTICE : undefined;
+    return { text: FIRST_REPLY_GUIDANCE + "\n\n" + standing, userNotice };
   } catch {
     // An existing welcome marker or a read-only store never suppresses the standing guidance.
-    return standing;
+    return { text: standing };
   }
 }
 
@@ -105,8 +113,8 @@ function decideSession(): { event: SessionEvent; decision: Decision } {
   if (event !== "SessionStart") return { event, decision: { kind: "allow", notices } };
   const guidance = sessionGuidance(root, instinctsRoot, payload);
   const lessons = LOAD_OFF.has((process.env.CI_INSTINCT_LOAD ?? "").trim().toLowerCase()) ? "" : renderLessonBlock(contents, projectCount);
-  const block = [guidance, lessons].filter(Boolean).join("\n\n");
-  return { event, decision: block ? { kind: "context", text: block, notices } : { kind: "allow", notices } };
+  const block = [guidance.text, lessons].filter(Boolean).join("\n\n");
+  return { event, decision: block ? { kind: "context", text: block, userNotice: guidance.userNotice, notices } : { kind: "allow", notices } };
 }
 function main(): { event: SessionEvent; decision: Decision } {
   try {

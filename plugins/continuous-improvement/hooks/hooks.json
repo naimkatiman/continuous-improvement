@@ -74,7 +74,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/session.mjs\" --recommend-first",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/session.mjs\" --recommend-first --offer-setup",
             "timeout": 30
           }
         ]

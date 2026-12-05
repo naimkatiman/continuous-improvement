@@ -136,7 +136,8 @@ function payloadRepo(payload: unknown): string | null {
   return null;
 }
 
-function configuredProjectRoot(): string | undefined {
+/** The project root a PROJECT_DIR_ENV var names, as given, or undefined when none is set. */
+export function configuredProjectRoot(): string | undefined {
   for (const name of PROJECT_DIR_ENV) {
     const value = process.env[name];
     if (value?.trim()) return value;

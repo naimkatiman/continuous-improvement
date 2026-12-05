@@ -8,7 +8,7 @@ Ambition starts with the goal behind the task. The `be-ambitious` skill helps se
 
 - **Guard hooks.** `hooks/gateguard.mjs` denies an edit of an existing file the session has not read, and shell commands that match its destructive-command rules. Other hooks ship switched off or log-only until you set a variable: the "What it refuses" table in [discipline.md](discipline.md#what-it-refuses) lists each one with its switch.
 - **A log and lessons.** `bin/observe.mjs` appends one redacted row per tool call to a local log, and `/recall` searches it. `/continuous-improvement` records a correction as a lesson when you run it, and `hooks/session.mjs` prints the lessons at 0.5 confidence and above (at most 10) into the next session's context. Nothing applies a lesson for you: it works because the model reads it.
-- **Skills and commands.** 22 skills and 26 slash commands. They are text the agent reads. No hook checks that the agent followed one.
+- **Skills and commands.** 22 skills and 27 slash commands. They are text the agent reads. No hook checks that the agent followed one.
 
 Only the first two run as code. When this page says a hook "denies", a script does it. When it says a skill "tells the agent to", the agent may or may not comply, and you check the result.
 

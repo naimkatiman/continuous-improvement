@@ -219,7 +219,9 @@ async function writePluginBundle() {
         copyFileTo(join(REPO_ROOT, "LICENSE"), join(PLUGIN_BUNDLE_DIR, "LICENSE")),
         writePluginBundleReadme(),
     ]);
-    await writeJson(join(PLUGIN_BUNDLE_DIR, "hooks", "hooks.json"), getPluginHooksConfig());
+    await writeJson(join(PLUGIN_BUNDLE_DIR, "hooks", "hooks.json"), 
+    // The Claude Code plugin has a /setup command to offer; no other install does.
+    getPluginHooksConfig({ offerSetup: true }));
     await writeJson(join(PLUGIN_BUNDLE_DIR, ".mcp.json"), getPluginMcpConfig());
     await writeBundledSkills();
     // PM plugins are no longer surfaced in the repo-level marketplace as the project

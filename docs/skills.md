@@ -37,7 +37,7 @@ The plugin ships **22 skills**: 1 core + 1 featured + 7 tier-1 + 12 tier-2 + 1 a
 | 2 | `wild-risa-balance` (M) | Explore a broad brainstorm on explicit request | prose |
 | companion | `superpowers` | Routing table the agent reads: which skill fits a task, in this plugin or in four companion plugins | `hooks/companion-preference.mjs` |
 
-Source files are in [`skills/`](../skills/), plus [SKILL.md](../SKILL.md) for the core skill. The 22 skills and 26 slash commands are prose the model reads. `--target <agent> --hooks` copies the skills to agents that read skills; the slash commands are Claude Code's, and an agent such as Gemini CLI keeps its own command files. Codex, GitHub Copilot CLI, Devin, Kiro, Goose and Amp have no command files, so they get the 11 commands without a same-name skill as skills. Only the hooks, the MCP server and the command-line tools execute. Adding a 23rd skill: [the recipe in CONTRIBUTING.md](../CONTRIBUTING.md#evolution--adding-a-new-skill).
+Source files are in [`skills/`](../skills/), plus [SKILL.md](../SKILL.md) for the core skill. The 22 skills and 27 slash commands are prose the model reads. `--target <agent> --hooks` copies the skills to agents that read skills; the slash commands are Claude Code's, and an agent such as Gemini CLI keeps its own command files. Codex, GitHub Copilot CLI, Devin, Kiro, Goose and Amp have no command files, so they get 11 of the 12 commands without a same-name skill as skills. `/setup` is for Claude Code only. Only the hooks, the MCP server and the command-line tools execute. Adding a 23rd skill: [the recipe in CONTRIBUTING.md](../CONTRIBUTING.md#evolution--adding-a-new-skill).
 
 ## Full table
 
@@ -79,7 +79,7 @@ It does not decide what you get. Every skill ships in the plugin bundle regardle
 They are modes of the npm installer and of the MCP server. They are not skill tiers.
 
 - **The plugin** (the two `/plugin` commands in [Install](reference.md#install)) installs all 22 skills, the hooks and the MCP server in expert mode. There is no mode to choose.
-- **`npx continuous-improvement install`** (without `--target`) copies only the core `continuous-improvement` skill and `ship`, in either mode, and wires the tool-call log. `--mode expert` also wires the lesson hook at session start and writes an entry for the MCP server (19 tools). It installs no guard hook in either mode.
+- **`npx continuous-improvement install`** (without `--target`) copies only the core `continuous-improvement` skill and `ship`, in either mode, and wires the tool-call log. `--mode expert` also wires the lesson hook at session start and writes an entry for the MCP server (20 tools). It installs no guard hook in either mode.
 - **The MCP server** offers 4 of its tools in beginner mode and all of them in expert mode.
 
 The "Two install paths" table in [claude-code.md](claude-code.md#two-install-paths) has the full comparison.

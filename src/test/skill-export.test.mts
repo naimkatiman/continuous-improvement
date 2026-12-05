@@ -211,6 +211,21 @@ describe("planSkillExport", () => {
     }
   });
 
+  // /setup calls the Claude Code plugin's copy of ci_setup_check by name and sends
+  // the user to Claude Code's /plugin screen. It was run on Claude Code only, so no
+  // other agent gets it as a skill, and the note that lists the copies leaves it out.
+  it("does not copy the setup command to any agent as a skill", () => {
+    const catalog: SkillCatalog = { ...CATALOG, commands: [...CATALOG.commands, { name: "setup", text: skill("setup", "Set it up.\n") }] };
+    for (const agent of Object.keys(DIRS)) {
+      const plan = planSkillExport(agent, ctx(), catalog);
+      assert.deepEqual(plan.files.map((file) => file.name), names(agent, ctx()), agent);
+      assert.ok(!plan.notes.some((note) => /\bsetup\b/.test(note)), `${agent}: ${plan.notes.join(" | ")}`);
+    }
+    const shipped = readSkillCatalog(REPO_ROOT);
+    assert.ok(shipped.commands.some((command) => command.name === "setup"), "the package still ships the command to Claude Code");
+    assert.ok(!planSkillExport("codex", ctx(), shipped).files.some((file) => file.name === "setup"), "the real catalog's setup is not copied to Codex");
+  });
+
   it("does not copy a skill the agent already reads from ~/.claude/skills, and says which", () => {
     const files = { [`${HOME}/.claude/skills/ship/SKILL.md`]: skill("ship") };
     for (const agent of Object.keys(DIRS)) {

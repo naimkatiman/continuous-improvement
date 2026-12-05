@@ -64,9 +64,9 @@ describe("MCP tool descriptions name the instincts store neutrally", () => {
     }
   });
 
-  it("keeps the 19 expert tools and the beginner subset, by name and order", () => {
+  it("keeps the 20 expert tools and the beginner subset, by name and order", () => {
     assert.deepEqual(tools.map((tool) => tool.name), getToolNames("expert"));
-    assert.equal(tools.length, 19);
+    assert.equal(tools.length, 20);
     assert.deepEqual(getToolDefinitions("beginner").map((tool) => tool.name), getToolNames("beginner"));
   });
 });
