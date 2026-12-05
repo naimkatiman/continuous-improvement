@@ -13,7 +13,7 @@ These **9 skills are the minimum set**: the repo's tier-1, the featured orchestr
 | Skill | Tier | Law | The one job it does | You reach for it when… |
 |---|---|---|---|---|
 | `continuous-improvement` (core) | core | all 7 | The seven-step loop: research, plan, implement, review, contemplate, relearn and learn, iterate. Before the final report it has the agent reflect and save one rule as a lesson, when you corrected it, an approach was dropped or a check failed twice | Loads when a task edits files or runs commands. The other 23 are each tagged with the Law they serve. |
-| `proceed-with-the-recommendation` ⭐ | featured | all 7 | Execution arm — walks any numbered recommendation list top-to-bottom, one concern at a time, verifying per item | Any agent (or you) emits a list of next steps and you want them *done*, not just listed |
+| `proceed-with-the-recommendation` ⭐ | featured | all 7 | Execute the direction you selected, or work through an explicitly approved checklist and verify each task | You have picked an option or approved the tasks to be done |
 | `gateguard` | 1 | 1 | Describes the hook `hooks/gateguard.mjs`, which refuses a destructive shell command that matches its rule list, and an edit of an existing file when the session's log shows no read of it. The four-fact list applies only under `CI_GATEGUARD_FILE_GATE=strict` | You do not invoke it. Where the hooks are installed, the hook runs before each tool call. After a blind-edit refusal the agent reads the file and retries. After a destructive-command refusal nothing the agent does clears it: it stops, shows you the command and waits |
 | `recall` | 1 | 1 | BM25 search over past sessions — "have I hit this before?" | The start of a task that smells familiar, *before* re-deriving a fix or repeating a mistake |
 | `tdd-workflow` | 1 | 3 + 4 | One behavior per cycle: one failing test, seen failing for the expected reason, the smallest code that passes it, then the full suite. It sets no coverage figure | Adding or changing behavior a caller can observe, or fixing a bug that needs a reproducing test |
@@ -64,7 +64,7 @@ Grouped by the job, not the tier. Each skill gets the **trigger** that is unique
 | `be-ambitious` | You have a big goal and the task as typed is smaller than it: climb to the outcome, fix a hard number and an outside judge, then do the work | A typo, a one-line fix, or anything you asked for "just" or "exactly" as written |
 | `intent-driven-development` | A change is ambiguous or high-impact and you need scoped, verifiable acceptance criteria (observable AC-NNN + named verification) before building | Trivial edits, clear specs, active debugging, or code review (conditions already known) |
 | `goal-monitor` | Mid-session, to catch drift from the stated `## Goal` in `task_plan.md` before it reaches "done" | End-of-session reflection (that is `/seven-laws`) |
-| `wild-risa-balance` | Emitting a recommendation list where bold options keep losing to safe ones in a flat ranking — split into pilots above a baseline | Single-option decisions |
+| `wild-risa-balance` | You explicitly want a broad brainstorm comparing bold pilots with safe baseline improvements | Everyday work and ordinary decisions |
 
 ### Execution safety — *one thing, bounded blast radius* (Law 3)
 
@@ -177,7 +177,7 @@ The skills that get confused, separated by the one word that distinguishes them.
 | A test is failing or flaky and the fix has to merge | `ship` (step 3 covers a failure that shows on only some runs) |
 | I think I'm done | `verification-loop` |
 | It merged to an auto-deploy branch | `deploy-receipt` |
-| An agent handed me a numbered list | `proceed-with-the-recommendation` |
+| I picked an option or approved a checklist and want the work done | `proceed-with-the-recommendation` |
 | I don't know which skill fits this task | `superpowers` |
 | Running unattended, and file-tool writes must stay inside the repository | the `gateguard` hook with `CI_GATEGUARD_TARGET_LOCK=block` |
 | A verify step just failed | `verification-loop` (before the rerun, say whether the failure is transient, a rejected input or a refusal) |
