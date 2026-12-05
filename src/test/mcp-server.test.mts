@@ -360,6 +360,7 @@ describe("MCP server — beginner mode", () => {
     assert.match(text, /call `ci_create_instinct` with `id`/);
     assert.match(text, /Next action \(if needed\):/);
     assert.match(text, /goal is met.*(?:finish|omit|stop)/i);
+    assert.match(text, /milestone steering.*milestone needs the user's decision/i);
     assert.doesNotMatch(text, /ranked, top 3|<alternative/i);
   });
 
