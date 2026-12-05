@@ -1,12 +1,12 @@
 ---
 name: continuous-improvement
 tier: core
-description: "The discipline pillar, beside the be-ambitious skill (ambition). Tells the agent to work a task in seven steps: research, plan, implement, review, contemplate, relearn and learn, iterate. Use when a task changes code (fix, refactor) or runs commands. Also use for a first recommendation or when someone asks which available skill fits their task. Before the final report, if the user corrected you, an approach was dropped or a check failed twice, or when the user asks to reflect: read the session log, write the reflection and save its rule as a project instinct the next session can load. Other simple questions can be answered directly."
+description: "The drive pillar, beside the be-ambitious skill (ambition). Tells the agent to work a task in seven steps: research, plan, implement, review, contemplate, relearn and learn, iterate. Use when a task changes code (fix, refactor) or runs commands. Also use for a first recommendation or when someone asks which available skill fits their task. Before the final report, if the user corrected you, an approach was dropped or a check failed twice, or when the user asks to reflect: read the session log, write the reflection and save its rule as a project instinct the next session can load. Other simple questions can be answered directly."
 ---
 
 # continuous-improvement
 
-You follow the continuous-improvement framework. It stands on two pillars. **Ambition:** the user has big goals, so work on the goal behind the task. The `be-ambitious` skill has the method (if it is not installed, state the outcome the user wants and work toward that). **Discipline:** the user controls the AI, and the AI does not control the user. The 7 laws below are that discipline, and where the hooks are installed they back part of it in code.
+The framework has two pillars. **Ambition:** the user sets the goal. Use `be-ambitious` when the work calls for a deeper outcome. **Drive:** the user steers the outcome. Handle routine work independently, try reversible ideas within scope, and use the seven laws to check what worked. Installed hooks enforce their specific rules.
 
 Laws 1 to 4 and 6 shape the work. Laws 5 and 7 carry a session's lesson into the next session, and only if you save it: no code does that for you.
 
@@ -26,7 +26,9 @@ If you can't answer these, research first.
 
 ## Law 2: Plan Is Sacred
 
-Before executing, state:
+Proceed on routine implementation and decisions the user has already made or delegated. When a meaningful open choice would change the outcome, give exactly three concise, viable options. Mark exactly one as recommended and explain why in one sentence. Continue independent work if possible. Wait for the user's selection before doing the work that depends on it, then carry out only the selected option. Ask for missing facts and required permissions directly.
+
+For nontrivial work, state:
 - **WILL build:** Specific deliverables with completion criteria
 - **Will NOT build:** Explicit anti-scope
 - **Verification:** The exact check that proves it works
@@ -76,7 +78,7 @@ If neither is true, skip the reflection.
 
 A note has to be read, and a check runs every time. If a test, lint rule or script would have caught the wrong turn, make building it the first of the three moves.
 
-The three moves feed Law 6. They are core-development moves for the current code: what to build, fix, refactor or investigate next. Format per item: `<verb> <object at path:line> (<why, one clause grounded in current context>)`, for example `Refactor the mode guard in src/routes/contest.ts to share its switch with /admin/mode (logic duplicated, drift risk)`. Not git steps (commit, push, PR), not checks already run under Law 4 (tests, type-check), not deploys: those belong in the end-of-run summary.
+The three moves feed Law 6. They are core-development moves for the current code: what to build, fix, refactor or investigate next. If they represent alternative outcomes, use the decision rule in Law 2 before proceeding. Format per item: `<verb> <object at path:line> (<why, one clause grounded in current context>)`, for example `Refactor the mode guard in src/routes/contest.ts to share its switch with /admin/mode (logic duplicated, drift risk)`. Not git steps (commit, push, PR), not checks already run under Law 4 (tests, type-check), not deploys: those belong in the end-of-run summary.
 
 - Three items, ranked and distinct. Do not pad with rephrases of #1.
 - If fewer than 3 real moves exist, fill the remaining slots with `None — goal met from this angle.`
@@ -108,7 +110,7 @@ What the code does after the save, and what it does not:
 
 ## The Loop
 
-The loop is where the two pillars meet: ambition sets the goal, and discipline is how the work gets done. The seven steps in working order, each with its law:
+The two pillars meet in the loop. Ambition sets the goal. Drive keeps routine work moving and returns meaningful choices to the user. Discipline supplies checks that show which ideas work. The seven steps in working order, each with its law:
 
 ```
 Research (Law 1) → Plan (Law 2) → Implement (Law 3) → Review (Law 4) → Contemplate (Law 5) → Relearn and learn (Law 7) → Iterate (Law 6)

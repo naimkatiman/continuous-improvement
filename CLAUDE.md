@@ -79,8 +79,8 @@ A skill is guidance the agent reads. Nothing checks that it was followed. Only a
 | Think Before Acting | [gateguard](skills/gateguard.md) describes the hook and what to do after a refusal | `hooks/gateguard.mjs` refuses destructive shell commands, and an edit of an existing file the session's log shows no read of (`CI_GATEGUARD_FILE_GATE`, default `evidence`). `CI_GATEGUARD_TARGET_LOCK=block` also refuses file-tool writes outside the project root |
 | Verification Discipline | [verification-loop](skills/verification-loop.md), with this checkout's [verification ladder](.claude/verify-ladder.json) | Set `CI_PROJECT_CHECK` to a trusted quick check to hold completion on failure on supported hosts. `CI_TYPECHECK_GATE=block` checks changed TypeScript when no project command is set |
 | Build pipeline | None | No hook. `bin/check-everything-mirror.mjs` and the `verify:generated` script fail CI on a stale generated file |
-| 7 Laws routing | [proceed-with-the-recommendation](skills/proceed-with-the-recommendation.md) walks recommendation lists under all 7 Laws | None |
-| Recommendation shape | [wild-risa-balance](skills/wild-risa-balance.md): 5+2 floor and the R-I-S-A filter | None |
+| 7 Laws routing | [proceed-with-the-recommendation](skills/proceed-with-the-recommendation.md) executes the selected alternative or an explicitly approved list of tasks | None |
+| Recommendation shape | At an open outcome-changing decision, offer three concise options, recommend one and explain why. Continue routine work. Use [wild-risa-balance](skills/wild-risa-balance.md) for explicitly requested broad brainstorming. | None |
 | Goal-Driven Execution | [goal-monitor](skills/goal-monitor.md) | `hooks/goal-drift-stop.mjs` logs drift by default. `CI_GOAL_DRIFT_GATE=block` can return an off-goal final reply on a supported host. The [agent support guide](docs/AGENT-SUPPORT.md) distinguishes recorded host use from adapter tests |
 
 CLAUDE.md states the rule, a skill tells the agent how to follow it, and a hook refuses the call where one exists. Keep the three apart: do not write that a skill enforces.
