@@ -3,7 +3,7 @@ import { chmodSync, constants, copyFileSync, existsSync, linkSync, lstatSync, mk
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { writeFileAtomic } from "./gateguard-state.mjs";
-import { DECISION_GUIDANCE, firstRecommendation, FIRST_REPLY_GUIDANCE, ONGOING_SKILL_GUIDANCE } from "./first-recommendation.mjs";
+import { firstRecommendation, FIRST_REPLY_GUIDANCE, ONGOING_SKILL_GUIDANCE, STEERING_GUIDANCE, type Steering } from "./first-recommendation.mjs";
 import { starterCheck } from "./starter-check.mjs";
 
 const agents = {
@@ -15,9 +15,10 @@ const agents = {
 } as const;
 type Agent = keyof typeof agents;
 const ids = Object.keys(agents) as Agent[];
-const usage = "npx continuous-improvement start [--target " + ids.join("|") + "] [--undo]";
+const usage = "npx continuous-improvement start [--target " + ids.join("|") + "] [--steering decisions|milestones] [--undo]";
 const begin = "<!-- continuous-improvement:starter ";
 const end = "<!-- continuous-improvement:starter-end -->";
+const milestoneMarker = "<!-- continuous-improvement:steering milestones -->\n";
 const cursorHeader = "---\nalwaysApply: true\n---\n\n";
 
 function isAgent(value: string | undefined): value is Agent {
@@ -78,10 +79,23 @@ async function chooseAgent(root: string): Promise<Agent> {
   throw new Error("Choose your coding agent. Run npx continuous-improvement start --target ID\nReplace ID with " + ids.join(", ") + ".");
 }
 
-function instructions(check: string | undefined): string {
-  return [
+async function chooseSteering(): Promise<Steering> {
+  const reader = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    const answer = (await reader.question("When should your agent ask for direction?\n" +
+      "1. Choose at meaningful decisions (default). The agent handles routine work. You choose when it affects the outcome.\n" +
+      "2. Steer at milestones. Agree on the goal and success check up front. The agent works independently between milestones.\n" +
+      "Press Enter for 1, or enter 2: ")).trim().toLowerCase();
+    if (["", "1", "decisions"].includes(answer)) return "decisions";
+    if (["2", "milestones"].includes(answer)) return "milestones";
+    throw new Error("Choose 1 or 2, or run start with --steering decisions or --steering milestones.");
+  } finally { reader.close(); }
+}
+
+function instructions(check: string | undefined, steering: Steering): string {
+  return (steering === "milestones" ? milestoneMarker : "") + [
     FIRST_REPLY_GUIDANCE,
-    DECISION_GUIDANCE,
+    STEERING_GUIDANCE[steering],
     ONGOING_SKILL_GUIDANCE,
     "Inspect what exists, then make the smallest change that delivers the intended outcome.",
     check ? "Run a relevant existing check. A project check is " + check + ". Prefer a narrower check when it proves the change." :
@@ -92,7 +106,7 @@ function instructions(check: string | undefined): string {
 
 // Only an intact block we generated can be replaced or removed. Existing file bytes,
 // including its original trailing newline, are outside the owned segment.
-function render(existing: string | undefined, cursor: boolean, check: string | undefined, undo: boolean): string | undefined {
+function render(existing: string | undefined, cursor: boolean, check: string | undefined, undo: boolean, steering?: Steering): string | undefined {
   const text = existing ?? "";
   const from = text.indexOf(begin);
   const eol = text.includes("\r\n") ? "\r\n" : "\n";
@@ -107,6 +121,7 @@ function render(existing: string | undefined, cursor: boolean, check: string | u
         text.indexOf(end, close + 1) !== -1 || digest(content) !== match[2]) {
       throw new Error("The starter section was edited. Your instructions were left in place.");
     }
+    steering ??= content.startsWith(milestoneMarker) ? "milestones" : "decisions";
     created = match[1] === "created";
     left = text.slice(0, from);
     if (created && cursor && left === cursorHeader.replace(/\n/g, eol)) left = "";
@@ -122,7 +137,7 @@ function render(existing: string | undefined, cursor: boolean, check: string | u
     const separator = left && right && !left.endsWith("\n") && !right.startsWith("\n") && !right.startsWith("\r") ? eol : "";
     return left + separator + right;
   }
-  const content = instructions(check) + "\n";
+  const content = instructions(check, steering ?? "decisions") + "\n";
   const prefix = created ? (cursor && left === "" ? cursorHeader.replace(/\n/g, eol) : "") : eol + eol;
   return left + prefix + begin + (created ? "created " : "added ") + digest(content) + " -->" + eol +
     content.replace(/\n/g, eol) + end + eol + right;
@@ -151,19 +166,29 @@ function readRule(root: string, file: string): string | undefined {
 
 export async function runProjectStarter(args: string[], home: string): Promise<number> {
   try {
-    if (args.includes("--help") || args.includes("-h")) { console.log(usage); return 0; }
+    if (args.includes("--help") || args.includes("-h")) {
+      console.log(usage + "\nChoose at meaningful decisions (default), or select milestones to agree on a goal and success check up front. " +
+        "Run start with --steering to change your project's choice. Run --undo separately to remove the starter.");
+      return 0;
+    }
     let target: Agent | undefined, undo = false;
+    let steering: Steering | undefined;
     for (let i = 0; i < args.length; i++) {
       if (args[i] === "--undo" && !undo) undo = true;
       else if (args[i] === "--target" && !target && isAgent(args[i + 1])) target = args[++i] as Agent;
+      else if (args[i] === "--steering" && !steering && Object.hasOwn(STEERING_GUIDANCE, args[i + 1])) steering = args[++i] as Steering;
       else throw new Error(usage);
     }
+    if (steering && undo) throw new Error(usage);
     const root = projectRoot(process.cwd(), home);
     target ??= await chooseAgent(root);
     const file = selectFile(root, target, undo);
     const path = join(root, file);
     const existing = readRule(root, file);
-    const next = render(existing, target === "cursor", undo ? undefined : starterCheck(root), undo);
+    if (!steering && !undo && !existing?.includes(begin) && !existing?.includes(end) && process.stdin.isTTY && process.stdout.isTTY) {
+      steering = await chooseSteering();
+    }
+    const next = render(existing, target === "cursor", undo ? undefined : starterCheck(root), undo, steering);
     if (next !== existing) {
       if (next === undefined) {
         if (readRule(root, file) !== existing) throw new Error("The instruction file changed during setup. Run start again.");

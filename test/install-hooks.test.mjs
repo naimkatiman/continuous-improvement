@@ -106,6 +106,7 @@ describe("install --target without --hooks", () => {
             "Done. Claude Code install skipped (not in --target list).",
             "Recommended first step: Choose one task you want this project to make easier. Ask your agent to try a small example and suggest the first improvement you can check.",
             "In your project chat, ask: “Use continuous-improvement to recommend one improvement here.”",
+            "By default, your agent asks at meaningful decisions. For more independence, tell it “Steer at milestones.” Agree on the goal and success check up front.",
             "",
         ].join("\n");
         assert.equal(out.stdout, expected);
