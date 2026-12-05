@@ -1,13 +1,11 @@
 ---
 name: proceed-with-the-recommendation
-description: "Execute the agent's prior recommendation list under the 7 Laws — walk in order, route per item, verify, reflect. Standalone companion skill with inline fallbacks when other skills are not installed."
+description: "Execute only the selected recommendation, or walk the approved steps of an additive plan in order and verify the result."
 ---
 
 # /proceed-with-the-recommendation
 
-Walk an agent-generated recommendation list top-to-bottom under the continuous-improvement 7 Laws. Each item is routed to the best specialist skill when available, falls back to concrete inline behavior when it is not.
-
-Invoke immediately after the agent has offered a numbered list of recommendations, next steps, or suggested actions.
+A selection by number or label authorizes one alternative. “The recommended one” selects the uniquely marked option. Clarify a bare “yes” if its referent is unclear. For an explicitly approved checklist of compatible actions, retain the approved order and exclusions. Routine work inside the approved scope continues.
 
 ## Trigger phrases
 
@@ -20,7 +18,7 @@ Invoke immediately after the agent has offered a numbered list of recommendation
 
 ## Fast-path: `--once` mode
 
-For a single-item, `safe`-tagged confirmation, append `--once` to skip P-MAG, Plan, Reflect, and the three-section close. Runs Phase 1 + Phase 3 + Phase 4 only and ends with one line: `Done: <item>. Verified: <check + output>.`
+For a single-item, `safe`-tagged confirmation, append `--once` to skip P-MAG, Plan, Reflect, and the longer completion report. Runs Phase 1 + Phase 3 + Phase 4 only and ends with one line: `Done: <item>. Verified: <check + output>.`
 
 Trigger phrases:
 
@@ -31,7 +29,7 @@ Trigger phrases:
 
 Hard preconditions (the skill refuses `--once` and falls back to the full flow if any fail):
 
-- Recommendation list has exactly one item
+- The user approved exactly one item, including a single selection from alternatives
 - Item is tagged `safe` (not `caution`, not `needs-approval`)
 - Item touches ≤3 files, ≤150 LOC, and none of `.github/`, `bin/`, `lib/`, `src/`, `third-party/`
 - Item is not destructive (no deploy, force-push, DB drop, secret rotation)
@@ -40,13 +38,13 @@ Full behavior is defined in [`skills/proceed-with-the-recommendation.md`](../ski
 
 ## What happens
 
-1. **Pre-flight (Law 1)** — restate the recommendation list in original order, tag each `safe` / `caution` / `needs-approval`
+1. **Pre-flight (Law 1)** — identify the selected direction or approved checklist, then tag each authorized item `safe` / `caution` / `needs-approval`
 2. **Plan (Law 2)** — inline restatement if ≤3 items, call `superpowers:writing-plans` if larger
 3. **Execute (Law 3)** — route each item to the preferred skill; apply inline fallback if the skill is not installed
 4. **Verify (Law 4)** — smallest check per item, non-transitive (no later item retroactively verifies an earlier one)
 5. **Iterate (Law 6)** — one change → verify → next; never carry a failure forward
-6. **Reflect (Laws 5 + 7)** — end-of-run Reflection block appended to `observations.jsonl`
-7. **Close** — three-section user-facing block: **What has been done → What is next → Recommendation** (tiered tables + one decisive "My recommendation" paragraph + a binary "Want me to: A or B?" closer)
+6. **Reflect (Laws 5 + 7)** — record a useful lesson when the work calls for it
+7. **Close** — give the verified outcome. Only if another meaningful decision remains, offer three concise alternatives with one recommended and a reason. Respect the optional three-heading close when enabled.
 
 ## Hard halts (never silently proceed)
 
