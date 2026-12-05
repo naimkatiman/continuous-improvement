@@ -387,14 +387,11 @@ describe("the landing page's switch names", () => {
         for (const cell of cells)
             assert.doesNotMatch(cell, /\bCLAUDE_/, cell);
     });
-    it("the steps to try it cover both pillars, and do not count what an installer prints", () => {
-        const off = sectionOf("off");
-        const steps = [...off.slice(0, off.indexOf("</ol>")).matchAll(/<li><span>(.*?)<\/span><\/li>/g)].map((m) => m[1]);
-        const words = ["zero", "One", "Two", "Three", "Four", "Five", "Six"];
-        assert.match(off, new RegExp(`<h2 id="h-off">${words[steps.length]} steps to try it\\.`));
-        assert.doesNotMatch(steps[0], /\b(?:one|two|\d+) steps?\b/i);
-        assert.match(steps[0], /Codex: trust each hook in <code>\/hooks<\/code>/);
-        assert.ok(steps.some((step) => step.includes("<code>be-ambitious</code>")), "Ambition");
-        assert.ok(steps.some((step) => step.includes("git rev-parse @{u}") && step.includes("Unquoted git ref @{u}")), "Discipline");
+    it("distinguishes removing starter instructions from disabling or removing hooks", () => {
+        const off = sectionOf("off").replace(/<[^>]+>/g, "");
+        assert.match(off, /npx continuous-improvement start --undo/);
+        assert.match(off, /npx continuous-improvement install --uninstall --target &lt;agent&gt;/);
+        assert.match(off, /claude plugin disable continuous-improvement@continuous-improvement/);
+        assert.match(off, /switch previews the animation/i);
     });
 });

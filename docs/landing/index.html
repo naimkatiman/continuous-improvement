@@ -6,14 +6,14 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f0d0c">
 <title>continuous-improvement · Aim high, stay in control: two pillars and a working loop for coding agents</title>
-<meta name="description" content="Ambition and drive for coding agents: the be-ambitious skill sets the goal, and a seven-step loop (research, plan, implement, review, contemplate, relearn and learn, iterate) gives you control over meaningful decisions. The agent handles routine work. Choose at meaningful decisions by default, or steer at milestones. When your decision is needed, the agent offers three concise options, recommends one and explains why. Try a goal in any chat, save the workflow for five supported agents with the starter, or install optional hooks for 16 coding agents.">
+<meta name="description" content="Give your coding agent a goal and a way to check the result. Let it handle routine work and choose when it asks for your direction.">
 <link rel="canonical" href="https://continuous-improvement.dev/">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="Agent guide">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="continuous-improvement">
 <meta property="og:url" content="https://continuous-improvement.dev/">
 <meta property="og:title" content="continuous-improvement · Aim high, stay in control: two pillars and a working loop for coding agents">
-<meta property="og:description" content="Ambition and drive for coding agents: the be-ambitious skill sets the goal, and a seven-step loop (research, plan, implement, review, contemplate, relearn and learn, iterate) gives you control over meaningful decisions. The agent handles routine work. Choose at meaningful decisions by default, or steer at milestones. When your decision is needed, the agent offers three concise options, recommends one and explains why. The starter saves project guidance for five agents. Optional hooks for 16 coding agents check recognized shell calls and edits.">
+<meta property="og:description" content="Give your coding agent a goal and a way to check the result. Let it handle routine work and choose when it asks for your direction.">
 <meta property="og:image" content="https://continuous-improvement.dev/social-preview.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
@@ -21,11 +21,11 @@
 <meta property="og:image:alt" content="A paper-coloured card. Label: two pillars, one loop, 16 coding agents. Headline: Aim high. Stay in control. Under it: Ambition, the be-ambitious skill. Drive, you steer the outcome. Beside it, the loop as seven numbered steps, each with its mark. Research and Implement: refuses by default. Plan and Review: off until you switch it on. Relearn and learn: records and loads. Contemplate and Iterate: none. At the foot: continuous-improvement.dev, and the line: only a hook can refuse a call.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="continuous-improvement · Aim high, stay in control: two pillars and a working loop for coding agents">
-<meta name="twitter:description" content="Ambition and drive for coding agents: the be-ambitious skill sets the goal, and a seven-step loop (research, plan, implement, review, contemplate, relearn and learn, iterate) gives you control over meaningful decisions. The agent handles routine work. Choose at meaningful decisions by default, or steer at milestones. When your decision is needed, the agent offers three concise options, recommends one and explains why. Try a goal in any chat, save the workflow for five supported agents with the starter, or install optional hooks for 16 coding agents.">
+<meta name="twitter:description" content="Give your coding agent a goal and a way to check the result. Let it handle routine work and choose when it asks for your direction.">
 <meta name="twitter:image" content="https://continuous-improvement.dev/social-preview.png">
 <meta name="twitter:image:alt" content="A paper-coloured card. Label: two pillars, one loop, 16 coding agents. Headline: Aim high. Stay in control. Under it: Ambition, the be-ambitious skill. Drive, you steer the outcome. Beside it, the loop as seven numbered steps, each with its mark. Research and Implement: refuses by default. Plan and Review: off until you switch it on. Relearn and learn: records and loads. Contemplate and Iterate: none. At the foot: continuous-improvement.dev, and the line: only a hook can refuse a call.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2.5' y='2.5' width='27' height='27' rx='6' fill='%23faf7f0' stroke='%23231f17' stroke-width='2'/%3E%3Cpath d='M8 24 L24 8' stroke='%23d24a2e' stroke-width='4' stroke-linecap='round'/%3E%3Crect x='13' y='13' width='6' height='6' rx='1.5' fill='%23231f17'/%3E%3C/svg%3E">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"continuous-improvement","description":"Ambition and drive for coding agents: the be-ambitious skill sets the goal, and a seven-step loop (research, plan, implement, review, contemplate, relearn and learn, iterate) gives you control over meaningful decisions. The agent handles routine work. Choose at meaningful decisions by default, or steer at milestones. When your decision is needed, the agent offers three concise options, recommends one and explains why. Try a goal in chat or save guidance for a supported project with the starter. Optional hooks check tool calls. On hosts with a turn-end gate, CI_PROJECT_CHECK can run a trusted project check.","url":"https://continuous-improvement.dev/","applicationCategory":"DeveloperApplication","operatingSystem":"Linux, Windows, macOS","softwareRequirements":"A coding agent for the prompt. Node.js 18 or newer for local setup.","license":"https://opensource.org/license/mit","isAccessibleForFree":true,"sameAs":["https://github.com/naimkatiman/continuous-improvement","https://www.npmjs.com/package/continuous-improvement"]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"continuous-improvement","description":"Give your coding agent a goal and a way to check the result. Let it handle routine work and choose when it asks for your direction.","url":"https://continuous-improvement.dev/","applicationCategory":"DeveloperApplication","operatingSystem":"Linux, Windows, macOS","softwareRequirements":"A coding agent for the prompt. Node.js 18 or newer for local setup.","license":"https://opensource.org/license/mit","isAccessibleForFree":true,"sameAs":["https://github.com/naimkatiman/continuous-improvement","https://www.npmjs.com/package/continuous-improvement"]}</script>
 <style>
 /*
   continuous-improvement.dev. Static files, no build step, no framework, no third-party request:
@@ -211,7 +211,7 @@ body:has(#guide:not([open])) :is(#scrim, #hud, footer) { display: none; }
 .guide-toggle i { width: 9px; height: 9px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .guide-toggle .when-open, #guide[open] > .guide-toggle .when-closed { display: none; }
 #guide[open] > .guide-toggle .when-open { display: inline; }
-#guide[open] > .guide-toggle i { transform: rotate(225deg); }
+details[open] > .guide-toggle i { transform: rotate(225deg); }
 .guide-nav { display: flex; flex-wrap: wrap; gap: 10px 20px; padding: 18px var(--gutter); background: var(--bg); font: 500 14px var(--sans); }
 #guide [id]:target { scroll-margin-top: 80px; }
 #setup-panel { min-height: auto; padding: 44px var(--gutter) 72px; }
@@ -233,8 +233,6 @@ body:has(#guide:not([open])) :is(#scrim, #hud, footer) { display: none; }
 .key .k-miss { box-shadow: inset 0 0 0 1.5px var(--amber); }
 .more { display: contents; }
 .more[hidden] { display: none; }
-.chip.more-toggle { color: var(--muted); border-style: dashed; }
-.chip.more-toggle::before { display: none; }
 .install { margin-top: 26px; border: 1px solid var(--line-2); border-radius: 14px; background: rgba(12, 10, 9, 0.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); overflow: hidden; max-width: 560px; }
 .install-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 .copy-btn { font: 600 13px var(--sans); color: var(--bg); background: var(--text); border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; transition: transform 0.15s var(--ease); }
@@ -588,7 +586,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
         <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2.5" y="2.5" width="27" height="27" rx="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 24 L24 8" stroke="var(--signal)" stroke-width="4" stroke-linecap="round"/><rect x="13" y="13" width="6" height="6" rx="1.5" fill="currentColor"/></svg>
         <span class="name">continuous-improvement</span>
       </a>
-      <span class="ver vh">v3.32.0</span>
+      <span class="ver vh">v3.32.1</span>
     </div>
     <a class="back-to-scene" href="#top">Back to animation</a>
     <a class="start-link" href="#setup" aria-controls="guide">Get started <span aria-hidden="true">&#8595;</span></a>
@@ -617,23 +615,12 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
 
   <details id="guide">
     <summary class="guide-toggle"><span class="when-closed">Read the guide</span><span class="when-open">Close guide</span><i aria-hidden="true"></i></summary>
-    <nav class="guide-nav" aria-label="Guide sections">
-      <a href="#setup">Setup</a>
-      <a href="#loop">Loop</a>
-      <a href="#ambition">Ambition</a>
-      <a href="#discipline">Drive</a>
-      <a href="#agents">Agents</a>
-      <a href="#installs">Hooks</a>
-      <a href="#exhibits">Exhibits</a>
-      <a href="#cost">Cost</a>
-      <a href="#limits">Limits</a>
-      <a href="#off">Turn off</a>
-    </nav>
+
   <section class="sec setup-panel" id="setup-panel" aria-labelledby="h-setup">
     <div class="copy">
-      <span class="kicker"><i aria-hidden="true"></i><b>16 coding agents</b> REV 3.32.0</span>
+      <span class="kicker"><i aria-hidden="true"></i>REV 3.32.1</span>
       <h2 id="h-setup">Get started</h2>
-      <p class="lead">Give your agent a goal. It can try an improvement, check whether it worked and tell you what changed.</p>
+      <p class="lead">Try one task in your usual chat, or save these instructions for your project.</p>
       <div class="starter" id="setup" tabindex="-1">
         <div id="no-install">
           <div class="goal-editor">
@@ -646,7 +633,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
                 <option value="milestones">Steer at milestones</option>
               </select>
             </div>
-            <p id="task-help">Copy the task into your agent. With milestone steering, you agree on the goal and success check before it works independently.</p>
+            <p id="task-help">Copy the task into your usual chat. For milestone steering, agree on the goal and how to check the result before the agent starts.</p>
             <button class="copy-btn" id="copy-task" type="button" data-target="first-prompt" data-copy="">Copy task</button>
           </div>
           <noscript><p>Copy the task below into your agent and replace the first sentence with your own goal.</p></noscript>
@@ -654,22 +641,22 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
             <summary>Read the task</summary>
             <blockquote id="first-prompt"><span id="task-outcome">Help a new contributor run this project.</span>
 
-<span id="task-steering-prompt">Handle routine work independently. Ask me when a choice changes the outcome.</span> When you need my decision, give me three concise options, recommend one and explain why.
+<span id="task-steering-prompt">Handle routine work independently. Ask me when a choice changes the outcome.</span> When you need my decision, give me three concise options when available, recommend one and explain why.
 
 <span id="task-method">Look at how things work today and make the smallest useful improvement toward this goal. Use the closest existing check, or try one local example. If your change causes a failure, fix it and retry it once. Tell me what you changed and what you observed. When an available skill would help with a new stage, briefly show me how it helps. Skip skill tips if I ask.</span></blockquote>
           </details>
         </div>
       </div>
       <div class="project-start">
-        <h3>Use this for every task</h3>
-        <p>Run this once in your project folder. Setup recommends a first step and saves the workflow. Open your agent and ask “Where should I start?” to get one improvement based on your project, or give it a task of your own.</p>
-        <p>As the work changes, the agent can point out a useful skill. Ask “Which skill would help here?” or say “Skip skill tips” to pause suggestions for this chat. <a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/skill-use-cases.md">See skills by task</a>.</p>
+        <h3>Use this for future tasks</h3>
+        <p>Run this in your project folder with Node.js 18 or newer. Setup saves your choice for Claude Code, Codex, Gemini, Cursor or GitHub Copilot.</p>
+        <p>In a new chat, ask “Where should I start?” for a project-specific recommendation. Skill tips appear as you work. Say “Skip skill tips” to pause them.</p>
         <div class="start-line"><code id="start-command">npx continuous-improvement start</code><button class="copy-btn" type="button" data-target="start-command" data-copy="npx continuous-improvement start">Copy command</button></div>
         <noscript><p>Choose at meaningful decisions with <code>npx continuous-improvement start --steering decisions</code> or steer at milestones with <code>npx continuous-improvement start --steering milestones</code>. For milestone steering in a single chat, ask the agent to agree on the goal and success check up front, then work independently until a milestone needs your decision.</p></noscript>
       </div>
       <details id="guard-setup">
         <summary>Optional checks for shell commands and file edits</summary>
-      <p>Open a terminal in your project folder and run <code>node --version</code>. You need version 18 or newer. If the command is missing or older, <a href="https://nodejs.org/en/download">install Node.js LTS</a> and reopen the terminal.</p>
+      <p>These checks can refuse destructive commands and record tool activity. Run <code>node --version</code> to check your <a href="https://nodejs.org/en/download">Node.js installation</a>.</p>
       <div class="install" id="install">
         <div class="install-head">
           <span class="seg" role="radiogroup" aria-label="Install with">
@@ -682,7 +669,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
           <p class="pick" id="pick" hidden><label for="for-agent">Your coding agent</label> <select id="for-agent"></select></p>
           <noscript><p class="note">The command below installs for Codex CLI. Find other commands in the <a href="#agents">agent table</a>.</p></noscript>
           <pre class="cmds sh" id="cmds-other"><span>npx <span class="nb">continuous-improvement</span> install <span class="nb">--target codex</span> <span class="nb">--hooks</span></span></pre>
-          <p class="note">Run this in your project’s terminal. Follow the steps it prints, then start a new agent session. <span id="trust-step">For Codex CLI, trust the project and each hook in <code>/hooks</code>.</span> <a href="#agents">All install commands</a>.</p>
+          <p class="note">Run this in your project’s terminal. The installer writes or prints the MCP server step. Follow any printed instructions, then start a new agent session. <span id="trust-step">For Codex CLI, trust the project and each hook in <code>/hooks</code>.</span> <a href="#agents">All install commands</a>.</p>
           <p class="note"><b>Check the installation.</b> Ask the agent to run <code>git rev-parse @{u}</code> exactly as written. A working guard gives a reason starting with <code>Unquoted git ref @{u}</code>. A Git or shell message means the guard still needs checking.</p>
         </div>
         <div class="for-claude">
@@ -692,16 +679,27 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
       </div>
       </details>
       <ul class="tiles pillars">
-        <li><b>Ambition. You set the goal.</b>The <code>be-ambitious</code> skill tells the agent to work on the goal behind the task, with a target and a check set before it starts. It is guidance the agent reads. No hook checks that it was followed. <a href="#ambition">What it tells the agent</a></li>
-        <li><b>Drive. You steer the outcome.</b>The agent handles routine work. By default, it asks when a choice changes the outcome. You can also steer at milestones. When it needs your decision, it gives three concise options, recommends one and explains why. <a href="#discipline">How the checks help</a></li>
+        <li><b>Ambition. You set the goal.</b>The <code>be-ambitious</code> skill helps you define what success looks like.</li>
+        <li><b>Drive. You steer the outcome.</b>The agent handles routine work. You choose at meaningful decisions or at milestones that need your judgment.</li>
       </ul>
+      <p class="note"><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/QUICKSTART.md">Quickstart</a> · <a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/reference.md">Workflow reference</a> · <a href="/llms.txt">Guide for agents</a></p>
     </div>
   </section>
 
+  <details id="technical-reference">
+    <summary class="guide-toggle">Technical reference and recorded examples<i aria-hidden="true"></i></summary>
+    <nav class="guide-nav" aria-label="Reference sections">
+      <a href="#loop">Workflow</a>
+      <a href="#agents">Agent support</a>
+      <a href="#installs">Hooks</a>
+      <a href="#exhibits">Recorded examples</a>
+      <a href="#limits">Limits</a>
+      <a href="#off">Uninstall</a>
+    </nav>
   <section class="sec follow" id="loop" data-cam="loop" data-cam-hold aria-labelledby="h-loop">
     <div class="copy">
       <h2 id="h-loop">Seven steps. Each one says what backs it.</h2>
-      <p class="lead">One working loop, in the order the work happens. Each step restates one of the 7 Laws, the rules in the core skill (<code class="nb">continuous-improvement</code>) that every agent in the <a href="#agents">agent table</a> gets. The mark beside it says what code backs it, and where it says None there is no code.</p>
+      <p class="lead">The core skill guides these steps. Expand a step to see which checks can run on a supported agent.</p>
 <!-- loop-table:start -->
       <div class="ex loop">
       <ol class="steps">
@@ -727,7 +725,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
             <details class="hc-more">
               <summary>What it is given, and what backs it</summary>
               <dl class="facts">
-                <div><dt>The agent is given</dt><dd><code>be-ambitious</code> sets the goal and a target first. State the scope, check and fallback. Follow the user's setup preference: ask at meaningful decisions by default, or work independently until a milestone needs a decision. When asking, offer three concise options, recommend one and explain why. <code>ci_plan_init</code> writes <code>task_plan.md</code>, and <code>ci_goal_check</code> scores recent calls against its <code>## Goal</code>.</dd></div>
+                <div><dt>The agent is given</dt><dd><code>be-ambitious</code> sets the goal and a target first. State the scope, check and fallback. Follow the user's setup preference: ask at meaningful decisions by default, or work independently until a milestone needs a decision. When asking, offer three concise options when available, recommend one and explain why. <code>ci_plan_init</code> writes <code>task_plan.md</code>, and <code>ci_goal_check</code> scores recent calls against its <code>## Goal</code>.</dd></div>
                 <div><dt>A hook</dt><dd><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/hooks/goal-drift-stop.mjs"><code>hooks/goal-drift-stop.mjs</code></a> with <code>CI_GOAL_DRIFT_GATE=block</code> sends a drifted wrap-up back. Claude Code has a recorded host run. Tests replay final replies from Codex, Devin, Gemini, Goose, Grok and Qwen. No hook requires a plan before the first edit.</dd></div>
                 <div><dt>Default</dt><dd>Warns only: a debug-log line, and the turn ends</dd></div>
                 <div><dt>Switch</dt><dd><code>CI_GOAL_DRIFT_GATE=block</code></dd></div>
@@ -758,7 +756,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
               <summary>What it is given, and what backs it</summary>
               <dl class="facts">
                 <div><dt>The agent is given</dt><dd>The rule: done means the code ran and the result was checked. Skills <code>verification-loop</code>, <code>simplicity-review</code>, <code>audit</code>.</dd></div>
-                <div><dt>A hook</dt><dd><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/hooks/typecheck-stop.mjs"><code>hooks/typecheck-stop.mjs</code></a> runs a trusted project command set in <code>CI_PROJECT_CHECK</code> on the 12 agents with a Stop gate (a hook that runs when the agent ends its turn and can send it back). Use a short test, lint or build command. A failed or timed-out check holds the turn open. The existing <code>CI_TYPECHECK_GATE=block</code> checks TypeScript changes when no project command is set. After the run, the <a href="https://github.com/naimkatiman/continuous-improvement#unattended-runs-and-ci">transcript linter</a> flags a code change with no test or build command.</dd></div>
+                <div><dt>A hook</dt><dd><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/hooks/typecheck-stop.mjs"><code>hooks/typecheck-stop.mjs</code></a> runs a trusted project command set in <code>CI_PROJECT_CHECK</code> on the 12 agents with a Stop gate (a hook that runs when the agent ends its turn and can send it back). Use a short test, lint or build command. A failed or timed-out check holds the turn open. The existing <code>CI_TYPECHECK_GATE=block</code> checks TypeScript changes when no project command is set. After the run, the <a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/reference.md#unattended-runs-and-ci">transcript linter</a> flags a code change with no test or build command.</dd></div>
                 <div><dt>Default</dt><dd>Off</dd></div>
                 <div><dt>Switch</dt><dd><code>CI_PROJECT_CHECK</code></dd></div>
               </dl>
@@ -803,7 +801,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
               <summary>What it is given, and what backs it</summary>
               <dl class="facts">
                 <div><dt>The agent is given</dt><dd>The rule: one change, verify, next change. Continue with one in-scope step if needed. Stop when the goal is met.</dd></div>
-                <div><dt>A hook</dt><dd>A saved retry identifies the next attempt. After a run, the <a href="https://github.com/naimkatiman/continuous-improvement#unattended-runs-and-ci">transcript linter</a> flags more than 8 files edited.</dd></div>
+                <div><dt>A hook</dt><dd>A saved retry identifies the next attempt. After a run, the <a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/reference.md#unattended-runs-and-ci">transcript linter</a> flags more than 8 files edited.</dd></div>
                 <div><dt>Default</dt><dd>No hook</dd></div>
                 <div><dt>Switch</dt><dd>None</dd></div>
               </dl>
@@ -835,23 +833,14 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
         <li><span><b>Set the bar before the work.</b> A numeric target, a baseline, and a check that can fail and that the agent does not grade itself on.</span></li>
         <li><span><b>Report against it.</b> What you asked for, what was delivered, baseline to result against the target, and what broke.</span></li>
       </ol>
-      <p class="caveat">The skill carries its own rules, and they are text too. What you asked for is the floor, delivered in the form you asked for. A small task is answered directly, with none of this. Anything outward-facing or hard to reverse waits for your yes.</p>
-      <div class="ex">
-        <dl class="facts">
-          <div><dt>What it is</dt><dd>A skill: guidance the agent reads. No benchmark is claimed for it.</dd></div>
-          <div><dt>Where</dt><dd>A skill on every agent in the <a href="#agents">agent table</a>. Ask for it by name. On Claude Code it is also the <code>/be-ambitious</code> command.</dd></div>
-          <div><dt>What backs it</dt><dd>No hook. No code checks that the agent followed it, and the skill cannot widen what the agent may run.</dd></div>
-          <div><dt>What holds the goal</dt><dd>You put the goal in <code>task_plan.md</code> under <code>## Goal</code>. The <code>ci_goal_check</code> MCP tool scores recent tool calls against it: keyword overlap, not meaning.</dd></div>
-        </dl>
-      </div>
-      <p class="note">The method restates Felix Rieseberg's essay <a href="https://felixrieseberg.com/how-to-be-more-ambitious-a-tutorial-for-humans-with-models/">How to be more ambitious</a> (13 October 2026). The essay coaches people who prompt models. The skill has the agent apply it to its own work.</p>
+            <p class="note">The method restates Felix Rieseberg's essay <a href="https://felixrieseberg.com/how-to-be-more-ambitious-a-tutorial-for-humans-with-models/">How to be more ambitious</a> (13 October 2026). The essay coaches people who prompt models. The skill adapts it to agent work.</p>
     </div>
   </section>
 
   <section class="sec" id="discipline" data-cam="gate" data-cam-hold aria-labelledby="h-discipline">
     <div class="copy">
       <h2 id="h-discipline"><span class="nb">Pillar two.</span> <span class="nb">You steer the outcome.</span></h2>
-      <p class="lead">Choose when the agent asks for direction in <a href="#setup">setup</a>. Steer at each meaningful decision, or agree on the goal and success check up front and steer at milestones. When it needs your decision, the agent will offer three concise options, recommend one and explain why.</p>
+      <p class="lead">Choose when the agent asks for direction in <a href="#setup">setup</a>. Steer at each meaningful decision, or agree on the goal and success check up front and steer at milestones. When you need to choose, it will offer three concise options when available, recommend one and explain why.</p>
       <ul class="tiles">
         <li tabindex="0" data-part="gate"><b>Refused</b><code>hooks/<wbr>gateguard.mjs</code> denies destructive commands and blind edits before they run when the guard hooks are installed and trusted.</li>
         <li tabindex="0" data-part="log"><b>Logged</b><code>bin/<wbr>observe.mjs</code> writes one redacted row per tool call that runs, on your own disk.</li>
@@ -953,7 +942,7 @@ Destructive Bash gates EVERY call — clearance is not cached. This command stay
         </details>
       </article>
 <!-- demo-force-push:end -->
-      <p class="note">It is not a sandbox. The guard checks supported tool calls. Your operating system controls what a running program can access. See <a href="#limits">what it cannot do</a>. One command per agent turns the hooks off: <a href="#off">turn it off</a>.</p>
+      <p class="note">The guard checks supported tool calls. Your operating system controls what a running program can access. <a href="#limits">Coverage and limits</a> · <a href="#off">Uninstall</a>.</p>
     </div>
   </section>
 
@@ -1082,75 +1071,16 @@ Destructive Bash gates EVERY call — clearance is not cached. This command stay
 
   <section class="sec" id="native" data-cam="native" aria-labelledby="h-native">
     <div class="copy">
-      <h2 id="h-native">Claude Code ships the hooks. Not the rules.</h2>
-      <p class="lead">A line-by-line comparison with one agent's built-in hooks. On Claude Code this installs as a plugin: the rule content, tested, plus a log. Where Claude Code already does the job, it says so.</p>
-      <ul class="tiles">
-        <li tabindex="0" data-part="gate"><b>Auto mode classifier</b>a deny that holds in every mode</li>
-        <li tabindex="0" data-part="gate"><b>Deny rules and hooks</b>12 scripts to fill them</li>
-        <li tabindex="0" data-part="lessons"><b>Auto memory</b>lessons at session start, not enforced</li>
-        <li tabindex="0" data-part="log"><b>Transcripts</b>a searchable, redacted log</li>
-        <li tabindex="0" data-part="seam"><b>/goal and /verify</b>your typecheck at turn end</li>
-        <li tabindex="0" data-part="aside"><b>Subagents, worktrees</b>git state as an exit code</li>
-        <li tabindex="0" data-part="gate"><b>Read before edit</b>two overlapping checks</li>
-        <li class="none" tabindex="0" data-part="native"><b>Plan mode, /rewind</b>nothing added</li>
-      </ul>
-      <details class="more">
-        <summary>Compare line by line, with the Claude Code docs</summary>
-        <div class="drawer"><div class="wide">
-      <table class="native">
-        <thead><tr><th scope="col">Capability</th><th scope="col">Claude Code, by itself</th><th scope="col">This plugin adds</th></tr></thead>
-        <tbody>
-          <tr>
-            <th scope="row">Auto mode classifier</th>
-            <td data-l="Claude Code, by itself">Blocks force pushes, <code class="nb">git reset --hard</code>, <code class="nb">git checkout -- .</code>, <code class="nb">git restore .</code>, <code class="nb">git clean -fd</code>, <code class="nb">git stash drop</code>, deploys and migrations by default. It allows “pushing to any branch of the repository you're working in, including the default branch”. <span class="docs">Docs: <a href="https://code.claude.com/docs/en/permission-modes">permission modes</a></span></td>
-            <td data-l="This plugin adds">A hook deny for the same class of commands that holds in every mode, bypass included (Exhibit A). An opt-in refusal of pushes to <code>main</code>, <code>master</code> and <code>release/*</code> (Exhibit B).</td>
-          </tr>
-          <tr>
-            <th scope="row">Deny rules and hooks</th>
-            <td data-l="Claude Code, by itself">“Deny rules block in every mode, including <code>bypassPermissions</code>”, and so does a hook deny. Both are empty until you write the rule or the script. <span class="docs">Docs: <a href="https://code.claude.com/docs/en/permission-modes">permission modes</a>, <a href="https://code.claude.com/docs/en/hooks">hooks</a></span></td>
-            <td data-l="This plugin adds">The scripts: 12 of them on 13 hook registrations, each listed in <a href="#installs">Hooks</a> with its default and its switch.</td>
-          </tr>
-          <tr>
-            <th scope="row">Auto memory and CLAUDE.md</th>
-            <td data-l="Claude Code, by itself">On by default in local sessions. The first 200 lines or 25KB of <code>MEMORY.md</code> load in every conversation and your corrections are saved. The docs call this “context, not enforced configuration”. <span class="docs">Docs: <a href="https://code.claude.com/docs/en/memory">memory</a></span></td>
-            <td data-l="This plugin adds"><b>Nothing that enforces.</b> A second, smaller note channel: up to 10 lessons you recorded, printed at session start (Exhibit F).</td>
-          </tr>
-          <tr>
-            <th scope="row">Transcripts, resume, fork</th>
-            <td data-l="Claude Code, by itself">Every session is kept in full and can be resumed or forked. No search command over past tool calls is documented. <span class="docs">Docs: <a href="https://code.claude.com/docs/en/how-claude-code-works">how Claude Code works</a></span></td>
-            <td data-l="This plugin adds">A local log with one redacted row per tool call (Exhibit D), and a ranked search over it (Exhibit E).</td>
-          </tr>
-          <tr>
-            <th scope="row"><code>/goal</code> and <code>/verify</code></th>
-            <td data-l="Claude Code, by itself"><code>/goal</code> runs a fresh-model completion check after every turn. <code>/verify</code> observes the running app. Neither runs your typecheck, tests and lint as a pass or fail. <span class="docs">Docs: <a href="https://code.claude.com/docs/en/goal">goal</a>, <a href="https://code.claude.com/docs/en/commands">commands</a></span></td>
-            <td data-l="This plugin adds">An optional turn-end check runs your project command. The TypeScript mode can return compiler output (Exhibit C).</td>
-          </tr>
-          <tr>
-            <th scope="row">Plan mode, checkpoints, <code>/rewind</code></th>
-            <td data-l="Claude Code, by itself">Plan mode blocks edits until you approve the plan. Checkpoints undo file edits, within a session and across resumed ones. <span class="docs">Docs: <a href="https://code.claude.com/docs/en/permission-modes">permission modes</a>, <a href="https://code.claude.com/docs/en/how-claude-code-works">how Claude Code works</a></span></td>
-            <td data-l="This plugin adds"><b>Nothing.</b> Use them.</td>
-          </tr>
-          <tr>
-            <th scope="row">Subagents, worktrees, <code>/code-review</code></th>
-            <td data-l="Claude Code, by itself">Per-agent tool and permission scoping, isolated worktrees with cleanup, a local bug-focused review and a multi-agent cloud review. <span class="docs">Docs: <a href="https://code.claude.com/docs/en/sub-agents">subagents</a>, <a href="https://code.claude.com/docs/en/worktrees">worktrees</a>, <a href="https://code.claude.com/docs/en/ultrareview">review</a></span></td>
-            <td data-l="This plugin adds"><b>Nothing that enforces.</b> One command, <code class="nb">ci-reconcile</code>, reports git state with an exit code, for sessions that share a checkout (Exhibit G).</td>
-          </tr>
-          <tr>
-            <th scope="row">Read before edit, writes outside the project</th>
-            <td data-l="Claude Code, by itself">The Edit tool checks that a file was read first. The setting <code>permissions.<wbr>blockWritesOutsideWorkingDirectories</code> (v2.1.314 and later) makes the file tools refuse paths outside the working directories. <span class="docs">Docs: <a href="https://code.claude.com/docs/en/tools-reference">tools reference</a>, <a href="https://code.claude.com/docs/en/permission-modes">permission modes</a></span></td>
-            <td data-l="This plugin adds"><b>Two overlapping hook checks:</b> a deny on a blind edit of an existing file (on by default) and a wrong-repository write lock (off by default). If the native checks serve you, these add little.</td>
-          </tr>
-        </tbody>
-      </table>
-        </div></div>
-      </details>
+      <h2 id="h-native">Using Claude Code</h2>
+      <p>Install the plugin from the marketplace to add its checks, skills and local activity log. After restarting Claude Code, <code>/verify-install</code> checks the installed plugin.</p>
+      <p><a href="#guard-setup">Claude Code install commands</a> · <a href="#installs">Registered hooks</a></p>
     </div>
   </section>
 
   <section class="sec" id="installs" data-cam="installs" aria-labelledby="h-installs">
     <div class="copy">
-      <h2 id="h-installs">13 hooks. Four are on.</h2>
-      <p class="lead">Counted on Claude Code, where the plugin registers all 14. Other rules warn on stderr by default or wait for a switch. Set <code>CI_HOOK_WARNINGS=visible</code> to keep a warning summary. Pick a pylon.</p>
+      <h2 id="h-installs">What the installed hooks do</h2>
+      <p class="lead">The table shows the Claude Code plugin registrations. Select a hook for its default behavior and settings.</p>
       <ul class="legend">
         <li><i class="deny"></i>denies by default</li>
         <li><i></i>on, never denies</li>
@@ -1173,7 +1103,7 @@ Destructive Bash gates EVERY call — clearance is not cached. This command stay
         <summary>Every registration, its default, switch and cost</summary>
         <div class="drawer">
           <p>These are the Claude Code plugin's registrations. <code class="nb">--hooks</code> wires the same scripts for another agent, on the events that agent has.</p>
-          <p>13 hook registrations, 12 scripts. On by default: the destructive-command deny, the blind-edit check, the local log, and the lesson load, which is silent when there are no lessons. Three rules warn by default. Opt in to visible warnings to keep a project summary. Six checks wait for a switch: five registrations and the wrong-repository lock in row 01. A shell call means the Bash, PowerShell or Monitor tool. Row numbers follow the order in <code>hooks.json</code>.</p>
+          <p>The rows follow the Claude Code plugin’s <a href="https://github.com/naimkatiman/continuous-improvement/blob/main/plugins/continuous-improvement/hooks/hooks.json">hook manifest</a>. A shell call here means Bash, PowerShell or Monitor.</p>
           <div class="wide">
           <table class="inst">
             <thead><tr><th scope="col">Hook</th><th scope="col">What it does</th><th scope="col">Default</th><th scope="col">Switch</th><th scope="col">Cost</th></tr></thead>
@@ -1505,7 +1435,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
 
   <section class="sec centered" id="cost" data-cam="cost" aria-labelledby="h-cost">
     <div class="copy">
-      <h2 id="h-cost">It costs Node processes, not tokens.</h2>
+      <h2 id="h-cost">How often hooks run</h2>
       <p class="lead">The built-in checks make no model or network calls and have zero runtime dependencies. A project command you configure uses its own dependencies and permissions. Each block is one Node process, counted on Claude Code. On another agent, each hook its install wired is one Node process per call.</p>
       <ul class="starts" aria-label="Node processes started">
         <li data-cost="1" data-label="Session start"><b>1</b>Session start, and session end</li>
@@ -1516,56 +1446,15 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
         <li data-cost="4" data-label="Shell call"><b>4</b>Bash, PowerShell, Monitor</li>
         <li data-cost="4" data-label="Turn end"><b>4</b>Each turn end (all exit at once when off)</li>
       </ul>
-      <div class="numbers">
-        <div><b>0</b><span>model calls</span></div>
-        <div><b>1,500</b><span>character limit for saved lessons</span></div>
-      </div>
-      <details class="more">
-        <summary>Context added by default, itemised</summary>
-        <div class="drawer">
-          <ul class="plain">
-            <li><b>Session start:</b> new project chats on supported hosts receive brief skill guidance even before a lesson is saved. The first eligible chat also gets the welcome. Saved lessons use up to 1,500 additional characters (Exhibit F).</li>
-            <li><b>Skill and command listing:</b> 33 names with descriptions. <code class="nb">claude plugin details</code> projected the always-on cost at about 4,500 tokens on Claude Code v2.1.325 for an earlier set of 41 names (before <code>be-ambitious</code> was added and <code>token-budget-advisor</code>, <code>strategic-compact</code>, <code>state-reconciliation</code>, <code>recovery-classification</code>, <code>worktree-safety</code>, <code>workspace-surface-audit</code> and <code>ralph</code> were retired, the last two with their commands, and before the <code>/swarm</code> and <code>/learn-eval</code> commands were retired), MCP tools not counted, and counts <code>agents/README.md</code> as a fourth agent.</li>
-            <li><b>MCP tool definitions:</b> 19 tools, 9,733 characters (about 2,433 tokens), unless your client defers tool schemas.</li>
-            <li><b>Agent listing:</b> 3 agents, 574 characters.</li>
-            <li><b>A denied call:</b> the deny reason. About 300 characters for a destructive command, two lines for a blind edit.</li>
-            <li><b>Everything else:</b> nothing until you switch it on.</li>
-          </ul>
-          <p class="note">The counts are Claude Code's, where the plugin registers all 14. One start per matching registration. A call denied before it runs starts one fewer, because there is nothing to log. The Skill and Monitor rows are derived from the hook matchers, not observed. No millisecond figure is given: none was measured. Each start costs your machine's Node startup time plus the hook's own work. Token figures are characters divided by four. No tokenizer was run.</p>
-        </div>
-      </details>
+      <p class="note">These counts follow the Claude Code plugin’s event registrations. A refused tool call skips the after-call logger. Startup time depends on your machine.</p>
     </div>
   </section>
 
   <section class="sec" id="local" data-cam="local" aria-labelledby="h-local">
     <div class="copy">
-      <h2 id="h-local">The plugin keeps its logs on your machine.</h2>
-      <p class="lead">The built-in hooks, logger and MCP server run locally. By default the observation log lives under <code>~/.claude/instincts/</code>. A project command you enable can use its own network access.</p>
-      <p class="caveat">When you request remote verification, <code class="nb">ci-reconcile --verify-push</code> asks your git remote for the branch tip.</p>
-      <details class="more">
-        <summary>Files the plugin can write</summary>
-        <div class="drawer">
-          <p>What they write stays on your machine: under <code>~/.claude/instincts/</code>, plus the planning files in the branch plan directory or project root when you ask for them.</p>
-          <div class="wide">
-          <table class="files">
-            <thead><tr><th scope="col">Path</th><th scope="col">Holds</th><th scope="col">Written</th></tr></thead>
-            <tbody>
-              <tr><th scope="row">…/observations.jsonl</th><td>The tool-call log. One row per call: time, tool, the first 500 characters of input and 200 of output, redacted by pattern. Rotated at 10,000 rows, and the 10 newest archives are kept.</td><td data-l="Written">After every tool call that completes</td></tr>
-              <tr><th scope="row">…/project.json</th><td>The directory name and the project root path.</td><td data-l="Written">With the log</td></tr>
-              <tr><th scope="row">…/&lt;id&gt;.yaml<br>~/.claude/instincts/<wbr>global/&lt;id&gt;.yaml</th><td>A lesson: trigger, confidence, dates, body. The <code>global</code> directory holds lessons for every repository. Drafts from the distill tools go to <code>…/drafts/</code>.</td><td data-l="Written">When a lesson is recorded</td></tr>
-              <tr><th scope="row">…/companion-preference.jsonl</th><td>One row per matching Skill call.</td><td data-l="Written">On a Skill call for one of four skills</td></tr>
-              <tr><th scope="row">…/goal-drift-state.json</th><td>The last drift status, score and action.</td><td data-l="Written">At every turn end, unless the drift gate is off</td></tr>
-              <tr><th scope="row">…/first-reply-&lt;agent&gt;.seen<br>…/latest-attempt.json<br>…/warnings/</th><td>The welcome marker, latest measured attempt and warning timestamps.</td><td data-l="Written">On the first eligible session, when recording an attempt, or when visible warnings are enabled</td></tr>
-              <tr><th scope="row">…/sessions/&lt;session-id&gt;/<wbr>gateguard-session.json</th><td>Files cleared through the file gate, with times, including files the log showed were read.</td><td data-l="Written">When the file gate records a clearance</td></tr>
-              <tr><th scope="row">…/route-prompt.jsonl<br>…/recall-briefing-session.json<br>…/workflow-distill-state.json<br>…/query-cost-nudge/</th><td>State for four hooks that are off by default. <code>route-prompt.jsonl</code> holds one row per prompt, with no prompt text.</td><td data-l="Written">By those hooks</td></tr>
-              <tr><th scope="row">task_plan.md<br>findings.md<br>progress.md</th><td>Planning files, in <code>.plans/&lt;branch&gt;/</code> for the current branch, or in the project root with no branch or with <code>CI_PLAN_TRAVEL=off</code>. <code>/handoff --repo</code> writes <code>handoff.md</code> beside them. Project setup can also write agent instructions and hook configuration.</td><td data-l="Written">When you run a planning or handoff command</td></tr>
-            </tbody>
-          </table>
-          </div>
-          <p class="note"><code>…</code> stands for <code>~/.claude/instincts/&lt;project-hash&gt;/</code>, one directory per repository. The hash is the first 12 hex characters of the SHA-256 of the project root path.</p>
-          <p class="note">Set <code>CI_OBSERVATION_DETAIL=paths</code> to omit command text and tool output from new observation rows. The default log stores redacted command summaries. A secret in an unknown shape is not, so review the log before sharing it. Uninstalling the plugin leaves both directories in place. The separate npm installer makes one throttled read of <code>registry.npmjs.org</code> to check for a newer version, and <code>CI_UPDATE_CHECK=off</code> skips it.</p>
-        </div>
-      </details>
+      <h2 id="h-local">Where the activity log lives</h2>
+      <p>The optional logger records tool activity on your machine under <code>~/.claude/instincts/</code> by default. To save paths and event details only, set <code>CI_OBSERVATION_DETAIL=paths</code> before starting the agent.</p>
+      <p><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/memory.md">Storage, search and retention</a></p>
     </div>
   </section>
 
@@ -1604,74 +1493,26 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
           </ul>
         </div>
       </details>
-      <details class="more">
-        <summary>Which setup fits my work?</summary>
-        <div class="drawer">
-          <ul class="plain">
-            <li>For a one-off question or an agent with no hook support, use the <a href="#first-prompt">no-install task</a>.</li>
-            <li>If you maintain your own hooks, you can use the task and keep your existing rules.</li>
-            <li>If process startup cost matters, the no-install task adds zero processes.</li>
-            <li>To see whether the agent helped, compare its result with your original success check.</li>
-            <li>For macOS, check the latest <a href="https://github.com/naimkatiman/continuous-improvement/actions/workflows/ci.yml">macOS build and tests</a> for the version you plan to use.</li>
-          </ul>
-        </div>
-      </details>
     </div>
   </section>
 
   <section class="sec" id="off" data-cam="off" aria-labelledby="h-off">
     <div class="copy">
-      <h2 id="h-off">Five steps to try it. One line to turn it off.</h2>
-      <ol class="steps">
-        <li><span>Install for your agent and do what it prints (Codex: trust each hook in <code>/hooks</code>). On Claude Code, restart once.</span></li>
-        <li><span>Ask the agent to use the <code>be-ambitious</code> skill on a task you already have. On Claude Code: <code class="step-code">/be-ambitious &lt;task&gt;</code></span></li>
-        <li><span>Ask the agent to run the read-only installation check. <code class="step-code">git rev-parse @{u}</code> A working guard replies with a reason starting with <code>Unquoted git ref @{u}</code>.</span></li>
-        <li><span>Work a few minutes, then have it search what ran with the <code>ci_recall</code> tool. On Claude Code: <code class="step-code">/recall typecheck</code></span></li>
-        <li><span>In a TypeScript repository, on an agent in the full tier, start it with <code class="step-code">CI_TYPECHECK_GATE=block</code></span></li>
-      </ol>
+      <h2 id="h-off">Remove setup</h2>
+      <p>For saved project instructions, run <code>npx continuous-improvement start --undo</code> in the project folder. For optional hooks, use the command for your installation below.</p>
       <div class="power">
         <button class="switch" id="power" type="button" role="switch" aria-checked="true" aria-labelledby="power-label"></button>
         <div id="power-label"><span class="power-state" id="power-state">Enabled</span><span class="power-to">Off switch, any agent installed with npx</span><code>npx <span class="nb">continuous-improvement</span> install <wbr><span class="nb">--uninstall</span> <span class="nb">--target &lt;agent&gt;</span></code><span class="power-to">Off switch, Claude Code</span><code>claude plugin disable <span class="nb">continuous-improvement</span><wbr>@<span class="nb">continuous-improvement</span></code></div>
       </div>
-      <details class="more">
-        <summary>Verify, remove, update, and other install paths</summary>
-        <div class="drawer">
-          <p>For hooks, use a supported agent with Node 18 or newer on its PATH. The step 3 probe only reads a Git reference. A refusal starting with <code>Unquoted git ref @{u}</code> confirms the guard ran.</p>
-          <p>For non-Claude agents, <code><span class="nb">npx -p</span> <span class="nb">continuous-improvement</span> ci doctor <span class="nb">--agent &lt;agent&gt;</span></code> shows what the agent loaded, using only its own listing commands. On Claude Code, run <code>/verify-install</code>. It confirms the commands loaded, probes the guard hook with an unquoted <code class="nb">git rev-parse @{u}</code>, which the hook refuses in every file-gate mode, and reads the log for a row. A wired install ends with <code>✓ wired — commands, gateguard, observe all confirmed.</code></p>
-          <dl class="cmdlist">
-            <div><dt>One rule</dt><dd>Its switch in <a href="#installs">Hooks</a>.</dd></div>
-            <div><dt>Claude Code: everything, kept installed</dt><dd><code>claude plugin disable <span class="nb">continuous-improvement</span><wbr>@<span class="nb">continuous-improvement</span></code></dd></div>
-            <div><dt>Claude Code: remove</dt><dd><code>/plugin uninstall <span class="nb">continuous-improvement</span><wbr>@<span class="nb">continuous-improvement</span></code> The shared history in <code>~/.claude/instincts/</code> is retained.</dd></div>
-            <div><dt>Claude Code: update</dt><dd><code>claude plugin marketplace update <span class="nb">continuous-improvement</span></code> Then <code>claude plugin update <span class="nb">continuous-improvement</span><wbr>@<span class="nb">continuous-improvement</span></code>. The new version loads in your next session.</dd></div>
-            <div><dt>Claude Code through npm</dt><dd><code>npx <span class="nb">continuous-improvement</span> install</code> Installs the logger, 2 skills and 10 commands into <code>~/.claude</code>. With <code class="nb">--mode expert</code> it also registers the session hook and writes an MCP server entry into <code>~/.claude/settings.json</code>. Whether current Claude Code loads a server from that file was not verified. It installs none of the guard hooks, so <code>/verify-install</code> reports the missing guard on this path. Do not run both paths against the same <code>~/.claude</code>.</dd></div>
-            <div><dt>Any other agent: install</dt><dd><code>npx <span class="nb">continuous-improvement</span> install <span class="nb">--target</span> codex <span class="nb">--hooks</span></code> Installs the hooks for that agent, and writes or prints the MCP server step. For a supported rules-only target, omitting <code class="nb">--hooks</code> installs project guidance. Every agent, its tier and what it cannot do: <a href="#agents">Agents</a>.</dd></div>
-            <div><dt>Any other agent: remove</dt><dd><code>npx <span class="nb">continuous-improvement</span> install <span class="nb">--uninstall</span> <span class="nb">--target</span> codex</code> Run it in the same project: it removes what <code class="nb">--hooks</code> recorded. A vendor <code class="nb">mcp add</code> has its own undo.</dd></div>
-          </dl>
-          <p class="note">The <code>claude plugin</code> commands are from the <a href="https://code.claude.com/docs/en/plugins/cli-reference">plugin CLI reference</a>. They were not run against a live install here. The switch above only dims the gate in this picture.</p>
-        </div>
-      </details>
+      <p class="note">The switch previews the animation. Run the command in your terminal to change the installation. <a href="https://github.com/naimkatiman/continuous-improvement/blob/main/QUICKSTART.md">Setup and uninstall instructions</a></p>
     </div>
   </section>
 
   <section class="sec why-sec" id="why" data-cam="why" aria-labelledby="h-why">
     <div class="copy">
-      <h2 id="h-why">Why it exists.</h2>
-      <p class="anchor">Before a session starts: is this the task, or the goal behind it?</p>
-      <p class="anchor">Before a session says done: was it checked, or hoped?</p>
-      <blockquote>
-        <p>The wise one is the one who takes account of himself and works for what comes after death. The weak one is the one who follows his own desires and then merely wishes upon Allah.</p>
-        <cite>Jami` at-Tirmidhi 2459, narrated by Shaddad ibn Aws. Tirmidhi graded it hasan; later scholars disputed the chain. Full sourcing in <a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/philosophy.md">docs/philosophy.md</a>.</cite>
-      </blockquote>
-      <details class="more">
-        <summary>The loop is the method, the hooks are the part that executes</summary>
-        <div class="drawer">
-          <p>As models improve, planning etiquette and reminders to verify merge into the model. A hook that refuses before a call runs (<code>hooks/gateguard.mjs</code>), a check that runs before the turn ends where the agent has a Stop gate, and a record of what was run do not. The loop is the method. The hooks and the log are the part that executes. This page says which is which.</p>
-          <figure style="margin:0">
-            <div class="plate"><img src="ledger.jpg" width="1400" height="781" decoding="async" alt="An open paper ledger with ruled columns. One group of tally marks is orange among black ones." loading="lazy"></div>
-            <figcaption>A ledger settles by outcome, not by intention.</figcaption>
-          </figure>
-        </div>
-      </details>
+      <h2 id="h-why">Why ambition and drive?</h2>
+      <p>You choose what is worth pursuing. The agent keeps working toward it, checks what happened and brings you in when a choice needs your judgment.</p>
+      <p><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/philosophy.md">Read the original philosophy and sources</a></p>
     </div>
   </section>
 
@@ -1682,7 +1523,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
       <li><span class="v">0</span><span class="k">Runtime deps</span></li>
       <li><span class="v">5,228</span><span class="k">Tests in the suite</span></li>
       <li><span class="v">MIT</span><span class="k">License</span></li>
-      <li><span class="v">v3.32.0</span><span class="k">Current rev</span></li>
+      <li><span class="v">v3.32.1</span><span class="k">Current rev</span></li>
     </ul>
     <details class="more">
       <summary>This repository's own checks</summary>
@@ -1695,11 +1536,12 @@ ci         Linux (Node 18, 20, 22) and macOS (Node 22)</pre>
     </details>
   </section>
   </details>
+  </details>
 </main>
 
 <footer>
   <div class="foot">
-    <span class="foot-doc">CONTINUOUS-IMPROVEMENT &middot; REV 3.32.0 &middot; MIT LICENSE</span>
+    <span class="foot-doc">CONTINUOUS-IMPROVEMENT &middot; REV 3.32.1 &middot; MIT LICENSE</span>
     <div class="foot-links">
       <a href="https://github.com/naimkatiman/continuous-improvement">GitHub</a>
       <a href="https://www.npmjs.com/package/continuous-improvement">npm</a>
@@ -1891,13 +1733,6 @@ ci         Linux (Node 18, 20, 22) and macOS (Node 22)</pre>
     card.querySelector(".hc-switch").innerHTML = cells[2].innerHTML;
   };
 
-  var more = d.querySelector(".more-toggle");
-  if (more) more.addEventListener("click", function () {
-    var box = d.getElementById("more-calls"), open = more.getAttribute("aria-expanded") !== "true";
-    box.hidden = !open;
-    more.setAttribute("aria-expanded", open ? "true" : "false");
-    more.textContent = open ? "Fewer" : "4 more";
-  });
 
   // Without WebGL the hooks are picked from a row of buttons instead of the ring.
   var pick = d.querySelector(".hook-pick");
