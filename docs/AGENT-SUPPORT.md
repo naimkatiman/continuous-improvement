@@ -2,7 +2,7 @@
 
 # Agent support
 
-continuous-improvement is two pillars for coding agents, ambition and discipline. This page is the discipline side, agent by agent: what the guard does there, how saved lessons reach the model, and what the agent cannot do. Nothing here goes beyond what the 2026-11-21 research verified, with the skeptic corrections applied ([plan](plans/2026-11-21-all-agents.md)). The ambition side is the `be-ambitious` skill. `--hooks` copies it with the other skills to every agent in the tier table that reads skills. It is guidance the agent reads, and no hook checks that it was followed.
+The two pillars are Ambition and Drive. Ambition sets the goal. Under Drive, the agent handles routine work and the user steers choices that change the outcome. This page describes the checks that supply discipline, agent by agent: what the guard does there, how saved lessons reach the model, and what the agent cannot do. Nothing here goes beyond what the 2026-11-21 research verified, with the skeptic corrections applied ([plan](plans/2026-11-21-all-agents.md)). The ambition side is the `be-ambitious` skill. `--hooks` copies it with the other skills to every agent in the tier table that reads skills. It is guidance the agent reads, and no hook checks that it was followed.
 
 ## What the tiers mean
 

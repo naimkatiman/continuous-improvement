@@ -51,7 +51,7 @@ describe("the loop's steps and the laws of the core skill", () => {
         });
         it(`${doc} says in its description, the line a skill list shows, which pillar it is and the steps in order`, () => {
             const description = /^description: "(.*)"$/m.exec(read(doc))[1];
-            assert.match(description, /^The discipline pillar, beside the be-ambitious skill \(ambition\)\. Tells the agent /);
+            assert.match(description, /^The drive pillar, beside the be-ambitious skill \(ambition\)\. Tells the agent /);
             assert.ok(description.includes(`seven steps: ${loopWords()}.`), description);
             assert.doesNotMatch(description, /Install structured|execute, verify|into a coding agent/);
         });
@@ -468,7 +468,7 @@ describe("the landing page's first screen", () => {
         assert.equal(metaOf("twitter:title"), title);
     });
     it("opens the description, the link-preview texts and the JSON-LD description with the npm lead sentence", () => {
-        assert.ok(lead.startsWith("Ambition and discipline for coding agents:") && lead.includes(loopWords()), lead);
+        assert.ok(lead.startsWith("Ambition and drive for coding agents:") && lead.includes(loopWords()), lead);
         for (const key of ["description", "og:description", "twitter:description"])
             assert.ok(metaOf(key).startsWith(lead), key);
         const ld = JSON.parse(/<script type="application\/ld\+json">([^<]*)<\/script>/.exec(landing)[1]);
@@ -479,8 +479,8 @@ describe("the landing page's first screen", () => {
         assert.deepEqual(tiles.map((t) => t.title), PILLARS.map((p) => `${p.name}. ${p.claim.charAt(0).toUpperCase()}${p.claim.slice(1)}.`));
         assert.ok(tiles[0].body.includes(PILLARS[0].ships), "Ambition names the skill");
         assert.match(tiles[0].body, /It is guidance the agent reads\. No hook checks that it was followed\./);
-        assert.match(tiles[1].body, /With the hooks installed, hooks\/gateguard\.mjs refuses destructive commands and blind edits \(an edit of an existing file the session has not read\) before they run\./);
-        assert.match(tiles[1].body, /bin\/observe\.mjs logs each tool call that runs/);
+        assert.match(tiles[1].body, /agent handles routine work/);
+        assert.match(tiles[1].body, /three concise options/);
         const goal = setup.indexOf('<label for="task-goal">');
         assert.ok(goal !== -1 && goal < setup.indexOf('id="start-command"'), "enter a goal before any setup");
         assert.ok(setup.indexOf('id="start-command"') < setup.indexOf('id="install"'), "project instructions before optional hooks");
@@ -547,7 +547,9 @@ describe("the landing page's pillar sections", () => {
     it("put the owner's line under Discipline, and name the file for what is refused and what is logged", () => {
         const discipline = sectionOf("discipline");
         const text = plain(discipline);
-        assert.ok(text.includes("You control the AI.") && text.includes("The AI does not control you."));
+        assert.ok(text.includes("You steer the outcome."));
+        assert.match(text, /three concise options/i);
+        assert.match(text, /recommend one and explain why/i);
         const tiles = [...discipline.matchAll(/<li[^>]*><b>([^<]+)<\/b>([\s\S]*?)<\/li>/g)].map((m) => ({ title: m[1], body: plain(m[2]) }));
         assert.deepEqual(tiles.map((t) => t.title), ["Refused", "Logged", "Switches", "Where it runs"]);
         assert.ok(tiles[0].body.startsWith("hooks/gateguard.mjs denies"));
@@ -589,8 +591,8 @@ describe("the social card", () => {
         const alt = metaOf("og:image:alt");
         assert.equal(metaOf("twitter:image:alt"), alt);
         const marks = LOOP_MARKS.map((mark) => `${LOOP_STAGES.filter((s) => s.mark === mark).map((s) => s.name).join(" and ")}: ${mark}.`).join(" ");
-        assert.equal(alt, `A paper-coloured card. Label: two pillars, one loop, ${working.length} coding agents. Headline: ${HEADLINE} Under it: Ambition, the be-ambitious skill. Discipline, hooks, a local log, switches. Beside it, the loop as seven numbered steps, each with its mark. ${marks} At the foot: continuous-improvement.dev, and the line: only a hook can refuse a call.`);
-        for (const shown of ["The be-ambitious skill.", "Hooks, a local log, switches.", "continuous-improvement.dev", "only a hook can refuse a call"])
+        assert.equal(alt, `A paper-coloured card. Label: two pillars, one loop, ${working.length} coding agents. Headline: ${HEADLINE} Under it: Ambition, the be-ambitious skill. Drive, you steer the outcome. Beside it, the loop as seven numbered steps, each with its mark. ${marks} At the foot: continuous-improvement.dev, and the line: only a hook can refuse a call.`);
+        for (const shown of ["The be-ambitious skill.", "You steer the outcome.", "continuous-improvement.dev", "only a hook can refuse a call"])
             assert.ok(body.includes(shown), shown);
     });
     it("is rendered to both PNG paths at the size the page declares", () => {
