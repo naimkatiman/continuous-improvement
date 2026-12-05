@@ -62,6 +62,8 @@ Project-local rules for AI coding agents. Global rules live in `~/.codex/AGENTS.
 
 ## Past Mistakes → [docs/past-mistakes.md](docs/past-mistakes.md)
 
+2026-12-05: An installer test checked that a pre-existing Cursor rule survived uninstall by filename. Its original contents had already been overwritten. Compare the original bytes after a refused install and after removal for both Cursor and Windsurf.
+
 2026-12-04: The setup guide assumed a fixed demo directory did not exist. Verify installation with the read-only `git rev-parse @{u}` probe and check for the guard’s specific refusal.
 
 Use `recall` to search previous tool calls. The dated ledger records recurring mistakes and their verification steps.

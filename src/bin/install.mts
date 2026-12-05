@@ -1112,12 +1112,16 @@ function installNonClaudeTargets(targetIds: string[]): void {
     return existsSync(absPath) ? readFileSync(absPath, "utf8") : null;
   };
   const notes = new Set<string>();
-  for (const targetId of targetIds) {
-    const plan = planTargetWrites(targetId, skillMd, readExisting);
+  const plans = targetIds.map((targetId) => ({ targetId, plan: planTargetWrites(targetId, skillMd, readExisting) }));
+  for (const { targetId, plan } of plans) {
     for (const write of plan.writes) {
+      if (write.previousRule === write.content) {
+        console.log(`  · ${targetId} → ${write.relPath} (already matches)`);
+        continue;
+      }
       const absPath = join(projectRoot, write.relPath);
       mkdirSync(dirname(absPath), { recursive: true });
-      writeFileSync(absPath, write.content);
+      writeFileSync(absPath, write.content, { flag: write.previousRule === null ? "wx" : "w" });
       console.log(`  ✓ ${targetId} → ${write.relPath}`);
     }
     for (const note of plan.notes) notes.add(note);
@@ -1128,7 +1132,12 @@ function installNonClaudeTargets(targetIds: string[]): void {
 const nonClaudeTargets = requestedTargets.filter((targetId) => targetId !== "claude");
 if (nonClaudeTargets.length > 0) {
   console.log("\ncontinuous-improvement multi-platform install\n");
-  installNonClaudeTargets(nonClaudeTargets);
+  try {
+    installNonClaudeTargets(nonClaudeTargets);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(1);
+  }
   if (!requestedTargets.includes("claude")) {
     console.log("\nDone. Claude Code install skipped (not in --target list).");
     printInstallRecommendation(getProjectHashSync().root);

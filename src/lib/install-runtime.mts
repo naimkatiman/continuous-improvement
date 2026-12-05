@@ -35,7 +35,7 @@ import {
   runtimesInUse,
   toLedgerFile,
 } from "./agent-install-plans.mjs";
-import { MANAGED_BEGIN, planTargetWrites } from "./install-targets.mjs";
+import { planTargetWrites } from "./install-targets.mjs";
 import { type SkillCatalog, readSkillCatalog } from "./skill-export.mjs";
 
 /**
@@ -210,9 +210,9 @@ function saveLedger(io: HookRunIo, ledger: Ledger): void {
 }
 
 // `mode`: a hook script the agent executes directly (Cline's sh hook) needs the exec bit.
-function writeFile(path: string, content: string, mode?: number): void {
+function writeFile(path: string, content: string, mode?: number, exclusive = false): void {
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, content);
+  writeFileSync(path, content, { flag: exclusive ? "wx" : "w" });
   if (mode !== undefined) chmodSync(path, mode);
 }
 
@@ -226,7 +226,11 @@ function writeRecorded(io: HookRunIo, plan: InstallPlan, ledger: Ledger): Ledger
   try {
     for (const write of plan.writes) {
       const previous = readText(write.path);
-      writeFile(write.path, write.content, write.mode);
+      if (write.previousRule !== undefined) {
+        if (write.previousRule !== previous) throw new Error(`${write.path} changed during setup. Run the install again.`);
+        if (previous === write.content) continue;
+      }
+      writeFile(write.path, write.content, write.mode, write.previousRule === null);
       written.push({ path: write.path, previous });
       if (write.skill === undefined) io.out(`  ✓ ${plan.agent} → ${write.path}`);
     }
@@ -264,18 +268,27 @@ const sha256 = (text: string): string => createHash("sha256").update(text).diges
  * The rules files (AGENTS.md, GEMINI.md, ...) a --hooks install of these
  * targets writes, as ledger-recorded writes of the hook agent each belongs to:
  * a managed block is ours to take out again, a whole file only when we created
- * it (or the entry it replaces recorded that). A whole file that was there
- * before is still written, as without --hooks, but not recorded.
+ * it (or a previous install recorded its hash). An identical unowned file
+ * stays outside the ledger and survives uninstall.
  */
-function rulesWrites(args: ParsedArgs, io: HookRunIo, ledger: Ledger): { recorded: Map<string, ConfigWrite[]>; unrecorded: Array<{ target: string; path: string; content: string }>; skipped: string[] } {
+function rulesWrites(args: ParsedArgs, io: HookRunIo, ledger: Ledger): { recorded: Map<string, ConfigWrite[]>; skipped: string[] } {
   const recorded = new Map<string, ConfigWrite[]>();
-  const unrecorded: Array<{ target: string; path: string; content: string }> = [];
   const skipped: string[] = [];
-  if (args.rulesTargets.length === 0) return { recorded, unrecorded, skipped };
+  if (args.rulesTargets.length === 0) return { recorded, skipped };
   const skillMd = io.skillMd();
+  const owned = ledger.entries.flatMap((entry) => entry.files).filter((file) => file.created);
+  const ownedFile = (rel: string) => {
+    const path = slash(join(io.projectRoot, rel));
+    return owned.find((file) => slash(file.path) === path);
+  };
   for (const target of args.rulesTargets) {
     const agent = resolveHookAgent(target) ?? target;
-    const plan = planTargetWrites(target, skillMd, (rel) => readText(join(io.projectRoot, rel)));
+    const plan = planTargetWrites(target, skillMd,
+      (rel) => io.inProject === false ? null : readText(join(io.projectRoot, rel)),
+      (rel, existing) => {
+        const file = ownedFile(rel);
+        return file && file.script?.sha256 === sha256(existing);
+      });
     for (const write of plan.writes) {
       // A rules file belongs to one project. Outside one, the cwd fallback is often the home, where
       // no agent reads AGENTS.md or GEMINI.md as yours (probe defect 9).
@@ -286,16 +299,19 @@ function rulesWrites(args: ParsedArgs, io: HookRunIo, ledger: Ledger): { recorde
       const path = slash(join(io.projectRoot, write.relPath));
       // Created when it is not there, or when any install recorded creating it (this slot's last one, or
       // the same agent at the other scope), so whichever uninstall of them comes last deletes it.
-      const created = readText(path) === null || ledger.entries.some((entry) => entry.files.some((file) => slash(file.path) === path && file.created));
+      const existing = write.previousRule === undefined ? readText(path) : write.previousRule;
+      const created = existing === null || ownedFile(write.relPath) !== undefined;
       const base = { path, content: write.content, created, hooksAt: null, hookCommands: [], mcpAt: null, mcp: null };
-      let entryWrite: ConfigWrite | null = null;
-      if (write.content.includes(MANAGED_BEGIN)) entryWrite = { ...base, managedBlock: true };
-      else if (created) entryWrite = { ...base, script: { sha256: sha256(write.content) } };
-      if (entryWrite === null) unrecorded.push({ target, path, content: write.content });
-      else recorded.set(agent, [...(recorded.get(agent) ?? []), entryWrite]);
+      if (write.previousRule !== undefined && !created) {
+        skipped.push(`${path} already matches. Its existing rule will be kept on uninstall.`);
+        continue;
+      }
+      const entryWrite: ConfigWrite = write.previousRule === undefined ? { ...base, managedBlock: true }
+        : { ...base, previousRule: write.previousRule, script: { sha256: sha256(write.content) } };
+      recorded.set(agent, [...(recorded.get(agent) ?? []), entryWrite]);
     }
   }
-  return { recorded, unrecorded, skipped };
+  return { recorded, skipped };
 }
 
 function printPlanText(io: HookRunIo, plan: InstallPlan): void {
@@ -330,14 +346,19 @@ export function runHookInstall(args: ParsedArgs, io: HookRunIo): number {
   // codex, gemini, cursor, copilot and windsurf also keep their rules file, recorded with
   // the agent's entry (PR 19). Its plan's "rules file only" note is not
   // printed: here they get hooks.
-  const rules = rulesWrites(args, io, ledger);
+  let rules: ReturnType<typeof rulesWrites>;
+  try {
+    rules = rulesWrites(args, io, ledger);
+  } catch (error) {
+    io.err(error instanceof Error ? error.message : String(error));
+    return 1;
+  }
   const plans = planned.map((plan) => ({ ...plan, writes: [...plan.writes, ...(rules.recorded.get(plan.agent) ?? [])] }));
 
   io.out(`\ncontinuous-improvement agent install (scope: ${args.scope}${args.dryRun ? ", dry run" : ""})\n`);
   for (const line of rules.skipped) io.out(`  ℹ ${line}`);
   if (args.dryRun) {
     io.out(`  · would copy the runtime → ${rt}`);
-    for (const { target, path } of rules.unrecorded) io.out(`  · would write ${path} (${target} rules, there before, so the uninstall keeps it)`);
     for (const plan of plans) {
       for (const write of plan.writes) if (write.skill === undefined) io.out(`  · would ${write.created ? "create" : "update"} ${write.path} (${plan.agent})`);
       for (const [dir, count] of skillDirs(plan)) io.out(`  · would write ${count} skills to ${dir} (${plan.agent})`);
@@ -356,10 +377,6 @@ export function runHookInstall(args: ParsedArgs, io: HookRunIo): number {
   try {
     installRuntime(io.packageRoot, io.instinctsRoot, io.version);
     io.out(`  ✓ runtime → ${rt}`);
-    for (const { target, path, content } of rules.unrecorded) {
-      writeFile(path, content);
-      io.out(`  ✓ ${target} → ${path} (there before, so the uninstall keeps it)`);
-    }
     for (const plan of plans) {
       const files = plan.writes.map(toLedgerFile);
       const paths = new Set(files.map((file) => slash(file.path)));
