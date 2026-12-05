@@ -36,7 +36,7 @@ Project-local rules for AI coding agents. Global rules live in `~/.codex/AGENTS.
 
 ## Environment notes
 
-- CI runs on Linux and macOS. The maintainer's host is Windows with Git Bash, and the notes below come from there.
+- CI runs the full test suite on Linux and macOS. The Windows job exercises installation and removal from the packed npm artifact.
 - Do not assume `jq`. Use Node for JSON parsing.
 - On Windows with `autocrlf=true`, a clean checkout can show 40+ phantom modifications in `git status`. On any host: **never** stage with `git add .` or `git add -A`. Stage by explicit filename, and use `git diff --stat` (not `git status`) to see real content drift.
 - AGENTS.md is case-sensitive on the filesystem when checked into Git. Always uppercase.
