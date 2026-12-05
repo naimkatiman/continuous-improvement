@@ -60,13 +60,22 @@
     return { el: b, cmd: b.getAttribute("data-call"), verdict: b.getAttribute("data-verdict"), rule: b.getAttribute("data-rule") || "", note: b.getAttribute("data-note") || "" };
   });
   function select(i) { chips.forEach(function (b, j) { b.setAttribute("aria-pressed", j === i ? "true" : "false"); }); }
+  chips.forEach(function (b, i) {
+    b.addEventListener("click", function () { select(i); showVerdict(calls[i]); });
+  });
+  if (calls.length) { select(0); showVerdict(calls[0]); }
+  var powerSwitch = d.getElementById("power");
+  if (powerSwitch) powerSwitch.addEventListener("click", function () {
+    var enabled = powerSwitch.getAttribute("aria-checked") !== "true";
+    powerSwitch.setAttribute("aria-checked", String(enabled));
+    d.getElementById("power-state").textContent = enabled ? "Enabled" : "Disabled";
+  });
+
   function fallback(reason) {
     state.mode = "fallback";
     if (reason) state.error = reason;
     root.classList.remove("gl");
     root.classList.add("nogl");
-    chips.forEach(function (b, i) { b.addEventListener("click", function () { select(i); showVerdict(calls[i]); }); });
-    if (calls.length) { select(0); showVerdict(calls[0]); }
     state.ready = true;
   }
 
@@ -703,17 +712,14 @@
     if (byUser && card) card.classList.add("pending");
     var c = calls[i];
     if (!c) return;
-    select(i);
     if (byUser) lastUser = tNow;
     events.forEach(function (e) { if (!e.done) e.t0 -= 20; });
     // a new call starts clean: the previous verdict's light does not bleed into it
     curtain = 0; railHold = 0; flash = 0; railPass = 0;
     events.push({ c: c, t0: tNow, done: false, shown: false, mode: powerTarget < 0.5 ? "pass" : c.verdict });
     if (events.length > 6) events.shift();
-    if (state.reduced) showVerdict(c);
     dirty = true;
   }
-  chips.forEach(function (b, i) { b.addEventListener("click", function () { fire(i, true); }); });
   // exhibit tabs drive the world: a replayed run goes through the gate, or a part of the log lights
   var exTab = d.querySelector('[role="tab"][aria-selected="true"]'), exLight = null, nextEx = 0;
   function exhibitAct(t) {
@@ -723,7 +729,6 @@
     if (r) { for (var ci = 0; ci < calls.length; ci++) if (calls[ci].cmd.indexOf(r) === 0) { fire(ci, false); break; } }
     dirty = true;
   }
-  [].slice.call(d.querySelectorAll('[role="tab"]')).forEach(function (t) { t.addEventListener("click", function () { exhibitAct(t); nextEx = tNow + 4.6; }); });
   var PART_AT = {
     gate: function () { return [0, 3.6, 0]; },
     seam: function () { return [0, 3.4, 0]; },
@@ -733,21 +738,6 @@
     aside: function () { return [0, 3.6, 0]; },
   };
   var PART_TEXT = { gate: "<b>This plugin</b> the rules, as a deny in every mode", seam: "<b>This plugin</b> your configured check at turn end", log: "<b>This plugin</b> one redacted row per tool call", lessons: "<b>This plugin</b> up to 10 lessons at session start", aside: "<b>This plugin</b> a git-state report, not a hook", native: "<b>Claude Code</b> covers this already" };
-  var pw = d.getElementById("power");
-  if (pw) pw.addEventListener("click", function () {
-    var on = pw.getAttribute("aria-checked") !== "true";
-    pw.setAttribute("aria-checked", on ? "true" : "false");
-    powerTarget = on ? 1 : 0;
-    var lbl = d.getElementById("power-state");
-    if (lbl) lbl.textContent = on ? "Enabled" : "Disabled";
-    if (offLabel) offLabel.el.innerHTML = on ? "<b>Enabled</b> refused before it runs" : "<b>Disabled</b> runs, and nothing logs it";
-    events.forEach(function (e) { e.done = true; }); events = []; curtain = 0; railHold = 0; flash = 0;
-    nextOff = tNow + 3.6;
-    fire(0, false);
-    dirty = true;
-  });
-
-  /* ------------------------------------------------------------------ build the scene for a frame */
   function scene(t, dt) {
     nO = 0; nG = 0;
     if (pres.gate < 0.02) { sceneFar(t, dt); return; }
@@ -846,7 +836,7 @@
         var impact = 0.8;
         if (k < impact) p = [lerp(startX, -0.62, easeInOutQ(k / impact)), 0.38, 0];
         else {
-          if (!e.shown) { e.shown = true; showVerdict(c); flashCol = C.signal; curtainCol = C.signal; }
+          if (!e.shown) { e.shown = true; flashCol = C.signal; curtainCol = C.signal; }
           var kk = k - impact;
           var back = easeOut(kk / 0.45) * 0.42 - Math.sin(clamp(kk / 0.45, 0, 1) * Math.PI) * 0.06;
           p = [-0.62 - back, 0.38, 0];
@@ -869,7 +859,7 @@
         if (k < arrive) {
           var x = lerp(startX, 2.5, easeInOutQ(k / arrive));
           p = [x, 0.38, 0];
-          if (!e.shown && x > -0.4) { e.shown = true; showVerdict(c); curtainCol = c.note ? C.warn : C.paper; curtain = 0.3; railPass = 1; scan = 0; }
+          if (!e.shown && x > -0.4) { e.shown = true; curtainCol = c.note ? C.warn : C.paper; curtain = 0.3; railPass = 1; scan = 0; }
         } else {
           var u = ease((k - arrive) / (land - arrive));
           p = [lerp(2.5, LOG[0], u), lerp(0.38, topY, u) + Math.sin(u * Math.PI) * 1.1, 0];
@@ -1137,42 +1127,35 @@
     });
   }
   function camTarget() {
-    var sy = W.scrollY;
-    var i = 0;
-    while (i < centers.length - 1 && sy >= centers[i + 1].y) i++;
-    var a = centers[i], b = centers[Math.min(i + 1, centers.length - 1)];
-    var t = a === b ? 0 : ease((sy - a.y) / (b.y - a.y));
-    if (sy < centers[0].y) t = 0;
-    var stage = tour[sceneIndex].key;
-    var aStage = a.name === "hero", bStage = b.name === "hero";
-    var aName = aStage ? stage : a.name, bName = bStage ? stage : b.name;
-    stageWeight = (aStage ? 1 - t : 0) + (bStage ? t : 0);
+    var chapter = tour[sceneIndex].key;
+    stageWeight = 1;
     weights = {};
-    weights[aName] = (weights[aName] || 0) + (1 - t);
-    weights[bName] = (weights[bName] || 0) + t;
-    var ka = aStage ? stageKeys[stage] : (keys[aName] || keys.hero);
-    var kb = bStage ? stageKeys[stage] : (keys[bName] || keys.hero);
-    return {
-      pos: lerp3(ka.pos, kb.pos, t), tgt: lerp3(ka.tgt, kb.tgt, t), fov: lerp(ka.fov, kb.fov, t),
-      sx: lerp(ka.sx, kb.sx, t), sy: lerp(ka.sy, kb.sy, t),
-      spot: [0, 1, 2, 3].map(function (j) { return lerp(ka.spot[j], kb.spot[j], t); }),
-      dim: lerp(ka.dim, kb.dim, t),
-    };
+    weights[chapter] = 1;
+    return stageKeys[chapter];
   }
   var cam = null;
   var pointer = [0, 0], pointerS = [0, 0];
   W.addEventListener("pointermove", function (e) {
-    if (e.pointerType === "touch") return;
+    if (guide.open || e.pointerType === "touch") return;
     pointer = [e.clientX / vw * 2 - 1, e.clientY / vh * 2 - 1];
   }, { passive: true });
   var dirty = true;
-  W.addEventListener("scroll", function () { dirty = true; }, { passive: true });
-  W.addEventListener("resize", resize);
-  if (d.fonts && d.fonts.ready) d.fonts.ready.then(function () { measure(); dirty = true; });
-  W.addEventListener("load", function () { measure(); dirty = true; });
+  W.addEventListener("resize", function () {
+    if (!guide.open) resize();
+  });
   d.addEventListener("toggle", function (event) {
-    if (event.target === guide || event.target.id === "technical-reference") fitAll();
-    measure(); dirty = true;
+    if (event.target !== guide) return;
+    if (guide.open) {
+      if (pendingFrame !== null) W.cancelAnimationFrame(pendingFrame);
+      pendingFrame = null;
+      events.length = 0;
+      curtain = railHold = railPass = flash = 0;
+    } else {
+      if (!msFbo || vw !== W.innerWidth || vh !== W.innerHeight) resize();
+      last = performance.now();
+      dirty = true;
+      if (pendingFrame === null) pendingFrame = W.requestAnimationFrame(frame);
+    }
   }, true);
   var onReduced = function () { state.reduced = reducedMQ.matches; dirty = true; };
   if (reducedMQ.addEventListener) reducedMQ.addEventListener("change", onReduced);
@@ -1196,8 +1179,11 @@
   }
   var eyeNow = [0, 0, 0];
   var samples = [], frameNo = 0, last = performance.now();
+  var pendingFrame = null;
   function frame(now) {
-    W.requestAnimationFrame(frame);
+    pendingFrame = null;
+    if (guide.open) return;
+    pendingFrame = W.requestAnimationFrame(frame);
     if (d.hidden) { last = now; return; }
     // a frame's timestamp can be older than the script's own clock, so the first step is never negative
     var dt = clamp((now - last) / 1000, 0, 0.05); last = now;
@@ -1415,8 +1401,8 @@
     }
   }
 
-  resize();
-  if (selectedHook) pickHook(selectedHook);
-  if (calls.length && state.reduced) { select(0); showVerdict(calls[0]); }
-  W.requestAnimationFrame(frame);
+  if (!guide.open) {
+    resize();
+    pendingFrame = W.requestAnimationFrame(frame);
+  }
 })();
