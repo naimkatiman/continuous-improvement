@@ -24,7 +24,7 @@ Setup prints one recommended first step. Open your project chat and say “Hi, w
 
 During setup, choose when the agent should bring you in.
 
-- **Choose at meaningful decisions (default).** The agent does routine work on its own. When your choice would change the outcome, it offers three concise options and explains one recommendation.
+- **Choose at meaningful decisions (default).** The agent does routine work on its own. When your choice would change the outcome, it offers three options when there are three real choices and explains its recommendation.
 - **Steer at milestones.** Agree on the goal and how you’ll know it worked. The agent handles the work between milestones and checks back when a milestone needs your decision.
 
 Setup remembers your choice for this project. You can change it with `npx continuous-improvement start --steering milestones` or `npx continuous-improvement start --steering decisions`. If you installed the skills directly, you can also tell the agent which approach to use for this task.
@@ -60,7 +60,7 @@ The rest of this guide covers optional hooks for tool-call guards, a local activ
 npx continuous-improvement install --target codex --hooks
 ```
 
-The ids are `codex`, `gemini`, `qwen`, `cursor`, `copilot`, `grok`, `devin`, `kiro`, `droid`, `auggie`, `junie` (add `--scope user`), `cline`, `goose`, `opencode` and `amp`. Then do the steps it prints, if any. Codex CLI needs the project trusted, each hook trusted in `/hooks`, and the printed MCP block pasted into `.codex/config.toml`. Gemini CLI needs the folder trusted. Cursor needs none. Your agent's own step, and what it cannot do, are in [docs/AGENT-SUPPORT.md](docs/AGENT-SUPPORT.md). Start a new session afterwards.
+The ids are `codex`, `gemini`, `qwen`, `cursor`, `copilot`, `grok`, `devin`, `kiro`, `droid`, `auggie`, `junie` (add `--scope user`), `cline`, `goose`, `opencode` and `amp`. Then do the steps it prints, if any. Codex CLI needs the project trusted, each hook trusted in `/hooks`, and the printed MCP block pasted into `.codex/config.toml`. Gemini CLI needs the folder trusted. Cursor needs none. Your agent's own step, and what it cannot do, are in [docs/AGENT-SUPPORT.md](https://github.com/naimkatiman/continuous-improvement/blob/main/docs/AGENT-SUPPORT.md). Start a new session afterwards.
 
 **Claude Code** installs it as a plugin, from inside Claude Code:
 
@@ -69,19 +69,19 @@ The ids are `codex`, `gemini`, `qwen`, `cursor`, `copilot`, `grok`, `devin`, `ki
 /plugin install continuous-improvement@continuous-improvement
 ```
 
-The doubled name is `<plugin>@<marketplace>`. Restart Claude Code once so the commands load. For an existing installation, follow the [plugin update instructions](docs/claude-code.md#two-install-paths).
+The doubled name is `<plugin>@<marketplace>`. Restart Claude Code once so the commands load. For an existing installation, follow the [plugin update instructions](https://github.com/naimkatiman/continuous-improvement/blob/main/docs/claude-code.md#two-install-paths).
 
 What is on after this step:
 
 - a guard hook that refuses destructive shell commands ([`hooks/gateguard.mjs`](hooks/gateguard.mjs); `gateguard` is its code name), on the condition your agent's row in the table states
 - the same hook refusing an edit to an existing file that the session has not read
 - a local log of tool calls ([`bin/observe.mjs`](bin/observe.mjs))
-- recorded lessons at session start ([`hooks/session.mjs`](hooks/session.mjs)). Supported hosts receive skill guidance in new foreground project chats. The welcome recommendation is delivered once per project and agent. For other hosts, use the question printed by the installer. The agents that get lessons another way are named under [the loop table](README.md#the-loop)
+- recorded lessons at session start ([`hooks/session.mjs`](hooks/session.mjs)). Supported hosts receive skill guidance in new foreground project chats. The welcome recommendation is delivered once per project and agent. For other hosts, use the question printed by the installer. The agents that get lessons another way are named under [the workflow reference](https://github.com/naimkatiman/continuous-improvement/blob/main/docs/reference.md#the-loop)
 - an MCP server, written by the install or added by the step it printed. Its MCP tools (19 of them, all named `ci_*`) search the log, save lessons and hold a goal
-- a goal-drift check at turn end, on agents with a turn-end hook. By default it rewrites `goal-drift-state.json` and writes a debug-log line on drift, and never reaches the model
+- a goal-drift check at turn end, on agents with a turn-end hook. By default it rewrites `goal-drift-state.json` and writes a debug-log line on drift, and can record a visible warning if `CI_HOOK_WARNINGS=visible` is enabled
 - on Claude Code only, a hook that appends a row to `companion-preference.jsonl` when a `Skill` call names one of four skills by its bare name or with a `ci:` prefix (a plugin-namespaced name is not matched)
 
-Every other hook refuses nothing and sends the model nothing until you set its switch. The full table is in [docs/discipline.md](docs/discipline.md#what-turns-on-what-it-costs-how-to-turn-it-off).
+The host determines which hooks can return a refusal or a notice. For each default and switch, see [docs/discipline.md](https://github.com/naimkatiman/continuous-improvement/blob/main/docs/discipline.md#what-turns-on-what-it-costs-how-to-turn-it-off).
 
 ## 2. Check the guard and try a first task
 
@@ -158,7 +158,7 @@ It runs only that agent's own listing commands and prints what they report. Not 
 /verify-install
 ```
 
-It confirms the commands loaded, reads the log for a row, and probes the guard hook by sending `git rev-parse @{u}` with the ref unquoted through the shell tool. The hook refuses that in every file-gate mode and returns this reason, which the check counts as the pass:
+It confirms the commands loaded, checks for a fresh shell observation from this project and session, and probes the guard hook by sending `git rev-parse @{u}` with the ref unquoted through the shell tool. The hook refuses that in every file-gate mode and returns this reason, which the check counts as the pass:
 
 ```
 Unquoted git ref @{u} — Claude Code's Bash parser trips on the braces and blocks this
@@ -175,7 +175,7 @@ A wired install ends with this line:
 ✓ wired — commands, gateguard, observe all confirmed.
 ```
 
-A failed check prints `✗` with its fix, such as `gateguard: ✗ (hooks/gateguard.mjs not wired; check node is on PATH, restart Claude Code, see README → Check that it worked)`.
+If the guard’s own refusal or a fresh observation is missing, the corresponding check is unverified. Follow the [guard check](#2-check-the-guard-and-try-a-first-task), confirm that the agent can start Node and restart its session.
 
 ## 5. Optional: record a lesson
 
@@ -220,7 +220,7 @@ On Claude Code, `/be-ambitious <your task>` does the same. The skill tells the a
 npx continuous-improvement install --uninstall --target codex
 ```
 
-It removes what `--hooks` recorded: the hook configs, the MCP entries, the skills and the rules-file blocks. A block you pasted stays, so delete it by hand. A vendor `mcp add` you ran needs its own undo ([docs/AGENT-SUPPORT.md](docs/AGENT-SUPPORT.md)).
+It removes what `--hooks` recorded: the hook configs, the MCP entries, the skills and the rules-file blocks. A block you pasted stays, so delete it by hand. A vendor `mcp add` you ran needs its own undo ([docs/AGENT-SUPPORT.md](https://github.com/naimkatiman/continuous-improvement/blob/main/docs/AGENT-SUPPORT.md)).
 
 **Claude Code**, in a terminal:
 
@@ -239,10 +239,10 @@ The default hooks store their logs outside the repository. A command you select 
 
 ## Where next
 
-- The ambition side: what `be-ambitious` tells the agent, and what is true of it ([docs/ambition.md](docs/ambition.md))
-- The loop, and what code backs each step: [README, The loop](README.md#the-loop)
-- Every hook, its default, its switch and its cost: [docs/discipline.md, What turns on](docs/discipline.md#what-turns-on-what-it-costs-how-to-turn-it-off)
-- What the guards do not catch: [README, Limits](README.md#limits)
-- Deny rules for unattended runs and the CI transcript linter: [docs/discipline.md, Unattended runs and CI](docs/discipline.md#unattended-runs-and-ci)
-- The hooks agent by agent: [docs/AGENT-SUPPORT.md](docs/AGENT-SUPPORT.md)
-- Claude Code without the plugin: [docs/claude-code.md, Two install paths](docs/claude-code.md#two-install-paths)
+- The ambition side: what `be-ambitious` tells the agent, and what is true of it ([docs/ambition.md](https://github.com/naimkatiman/continuous-improvement/blob/main/docs/ambition.md))
+- The loop, and what code backs each step: [Workflow reference](https://github.com/naimkatiman/continuous-improvement/blob/main/docs/reference.md#the-loop)
+- Every hook, its default, its switch and its cost: [docs/discipline.md, What turns on](https://github.com/naimkatiman/continuous-improvement/blob/main/docs/discipline.md#what-turns-on-what-it-costs-how-to-turn-it-off)
+- What the guards do not catch: [Limits](https://github.com/naimkatiman/continuous-improvement/blob/main/docs/reference.md#limits)
+- Deny rules for unattended runs and the CI transcript linter: [docs/discipline.md, Unattended runs and CI](https://github.com/naimkatiman/continuous-improvement/blob/main/docs/discipline.md#unattended-runs-and-ci)
+- The hooks agent by agent: [docs/AGENT-SUPPORT.md](https://github.com/naimkatiman/continuous-improvement/blob/main/docs/AGENT-SUPPORT.md)
+- Claude Code without the plugin: [docs/claude-code.md, Two install paths](https://github.com/naimkatiman/continuous-improvement/blob/main/docs/claude-code.md#two-install-paths)
