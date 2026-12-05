@@ -74,7 +74,6 @@ function docsFor(rowSkills: string[], counts: { skills: number; commands: number
     ].join("\n"),
     "docs/landing/index.html": [
       `<li><b>${counts.skills} skills, ${counts.commands} commands, ${counts.agents} agents.</b> Prose.</li>`,
-      `<li><b>Skill and command listing:</b> ${names} names with descriptions.</li>`,
       "",
     ].join("\n"),
   };

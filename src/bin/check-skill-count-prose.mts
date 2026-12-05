@@ -23,7 +23,7 @@
  * recomputes the expected numbers, then names every doc that disagrees.
  *
  * Checked surfaces (file → which derived claims it must contain):
- *   - README.md                  breakdown, total-skills, next-ordinal
+ *   - docs/reference.md          total-skills
  *   - docs/skills.md             breakdown, total-skills, total-catalog, next-ordinal
  *   - docs/skill-use-cases.md    breakdown, total-skills
  *   - CONTRIBUTING.md            total-skills
@@ -132,7 +132,7 @@ export interface ProseSurface {
 }
 
 export const PROSE_SURFACES: ProseSurface[] = [
-  { file: "README.md", checks: ["breakdown", "total-skills", "next-ordinal"] },
+  { file: "docs/reference.md", checks: ["total-skills"] },
   {
     file: "docs/skills.md",
     checks: ["breakdown", "total-skills", "total-catalog", "next-ordinal"],
@@ -147,6 +147,11 @@ export interface ProseFailure {
   check: ProseCheck;
   expected: string;
   reason: "stale" | "target-missing";
+}
+
+// An image description can quote the count captured in an earlier example.
+function containsProseClaim(content: string, expected: string): boolean {
+  return content.replace(/<[^>]*>/g, "").includes(expected);
 }
 
 /**
@@ -174,7 +179,7 @@ export function checkProseSurfaces(
         failures.push({ file: surface.file, check, expected, reason: "target-missing" });
         continue;
       }
-      if (!content.includes(expected)) {
+      if (!containsProseClaim(content, expected)) {
         failures.push({ file: surface.file, check, expected, reason: "stale" });
       }
     }
@@ -231,7 +236,7 @@ function staleTotal(contents: Map<string, string>, current: number): number | nu
  * rewritten only where N is the stale total (or the stale next ordinal) that a
  * breakdown or a catalog title states: "9 skills are the minimum set" and "the
  * 1st skill to read" are never candidates. Neither is a count inside an HTML
- * tag: the README's alt text for the installer dry run states how many skills
+ * tag: the reference's alt text for the installer dry run states how many skills
  * the captured picture lists. A claim that cannot be located this way is left
  * alone and comes back in `remaining`, as the plain check reports it.
  */
@@ -258,7 +263,7 @@ export function fixProseSurfaces(
     let content = original;
     for (const check of surface.checks) {
       const expected = expectedFor(check, c);
-      if (content.includes(expected)) continue;
+      if (containsProseClaim(content, expected)) continue;
       const text = content;
       const isNumber = (n: number) => (match: string, index: number) =>
         Number.parseInt(match, 10) === n && !insideHtmlTag(text, index);
