@@ -32,6 +32,8 @@ For example, suppose the goal is to keep a team informed without interrupting it
 
 Reply “1” and the agent continues with the daily digest. The other two ideas stay off the task list.
 
+When the agreed work is complete, the agent reports the result and stops. It asks directly for a missing fact or permission when that is the only thing it needs.
+
 ### Learn the skills as you work
 
 Keep asking for work in your own words. When you finish a fix and ask how to check it, the agent can introduce `verification-loop` and run a relevant check. If an error looks familiar, `recall` can search recorded work for the earlier fix. When you say “Someone else is picking this up tomorrow,” `handoff` can summarize what changed and what still needs doing. The agent checks which skills your installation provides. With the starter alone it can carry out the available steps in plain language.
@@ -226,7 +228,7 @@ claude plugin marketplace remove continuous-improvement                  # remov
 You can keep the stored history for a later installation. If you choose to erase it, check the shared directories first:
 
 - `~/.claude/instincts/`: the log and the lessons for every repository, and the copy of the hooks that `--target` installs run from, so delete it only when no agent uses it
-- `~/.claude/hook-telemetry/`, if it exists
+- Older installs may also have a legacy `~/.claude/hook-telemetry/` directory.
 
 The default hooks store their logs outside the repository. A command you select with `CI_PROJECT_CHECK` can write project files. The project-scoped `--target` hook install also writes agent configuration and skills into the project. Its uninstall uses the install record to remove its own changes.
 
