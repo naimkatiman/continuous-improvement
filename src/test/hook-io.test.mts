@@ -383,7 +383,6 @@ describe("hooks that write through hook-io", () => {
     "hook-pack",
     "config-guard",
     "session",
-    "three-section-close",
     "goal-drift-stop",
     "workflow-distill",
     "typecheck-stop",
@@ -704,7 +703,7 @@ describe("claudeEventName", () => {
 });
 
 describe("hooks pick their agent through hookAgent", () => {
-  const HOOKS = ["gateguard", "hook-pack", "config-guard", "session", "three-section-close", "goal-drift-stop",
+  const HOOKS = ["gateguard", "hook-pack", "config-guard", "session", "goal-drift-stop",
     "workflow-distill", "typecheck-stop", "query-cost-nudge", "recall-briefing", "route-prompt"];
   for (const name of HOOKS) {
     it(`${name} encodes for hookAgent(), not a fixed agent`, () => {
