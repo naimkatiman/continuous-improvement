@@ -1,5 +1,4 @@
-// resolve-home-dir.mts — Single source of truth for the telemetry home dir
-// resolution rule shared by hooks/three-section-close.mjs and bin/hook-stats.mjs.
+// Resolve the home directory consistently for session state and historical telemetry.
 //
 // Previously this 20-line function lived in three byte-equivalent copies; this
 // module collapses them. Behavior is unchanged.
