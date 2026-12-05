@@ -6,6 +6,8 @@ All notable changes to this skill are documented here.
 
 ## [Unreleased]
 
+## [3.33.0] (2026-12-06)
+
 - continuous-improvement.dev gains seven pages drawn from the repository's own Markdown (`/start`, `/faq`, `/quickstart`, `/hooks`, `/agents`, `/claude-code` and `/be-ambitious`) and a sitemap of all eight addresses. `node bin/render-site-pages.mjs --write` redraws them, and a test fails when a committed page differs from its source.
 - The site's title now says what the package is: hooks and skills for Claude Code, Codex, Cursor and more. Its footer links the seven new pages, and the npm keywords gain seven search terms.
 - The Claude Code plugin has a `/setup` command. It confirms the guard refuses a probe command, reads the project's own check through the `ci_setup_check` tool, asks one question and saves a yes as a project lesson. It does not run the project's check, and it ends by saying what is on and how to turn the plugin off. Run again, it asks the same question: a yes saves the reminder or replaces it with the project's current check, and a no switches it off. Where the project's files no longer name a check and a reminder is saved, it asks whether to keep that reminder on. Its header approves one tool in advance, the plugin's `ci_setup_check`, which can only save or switch off this project's one reminder, so a Claude Code session in the default permission mode reaches the question with no approval dialog. The tool is called with an answer only in the turn the command started: a session with no question box is told to run `/continuous-improvement:setup yes` or `/continuous-improvement:setup no`. The command is for Claude Code: it is not copied to other agents as a skill.
