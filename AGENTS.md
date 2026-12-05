@@ -70,7 +70,7 @@ Use `recall` to search previous tool calls. The dated ledger records recurring m
 
 ## Deferred → [docs/deferred.md](docs/deferred.md)
 
-⚠️ Logged, not dropped. Open items: the skill retirement and merge decisions from the 2026-11-20 audit, the `skill-distill` empty-verify-output data-model call, and two v3.27.0 hook defects the Claude goldens pin (gateguard ignores NotebookEdit's `notebook_path`; three hooks crash on `null` stdin).
+⚠️ Logged, not dropped. Open items: the search-visibility reading (its entry in docs/deferred.md names the issue, whose body holds the due date), the skill retirement and merge decisions from the 2026-11-20 audit, the `skill-distill` empty-verify-output data-model call, and two v3.27.0 hook defects the Claude goldens pin (gateguard ignores NotebookEdit's `notebook_path`; three hooks crash on `null` stdin).
 
 ## Skills and hooks behind these rules
 

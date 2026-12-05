@@ -72,6 +72,7 @@ Before opening a PR, verify:
 - [ ] **Size budget.** ≤15 hand-edited source files OR ≤500 LOC of hand-edited source. Generated artifacts (bundle regen, lockfiles, snapshots) don't count toward the budget but must ride with the source change that produced them: never separately, never alongside unrelated source.
 - [ ] **No drive-bys.** Edits unrelated to the stated concern get their own PR, even if they're small. "While I was here" is not a justification.
 - [ ] **Bundle regen rule.** If a source change requires `npm run build`, the regenerated `bin/*.mjs`, `hooks/*.mjs`, `lib/*.mjs`, `test/*.test.mjs`, `.claude-plugin/` and `plugins/` files ship in the same PR as the source. `npm run verify:generated` rebuilds and fails on any uncommitted diff in those paths. CI runs the same check and adds `docs/skill-catalog.html`.
+- [ ] **Site pages rule.** A change to a page source (`QUICKSTART.md`, `docs/start.md`, `docs/faq.md`, `docs/discipline.md`, `docs/AGENT-SUPPORT.md`, `docs/claude-code.md`, `docs/ambition.md`) or to an image those pages show needs `node bin/render-site-pages.mjs --write`, and the redrawn `docs/landing/` files ship in the same PR. The site-pages test fails until it is run. A removed or renamed page adds a `301` line for its old path to `docs/landing/_redirects` in the same PR, because the old address is in the sitemap search engines were given.
 - [ ] **Skill mirror rule.** Edit a skill in `skills/<name>.md` (the core skill in the root `SKILL.md`), never in `plugins/`. `npm run build` deletes and rewrites `plugins/continuous-improvement/`, so an edit made there is lost. Commit the source and the regenerated `plugins/continuous-improvement/skills/<name>/SKILL.md` in the same PR. `npm run verify:skill-mirror` fails when the two copies differ.
 - [ ] **Test/docs sync rule.** Tests that assert on prose content (`assert.match` against a `*.md` file like `README.md`, `CHANGELOG.md`, or any skill markdown) must ship in the same PR as the docs change adding the asserted substring. A rewrite of a docs file must keep every substring the tests assert on, or update the tests in the same PR. `npm run verify:docs-substrings` checks the manifest in `src/bin/check-docs-substrings.mts` and names the file and the missing string.
 
@@ -202,7 +203,7 @@ npm run fix:counts
 npm run verify:all
 ```
 
-The repository states its skill count in several files. `npm run fix:counts` rewrites each of those numbers to the count on disk, prints one `fixed <file>` line per change, and runs the build again so the generated manifests carry the new number. You do not edit a count by hand. [What `npm run fix:counts` rewrites](#what-npm-run-fixcounts-rewrites) lists the strings.
+The repository states its skill count in several files. `npm run fix:counts` rewrites each of those numbers to the count on disk, prints one `fixed <file>` line per change, and runs the build again so the generated manifests carry the new number. Its last step redraws the site pages under `docs/landing/`, because `docs/claude-code.md` carries counts it rewrites and is the source of the `/claude-code` page. You do not edit a count by hand. [What `npm run fix:counts` rewrites](#what-npm-run-fixcounts-rewrites) lists the strings.
 
 `fix:counts` exits 1 in two cases, and its output says which. A table has no row for your skill: the line names the file and the table, and you write the row (step 3). Or it cannot tell which number in a file is the count, because the phrase is missing from the file or the file states two different old values: the line names the file and the exact string it expects, and you write that string into the file by hand. Then run the command again. Done when `npm run verify:all` prints `OK` on every line and ends with a clean typecheck.
 
@@ -250,7 +251,7 @@ A slash command is optional. If you also add `commands/<your-skill>.md`, write i
 
 ### What `npm run fix:counts` rewrites
 
-It runs the `--write` mode of the four lints that pin a count, with the build before the last of them. Each lint derives its number from the files on disk and rewrites only the strings below. It finds a string by the words around the number, never by the number alone, and it changes the digits (and the ordinal suffix) and nothing else on the line.
+It runs the `--write` mode of the four lints that pin a count, with the build before the last of them, and then `node bin/render-site-pages.mjs --write`. Each lint derives its number from the files on disk and rewrites only the strings below. It finds a string by the words around the number, never by the number alone, and it changes the digits (and the ordinal suffix) and nothing else on the line.
 
 - **`N bundled skills`** in `package.json`, `llms.txt`, `.cloudplugin/marketplace.json` and `src/lib/plugin-metadata.mts` (the build writes the plugin manifests from that file), and the "Bundled skills" cell in `docs/landing/index.html`.
 - **`N skills`** in `docs/reference.md`, `docs/skills.md`, `docs/skill-use-cases.md` and this file.
@@ -335,7 +336,7 @@ npm test                            # Build + run all tests
 node --test test/hook.test.mjs      # Run a single test file
 npm run verify:generated            # Confirm source and generated artifacts are in sync
 npm run verify:all                  # The single contributor gate (20 invariants + typecheck)
-npm run fix:counts                  # Rewrite the skill and command counts the lints pin, then build
+npm run fix:counts                  # Rewrite the skill and command counts the lints pin, build, redraw the site pages
 npm run eval:routing                # Rank the prompts in evals/cases/ against every skill description
 ```
 

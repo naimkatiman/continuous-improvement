@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f0d0c">
-<title>continuous-improvement · Aim high, stay in control: two pillars and a working loop for coding agents</title>
+<title>continuous-improvement: hooks and skills for Claude Code, Codex, Cursor and more · Aim high, stay in control</title>
 <meta name="description" content="Give your coding agent a goal and a way to check the result. Let it handle routine work and choose when it asks for your direction.">
 <link rel="canonical" href="https://continuous-improvement.dev/">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="Agent guide">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="continuous-improvement">
 <meta property="og:url" content="https://continuous-improvement.dev/">
-<meta property="og:title" content="continuous-improvement · Aim high, stay in control: two pillars and a working loop for coding agents">
+<meta property="og:title" content="continuous-improvement: hooks and skills for Claude Code, Codex, Cursor and more · Aim high, stay in control">
 <meta property="og:description" content="Give your coding agent a goal and a way to check the result. Let it handle routine work and choose when it asks for your direction.">
 <meta property="og:image" content="https://continuous-improvement.dev/social-preview.png">
 <meta property="og:image:type" content="image/png">
@@ -20,12 +20,13 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A paper-coloured card. Label: two pillars, one loop, 16 coding agents. Headline: Aim high. Stay in control. Under it: Ambition, the be-ambitious skill. Drive, you steer the outcome. Beside it, the loop as seven numbered steps, each with its mark. Research and Implement: refuses by default. Plan and Review: off until you switch it on. Relearn and learn: records and loads. Contemplate and Iterate: none. At the foot: continuous-improvement.dev, and the line: only a hook can refuse a call.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="continuous-improvement · Aim high, stay in control: two pillars and a working loop for coding agents">
+<meta name="twitter:title" content="continuous-improvement: hooks and skills for Claude Code, Codex, Cursor and more · Aim high, stay in control">
 <meta name="twitter:description" content="Give your coding agent a goal and a way to check the result. Let it handle routine work and choose when it asks for your direction.">
 <meta name="twitter:image" content="https://continuous-improvement.dev/social-preview.png">
 <meta name="twitter:image:alt" content="A paper-coloured card. Label: two pillars, one loop, 16 coding agents. Headline: Aim high. Stay in control. Under it: Ambition, the be-ambitious skill. Drive, you steer the outcome. Beside it, the loop as seven numbered steps, each with its mark. Research and Implement: refuses by default. Plan and Review: off until you switch it on. Relearn and learn: records and loads. Contemplate and Iterate: none. At the foot: continuous-improvement.dev, and the line: only a hook can refuse a call.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2.5' y='2.5' width='27' height='27' rx='6' fill='%23faf7f0' stroke='%23231f17' stroke-width='2'/%3E%3Cpath d='M8 24 L24 8' stroke='%23d24a2e' stroke-width='4' stroke-linecap='round'/%3E%3Crect x='13' y='13' width='6' height='6' rx='1.5' fill='%23231f17'/%3E%3C/svg%3E">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"continuous-improvement","description":"Give your coding agent a goal and a way to check the result. Let it handle routine work and choose when it asks for your direction.","url":"https://continuous-improvement.dev/","applicationCategory":"DeveloperApplication","operatingSystem":"Linux, Windows, macOS","softwareRequirements":"A coding agent for the prompt. Node.js 18 or newer for local setup.","license":"https://opensource.org/license/mit","isAccessibleForFree":true,"sameAs":["https://github.com/naimkatiman/continuous-improvement","https://www.npmjs.com/package/continuous-improvement"]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"continuous-improvement","description":"Give your coding agent a goal and a way to check the result. Let it handle routine work and choose when it asks for your direction.","url":"https://continuous-improvement.dev/","applicationCategory":"DeveloperApplication","operatingSystem":"Linux, Windows, macOS","softwareRequirements":"A coding agent for the prompt. Node.js 18 or newer for local setup.","license":"https://opensource.org/license/mit","isAccessibleForFree":true,"sameAs":["https://github.com/naimkatiman/continuous-improvement","https://www.npmjs.com/package/continuous-improvement"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"naimkatiman","url":"https://github.com/naimkatiman"},"image":"https://continuous-improvement.dev/social-preview.png"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"continuous-improvement","url":"https://continuous-improvement.dev/"}</script>
 <style>
 /*
   continuous-improvement.dev. Static files, no build step, no framework, no third-party request:
@@ -47,6 +48,8 @@
       from src/lib/agent-support.mts (node bin/check-agent-matrix.mjs --write)
     - between the demo-force-push markers: the cross-agent panel, from the captured runs in
       demo/captures/demos.json (node bin/render-readme-assets.mjs --write)
+      The email_off comment pair around that block is typed by hand and stays outside the markers: it
+      tells Cloudflare to leave the sample address in the captured payloads as it is written.
   The script at the end of this file fills the install switch's agent list from that table's Install
   cells. The agent counts in the technical reference are maintained by
   the agent matrix and checked by src/test/check-agent-matrix.test.mts.
@@ -857,6 +860,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
         <p class="vc-note"></p>
       </div>
       <div class="vh" role="status" aria-live="polite" id="verdict-live"></div>
+<!--email_off-->
 <!-- demo-force-push:start -->
       <article class="ex" aria-labelledby="h-xagent">
         <div class="ex-head"><h3 id="h-xagent">One force push, refused in each agent's own format.</h3><p class="meta">hooks/gateguard.mjs</p></div>
@@ -926,6 +930,7 @@ Destructive Bash gates EVERY call — clearance is not cached. This command stay
         </details>
       </article>
 <!-- demo-force-push:end -->
+<!--/email_off-->
       <p class="note">The guard checks supported tool calls. Your operating system controls what a running program can access. <a href="#limits">Coverage and limits</a> · <a href="#off">Uninstall</a>.</p>
     </div>
   </section>
@@ -1521,7 +1526,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
     <ul class="colophon">
       <li><span class="v">22</span><span class="k">Bundled skills</span></li>
       <li><span class="v">0</span><span class="k">Runtime deps</span></li>
-      <li><span class="v">5,235</span><span class="k">Tests in the suite</span></li>
+      <li><span class="v">5,318</span><span class="k">Tests in the suite</span></li>
       <li><span class="v">MIT</span><span class="k">License</span></li>
       <li><span class="v">v3.32.2</span><span class="k">Current rev</span></li>
     </ul>
@@ -1530,7 +1535,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
       <div class="drawer">
         <p>CI checks the stated total against the number of tests discovered. Each operating system can skip tests intended for another platform. Three numbers above are pinned by a check: the version in four places (<code>verify:landing-version</code>), the skill count (<code>verify:skill-count</code>) and the test count in two (<code>verify:test-count</code>).</p>
 <pre class="tape">checks     20 invariants + typecheck
-tests      5,235 discovered
+tests      5,318 discovered
 ci         Linux (Node 18, 20, 22) and macOS (Node 22)
 installer  Windows (Node 24), from the packed npm release candidate</pre>
       </div>
@@ -1544,6 +1549,13 @@ installer  Windows (Node 24), from the packed npm release candidate</pre>
   <div class="foot">
     <span class="foot-doc">CONTINUOUS-IMPROVEMENT &middot; REV 3.32.2 &middot; MIT LICENSE</span>
     <div class="foot-links">
+      <a href="/start">Start</a>
+      <a href="/faq">FAQ</a>
+      <a href="/quickstart">Quickstart</a>
+      <a href="/hooks">Hooks</a>
+      <a href="/agents">Agents</a>
+      <a href="/claude-code">Claude Code</a>
+      <a href="/be-ambitious">be-ambitious</a>
       <a href="https://github.com/naimkatiman/continuous-improvement">GitHub</a>
       <a href="https://www.npmjs.com/package/continuous-improvement">npm</a>
       <a href="https://github.com/naimkatiman/continuous-improvement/blob/main/CHANGELOG.md">Changelog</a>

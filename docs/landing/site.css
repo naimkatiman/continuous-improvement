@@ -1,0 +1,89 @@
+/* The stylesheet of the pages bin/render-site-pages.mjs writes (docs/landing/<slug>.html).
+   Hand-written. The colours and the three fonts are the home page's (index.html), and the
+   font files are the ones in fonts/. No request leaves this site. */
+@font-face { font-family: "Newsreader Display"; font-style: normal; font-weight: 400 600; font-display: swap; src: url(fonts/newsreader-display.woff2) format("woff2"); }
+@font-face { font-family: "Newsreader"; font-style: normal; font-weight: 400 650; font-display: swap; src: url(fonts/newsreader-text.woff2) format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400 700; font-display: swap; src: url(fonts/jetbrains-mono.woff2) format("woff2"); }
+@font-face { font-family: "Newsreader Fallback"; src: local("Georgia"); size-adjust: 93.6%; ascent-override: 78.5%; descent-override: 28.3%; line-gap-override: 0%; }
+@font-face { font-family: "JetBrains Mono Fallback"; src: local("Consolas"); size-adjust: 109.1%; ascent-override: 93.5%; descent-override: 27.5%; line-gap-override: 0%; }
+
+:root {
+  color-scheme: dark;
+  --bg: #0f0d0c;
+  --bg-2: #171413;
+  --text: #f1eeea;
+  --soft: #c9c3bd;
+  --muted: #8f8882;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-2: rgba(255, 255, 255, 0.16);
+  --signal: #f2603d;
+  --amber: #d9a441;
+  --display: "Newsreader Display", "Newsreader", "Newsreader Fallback", Georgia, serif;
+  --serif: "Newsreader", "Newsreader Fallback", Georgia, serif;
+  --mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --gutter: clamp(16px, 4vw, 56px);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--bg); -webkit-text-size-adjust: 100%; scroll-padding-top: 16px; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 400 1.125rem/1.6 var(--serif); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow-wrap: break-word; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.18em; text-decoration-color: var(--muted); }
+a:hover { text-decoration-color: var(--signal); text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; border-radius: 4px; }
+.skip { position: absolute; left: 12px; top: -60px; z-index: 5; background: var(--text); color: var(--bg); padding: 8px 12px; border-radius: 8px; font: 600 0.875rem var(--mono); }
+.skip:focus { top: 12px; }
+.wrap { width: 100%; max-width: 68rem; margin: 0 auto; padding: 0 var(--gutter); }
+
+/* ---------- header: the product name, then the seven pages ---------- */
+header { border-bottom: 1px solid var(--line-2); background: var(--bg-2); }
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 28px; padding-top: 14px; padding-bottom: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font: 600 0.9375rem var(--mono); letter-spacing: -0.02em; }
+.brand svg { width: 24px; height: 24px; flex: none; }
+nav { display: flex; flex-wrap: wrap; gap: 2px 18px; font: 500 0.8125rem var(--mono); }
+nav a { padding: 6px 0; color: var(--soft); text-decoration: none; border-bottom: 2px solid transparent; }
+nav a:hover { color: var(--text); border-bottom-color: var(--muted); }
+nav a[aria-current="page"] { color: var(--text); border-bottom-color: var(--signal); }
+
+/* ---------- the article: a column of at most 72 characters; a table may use the full width beside it ---------- */
+main.wrap { flex: 1; padding-top: clamp(28px, 5vw, 56px); padding-bottom: clamp(36px, 6vw, 72px); }
+.doc { display: grid; grid-template-columns: minmax(0, 72ch) minmax(0, 1fr); }
+.doc > * { grid-column: 1; min-width: 0; }
+.doc > .table-scroll { grid-column: 1 / -1; justify-self: start; max-width: 100%; }
+.doc > :first-child { margin-top: 0; }
+h1, h2 { font-family: var(--display); font-weight: 500; letter-spacing: -0.02em; text-wrap: balance; }
+h1 { font-size: clamp(2rem, 1.3rem + 3vw, 3.1rem); line-height: 1.06; margin: 0 0 0.7em; }
+h2 { font-size: clamp(1.55rem, 1.25rem + 1.2vw, 2rem); line-height: 1.15; margin: 1.3em 0 0.6em; padding-top: 0.9em; border-top: 1px solid var(--line-2); }
+h3 { font: 600 1.25rem/1.3 var(--serif); margin: 1.1em 0 0.5em; }
+h4, h5, h6 { font: 600 1.0625rem/1.35 var(--serif); margin: 0.8em 0 0.4em; }
+p, ul, ol, blockquote, .table-scroll, pre { margin: 0 0 1.1em; }
+ul, ol { padding-left: 1.3em; }
+li { margin: 0.3em 0; }
+li > ul, li > ol { margin: 0.3em 0; }
+strong { font-weight: 650; }
+hr { border: 0; border-top: 1px solid var(--line-2); margin: 2em 0; }
+blockquote { padding: 2px 0 2px 16px; border-left: 2px solid var(--amber); color: var(--soft); }
+blockquote > :last-child { margin-bottom: 0; }
+img { display: block; max-width: 100%; height: auto; border-radius: 8px; }
+sub { font-size: 0.875rem; line-height: 1.4; color: var(--muted); vertical-align: baseline; display: inline-block; margin-top: 8px; }
+
+/* ---------- code: wraps inside a sentence, scrolls sideways in a block ---------- */
+code, pre { font-family: var(--mono); font-size: 0.82em; }
+code { overflow-wrap: anywhere; background: rgba(255, 255, 255, 0.06); border-radius: 4px; padding: 0.08em 0.3em; }
+pre { overflow-x: auto; background: var(--bg-2); border: 1px solid var(--line-2); border-radius: 8px; padding: 14px 16px; line-height: 1.55; font-size: 0.875rem; }
+pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; white-space: pre; }
+
+/* ---------- tables: as wide as their text needs, scrolling sideways when the screen is narrower ---------- */
+.table-scroll { overflow-x: auto; border: 1px solid var(--line-2); border-radius: 8px; }
+table { border-collapse: collapse; font-size: 0.9375rem; line-height: 1.45; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); min-width: 9em; }
+th { font: 600 0.75rem/1.4 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--soft); background: var(--bg-2); border-bottom-color: var(--line-2); }
+tbody tr:last-child td { border-bottom: 0; }
+td code { overflow-wrap: normal; word-break: normal; }
+
+footer { border-top: 1px solid var(--line-2); padding: 22px 0 28px; font: 500 0.8125rem var(--mono); color: var(--soft); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+
+@media (max-width: 640px) {
+  body { font-size: 1.0625rem; }
+  th, td { padding: 8px 10px; }
+}

@@ -3,4 +3,25 @@
   <url>
     <loc>https://continuous-improvement.dev/</loc>
   </url>
+  <url>
+    <loc>https://continuous-improvement.dev/start</loc>
+  </url>
+  <url>
+    <loc>https://continuous-improvement.dev/faq</loc>
+  </url>
+  <url>
+    <loc>https://continuous-improvement.dev/quickstart</loc>
+  </url>
+  <url>
+    <loc>https://continuous-improvement.dev/hooks</loc>
+  </url>
+  <url>
+    <loc>https://continuous-improvement.dev/agents</loc>
+  </url>
+  <url>
+    <loc>https://continuous-improvement.dev/claude-code</loc>
+  </url>
+  <url>
+    <loc>https://continuous-improvement.dev/be-ambitious</loc>
+  </url>
 </urlset>
