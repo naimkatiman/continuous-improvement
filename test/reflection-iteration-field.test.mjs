@@ -5,7 +5,7 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const REPO_ROOT = join(__dirname, "..");
-const ITERATION_FIELD = "Iteration — Next best recommendations (ranked, top 3)";
+const NEXT_ACTION = "Next action (if needed):";
 const MIRRORS = [
     { path: "SKILL.md", section: "Law 5 reflection block" },
     {
@@ -25,32 +25,31 @@ const MIRRORS = [
         section: "Phase 6 reflection block",
     },
 ];
-describe("Reflection block 'Iteration — Next best recommendations' field", () => {
+describe("Reflection follows the state of the user's task", () => {
     for (const mirror of MIRRORS) {
+        const content = readFileSync(join(REPO_ROOT, mirror.path), "utf8");
         describe(mirror.path, () => {
-            let content = "";
-            it("exists and is readable", () => {
-                content = readFileSync(join(REPO_ROOT, mirror.path), "utf8");
-                assert.ok(content.length > 100, `${mirror.path} should not be empty`);
+            it(`offers one optional next action in ${mirror.section}`, () => {
+                assert.ok(content.includes(NEXT_ACTION), mirror.path);
             });
-            it(`contains the Iteration field in ${mirror.section}`, () => {
-                assert.ok(content.includes(ITERATION_FIELD), `${mirror.path} is missing the Iteration field. Each Reflection block must include the literal:\n  ${ITERATION_FIELD}\nSee SKILL.md Law 5 for the canonical template.`);
+            it("lets a completed goal end without another task", () => {
+                const start = content.indexOf(NEXT_ACTION);
+                assert.ok(start >= 0, mirror.path);
+                const reflection = content.slice(start).split("\n## ", 1)[0];
+                assert.match(reflection, /goal is met[^.]{0,120}(?:stop|finish|omit)/i);
             });
-            it("contains the 3-item ranked structure (1./2./3.)", () => {
-                const idx = content.indexOf(ITERATION_FIELD);
-                assert.ok(idx >= 0, "field must exist before structure check");
-                const tail = content.slice(idx, idx + 1500);
-                assert.match(tail, /\b1\./, `${mirror.path} Iteration block must include item "1."`);
-                assert.match(tail, /\b2\./, `${mirror.path} Iteration block must include item "2."`);
-                assert.match(tail, /\b3\./, `${mirror.path} Iteration block must include item "3."`);
+            it("does not require a ranked list or placeholder tasks", () => {
+                assert.doesNotMatch(content, /Next best recommendations \(ranked, top 3\)|None — goal met from this angle/i);
             });
         });
     }
-    it("legacy single-item phrase 'Iteration — Next best recommendation:' is gone (no trailing 's')", () => {
-        const legacyPhrase = /Iteration — Next best recommendation:(?!s)/;
-        for (const mirror of MIRRORS) {
-            const content = readFileSync(join(REPO_ROOT, mirror.path), "utf8");
-            assert.ok(!legacyPhrase.test(content), `${mirror.path} still contains the legacy single-item phrase. Update to plural ranked-top-3 form.`);
-        }
+    it("reserves alternatives for an open decision across the skill, routing fallback and completed example", () => {
+        const skill = readFileSync(join(REPO_ROOT, "SKILL.md"), "utf8");
+        assert.match(skill.slice(skill.indexOf(NEXT_ACTION), skill.indexOf("## Law 6")), /meaningful choice.*Law 2/i);
+        const routes = JSON.parse(readFileSync(join(REPO_ROOT, "scripts/route-recommendation.routes.json"), "utf8"));
+        const retro = routes.rows.find(row => row.name === "Multi-session retrospective across a sprint");
+        assert.match(retro?.fallback ?? "", /If the goal is met, finish with the evidence/);
+        const example = readFileSync(join(REPO_ROOT, "examples/03-refactor.md"), "utf8");
+        assert.doesNotMatch(example, /Next best recommendations|None — goal met/);
     });
 });

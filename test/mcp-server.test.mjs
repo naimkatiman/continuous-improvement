@@ -290,7 +290,9 @@ describe("MCP server — beginner mode", () => {
         assert.match(text, /- \*\*Rule to add:\*\* When <situation>, <action>\. Evidence:/);
         assert.match(text, /- \*\*Saved as:\*\* <instinct id, as ci_instincts or the file shows it> \| not saved: <reason> \| nothing to save/);
         assert.match(text, /call `ci_create_instinct` with `id`/);
-        assert.match(text, /Iteration — Next best recommendations \(ranked, top 3\)/);
+        assert.match(text, /Next action \(if needed\):/);
+        assert.match(text, /goal is met.*(?:finish|omit|stop)/i);
+        assert.doesNotMatch(text, /ranked, top 3|<alternative/i);
     });
     it("a beginner can record an evidenced attempt and retrieve the next step", async () => {
         let id = 700;

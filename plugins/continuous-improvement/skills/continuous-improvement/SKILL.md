@@ -70,19 +70,10 @@ If neither is true, skip the reflection.
 - What I'd do differently:
 - Rule to add: When <situation>, <action>. Evidence: <what happened, with a log time or file path>.
 - Saved as: <instinct id, as ci_instincts or the file shows it> | not saved: <reason> | nothing to save
-- Iteration — Next best recommendations (ranked, top 3):
-  1. <primary — strongest next move>
-  2. <alternative — different angle, if user wants to pivot>
-  3. <alternative — smaller/larger scope, if user wants to adjust>
+- Next action (if needed): <one remaining step within the user's goal>
 ```
 
-A note has to be read, and a check runs every time. If a test, lint rule or script would have caught the wrong turn, make building it the first of the three moves.
-
-The three moves feed Law 6. They are core-development moves for the current code: what to build, fix, refactor or investigate next. If they represent alternative outcomes, use the decision rule in Law 2 before proceeding. Format per item: `<verb> <object at path:line> (<why, one clause grounded in current context>)`, for example `Refactor the mode guard in src/routes/contest.ts to share its switch with /admin/mode (logic duplicated, drift risk)`. Not git steps (commit, push, PR), not checks already run under Law 4 (tests, type-check), not deploys: those belong in the end-of-run summary.
-
-- Three items, ranked and distinct. Do not pad with rephrases of #1.
-- If fewer than 3 real moves exist, fill the remaining slots with `None — goal met from this angle.`
-- If the goal is fully met, write `1. None — goal met, stop.` and omit #2 and #3.
+If the goal is met, finish with the evidence and omit the next action. If a check failed, record the next concrete retry. A meaningful choice belongs under Law 2: present three viable options, recommend one with a reason and follow the selected direction.
 
 ## Law 6: Iterate Means One Thing
 
