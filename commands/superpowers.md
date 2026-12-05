@@ -30,16 +30,11 @@ One routing target carries the same short name across sources. Treat the two as 
 | `superpowers` (skill) | activator routing into Obra skills | `superpowers` skill in this plugin: the routing table the agent reads, with inline fallbacks for when no companion is installed |
 If both Obra `superpowers` and continuous-improvement are loaded, you can call either explicitly: `superpowers:test-driven-development` (Obra) or `tdd-workflow` (CI). Same Law (3+4), different implementation depth.
 
-## Dispatcher commitments (override looser global defaults when `/superpowers` is in scope)
+## Choosing a workflow
 
-When the user runs `/superpowers` for a task, follow these six rules over any looser convention. They are text the agent reads. No hook checks them.
+Handle routine work independently and honor decisions the user already made or delegated. When an open choice would change the outcome, offer three concise, viable options, recommend one and explain why. Pause only the work that depends on that choice. Ask directly for an essential missing fact or required permission.
 
-1. **Subagent-driven development is the default for non-trivial tasks.** Two-stage spec + quality review per [obra/superpowers § subagent-driven-development](https://github.com/obra/superpowers).
-2. **Parallel fan-out goes through `superpowers:dispatching-parallel-agents`** (or the `/swarm` command of `ruflo-swarm`, when that companion is installed), not hand-rolled `Task` calls.
-3. **TDD runs RED → GREEN → REFACTOR.** Code the agent wrote in this session before its test is **deleted** and written again test-first. Code the user wrote, or code that was there before the session, is kept: write the test around it and show the test can fail without the change. Routes to `tdd-workflow` (CI) or `superpowers:test-driven-development` (Obra). Pick one by depth, never both for the same task.
-4. **Branch isolation is `using-git-worktrees`** by default for any task that touches more than one file.
-5. **`finishing-a-development-branch` runs before any push.** No bypass via `--no-verify`, `--force`, or direct push to `main`.
-6. **Obra `superpowers` and `continuous-improvement:superpowers` stay distinct.** Both can be installed and neither shadows the other. Say which one you are using.
+Use an installed skill when it fits the current stage and follow its invocation rules. Use parallel review for genuinely independent work, TDD for changed behavior and isolated checkouts when the project requires them. Respect branch protections and the user's merge or deployment scope. Distinguish the Obra companion from this plugin's dispatcher when both are installed.
 
 ## Routing rules (which source wins)
 
@@ -65,7 +60,7 @@ When the user runs `/superpowers` for a task, follow these six rules over any lo
 A companion is installed when its skills appear in the agent's skill list under its prefix: `superpowers:`, `agent-skills:`, `ruflo-swarm:` or `oh-my-claudecode:`. When a route names a source that is not installed:
 
 1. **Use the next skill in the row's chain,** or the matching inline section of the `superpowers` skill (Test-Driven Development, Brainstorming Protocol, Plan Format, Code Review Severity, Subagent Development, Git Worktrees). Say which one you used and which Law it covers.
-2. **If the row has neither,** name the missing source (e.g. `obra/superpowers` not loaded), quote its install line from the marketplace already added in setup, e.g. `/plugin install superpowers@continuous-improvement`, and ask whether to install it or continue without it.
+2. **If the row has neither,** name the missing source (e.g. `obra/superpowers` not loaded), quote its install line from the marketplace already added in setup, e.g. `/plugin install superpowers@continuous-improvement`, and continue with available methods when they suffice. Ask about installation only when the missing capability is essential to the requested work.
 3. **Do not report that a skill ran when it did not.**
 
 This is guidance for the agent, with one exception in code: `hooks/companion-preference.mjs` refuses a bundled route, and only under the `strict-companions` setting described in the `superpowers` skill.
@@ -87,8 +82,8 @@ Sources:
   [ ] oh-my-claudecode              MISSING — /plugin install oh-my-claudecode@continuous-improvement
 
 Active for current task:
-  [x] brainstorming (trigger: new feature request)
-  [ ] using-git-worktrees (waiting: design approval)
+  [x] brainstorming (trigger: user requested a design interview)
+  [ ] using-git-worktrees (when the project needs isolation)
   [ ] writing-plans (waiting: worktree ready)
   [ ] test-driven-development (waiting: plan approved)
   [ ] requesting-code-review (waiting: implementation)

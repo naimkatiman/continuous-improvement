@@ -166,3 +166,35 @@ describe("cross-skill contract — wild-risa-balance references proceed-with-the
     });
   }
 });
+
+describe("routine work and material choices across planning entrypoints", () => {
+  for (const name of ["grill-me", "grill-with-docs", "superpowers"]) {
+    it(`${name} teaches the same authority boundary in the source and installed instructions`, () => {
+      for (const file of [`skills/${name}.md`, `commands/${name}.md`, `plugins/continuous-improvement/skills/${name}/SKILL.md`, `plugins/continuous-improvement/commands/${name}.md`]) {
+        const body = readFileSync(join(REPO_ROOT, file), "utf8");
+        assert.match(body, /routine work/i, file);
+        assert.match(body, /three concise.{0,12}options/i, file);
+        assert.match(body, /recommend one.{0,25}why/i, file);
+        assert.doesNotMatch(body, /ask whether to install it or continue without it/i, file);
+        assert.doesNotMatch(body, /relentlessly about every aspect|approval is required before implementation on all three paths|wait for explicit approval before proceeding/i, file);
+      }
+    });
+  }
+  it("a missing optional check does not require a user decision", () => {
+    for (const file of ["skills/verification-loop.md", "plugins/continuous-improvement/skills/verification-loop/SKILL.md"]) {
+      const body = readFileSync(join(REPO_ROOT, file), "utf8");
+      assert.match(body, /optional.*unavailable/i, file);
+      assert.match(body, /essential.*outcome/i, file);
+      assert.doesNotMatch(body, /ask the operator for it, and if they have none/i, file);
+    }
+  });
+  it("the single-item path permits one in-scope repair without forcing a closing menu", () => {
+    for (const file of ["skills/proceed-with-the-recommendation.md", "plugins/continuous-improvement/skills/proceed-with-the-recommendation/SKILL.md"]) {
+      const body = readFileSync(join(REPO_ROOT, file), "utf8");
+      assert.match(body, /retry once/i, file);
+      assert.match(body, /unrelated to the selected outcome/i, file);
+      assert.doesNotMatch(body, /Stop immediately on any of|outside the exact lines, files, or symbols named/i, file);
+      assert.doesNotMatch(body, /CI_THREE_SECTION_CLOSE|tier inference from|halts on failure/i, file);
+    }
+  });
+});

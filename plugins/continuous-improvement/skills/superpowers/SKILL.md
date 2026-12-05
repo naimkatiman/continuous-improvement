@@ -28,7 +28,7 @@ The CI plugin (this dispatcher + `tdd-workflow`, `verification-loop`, `gateguard
 
 **How to tell what is installed.** A companion is installed when its skills appear in the agent's skill list under its prefix: `superpowers:`, `agent-skills:`, `ruflo-swarm:` or `oh-my-claudecode:`. Check the list before you route to one.
 
-**When a companion is not installed.** Use the next skill in the row's chain. If nothing in the chain is installed, use the matching inline section near the end of this file (Test-Driven Development, Brainstorming Protocol, Plan Format, Code Review Severity, Subagent Development, Git Worktrees). If the row has no inline section either, tell the operator which plugin provides the skill, quote its install line from the block above, and ask whether to install it or continue without it. Do not pretend the skill ran.
+**When a companion is not installed.** Use the next skill in the row's chain. If nothing in the chain is installed, use the matching inline section near the end of this file (Test-Driven Development, Brainstorming Protocol, Plan Format, Code Review Severity, Subagent Development, Git Worktrees). If no inline section matches, use any available method that can complete the task. Ask about installing a companion only when its missing capability is essential. Do not pretend the skill ran.
 
 Product-management coverage (PRD, OKRs, personas, GTM, etc.) is provided by `phuryn/pm-skills` via an out-of-band Claude Code marketplace install:
 
@@ -48,20 +48,18 @@ See `docs/THIRD_PARTY.md` for plugin-by-plugin scope.
 
 ## The Basic Workflow
 
-Rows 1 to 7 are skills from the optional `superpowers` companion plugin. Row 8 ships in this plugin. Without the companion, follow the same order with the inline sections near the end of this file.
+Use the rows relevant to the requested work. The first seven are optional companion skills; `deploy-receipt` ships in this plugin. Handle routine work independently and honor decisions the user already made or delegated. When an open choice would change the outcome, offer three concise, viable options, recommend one and explain why. Pause only the work that depends on that choice. Ask directly for an essential missing fact or required permission.
 
-| Order | Skill | When to use it |
-|-------|-------|----------------|
-| 1 | **brainstorming** | Before writing code. Classifies the request as spike, bounded or architectural, then scales the ceremony to it: a 2-3 sentence probe, a short design in chat, or questions plus alternatives plus a sectioned design and a written spec. Approval is required before implementation on all three paths. |
-| 2 | **using-git-worktrees** | After design approval. Creates isolated workspace on new branch, runs project setup, verifies clean test baseline. |
-| 3 | **writing-plans** | With approved design. Breaks work into bite-sized tasks (2-5 minutes each). Every task has exact file paths, complete code, verification steps. |
-| 4 | **subagent-driven-development** or **executing-plans** | With plan. Dispatches fresh subagent per task with two-stage review (spec compliance, then code quality), or executes in batches with human checkpoints. |
-| 5 | **test-driven-development** | During implementation. Tells the agent to work RED-GREEN-REFACTOR: write failing test, watch it fail, write minimal code, watch it pass, commit. It also tells the agent to delete code written before its test. |
-| 6 | **requesting-code-review** | Between tasks. Reviews against plan, reports issues by severity. The agent fixes critical issues before it continues. |
-| 7 | **finishing-a-development-branch** | When tasks complete. Verifies tests, presents options (merge/PR/keep/discard), cleans up worktree. |
-| 8 | **deploy-receipt** | When the deploy branch auto-deploys (Railway / Cloudflare Workers / Vercel / Netlify / Fly.io / etc.). Verifies deployed SHA matches merge SHA and healthcheck returns 200. Until the receipt is COMPLETE the merge is not reported as done. |
-
-Check this table before starting a task. It is the recommended order, and following it is the agent's job: nothing checks that a stage was done.
+| Stage | Skill | Use it when |
+|---|---|---|
+| Design | **brainstorming** | The user wants a design session or needs to choose a direction. A clear implementation task can proceed directly. |
+| Isolation | **using-git-worktrees** | Work needs a separate checkout. |
+| Planning | **writing-plans** | Several dependent changes need a shared plan. |
+| Implementation | **subagent-driven-development** or **executing-plans** | A scoped plan benefits from parallel or staged work. |
+| Testing | **test-driven-development** | A behavior change needs a failing check before implementation. |
+| Review | **requesting-code-review** | Work is ready for the review required by the project. |
+| Integration | **finishing-a-development-branch** | Integrate according to the approved scope and repository rules. |
+| Live proof | **deploy-receipt** | Verify an authorized automatic deployment against the merged SHA. |
 
 ## Four-Source Routing Table
 
@@ -148,14 +146,11 @@ Two of the four rows need a note, because neither has a bundled skill to prefer.
 
 ### What the flag does not change
 
-Two hooks run the same under every value of the flag:
+The `gateguard` PreToolUse hook still checks blind edits and destructive shell commands. The fact list applies in `CI_GATEGUARD_FILE_GATE=strict` mode (Law 1, in `hooks/gateguard.mjs`).
 
-- `gateguard` PreToolUse gate on a blind edit of an existing file and on destructive shell commands, with the fact list only under `CI_GATEGUARD_FILE_GATE=strict` (Law 1, runtime layer in `hooks/gateguard.mjs`)
-- Stop-hook three-section-close check when enabled with `CLAUDE_THREE_SECTION_CLOSE=on` (Law 4 + Law 7, runtime layer in `hooks/three-section-close.mjs`, off by default)
+The routing guidance and the selected-work preflight still apply:
 
-Two pieces of guidance also stay as written. They are text the agent reads, with no hook behind them:
-
-- The six dispatcher commitments listed in the `/superpowers` command (subagent-driven-development default, parallel fan-out routing, TDD RED-GREEN-REFACTOR, worktree isolation, finishing-a-development-branch before push, distinct Obra/CI variants)
+- The contextual routing guidance in the `/superpowers` command.
 - Phase 0 P-MAG in `proceed-with-the-recommendation` (Law 5 + Law 7)
 
 The flag only changes which of two skills to use for the four rows above.
@@ -189,30 +184,11 @@ Every hook invocation that touches a mapped CI skill appends one JSONL line to `
 
 Non-mapped skills and non-`Skill` tool calls write nothing. The writer wraps `appendFileSync` in try/catch — telemetry failure never changes the hook decision, preserving the fail-open invariant. The JSONL file shows an operator which routing rows the override would touch, how often, and whether the companion was installed at the time, which is the evidence for choosing a setting. Read it with grep, or with `/companion-preference`, which runs the bundled report for the current project.
 
-## Stacked-PR Plan Precondition (≥3 files)
+## Planning a release train
 
-For a change that touches three or more source files, write a stacked-PR plan before the first edit. One large multi-file edit is hard to review and hard to revert in part. A train of single-concern PRs keeps each step small enough to check and to back out alone. This is guidance: no hook counts files or looks for the plan.
+Use a stacked-PR plan when the user asks for a release train or independently releasable changes need an ordered rollout. A routine change spanning several files can stay one concern. Follow the repository's own branch, plan and review rules.
 
-The required plan output has four components, in this order:
-
-1. **Per-PR table** — title, scope (files), test strategy, merge order. One row per PR.
-2. **Dependency graph** — which PRs depend on which (or "independent" if none).
-3. **Worktree per PR** — branch name + base commit. Sequential by default; parallel only when items share no state.
-4. **Out-of-scope list** — anything explicitly NOT in the train. Drive-by temptations get logged here, not implemented.
-
-The plan ships as the FIRST commit of the train's first PR (under `docs/plans/YYYY-MM-DD-<slug>.md`, or wherever the project keeps plans) and is cited by every subsequent commit it produces. The precondition is met when that file exists with all four components and the operator has seen it.
-
-### When this rule does not apply
-
-The threshold targets multi-concern feature work, not high-volume mechanical changes. The rule does not apply to:
-
-- **Markdown-only commits** — README, CHANGELOG, docs/ updates that touch many files but ship one concern.
-- **Lockfile-only commits** — `package-lock.json`, `pnpm-lock.yaml`, `Cargo.lock`, etc. updated in isolation by a dependency bump.
-- **Generated-only commits** — output of `npm run build`, `tsc`, codemod sweeps, or any tool whose input is one source file and whose output is many derived files. The source change is what counts toward the threshold; the regenerated artifacts ride free.
-- **Vendor-snapshot refreshes** — a vendored directory updated by the project's own refresh script. The single source of change is the upstream version bump.
-- **Mirrored-file sync commits** — a source file and its generated or mirrored copy count as one file, not two, when the project treats them as the same concern.
-
-If you are unsure whether the rule applies, the fall-through default is to write the plan. A 30-line plan doc is cheap; a stranded big-bang edit is expensive.
+Record a **Per-PR table** (scope, verification and merge order), dependencies, the checkout or branch for each step and any exclusions. Use the `/release-train` command only within its approved rollout scope.
 
 ## Skill Library
 
@@ -257,16 +233,11 @@ Delete code you wrote in this session before its test, then write the test first
 
 ## Brainstorming Protocol
 
-When given a vague request:
-
-1. Ask clarifying questions
-2. Explore 2-3 alternative approaches
-3. Present design in sections
-4. Wait for explicit approval before proceeding
+Read the project first. If a material design choice remains, use the decision rule above. Once the direction is settled, proceed with the authorized work.
 
 ## Plan Format
 
-Every task in a plan must include:
+For a task needing a written plan, record enough to carry it out and check it. Example:
 
 ```yaml
 - task: "Specific action"
@@ -286,16 +257,16 @@ Every task in a plan must include:
 
 ## Subagent Development
 
-Two-stage review for every task:
+For an independently delegated implementation task, check:
 
 1. **Spec compliance** — Does it match the plan?
 2. **Code quality** — Is it clean, tested, and maintainable?
 
-Both must pass. Fresh subagent per task prevents context pollution.
+Resolve findings that affect the requested result. Small routine work can stay with the current agent.
 
 ## Git Worktrees
 
-Each feature gets an isolated workspace:
+Use an isolated workspace when the repository requires it or another writer may overlap:
 
 ```bash
 git worktree add -b feature-name ../feature-name
@@ -307,7 +278,7 @@ Clean separation, parallel development, easy cleanup.
 
 Match the request to a row of the four-source routing table above and follow its chain. Each example below shows the companion route; when that companion is not installed, take the next entry in the row or the inline section.
 
-- "Create a feature" → `superpowers:brainstorming` → `superpowers:writing-plans` → `superpowers:executing-plans`
+- "Help me choose a feature design" → `superpowers:brainstorming` when that design interview is requested.
 - "Fix this bug" → `superpowers:systematic-debugging` → `superpowers:verification-before-completion`
 - "Review this PR" → `superpowers:requesting-code-review`
 - "Draft a PRD" / "Write OKRs" / "Build a persona" → install `phuryn/pm-skills` (out of band — see docs/THIRD_PARTY.md)
