@@ -37,6 +37,10 @@ it("starts each supported agent from the package CLI, repeats cleanly, and remov
         assert.match(rules, /check/i);
         assert.match(rules, /recommend one.*improvement/i);
         assert.match(rules, /specific task/i);
+        assert.match(rules, /routine work independently/i);
+        assert.match(rules, /three concise,? viable options/i);
+        assert.match(rules, /recommend exactly one and explain why/i);
+        assert.match(rules, /only the selected option/i);
         assert.match(rules, /verification-loop/);
         assert.match(rules, /skip skill tips/i);
         if (id === "cursor")
@@ -94,6 +98,7 @@ it("detects an existing agent, refreshes its check and preserves surrounding byt
     const rules = readFileSync(path, "utf8");
     assert.ok(rules.startsWith(original));
     assert.match(rules, /npm test/);
+    assert.match(rules, /three concise,? viable options/i);
     writeFileSync(path, rules + "Later user addition.\r\n");
     assert.equal(start(["--undo"]).status, 0);
     assert.equal(readFileSync(path, "utf8"), original + "Later user addition.\r\n");

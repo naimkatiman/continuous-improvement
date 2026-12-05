@@ -11,6 +11,12 @@ export const ONGOING_SKILL_GUIDANCE = "When the task or stage changes, choose at
     "Use it within the user's request and its invocation rules. Leave user-invoked skills to the user. " +
     "If no matching skill is available, use the approach in plain language. Answer routine questions directly. " +
     "Honor ‘skip skill tips’ for this chat until the user asks for guidance again.";
+export const DECISION_GUIDANCE = "Ambition: start with the outcome the user wants. Drive: handle routine work independently, " +
+    "try reversible ideas within scope, and check what worked. Honor choices the user has already made or delegated. " +
+    "When an open choice would change the outcome, offer exactly three concise, viable options. " +
+    "Recommend exactly one and explain why in one sentence. Pause the work that depends on the choice. " +
+    "When the user chooses, carry out only the selected option. Ask for missing facts or required permissions directly. " +
+    "Pausing skill tips still leaves the user in control of these decisions.";
 /** Offer a concrete starting point from local metadata. Leave execution to the user and their agent. */
 export function firstRecommendation(root) {
     const check = starterCheck(root);

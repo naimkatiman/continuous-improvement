@@ -190,12 +190,16 @@ describe("plugin-managed hook runtime portability", () => {
       const first = start("claude");
       assert.equal(first.status, 0, first.stderr);
       assert.match(first.stdout, /first conversation after setup/i);
+      assert.match(first.stdout, /routine work independently/i);
       assert.match(first.stdout, /verification-loop/);
       assert.match(first.stdout, /Check the result/);
       const second = start("claude", "new");
       assert.doesNotMatch(second.stdout, /first conversation after setup/i);
       assert.match(second.stdout, /handoff/);
       assert.match(second.stdout, /skip skill tips/i);
+      assert.match(second.stdout, /three concise,? viable options/i);
+      assert.match(second.stdout, /recommend exactly one and explain why/i);
+      assert.match(second.stdout, /only the selected option/i);
       assert.match(second.stdout, /Check the result/);
       const cursor = JSON.parse(start("cursor").stdout).additional_context;
       assert.match(cursor, /first conversation after setup/i);
