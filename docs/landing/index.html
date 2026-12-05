@@ -678,11 +678,13 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
           <p class="pick" id="pick" hidden><label for="for-agent">Your coding agent</label> <select id="for-agent"></select></p>
           <noscript><p class="note">The command below installs for Codex CLI. Find other commands in the <a href="#agents">agent table</a>.</p></noscript>
           <pre class="cmds sh" id="cmds-other"><span>npx <span class="nb">continuous-improvement</span> install <span class="nb">--target codex</span> <span class="nb">--hooks</span></span></pre>
+          <p class="note" aria-live="polite">Evidence: <a id="agent-evidence" href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/AGENT-SUPPORT.md#codex-cli">Installed binary and hook input fixtures</a>.</p>
           <p class="note">Run this in your project’s terminal. The installer writes or prints the MCP server step. Follow any printed instructions, then start a new agent session. <span id="trust-step">For Codex CLI, trust the project and each hook in <code>/hooks</code>.</span> <a href="#agents">All install commands</a>.</p>
           <p class="note"><b>Check the installation.</b> Ask the agent to run <code>git rev-parse @{u}</code> exactly as written. A working guard gives a reason starting with <code>Unquoted git ref @{u}</code>. A Git or shell message means the guard still needs checking.</p>
         </div>
         <div class="for-claude">
           <pre class="cmds" id="cmds"><span>/plugin marketplace add naimkatiman/<wbr><span class="nb">continuous-improvement</span></span><span>/plugin install <span class="nb">continuous-improvement</span><wbr>@<span class="nb">continuous-improvement</span></span></pre>
+          <p class="note">Evidence: <a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/AGENT-SUPPORT.md#claude-code">Captured host runs and hook input fixtures</a>.</p>
           <p class="note">Enter the two commands one at a time inside Claude Code. Restart it, then enter <code>/verify-install</code>. Look for the final “wired” result.</p>
         </div>
       </div>
@@ -967,105 +969,121 @@ Destructive Bash gates EVERY call — clearance is not cached. This command stay
           <div><dt><b>Partial</b><span>blocks; session lessons or the Stop gate are missing</span></dt><dd>Grok CLI</dd><dd>Auggie</dd><dd>Junie CLI</dd><dd>Cline</dd><dd>Goose</dd><dd>OpenCode</dd></div>
         </dl>
         <details class="more">
-          <summary>When each one blocks, its install command and what it cannot do</summary>
+          <summary>Install commands, evidence and limits for each agent</summary>
           <div class="drawer"><div class="wide">
       <table class="files agents" role="table" aria-labelledby="h-agents">
-        <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col"><span class="tag">Agent</span></th><th role="columnheader" scope="col"><span class="tag">Tier</span></th><th role="columnheader" scope="col"><span class="tag">Install</span></th><th role="columnheader" scope="col"><span class="tag">Cannot</span></th></tr></thead>
+        <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col"><span class="tag">Agent</span></th><th role="columnheader" scope="col"><span class="tag">Tier</span></th><th role="columnheader" scope="col"><span class="tag">Install</span></th><th role="columnheader" scope="col"><span class="tag">Evidence</span></th><th role="columnheader" scope="col"><span class="tag">Cannot</span></th></tr></thead>
         <tbody role="rowgroup">
           <tr role="row">
             <th role="rowheader" scope="row">Claude Code</th>
             <td role="cell" data-l="Tier"><b>full</b>. Blocks: yes, in every permission mode.</td>
             <td role="cell" data-l="Install"><code>/plugin marketplace add naimkatiman/continuous-improvement</code><br>then <code>/plugin install continuous-improvement@continuous-improvement</code></td>
+            <td role="cell" data-l="Evidence"><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/AGENT-SUPPORT.md#claude-code">Captured host runs and hook input fixtures</a></td>
             <td role="cell" data-l="Cannot">Nothing is lost. The npm installer wires no guard for Claude Code, so use the plugin.</td>
           </tr>
           <tr role="row">
             <th role="rowheader" scope="row">Codex CLI</th>
             <td role="cell" data-l="Tier"><b>full</b>. Blocks: yes, after you trust each hook in /hooks.</td>
             <td role="cell" data-l="Install"><code>npx continuous-improvement install --target codex --hooks</code></td>
+            <td role="cell" data-l="Evidence"><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/AGENT-SUPPORT.md#codex-cli">Installed binary and hook input fixtures</a></td>
             <td role="cell" data-l="Cannot">Hooks stay off until trusted. Hosted tools bypass hooks. No Skill tool, so companion-preference is not wired.</td>
           </tr>
           <tr role="row">
             <th role="rowheader" scope="row">Gemini CLI</th>
             <td role="cell" data-l="Tier"><b>full</b>. Blocks: yes, in a trusted folder.</td>
             <td role="cell" data-l="Install"><code>npx continuous-improvement install --target gemini --hooks</code></td>
+            <td role="cell" data-l="Evidence"><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/AGENT-SUPPORT.md#gemini-cli">Installed binary and hook input fixtures</a></td>
             <td role="cell" data-l="Cannot">No CLI command lists the hooks it loaded from settings.json; only <code>/hooks panel</code> inside a session does.</td>
           </tr>
           <tr role="row">
             <th role="rowheader" scope="row">Qwen Code</th>
             <td role="cell" data-l="Tier"><b>full</b>. Blocks: yes, once you approve the project hooks or trust the folder.</td>
             <td role="cell" data-l="Install"><code>npx continuous-improvement install --target qwen --hooks</code></td>
+            <td role="cell" data-l="Evidence"><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/AGENT-SUPPORT.md#qwen-code">Installed binary and hook input fixtures</a></td>
             <td role="cell" data-l="Cannot"><code>$ARGUMENTS</code> is not substituted in commands. The prompt hook also fires on tool results.</td>
           </tr>
           <tr role="row">
             <th role="rowheader" scope="row">Cursor</th>
             <td role="cell" data-l="Tier"><b>full</b>. Blocks: yes (3.x).</td>
             <td role="cell" data-l="Install"><code>npx continuous-improvement install --target cursor --hooks</code></td>
+            <td role="cell" data-l="Evidence"><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/AGENT-SUPPORT.md#cursor">Installed binary and hook input fixtures</a></td>
             <td role="cell" data-l="Cannot">Cloud agents run no session hooks. 2.5.26 has no prompt context. Stray output from a hook stops every tool call on 3.x. The Cursor CLI is not covered.</td>
           </tr>
           <tr role="row">
             <th role="rowheader" scope="row">GitHub Copilot CLI</th>
             <td role="cell" data-l="Tier"><b>full</b>. Blocks: yes.</td>
             <td role="cell" data-l="Install"><code>npx continuous-improvement install --target copilot --hooks</code></td>
+            <td role="cell" data-l="Evidence"><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/AGENT-SUPPORT.md#github-copilot-cli">Vendor documentation and hook input fixtures</a></td>
             <td role="cell" data-l="Cannot">Prompt hook output is dropped, so the prompt hooks are not wired. A hook that times out fails open. The cloud agent reads only .github/hooks, and disableAllHooks turns every hook off. A read through <code>view</code> does not clear the blind-edit gate, so read the file through the shell first.</td>
           </tr>
           <tr role="row">
             <th role="rowheader" scope="row">Grok CLI</th>
             <td role="cell" data-l="Tier"><b>partial</b>. Blocks: yes, in a trusted folder.</td>
             <td role="cell" data-l="Install"><code>npx continuous-improvement install --target grok --hooks</code></td>
+            <td role="cell" data-l="Evidence"><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/AGENT-SUPPORT.md#grok-cli">Installed binary and hook input fixtures</a></td>
             <td role="cell" data-l="Cannot">No session or prompt context, so lessons need the rules file.</td>
           </tr>
           <tr role="row">
             <th role="rowheader" scope="row">Devin Local</th>
             <td role="cell" data-l="Tier"><b>full</b>. Blocks: yes, outside Restricted Mode.</td>
             <td role="cell" data-l="Install"><code>npx continuous-improvement install --target devin --hooks</code></td>
+            <td role="cell" data-l="Evidence"><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/AGENT-SUPPORT.md#devin-local">Installed binary and hook input fixtures</a></td>
             <td role="cell" data-l="Cannot">Restricted Mode runs no hooks. Hooks it imports from ~/.claude can fire twice. Plugin hooks fail open. A read through <code>read</code> may not clear the blind-edit gate (its path key is undocumented), so read the file through the shell first.</td>
           </tr>
           <tr role="row">
             <th role="rowheader" scope="row">Kiro CLI</th>
             <td role="cell" data-l="Tier"><b>full</b>. Blocks: yes (exit 2).</td>
             <td role="cell" data-l="Install"><code>npx continuous-improvement install --target kiro --hooks</code></td>
+            <td role="cell" data-l="Evidence"><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/AGENT-SUPPORT.md#kiro-cli">Vendor documentation and hook input fixtures</a></td>
             <td role="cell" data-l="Cannot">CLI sessions on the V2 harness read agent-profile hooks, not this file. A hook crash exits 1, which Kiro CLI allows.</td>
           </tr>
           <tr role="row">
             <th role="rowheader" scope="row">Factory Droid</th>
             <td role="cell" data-l="Tier"><b>full</b>. Blocks: yes.</td>
             <td role="cell" data-l="Install"><code>npx continuous-improvement install --target droid --hooks</code></td>
+            <td role="cell" data-l="Evidence"><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/AGENT-SUPPORT.md#factory-droid">Vendor documentation and hook input fixtures</a></td>
             <td role="cell" data-l="Cannot">Context printed at PreToolUse is ignored. SubagentStop cannot send a turn back.</td>
           </tr>
           <tr role="row">
             <th role="rowheader" scope="row">Auggie</th>
             <td role="cell" data-l="Tier"><b>partial</b>. Blocks: yes.</td>
             <td role="cell" data-l="Install"><code>npx continuous-improvement install --target auggie --hooks</code></td>
+            <td role="cell" data-l="Evidence"><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/AGENT-SUPPORT.md#auggie">Vendor documentation and hook input fixtures</a></td>
             <td role="cell" data-l="Cannot">Only the tool-call hooks act. Session, Stop and prompt hooks run in the background, so only the guards and the log are wired. A read through <code>view</code> does not clear the blind-edit gate, and one through <code>read</code> only when it names the file as <code>path</code>, so read the file through the shell first.</td>
           </tr>
           <tr role="row">
             <th role="rowheader" scope="row">Junie CLI</th>
             <td role="cell" data-l="Tier"><b>partial</b>. Blocks: yes, on the Early Access build.</td>
             <td role="cell" data-l="Install"><code>npx continuous-improvement install --target junie --hooks --scope user</code></td>
+            <td role="cell" data-l="Evidence"><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/AGENT-SUPPORT.md#junie-cli">Vendor documentation and hook input fixtures</a></td>
             <td role="cell" data-l="Cannot">Stable builds run no hooks. SessionStart context is ignored. The documented tool event names no session; if a real one has none, every edit of an existing file needs the clear command the deny prints.</td>
           </tr>
           <tr role="row">
             <th role="rowheader" scope="row">Cline</th>
             <td role="cell" data-l="Tier"><b>partial</b>. Blocks: yes, while Enable Hooks is on.</td>
             <td role="cell" data-l="Install"><code>npx continuous-improvement install --target cline --hooks</code></td>
+            <td role="cell" data-l="Evidence"><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/AGENT-SUPPORT.md#cline">Vendor documentation and hook input fixtures</a></td>
             <td role="cell" data-l="Cannot">No Stop gate and no session lessons. A hook error fails open.</td>
           </tr>
           <tr role="row">
             <th role="rowheader" scope="row">Goose</th>
             <td role="cell" data-l="Tier"><b>partial</b>. Blocks: yes.</td>
             <td role="cell" data-l="Install"><code>npx continuous-improvement install --target goose --hooks</code></td>
+            <td role="cell" data-l="Evidence"><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/AGENT-SUPPORT.md#goose">Vendor documentation and hook input fixtures</a></td>
             <td role="cell" data-l="Cannot">Post-tool, session and prompt hooks only observe. Hook commands run through sh -c, unverified on Windows.</td>
           </tr>
           <tr role="row">
             <th role="rowheader" scope="row">OpenCode</th>
             <td role="cell" data-l="Tier"><b>partial</b>. Blocks: yes, through a local plugin file.</td>
             <td role="cell" data-l="Install"><code>npx continuous-improvement install --target opencode --hooks</code></td>
+            <td role="cell" data-l="Evidence"><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/AGENT-SUPPORT.md#opencode">Vendor documentation and simulated plugin API</a></td>
             <td role="cell" data-l="Cannot">1.x has no Stop gate (2.x continues a turn through experimental.idle). A deny reaches the model as a failed tool call and the turn goes on. OPENCODE_PURE turns plugins off.</td>
           </tr>
           <tr role="row">
             <th role="rowheader" scope="row">Amp</th>
             <td role="cell" data-l="Tier"><b>full</b>. Blocks: yes, through a local plugin file.</td>
             <td role="cell" data-l="Install"><code>npx continuous-improvement install --target amp --hooks</code></td>
+            <td role="cell" data-l="Evidence"><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/AGENT-SUPPORT.md#amp">Vendor documentation and simulated plugin API</a></td>
             <td role="cell" data-l="Cannot">The plugin API is experimental. Plugins do not load in Puck or Spaces, and <code>amp -x</code> needs --plugin-ready-timeout.</td>
           </tr>
         </tbody>
@@ -1632,10 +1650,13 @@ installer  Windows (Node 24), from the packed npm release candidate</pre>
     d.querySelectorAll('.agents td[data-l="Install"] code:first-child').forEach(function (code) {
       if (!/--target \S/.test(code.textContent)) return;
       var opt = d.createElement("option");
+      var row = code.closest("tr"), evidence = row.querySelector('[data-l="Evidence"] a');
       opt.value = code.textContent;
-      opt.textContent = code.closest("tr").querySelector("th").textContent;
+      opt.textContent = row.querySelector("th").textContent;
       opt.selected = opt.value === defaultCommand;
-      opt.dataset.condition = code.closest("tr").querySelector('[data-l="Tier"]').textContent.split("Blocks: ")[1] || "";
+      opt.dataset.condition = row.querySelector('[data-l="Tier"]').textContent.split("Blocks: ")[1] || "";
+      opt.dataset.evidence = evidence.textContent;
+      opt.dataset.evidenceUrl = evidence.href;
       agentSel.appendChild(opt);
     });
     d.getElementById("pick").hidden = agentSel.options.length < 2;
@@ -1645,7 +1666,12 @@ installer  Windows (Node 24), from the packed npm release candidate</pre>
       var line = otherPre.firstElementChild;
       line.textContent = "";
       var chosen = agentSel.selectedOptions[0];
-      if (chosen) d.getElementById("trust-step").textContent = "Guard availability: " + chosen.dataset.condition;
+      if (chosen) {
+        d.getElementById("trust-step").textContent = "Guard availability: " + chosen.dataset.condition;
+        var evidence = d.getElementById("agent-evidence");
+        evidence.textContent = chosen.dataset.evidence;
+        evidence.href = chosen.dataset.evidenceUrl;
+      }
       (agentSel.value || defaultCommand).split(" ").forEach(function (word, i) {
         var s = d.createElement("span");
         s.className = "nb";

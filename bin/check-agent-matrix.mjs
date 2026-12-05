@@ -338,6 +338,11 @@ function htmlInline(text) {
     const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     return escaped.replace(/`([^`]+)`/g, "<code>$1</code>");
 }
+function landingEvidence(row) {
+    const basis = { tested: "Captured host runs", local: "Installed binary", docs: "Vendor documentation" }[row.evidence];
+    const coverage = PLUGIN_AGENT_IDS.includes(row.id) ? "simulated plugin API" : "hook input fixtures";
+    return `<a href="https://github.com/naimkatiman/continuous-improvement/blob/main/${SUPPORT_DOC}#${headingAnchor(row.names[0])}">${basis} and ${coverage}</a>`;
+}
 /**
  * The landing page's Agents block: only the rows that block a destructive
  * command. A roster of names grouped by tier, under the meanings the README
@@ -358,6 +363,7 @@ export function renderTierHtml(rows = AGENT_SUPPORT) {
         `            <th role="rowheader" scope="row">${htmlInline(row.names[0])}</th>`,
         `            <td role="cell" data-l="Tier"><b>${supportTier(row)}</b>. Blocks: ${htmlInline(row.blocks)}.</td>`,
         `            <td role="cell" data-l="Install">${row.install.map((cmd) => `<code>${htmlInline(cmd)}</code>`).join("<br>then ")}</td>`,
+        `            <td role="cell" data-l="Evidence">${landingEvidence(row)}</td>`,
         `            <td role="cell" data-l="Cannot">${htmlInline(row.cannot)}</td>`,
         `          </tr>`,
     ].join("\n"));
@@ -367,10 +373,10 @@ export function renderTierHtml(rows = AGENT_SUPPORT) {
         ...roster,
         `        </dl>`,
         `        <details class="more">`,
-        `          <summary>When each one blocks, its install command and what it cannot do</summary>`,
+        `          <summary>Install commands, evidence and limits for each agent</summary>`,
         `          <div class="drawer"><div class="wide">`,
         `      <table class="files agents" role="table" aria-labelledby="h-agents">`,
-        `        <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col"><span class="tag">Agent</span></th><th role="columnheader" scope="col"><span class="tag">Tier</span></th><th role="columnheader" scope="col"><span class="tag">Install</span></th><th role="columnheader" scope="col"><span class="tag">Cannot</span></th></tr></thead>`,
+        `        <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col"><span class="tag">Agent</span></th><th role="columnheader" scope="col"><span class="tag">Tier</span></th><th role="columnheader" scope="col"><span class="tag">Install</span></th><th role="columnheader" scope="col"><span class="tag">Evidence</span></th><th role="columnheader" scope="col"><span class="tag">Cannot</span></th></tr></thead>`,
         `        <tbody role="rowgroup">`,
         ...body,
         `        </tbody>`,
