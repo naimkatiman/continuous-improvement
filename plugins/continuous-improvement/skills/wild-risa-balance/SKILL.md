@@ -1,7 +1,7 @@
 ---
 name: wild-risa-balance
 tier: "2"
-description: When a user needs a short list of what to do next, frame the choice around their goal. Give three concise options, recommend one and explain why. Use for a recommendation when different directions change the outcome, or on request to brainstorm options including risky ideas and bold bets apart from safe recommendations. Routine work continues. Use the WILD/RISA format only for an explicitly requested broad portfolio. Guidance for Law 2 (Plan Is Sacred).
+description: Use when the user explicitly requests a brainstorm of risky ideas, bold options, moonshots or safe recommendations. Explore WILD experiments and practical RISA routes, at a depth that fits the goal. Distill a real decision to three concise options with one reasoned recommendation. Guidance for Law 2 (Plan Is Sacred).
 origin: continuous-improvement
 user-invocable: false
 ---
@@ -10,7 +10,7 @@ user-invocable: false
 
 ## When to use this skill
 
-Continue routine, reversible work within the agreed goal. Choose tools, run checks and fix ordinary implementation errors yourself. If a remaining choice would change the outcome, scope, cost or risk in a way the user cares about, bring that choice to them.
+This creative technique is for a requested brainstorm. Continue routine, reversible work within the agreed goal. Choose tools, run checks and fix ordinary implementation errors yourself. If a remaining choice would change the outcome, scope, cost or risk in a way the user cares about, bring that choice to them.
 
 Offer three concise, viable options. For each, say what would change. Mark exactly one option “recommended” and give one sentence explaining why it best fits the user's goal or constraints. Wait for their selection and carry out only the selected direction. Never invent a third option when fewer are viable. Ask directly for a missing fact or required permission, and finish without another menu when the goal is met.
 
@@ -65,14 +65,7 @@ WILD owns generation phases. RISA owns execution phases. The switch is intention
 
 ## How to Apply in a Recommendation List
 
-For an explicitly requested broad portfolio:
-
-1. **WILD pilots: exactly 2** bold bets for the user to explore.
-2. **RISA baseline: at least 5** practical ideas tied to the stated goal.
-3. Within each block, rank descending by impact.
-4. Number the ideas continuously across both blocks so the user can select one by number. If a selection could refer to more than one idea, clarify which one. Never auto-trigger the execution arm, `proceed-with-the-recommendation`. Run only the actions the user selects or the additive plan they explicitly approve.
-
-Historical format: **2 WILD + 5 RISA = 7 items minimum.** If the goal supports fewer real ideas, give those and explain the limit. Never expand the project to meet a count. Match the requested level of detail. For a short decision, use the default flow.
+A requested portfolio has no fixed size. Explore WILD pilots that test a bold idea and RISA baseline ideas that fit the goal and constraints. Include only useful, distinct ideas and respect the requested breadth. Give each idea a unique number across groups. Never auto-trigger the execution arm, `proceed-with-the-recommendation`. A brainstorm is not approval to implement its ideas.
 
 ## Integration with the 7 Laws
 
@@ -88,21 +81,15 @@ Both modes pass through Law 6 before execution. WILD without Law 6 is a wishlist
 When the user explicitly asks for a broad portfolio of improvements, the result can look like this:
 
 ```
-Recommendations (descending impact within each block)
+WILD pilot
+1. Prototype a one-day preview that shows how an imported report would look before saving it.
 
-WILD pilots (2 of 2)
-1. Replace the current review workflow with a single adversarial pair.
-2. Drop the staging environment in favor of feature-flagged production.
-
-RISA baseline — candidates for the roadmap (5 of ≥5)
-3. Add the missing test for the failure path noted in verification.
-4. Rename the ambiguous flag to match its actual behavior.
-5. Backfill the type on the public export that currently widens to `any`.
-6. Add the retry limit the queue worker is missing, so a poisoned job stops looping.
-7. Update the README install section to use the renamed flag.
+RISA baseline
+2. Add a validation step before storing the report.
+3. Explain the error that most often stops an import.
 ```
 
-Total: 7 items (2 WILD + 5 RISA). This example illustrates the requested portfolio.
+The numbers identify the ideas. They do not authorize execution.
 
 ## Related
 
@@ -110,5 +97,5 @@ This skill works without any of these. Each line says what to do when the skill 
 
 - `continuous-improvement` — the 7 Laws card (core skill)
 - `proceed-with-the-recommendation` is the execution arm. After a selection, carry out only that direction. After explicit approval of an additive checklist, complete and check the approved items in order.
-- `superpowers:brainstorming` — upstream WILD generator, from an optional companion plugin. Without it: write the two WILD items yourself from the four WILD tests above.
+- `superpowers:brainstorming` — upstream WILD generator, from an optional companion plugin. Without it: use the WILD prompts above to explore the experiments the user asked for.
 - `verification-loop` — downstream RISA verifier. Without it: run the project's own build and tests and quote the result before calling an item done.

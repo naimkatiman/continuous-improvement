@@ -5,28 +5,16 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const REPO_ROOT = join(__dirname, "..");
-const FLOOR_LITERAL = "2 WILD + 5 RISA = 7 items minimum";
-const MIRRORS = [
-    {
-        path: "skills/wild-risa-balance.md",
-        section: "How to Apply in a Recommendation List",
-    },
-    {
-        path: "plugins/continuous-improvement/skills/wild-risa-balance/SKILL.md",
-        section: "How to Apply in a Recommendation List (plugin mirror)",
-    },
-];
-describe("wild-risa-balance recommendation floor", () => {
-    for (const mirror of MIRRORS) {
-        describe(mirror.path, () => {
-            let content = "";
-            it("exists and is readable", () => {
-                content = readFileSync(join(REPO_ROOT, mirror.path), "utf8");
-                assert.ok(content.length > 100, `${mirror.path} should not be empty`);
-            });
-            it(`contains the floor literal in ${mirror.section}`, () => {
-                assert.ok(content.includes(FLOOR_LITERAL), `${mirror.path} is missing the recommendation floor literal. The skill must specify:\n  ${FLOOR_LITERAL}\nDropping this floor silently degrades lists to flat 2+2 blocks where bold and safe items compete equally.`);
-            });
+// A portfolio is a requested brainstorming aid. Sample sizes must never become requirements.
+for (const file of ["skills/wild-risa-balance.md", "plugins/continuous-improvement/skills/wild-risa-balance/SKILL.md"]) {
+    describe(file, () => {
+        const skill = readFileSync(join(REPO_ROOT, file), "utf8");
+        it("requires an explicit request for broad brainstorming", () => {
+            assert.match(skill, /explicitly asks for a broad WILD\/RISA portfolio/i);
         });
-    }
-});
+        it("does not prescribe a portfolio size", () => {
+            assert.match(skill, /no fixed (?:list |portfolio )?size/i);
+            assert.doesNotMatch(skill, /exactly 2|at least 5|7 items minimum|2 of 2|of ≥5/i);
+        });
+    });
+}
