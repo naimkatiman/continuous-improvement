@@ -1,8 +1,7 @@
 /**
  * The landing page's 3D world (docs/landing/landing.js), run without a GPU.
- * The owner's direction of 2026-11-25 is that the page leads with the two
- * pillars and the loop, so the first image must not be the guard's gate and
- * nothing may replay a refusal above Discipline. landing.js is one browser
+ * The tour leads with the two pillars. Reading the guide pauses the scene
+ * while recorded examples stay available in the document. landing.js is one browser
  * script, so these tests run it in a vm against the real index.html, with a
  * stub document and a stub WebGL context that keeps the boxes each frame draws.
  */
@@ -45,7 +44,7 @@ const tagsWith = (markup: string, attribute: string): Array<Map<string, string>>
   [...markup.matchAll(new RegExp(`<\\w+ ([^>]*\\b${attribute}(?:="[^"]*")?[^>]*)>`, "g"))].map((tag) =>
     new Map([...tag[1]!.matchAll(/([\w-]+)(?:="([^"]*)")?/g)].map((m) => [m[1]!, unescape(m[2] ?? "")])));
 
-const sections = tagsWith(html, "data-cam").map((attrs) => ({ id: attrs.get("id")!, cam: attrs.get("data-cam")!, attrs }));
+const sectionIds = [...html.matchAll(/<section\b[^>]*\bid="([^"]+)"/g)].map((tag) => tag[1]!);
 const MARK_CLASS: Readonly<Record<LoopMark, string>> = { "refuses by default": "deny", "off until you switch it on": "off", "records and loads": "on", none: "none" };
 const marks = LOOP_STAGES.map((stage) => MARK_CLASS[stage.mark]);
 
@@ -61,9 +60,7 @@ class El {
   textContent = "";
   innerHTML = "";
   open = false;
-  guide: El | null = null;
   presses = 0;
-  rect = { top: 0, right: 0, height: 0 };
   constructor(attrs: Map<string, string> = new Map()) { this.attrs = attrs; }
   readonly classList = {
     add: (name: string) => { this.classes.add(name); },
@@ -75,23 +72,21 @@ class El {
   hasAttribute(name: string): boolean { return this.attrs.has(name); }
   setAttribute(name: string, value: string): void { if (name === "aria-pressed" && value === "true") this.presses++; this.attrs.set(name, value); }
   addEventListener(type: string, fn: () => void): void { this.listeners.set(type, [...(this.listeners.get(type) ?? []), fn]); }
-  closest(selector: string): El | null { return selector === "details:not([open])" && this.guide && !this.guide.open ? this.guide : null; }
   appendChild(): void { /* the HUD's labels are not read back */ }
   querySelector(selector: string): El { if (!this.parts.has(selector)) this.parts.set(selector, new El()); return this.parts.get(selector)!; }
-  getBoundingClientRect(): { top: number; right: number; height: number } { return this.rect; }
 }
 
 const VIEW = { width: 1280, height: 900 };
-const HEIGHTS: Readonly<Record<string, number>> = { top: 1000, loop: 1600, ambition: 1200, discipline: 1900, agents: 1000 };
 
 /** The page at a fixed viewport, driven one frame at a time. */
 class Page {
   readonly chips: El[];
   private readonly byId = new Map<string, El>();
-  private readonly sectionEls: El[];
-  private readonly tops = new Map<string, number>();
   private readonly window: Record<string, unknown>;
-  private next: ((now: number) => void) | null = null;
+  private frameId = 0;
+  private readonly frames = new Map<number, (now: number) => void>();
+  draws = 0;
+  get scheduled(): number { return this.frames.size; }
   private clock = 0;
   private uploads: Box[][] = [];
   private drawn: Box[] = [];
@@ -99,26 +94,14 @@ class Page {
   private toggleListeners: Array<(event: {target: El}) => void> = [];
   private readonly created: El[] = [];
 
-  constructor(reduced = false, guideOpen = true) {
+  constructor(reduced = false, guideOpen = false, webgl = true) {
     this.chips = tagsWith(html, "data-call").map((attrs) => new El(attrs));
     const guide = this.el("guide");
     guide.open = guideOpen;
-    let y = 0;
-    this.sectionEls = sections.map(({ id, attrs }) => {
-      const el = new El(attrs);
-      if (id !== "top") el.guide = guide;
-      el.rect = { top: y, right: 0, height: HEIGHTS[id] ?? 846 };
-      this.tops.set(id, y);
-      y += el.rect.height;
-      return el;
-    });
-    const copy = new El();
-    copy.rect = { top: 0, right: 631, height: 900 };
     const steps = (sectionOf("ambition").split('<ol class="steps">')[1] ?? "").split("<li>").length - 1;
     const tiles = [...sectionOf("discipline").matchAll(/<li[^>]*><b>/g)].length;
     const lists: Record<string, El[]> = {
       "[data-call]": this.chips,
-      "[data-cam]": this.sectionEls,
       "tr[data-hook]": tagsWith(html, "data-hook").map((attrs) => new El(attrs)),
       "[data-cost]": tagsWith(html, "data-cost").map((attrs) => new El(attrs)),
       "li[data-loop]": tagsWith(html, "data-loop").map((attrs) => new El(attrs)),
@@ -126,12 +109,12 @@ class Page {
       "#discipline .tiles > li": Array.from({ length: tiles }, () => new El()),
     };
     this.el("world").attrs.set("id", "world");
-    Object.assign(this.el("world"), { getContext: () => this.gl() });
+    Object.assign(this.el("world"), { getContext: () => webgl ? this.gl() : null });
     const document = {
       documentElement: new El(),
       hidden: false,
       querySelectorAll: (selector: string) => lists[selector] ?? [],
-      querySelector: (selector: string) => (selector === "#loop > .copy" ? copy : null),
+      querySelector: () => null,
       getElementById: (id: string) => this.el(id),
       createElement: () => { const el = new El(); this.created.push(el); return el; },
       addEventListener: (type: string, fn: (event: {target: El}) => void) => { if (type === "toggle") this.toggleListeners.push(fn); },
@@ -147,13 +130,17 @@ class Page {
       scrollY: 0,
       matchMedia: (query: string) => ({ matches: reduced && query.includes("reduced-motion"), addEventListener: () => undefined }),
       addEventListener: (type: string, fn: () => void) => { if (type === "scroll") this.scrollListeners.push(fn); },
-      requestAnimationFrame: (fn: (now: number) => void) => { this.next = fn; },
+      requestAnimationFrame: (fn: (now: number) => void) => {
+        this.frames.set(++this.frameId, fn);
+        return this.frameId;
+      },
+      cancelAnimationFrame: (id: number) => this.frames.delete(id),
     };
     this.window["window"] = this.window;
     vm.runInNewContext(script, this.window);
   }
 
-  private el(id: string): El { if (!this.byId.has(id)) this.byId.set(id, new El()); return this.byId.get(id)!; }
+  el(id: string): El { if (!this.byId.has(id)) this.byId.set(id, new El()); return this.byId.get(id)!; }
 
   stepScene(button: "next" | "prev"): string {
     this.el("scene-" + button).listeners.get("click")?.forEach((listener) => listener());
@@ -162,11 +149,15 @@ class Page {
 
   setGuide(open: boolean): void {
     this.el("guide").open = open;
-    this.toggleListeners.forEach((fn) => fn({ target: this.el("guide") }));
+    const guide = this.el("guide");
+    guide.listeners.get("toggle")?.forEach((listener) => listener());
+    this.toggleListeners.forEach((fn) => fn({ target: guide }));
   }
 
   private gl(): unknown {
     const calls: Record<string, (...args: never[]) => unknown> = {
+      drawArrays: () => { this.draws++; },
+      drawArraysInstanced: () => { this.draws++; },
       getShaderParameter: () => true,
       getProgramParameter: (_program: never, name: never) => (name === "LINK_STATUS" ? true : 0),
       getParameter: () => 4,
@@ -185,9 +176,9 @@ class Page {
 
   /** Scrolls so that `offset` pixels of the section are above the screen. */
   scrollTo(id: string, offset = 0): this {
-    const y = this.tops.get(id)! + offset;
-    this.window["scrollY"] = y;
-    sections.forEach((section, i) => { this.sectionEls[i]!.rect.top = this.tops.get(section.id)! - y; });
+    const section = sectionIds.indexOf(id);
+    assert.notEqual(section, -1, `missing section #${id}`);
+    this.window["scrollY"] = section * VIEW.height + offset;
     this.scrollListeners.forEach((fn) => fn());
     return this;
   }
@@ -196,10 +187,11 @@ class Page {
   run(seconds: number): number {
     let peak = 0;
     for (let i = 0; i < Math.round(seconds / 0.04); i++) {
-      const frame = this.next!;
+      const callbacks = [...this.frames.values()];
+      this.frames.clear();
       this.uploads = [];
       this.clock += 40;
-      frame(this.clock);
+      callbacks.forEach((frame) => frame(this.clock));
       if (this.uploads[0]) this.drawn = this.uploads[0];
       peak = Math.max(peak, (this.window["__scene"] as { curtain?: number }).curtain ?? 0);
     }
@@ -216,76 +208,50 @@ class Page {
 
 /** The gate, its rail and the log stand along the x axis at the world's origin. */
 const atGate = (boxes: readonly Box[]): Box[] => boxes.filter((b) => Math.abs(b.x) < 8 && Math.abs(b.z) < 3);
-const PILLAR_SECTIONS = ["top", "loop", "ambition"] as const;
-
-describe("the camera of each section of the landing page", () => {
-  const views = new Map([...(/var SECT = \{([\s\S]*?)\n {2}\};/.exec(script)![1]!).matchAll(/^\s+(\w+):\s+(\{.*\}),$/gm)].map((m) => [m[1]!, m[2]!]));
-
-  it("the hero, the loop and Ambition each have their own key, and none of them looks at the gate", () => {
-    const keys = PILLAR_SECTIONS.map((id) => sections.find((s) => s.id === id)!.cam);
-    assert.deepEqual(keys, ["hero", "loop", "ambition"]);
-    const gateBox = /box: (\w+|\[\[.*?\]\]),/.exec(views.get("gate")!)![1]!;
-    for (const key of keys) {
-      assert.ok(views.has(key), `landing.js has a view named ${key}`);
-      assert.ok(!views.get(key)!.includes(gateBox), `${key} does not frame the gate`);
-      assert.notEqual(views.get(key), views.get("gate"), key);
-    }
+describe("the hero tour", () => {
+  it("waits for the visitor to select Guard and animates captured calls when motion is enabled", () => {
+    const page = new Page();
+    assert.equal(page.run(5), 0, "the opening chapter does not replay a refusal");
+    page.stepScene("next");
+    assert.ok(page.run(12) > 0.5, "Guard replays a captured refusal");
   });
 
-  it("the gate's key belongs to Discipline alone", () => {
-    assert.deepEqual(sections.filter((s) => s.cam === "gate").map((s) => s.id), ["discipline"]);
-    assert.equal(sections.find((s) => s.id === "agents")!.cam, "agents");
-    const page = new Page(true, false);
-    page.scrollTo("discipline", 300).run(0.2);
-    assert.equal(atGate(page.boxes()).length, 0, "closed guide sections do not take the camera");
-    assert.equal(page.stepScene("next"), "Guard");
-    page.run(0.2);
-    assert.ok(atGate(page.boxes()).length > 0, "the selected scene is visible even with reduced motion");
-    assert.equal(page.verdictFloats(), false, "the tour keeps the explanatory verdict in the guide");
-    assert.equal(page.stepScene("next"), "Hook lifecycle");
-    assert.equal(page.stepScene("next"), "Process cost");
-    assert.equal(page.stepScene("next"), "Ambition & drive");
+  it("keeps the Guard chapter still when the visitor requests reduced motion", () => {
+    const page = new Page(true);
+    page.stepScene("next");
+    assert.equal(page.run(10), 0);
+    const draws = page.draws;
+    page.run(10);
+    assert.equal(page.draws, draws);
+  });
+
+  it("opens on the two pillars and seven tablets", () => {
+    const page = new Page();
+    page.run(1);
+    assert.equal(page.el("scene-name").textContent, "Ambition & drive");
+    assert.equal(atGate(page.boxes()).length, 0);
+    assert.equal(page.boxes().filter((b) => b.hx < 0.05 && b.hy > 0.5).length, 14);
+    assert.deepEqual(page.labels(), []);
+  });
+
+  it("selects each chapter in either direction, including with reduced motion", () => {
+    const page = new Page(true);
+    for (const name of ["Guard", "Hook lifecycle", "Process cost", "Ambition & drive"]) {
+      const before = page.draws;
+      assert.equal(page.stepScene("next"), name);
+      page.run(1);
+      assert.ok(page.draws > before, name);
+    }
     assert.equal(page.stepScene("prev"), "Process cost");
-    page.setGuide(true);
-    page.run(0.2);
-    assert.ok(page.verdictFloats(), "scrolling to Discipline takes over when the guide is open");
-    page.setGuide(false);
-    page.run(0.2);
-    assert.equal(page.verdictFloats(), false, "closing the guide restores the selected stage");
-    const moving = new Page(false, false);
-    moving.run(0.2);
-    moving.stepScene("next");
-    moving.run(0.04);
-    assert.equal(moving.replays(), 1, "choosing Guard starts a captured call immediately");
   });
 
-  it("a section taller than the screen holds its view, so no neighbour's set shows beside its text", () => {
-    for (const id of [...PILLAR_SECTIONS, "discipline", "agents"]) assert.ok(sections.find((s) => s.id === id)!.attrs.has("data-cam-hold"), id);
-    const page = new Page().scrollTo("ambition", 1200 - VIEW.height);
-    page.run(2);
-    assert.equal(atGate(page.boxes()).length, 0, "the last screenful of Ambition still has no gate");
-  });
-});
-
-describe("the set behind the hero, the loop and Ambition", () => {
-  for (const id of PILLAR_SECTIONS) {
-    it(`#${id} shows two pillars and seven tablets, and no gate`, () => {
-      const page = new Page().scrollTo(id);
-      page.run(3);
-      const boxes = page.boxes();
-      assert.equal(atGate(boxes).length, 0, "nothing of the gate is drawn");
-      assert.equal(boxes.filter((b) => b.hx < 0.05 && b.hy > 0.5).length, 14, "two upright edges for each of seven tablets");
-    });
-  }
-
-  it("the gate and the log are drawn in Discipline and Agents, and the pillars are not", () => {
-    for (const id of ["discipline", "agents"]) {
-      const page = new Page().scrollTo(id, 50);
-      page.run(4);
-      const boxes = page.boxes();
-      assert.ok(atGate(boxes).length > 20, id);
-      assert.ok(boxes.every((b) => b.x > -17), `${id}: the pillars have sunk`);
-    }
+  it("draws the gate and log when the visitor selects Guard", () => {
+    const page = new Page();
+    page.stepScene("next");
+    page.run(4);
+    const boxes = page.boxes();
+    assert.ok(atGate(boxes).length > 20);
+    assert.ok(boxes.every((b) => b.x > -17), "the pillars have sunk");
   });
 
   it("stands one tablet per step in a ring, in loop order, each edged in the mark of its step", () => {
@@ -321,10 +287,9 @@ describe("the set behind the hero, the loop and Ambition", () => {
     moving.run(1);
     still.run(1);
     const first = still.boxes();
-    // a scroll event makes a page with reduced motion draw again
-    still.scrollTo("top").run(1);
-    assert.notEqual(still.boxes(), first, "a second frame was drawn");
-    assert.deepEqual(still.boxes(), first, "and it is the same picture");
+    const before = still.draws;
+    still.run(1);
+    assert.equal(still.draws, before, "the idle reduced-motion tour does not redraw");
     assert.equal(moving.boxes().length - first.length, 4, "the pulse and its tail");
     const pulse = (): Box => moving.boxes().filter((b) => Math.abs(b.hx - 0.17) < 1e-6)[0]!;
     const edges = first.filter((b) => b.hx < 0.05 && b.hy > 0.5);
@@ -341,52 +306,99 @@ describe("the set behind the hero, the loop and Ambition", () => {
     nearest.slice(1).forEach((at, i) => assert.equal(at, (nearest[i]! + 1) % 7, `after ${LOOP_STAGES[nearest[i]!]!.name}`));
   });
 
-  it("names the two pillars in the hero and Ambition, and the seven steps in the loop", () => {
-    for (const id of ["top", "ambition"]) {
-      const page = new Page(true).scrollTo(id);
-      page.run(0.2);
-      assert.deepEqual(page.labels(), id === "top" ? [] : ["Ambition a skill", "Drive you steer"], id);
-    }
-    const loop = new Page(true).scrollTo("loop");
-    loop.run(0.2);
-    assert.deepEqual(loop.labels(), LOOP_STAGES.map((stage) => stage.name));
-  });
-
-  it("draws no more boxes a frame than the largest set the page already had", () => {
-    const count = (id: string): number => { const page = new Page().scrollTo(id); page.run(4); return page.boxes().length; };
-    assert.ok(count("top") <= count("native"), `${count("top")} in the hero`);
-  });
 });
 
-describe("the guard's replay on the landing page", () => {
-  for (const id of PILLAR_SECTIONS) {
-    it(`never starts, floats its verdict card or lights the gate red while #${id} holds the screen`, () => {
-      const page = new Page().scrollTo(id);
-      assert.equal(page.run(20), 0, "no verdict light");
-      assert.equal(page.replays(), 0, "no call was replayed");
-      assert.equal(page.verdictFloats(), false, "no verdict card");
+describe("reading the guide", () => {
+  for (const reduced of [false, true]) {
+    it(`pauses rendering and restores the selected chapter with reduced motion ${reduced ? "on" : "off"}`, () => {
+      const page = new Page(reduced);
+      page.run(1);
+      assert.equal(page.stepScene("next"), "Guard");
+      page.run(1);
+      const before = page.draws;
+      page.setGuide(true);
+      const selected = page.replays();
+      for (const id of ["discipline", "agents", "limits"]) {
+        page.scrollTo(id, 300).run(5);
+        assert.equal(page.draws, before, id);
+        assert.equal(page.scheduled, 0, id);
+        assert.equal(page.replays(), selected, "scrolling does not select a recorded example");
+        assert.equal(page.verdictFloats(), false);
+        assert.deepEqual(page.labels(), []);
+      }
+      page.setGuide(false);
+      page.run(1);
+      assert.ok(page.draws > before);
+      assert.equal(page.el("scene-name").textContent, "Guard");
+      assert.ok(atGate(page.boxes()).length > 20, "the selected model returned");
+      assert.equal(page.stepScene("next"), "Hook lifecycle");
+    });
+
+    it(`opens a guide bookmark without drawing first with reduced motion ${reduced ? "on" : "off"}`, () => {
+      const page = new Page(reduced, true);
+      page.scrollTo("limits").run(3);
+      assert.equal(page.draws, 0);
+      assert.equal(page.scheduled, 0);
+      page.setGuide(false);
+      page.run(1);
+      assert.ok(page.draws > 0);
+      assert.equal(atGate(page.boxes()).length, 0, "starts at the first tour chapter");
     });
   }
 
-  it("runs in Discipline, and stops in Agents", () => {
-    const page = new Page().scrollTo("discipline", 300);
-    assert.ok(page.run(12) > 0.5, "a refused call lights the gate");
-    assert.ok(page.replays() > 0 && page.verdictFloats());
-    page.scrollTo("agents", 100);
-    page.run(3);
-    const before = page.replays();
-    assert.equal(page.run(15), 0, "the light is out");
-    assert.equal(page.replays(), before, "no further call is replayed");
-    assert.equal(page.verdictFloats(), false);
+  it("keeps a single render loop across repeated guide toggles", () => {
+    const page = new Page();
+    page.run(1);
+    for (let i = 0; i < 3; i++) {
+      page.setGuide(true);
+      page.setGuide(false);
+      page.run(0.2);
+      assert.equal(page.scheduled, 1);
+    }
   });
 
-  it("waits for the visitor's own pick when motion is reduced", () => {
-    const page = new Page(true).scrollTo("discipline", 300);
-    const before = page.replays();
-    assert.equal(page.run(15), 0, "no verdict light without a call, even when the first frame's clock runs backwards");
-    assert.equal(page.replays(), before);
-    assert.ok(!page.labels().some((text) => text.includes("row")), "no row is announced when none was added");
+  it("leaves the chosen guide example selected when the Guard tour chapter replays", () => {
+    const page = new Page(false, true);
+    const chosen = page.chips[1]!;
+    chosen.listeners.get("click")!.forEach((listener) => listener());
+    const verdict = page.el("verdict").querySelector(".vc-cmd");
+    assert.equal(verdict.textContent, chosen.getAttribute("data-call"));
+    page.setGuide(false);
+    page.stepScene("next");
+    assert.ok(page.run(12) > 0.5);
+    page.setGuide(true);
+    assert.equal(chosen.getAttribute("aria-pressed"), "true");
+    assert.equal(verdict.textContent, chosen.getAttribute("data-call"));
   });
+
+  it("updates the inline switch while the renderer is asleep", () => {
+    const page = new Page(false, true);
+    const toggle = page.el("power");
+    toggle.setAttribute("aria-checked", "true");
+    for (const enabled of [false, true]) {
+      toggle.listeners.get("click")!.forEach((listener) => listener());
+      assert.equal(toggle.getAttribute("aria-checked"), String(enabled));
+      assert.equal(page.el("power-state").textContent, enabled ? "Enabled" : "Disabled");
+      assert.equal(page.scheduled, 0);
+    }
+  });
+
+  for (const webgl of [false, true]) {
+    it(`shows each chosen example inline ${webgl ? "with" : "without"} WebGL`, () => {
+      const page = new Page(false, true, webgl);
+      for (const chip of page.chips) {
+        chip.listeners.get("click")?.forEach((listener) => listener());
+        const card = page.el("verdict");
+        assert.ok(card.classes.has("on"));
+        assert.equal(card.querySelector(".vc-cmd").textContent, chip.getAttribute("data-call"));
+        assert.equal(card.querySelector(".vc-verdict").textContent, chip.getAttribute("data-verdict"));
+        assert.equal(chip.getAttribute("aria-pressed"), "true");
+        assert.equal(page.verdictFloats(), false);
+      }
+      page.run(3);
+      assert.equal(page.draws, 0);
+    });
+  }
 });
 
 describe("the stills that stand in for the world", () => {
@@ -420,6 +432,6 @@ describe("the landing page's switch names", () => {
     assert.match(off, /npx continuous-improvement start --undo/);
     assert.match(off, /npx continuous-improvement install --uninstall --target &lt;agent&gt;/);
     assert.match(off, /claude plugin disable continuous-improvement@continuous-improvement/);
-    assert.match(off, /switch previews the animation/i);
+    assert.match(sectionOf("off"), /role="switch" id="power"|id="power"[^>]*role="switch"/);
   });
 });

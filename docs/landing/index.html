@@ -37,13 +37,8 @@
   replay chips (data-call, in the Discipline section), the hooks table rows (tr[data-hook]) and the
   cost list (li[data-cost]). Change the markup and the world follows.
 
-  The opening tour shows the existing 3D scenes at full width. Setup and the reference sections
-  are behind the native guide disclosure. In the guide, Loop and Ambition frame the pillars and
-  seven tablets. Discipline shows the gate and its captured verdicts. Agents uses an idle gate view.
-  data-cam-hold keeps a section's view from its first screenful to its last when it is taller than the
-  screen. Class "follow" drops the stage gap above a section on narrow screens, where the set above it
-  would repeat. Without WebGL or scripting the hero shows .still-loop, the same set as flat boxes, and
-  without WebGL Discipline shows .still, a flat gate.
+  The hero contains the four 3D chapters. Opening the guide shows the document, with
+  the hook list, costs and recorded verdicts available inline.
 
   Three blocks are written by scripts, not by hand, and a check fails when one differs from its source:
     - between the loop-table markers: the seven steps, their marks and the reach line, from
@@ -53,12 +48,12 @@
     - between the demo-force-push markers: the cross-agent panel, from the captured runs in
       demo/captures/demos.json (node bin/render-readme-assets.mjs --write)
   The script at the end of this file fills the install switch's agent list from that table's Install
-  cells. The agent count in the setup kicker, the link-preview text and the Agents heading is typed by
-  hand and pinned by src/test/check-agent-matrix.test.mts.
+  cells. The agent counts in the technical reference are maintained by
+  the agent matrix and checked by src/test/check-agent-matrix.test.mts.
   src/test/loop-stages.test.mts pins the headline, the pillar tiles, the install switch's default state,
   the section order, the exhibit step tags, the gap count in Limits and the image alt text.
-  src/test/landing-scene.test.mts runs landing.js on this file: what each section's camera shows, where the
-  replay may run, the still, and the switch names.
+  src/test/landing-scene.test.mts runs landing.js on this file: the tour chapters, inline examples, and the
+  rendering pause when the guide opens.
 
   Lints in "npm run verify:all" pin the markup below, and every release rewrites the version in it.
   Keep these exactly as they are written:
@@ -117,52 +112,10 @@ code { overflow-wrap: anywhere; }
 .skip { position: absolute; left: 12px; top: -60px; z-index: 50; background: var(--text); color: var(--bg); padding: 8px 12px; border-radius: 8px; }
 .skip:focus { top: 12px; }
 
-/* ---------- the world: one fixed canvas behind everything ---------- */
+/* ---------- the animation view ---------- */
 #world { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100lvh; z-index: 0; display: none; opacity: 0; transition: opacity 0.9s var(--ease); }
 .gl #world { display: block; }
 .gl-ready #world { opacity: 1; }
-#scrim { position: fixed; inset: 0; z-index: 1; pointer-events: none; display: none; background: linear-gradient(90deg, rgba(15, 13, 12, 0.86) 0, rgba(15, 13, 12, 0.6) 30%, rgba(15, 13, 12, 0) 52%); }
-.gl #scrim { display: block; }
-#hud { position: fixed; inset: 0; z-index: 2; pointer-events: none; display: none; }
-.gl #hud { display: block; }
-.hud { position: absolute; left: 0; top: 0; opacity: 0; visibility: hidden; transition: opacity 0.35s var(--ease), visibility 0s linear 0.35s; will-change: transform; }
-.hud.show { opacity: 1; visibility: visible; transition: opacity 0.35s var(--ease); }
-.leader { position: absolute; left: 0; top: 0; height: 1px; transform-origin: 0 50%; background: linear-gradient(90deg, rgba(241, 238, 234, 0.5), rgba(241, 238, 234, 0.08)); opacity: 0; transition: opacity 0.35s var(--ease); }
-.leader.show { opacity: 1; }
-.hud.ev { translate: -50% 6px; text-align: center; font-size: 13.5px; color: var(--soft); line-height: 1.25; text-shadow: 0 1px 8px #0b0b0c, 0 0 2px #0b0b0c; }
-.hud.ev span { display: block; font-weight: 600; color: var(--text); }
-.hud.ev.far { translate: -50% calc(-100% - 6px); }
-.hud.ev small { font: 11.5px var(--mono); color: var(--muted); }
-.hud.pin { pointer-events: auto; translate: -50% -50%; width: 26px; height: 26px; border-radius: 50%; border: 0; background: transparent; cursor: pointer; padding: 0; }
-.hud.pin::after { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: var(--text); box-shadow: 0 0 0 4px rgba(15, 13, 12, 0.55); transition: transform 0.2s var(--ease); }
-.hud.pin.deny::after { background: var(--signal); }
-.hud.pin.warn::after { background: var(--amber); }
-.hud.pin.off::after { background: #5d5651; }
-.hud.pin[aria-pressed="true"]::after { transform: scale(1.5); box-shadow: 0 0 0 4px rgba(15, 13, 12, 0.55), 0 0 0 6px var(--text); }
-.hud.col { translate: -50% 4px; text-align: center; font-size: 13px; color: var(--soft); line-height: 1.2; width: 84px; white-space: normal; }
-.hud.sel small { display: block; font: 500 11.5px var(--sans); color: var(--muted); margin-top: 2px; }
-.hud.sel { translate: -50% -100%; font: 600 13px var(--mono); color: var(--text); background: rgba(11, 11, 12, 0.85); border: 1px solid var(--line-2); border-radius: 8px; padding: 5px 9px; white-space: nowrap; }
-.hud.offl { translate: -50% -100%; font-size: 13.5px; color: var(--soft); background: rgba(11, 11, 12, 0.85); border: 1px solid var(--line-2); border-radius: 10px; padding: 7px 12px; white-space: nowrap; }
-.hud.offl:empty { display: none; }
-.hud.plus { translate: -50% -100%; font: 600 13px var(--sans); color: var(--bg); background: var(--paper); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
-.hud.split { translate: -50% -100%; font-size: 14px; color: var(--soft); background: rgba(11, 11, 12, 0.85); border: 1px solid var(--line-2); border-radius: 10px; padding: 7px 12px; white-space: nowrap; }
-.hud.split b { color: var(--text); margin-right: 6px; }
-.hud.part { translate: -50% -100%; font-size: 13.5px; color: var(--soft); background: rgba(11, 11, 12, 0.88); border: 1px solid var(--line-2); border-radius: 10px; padding: 7px 12px; white-space: nowrap; }
-.hud.part b { color: var(--text); margin-right: 6px; }
-.hud.offl b { color: var(--text); margin-right: 6px; }
-.hud.col b { display: block; font: 600 22px var(--sans); color: var(--text); }
-.hud.file::before { content: ""; position: absolute; right: calc(100% + 6px); top: 50%; width: 64px; height: 1px; background: rgba(255, 255, 255, 0.35); }
-.hud.file { translate: 72px -50%; font: 13px var(--mono); color: var(--text); padding-left: 14px; border-left: 1px solid var(--line-2); }
-.hud.lane { translate: 34px -50%; font-size: 13.5px; color: var(--amber); text-align: left; white-space: nowrap; background: rgba(11, 11, 12, 0.85); border: 1px solid var(--line-2); border-radius: 10px; padding: 7px 12px; }
-.hud.lane::before { content: ""; position: absolute; right: 100%; top: 50%; width: 22px; height: 1px; background: var(--amber); opacity: 0.7; }
-.hud.lane code { display: block; color: var(--text); font-size: 12.5px; }
-
-@media (max-width: 1100px) {
-  .hud.pillar { font-size: 12px; padding: 3px 8px; border-radius: 8px; }
-  .hud.pillar b { margin-right: 0; }
-  .hud.pillar span, .hud.step { display: none; }
-}
-
 /* ---------- header ---------- */
 header { position: fixed; top: 0; left: 0; right: 0; z-index: 20; backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); background: linear-gradient(rgba(15, 13, 12, 0.78), rgba(15, 13, 12, 0.5)); border-bottom: 1px solid var(--line); }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 60px; padding: 0 var(--gutter); max-width: 1440px; margin: 0 auto; }
@@ -171,11 +124,10 @@ header { position: fixed; top: 0; left: 0; right: 0; z-index: 20; backdrop-filte
 .brand svg { width: 24px; height: 24px; flex: none; color: var(--text); }
 .brand .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ver { font: 12px var(--mono); color: var(--muted); border: 1px solid var(--line-2); border-radius: 999px; padding: 2px 8px; }
-/* ---------- sections: copy on the left, the world on the right ---------- */
+/* ---------- guide sections ---------- */
 main { position: relative; z-index: 1; }
-.sec { position: relative; min-height: 94vh; display: grid; grid-template-columns: minmax(0, 580px) 1fr; align-items: center; align-content: center; padding: 120px var(--gutter) 80px; max-width: 1440px; margin: 0 auto; }
-.sec > .copy { grid-column: 1; min-width: 0; }
-.no-js .sec, .nogl .sec { min-height: 0; padding-top: 96px; padding-bottom: 40px; }
+.sec { position: relative; padding: 48px var(--gutter); max-width: 1000px; margin: 0 auto; }
+.sec > .copy { min-width: 0; }
 h1, h2 { font-family: var(--display); font-weight: 500; letter-spacing: -0.025em; margin: 0; text-wrap: balance; }
 h1 { font-size: clamp(46px, 5.2vw, 78px); line-height: 0.98; }
 h2 { font-size: clamp(34px, 4vw, 58px); line-height: 1.03; }
@@ -189,7 +141,7 @@ h3 { font: 600 17px/1.3 var(--sans); margin: 0 0 8px; letter-spacing: -0.005em; 
 
 /* ---------- the stage and its controls ---------- */
 :root { --guide-tab: 52px; }
-#top.hero { min-height: calc(100vh - var(--guide-tab)); min-height: calc(100svh - var(--guide-tab)); display: flex; align-items: flex-end; justify-content: stretch; padding: 72px var(--gutter) clamp(18px, 3vh, 32px); }
+#top.hero { max-width: 1440px; min-height: calc(100vh - var(--guide-tab)); min-height: calc(100svh - var(--guide-tab)); display: flex; align-items: flex-end; justify-content: stretch; padding: 72px var(--gutter) clamp(18px, 3vh, 32px); }
 .scene-dock { position: relative; width: 100%; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .scene-dock h1 { font-size: clamp(32px, 3.8vw, 58px); line-height: 1.04; }
 .scene-intro { max-width: 39rem; }
@@ -210,7 +162,10 @@ h3 { font: 600 17px/1.3 var(--sans); margin: 0 0 8px; letter-spacing: -0.005em; 
 body:has(#guide[open]) .back-to-scene { display: inline-flex; }
 .no-js body:has(#top:target) .back-to-scene { display: none; }
 .no-js body:has(#top:target) .start-link { display: inline-flex; }
-body:has(#guide:not([open])) :is(#scrim, #hud, footer) { display: none; }
+body:has(#guide:not([open])) footer { display: none; }
+body:has(#guide[open]) #world,
+body:not(.no-js):has(#guide[open]) #top { display: none; }
+body:not(.no-js) #guide[open] { padding-top: 60px; }
 .guide-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: var(--guide-tab); padding: 0 var(--gutter); border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line); list-style: none; background: var(--bg); color: var(--text); font: 600 14px var(--sans); cursor: pointer; scroll-margin-top: 60px; }
 .guide-toggle::-webkit-details-marker { display: none; }
 .guide-toggle i { width: 9px; height: 9px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
@@ -294,8 +249,8 @@ details[open] > .guide-toggle i { transform: rotate(225deg); }
 .chip[data-verdict="deny"] em { color: var(--signal); }
 .chip[data-note] em { color: var(--amber); }
 
-.verdict { position: fixed; left: 0; top: 0; z-index: 3; width: 340px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line-2); background: rgba(14, 12, 11, 0.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); opacity: 0; visibility: hidden; transition: opacity 0.4s var(--ease), visibility 0s linear 0.4s; box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.6); }
-.verdict.on.float { opacity: 1; visibility: visible; transition: opacity 0.4s var(--ease); }
+.verdict { display: none; max-width: 560px; margin-top: 18px; padding: 14px 16px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--bg-2); }
+.verdict.on { display: block; }
 .verdict.pending .vc-verdict, .verdict.pending .vc-rule, .verdict.pending .vc-note { opacity: 0.25; transition: opacity 0.2s; }
 .vc-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .vc-cmd { font: 13px var(--mono); color: var(--text); overflow-wrap: anywhere; }
@@ -338,9 +293,7 @@ details[open] > .guide-toggle i { transform: rotate(225deg); }
 .hc-def { font-size: 13px; color: var(--soft); margin: 8px 0 0; }
 .hc-switch { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
 .hc-switch::before { content: "Switch: "; color: var(--soft); }
-.hook-pick { display: none; }
-.nogl .hook-pick, .no-js .hook-pick { display: flex; }
-.hook-pick { flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+.hook-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
 .hook-pick button { font: 12px var(--mono); color: var(--soft); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line-2); border-radius: 8px; padding: 6px 9px; cursor: pointer; }
 .hook-pick button[aria-pressed="true"] { color: var(--text); border-color: var(--text); }
 
@@ -378,9 +331,8 @@ td { color: var(--soft); }
 .docs { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; }
 .st { display: inline-block; font-size: 12px; white-space: nowrap; }
 .ev, .no { font-size: 11.5px; color: var(--muted); margin-right: 4px; }
-.wide-sec { grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 861px) {
-  .sec.centered { grid-template-columns: minmax(0, 1fr); align-content: start; padding-top: max(110px, 13vh); text-align: center; }
+  .sec.centered { text-align: center; }
   .sec.centered .copy { margin: 0 auto; max-width: 760px; }
   .sec.centered .lead { margin-left: auto; margin-right: auto; }
   .sec.centered .numbers { justify-content: center; }
@@ -423,7 +375,6 @@ td { color: var(--soft); }
 
 /* ---------- cost ---------- */
 .starts { list-style: none; padding: 0; margin: 26px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; max-width: 540px; }
-.gl .starts { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
 .starts li { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--panel); font-size: 13px; color: var(--soft); }
 .starts li b { display: block; font: 600 24px var(--sans); color: var(--text); }
 .numbers { display: flex; gap: 28px; margin: 28px 0 0; flex-wrap: wrap; }
@@ -527,37 +478,20 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
 .still .call { left: 34%; width: 46px; height: 26px; bottom: 42px; background: var(--signal); box-shadow: 0 0 30px rgba(242, 96, 61, 0.4); }
 .still .glass { left: calc(52% + 22px); width: calc(18% - 22px); height: 150px; background: rgba(170, 180, 194, 0.08); border-left: 2px solid var(--signal); border-radius: 0; }
 
-/* Without WebGL nothing floats the verdict card, so it sits under the chips at every width. */
-.nogl .verdict { position: static; width: auto; max-width: 560px; margin-top: 18px; opacity: 1; visibility: visible; display: none; box-shadow: none; }
-.nogl .verdict.on { display: block; }
 /* Without scripting the tabs, the off switch and the menu button do nothing, so they are not shown. */
 .no-js .tabs, .no-js .switch { display: none; }
 
-/* ---------- narrow screens: the world sits above the copy ---------- */
+/* ---------- narrow screens ---------- */
 @media (max-width: 860px) {
-  .sec { grid-template-columns: minmax(0, 1fr); min-height: 0; padding: 0 var(--gutter) 64px; align-items: start; }
+  .sec { padding: 32px var(--gutter); }
   .still-loop { grid-column: 1; order: -1; width: 100%; max-width: 420px; margin: 0 auto 24px; }
-  .gl .sec { padding-top: 54vh; }
   .brand { font-size: 14px; }
-  .gl .wide-sec { padding-top: 96px; }
-  .gl .sec.follow { padding-top: 40px; scroll-margin-top: 44px; }
-  .gl .sec.follow > .copy::before { background: rgba(15, 13, 12, 0.9); }
-  .stage-covered .hud.plus, .stage-covered .hud.pillar, .stage-covered .hud.offl, .stage-covered .hud.lane { display: none; }
   .power code { white-space: normal; overflow-wrap: anywhere; }
   .step-code { white-space: pre-wrap; }
-  .gl .sec > .copy { position: relative; padding-top: 40px; margin-top: -40px; }
-  .gl .sec > .copy::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: -64px; left: calc(-1 * var(--gutter)); right: calc(-1 * var(--gutter)); background: linear-gradient(rgba(15, 13, 12, 0) 0, rgba(15, 13, 12, 0.9) 90px); }
-  .gl #scrim { display: none; }
   .tiles, .limits { grid-template-columns: minmax(0, 1fr); }
   .colophon { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .verdict { position: static; width: auto; margin-top: 18px; opacity: 1; visibility: visible; display: none; }
-  .verdict.on { display: block; }
-  .hud.ev small { display: none; }
   .gl .hook-pick { display: flex; flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 14px calc(-1 * var(--gutter)) 0; padding: 0 var(--gutter) 4px; }
   .gl .hook-pick button { flex: none; scroll-snap-align: start; }
-  .hud.file { font-size: 11px; }
-  .hud.col { width: 60px; font-size: 11px; }
-  .hud.col b { font-size: 17px; }
 }
 @media (max-width: 620px) {
   h1 { font-size: clamp(40px, 11.5vw, 56px); }
@@ -570,7 +504,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
   td[data-l]::before { content: attr(data-l) ": "; color: var(--text); font-weight: 600; font-size: 12px; }
 }
 @media print {
-  #world, #hud, header, .verdict, .tabs { display: none !important; }
+  #world, header, .verdict, .tabs { display: none !important; }
   .sec { min-height: 0; padding: 20px; display: block; }
   .ex[hidden] { display: block !important; }
   body { background: #fff; color: #000; }
@@ -581,8 +515,6 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
 <body class="no-js">
 <a class="skip" href="#main">Skip to content</a>
 <canvas id="world" aria-hidden="true"></canvas>
-<div id="scrim" aria-hidden="true"></div>
-<div id="hud" aria-label="Scene controls"></div>
 
 <header>
   <div class="bar">
@@ -600,7 +532,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
 
 <main id="main" tabindex="-1">
 
-  <section class="sec hero" id="top" data-cam="hero" data-cam-top data-cam-hold aria-labelledby="h-top">
+  <section class="sec hero" id="top" tabindex="-1" aria-labelledby="h-top">
     <svg class="still-loop" viewBox="0 0 520 400" aria-hidden="true">
       <ellipse class="ring" cx="260" cy="300" rx="250" ry="92"/>
       <rect class="t none" data-step="5" x="399" y="178" width="50" height="58" rx="4"/><rect class="t on" data-step="6" x="227" y="166" width="50" height="58" rx="4"/><path class="ln" d="M239 188h16m-16 12h6"/><rect class="t none" data-step="7" x="79" y="178" width="50" height="58" rx="4"/>
@@ -707,7 +639,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
       <a href="#limits">Limits</a>
       <a href="#off">Uninstall</a>
     </nav>
-  <section class="sec follow" id="loop" data-cam="loop" data-cam-hold aria-labelledby="h-loop">
+  <section class="sec follow" id="loop" aria-labelledby="h-loop">
     <div class="copy">
       <h2 id="h-loop">Seven steps. Each one says what backs it.</h2>
       <p class="lead">The core skill guides these steps. Expand a step to see which checks can run on a supported agent.</p>
@@ -833,7 +765,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
     </div>
   </section>
 
-  <section class="sec follow" id="ambition" data-cam="ambition" data-cam-hold aria-labelledby="h-ambition">
+  <section class="sec follow" id="ambition" aria-labelledby="h-ambition">
     <div class="copy">
       <h2 id="h-ambition"><span class="nb">Pillar one.</span> <span class="nb">You set the goal.</span></h2>
       <p class="lead"><code>be-ambitious</code> is a bundled skill. One task goes in. It is guidance, and this is what it tells the agent to do.</p>
@@ -848,7 +780,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
     </div>
   </section>
 
-  <section class="sec" id="discipline" data-cam="gate" data-cam-hold aria-labelledby="h-discipline">
+  <section class="sec" id="discipline" aria-labelledby="h-discipline">
     <div class="copy">
       <h2 id="h-discipline"><span class="nb">Pillar two.</span> <span class="nb">You steer the outcome.</span></h2>
       <p class="lead">Choose when the agent asks for direction in <a href="#setup">setup</a>. Steer at each meaningful decision, or agree on the goal and success check up front and steer at milestones. When you need to choose, it will offer three concise options when available, recommend one and explain why.</p>
@@ -957,7 +889,7 @@ Destructive Bash gates EVERY call — clearance is not cached. This command stay
     </div>
   </section>
 
-  <section class="sec follow" id="agents" data-cam="agents" data-cam-hold aria-labelledby="h-agents">
+  <section class="sec follow" id="agents" aria-labelledby="h-agents">
     <div class="copy">
       <h2 id="h-agents">16 agents. One hook file.</h2>
       <p class="lead">Each agent sends its tool call to the same file, <code>hooks/<wbr>gateguard.mjs</code>, and the answer comes back in the format that agent reads.</p>
@@ -1096,7 +1028,7 @@ Destructive Bash gates EVERY call — clearance is not cached. This command stay
     </div>
   </section>
 
-  <section class="sec" id="native" data-cam="native" aria-labelledby="h-native">
+  <section class="sec" id="native" aria-labelledby="h-native">
     <div class="copy">
       <h2 id="h-native">Using Claude Code</h2>
       <p>Install the plugin from the marketplace to add its checks, skills and local activity log. After restarting Claude Code, <code>/verify-install</code> checks the installed plugin.</p>
@@ -1104,7 +1036,7 @@ Destructive Bash gates EVERY call — clearance is not cached. This command stay
     </div>
   </section>
 
-  <section class="sec" id="installs" data-cam="installs" aria-labelledby="h-installs">
+  <section class="sec" id="installs" aria-labelledby="h-installs">
     <div class="copy">
       <h2 id="h-installs">What the installed hooks do</h2>
       <p class="lead">The table shows the Claude Code plugin registrations. Select a hook for its default behavior and settings.</p>
@@ -1243,7 +1175,7 @@ Destructive Bash gates EVERY call — clearance is not cached. This command stay
     </div>
   </section>
 
-  <section class="sec wide-sec" id="exhibits" data-cam="exhibits" aria-labelledby="h-exhibits">
+  <section class="sec wide-sec" id="exhibits" aria-labelledby="h-exhibits">
     <div class="copy">
       <h2 id="h-exhibits">Seven real runs.</h2>
       <p class="lead">Captured output, not mock-ups, each tagged with its step of the loop. Fake credentials, a scratch repository named <code>acme-api</code>.</p>
@@ -1460,7 +1392,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
     </div>
   </section>
 
-  <section class="sec centered" id="cost" data-cam="cost" aria-labelledby="h-cost">
+  <section class="sec centered" id="cost" aria-labelledby="h-cost">
     <div class="copy">
       <h2 id="h-cost">How often hooks run</h2>
       <p class="lead">The built-in checks make no model or network calls and have zero runtime dependencies. A project command you configure uses its own dependencies and permissions. Each block is one Node process, counted on Claude Code. On another agent, each hook its install wired is one Node process per call.</p>
@@ -1477,7 +1409,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
     </div>
   </section>
 
-  <section class="sec" id="local" data-cam="local" aria-labelledby="h-local">
+  <section class="sec" id="local" aria-labelledby="h-local">
     <div class="copy">
       <h2 id="h-local">Where the activity log lives</h2>
       <p>The optional logger records tool activity on your machine under <code>~/.claude/instincts/</code> by default. To save paths and event details only, set <code>CI_OBSERVATION_DETAIL=paths</code> before starting the agent.</p>
@@ -1485,7 +1417,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
     </div>
   </section>
 
-  <section class="sec" id="limits" data-cam="limits" aria-labelledby="h-limits">
+  <section class="sec" id="limits" aria-labelledby="h-limits">
     <div class="copy">
       <h2 id="h-limits">What the checks cover</h2>
       <p class="lead">What changed for each of the original 22 reports, and where the agent or operating system still decides.</p>
@@ -1523,7 +1455,7 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
     </div>
   </section>
 
-  <section class="sec" id="off" data-cam="off" aria-labelledby="h-off">
+  <section class="sec" id="off" aria-labelledby="h-off">
     <div class="copy">
       <h2 id="h-off">Remove setup</h2>
       <p>For saved project instructions, run <code>npx continuous-improvement start --undo</code> in the project folder. For optional hooks, use the command for your installation below.</p>
@@ -1531,11 +1463,11 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
         <button class="switch" id="power" type="button" role="switch" aria-checked="true" aria-labelledby="power-label"></button>
         <div id="power-label"><span class="power-state" id="power-state">Enabled</span><span class="power-to">Off switch, any agent installed with npx</span><code>npx <span class="nb">continuous-improvement</span> install <wbr><span class="nb">--uninstall</span> <span class="nb">--target &lt;agent&gt;</span></code><span class="power-to">Off switch, Claude Code</span><code>claude plugin disable <span class="nb">continuous-improvement</span><wbr>@<span class="nb">continuous-improvement</span></code></div>
       </div>
-      <p class="note">The switch previews the animation. Run the command in your terminal to change the installation. <a href="https://github.com/naimkatiman/continuous-improvement/blob/main/QUICKSTART.md">Setup and uninstall instructions</a></p>
+      <p class="note">The switch previews the enabled or disabled state. Run the command in your terminal to change your installation. <a href="https://github.com/naimkatiman/continuous-improvement/blob/main/QUICKSTART.md">Setup and uninstall instructions</a></p>
     </div>
   </section>
 
-  <section class="sec why-sec" id="why" data-cam="why" aria-labelledby="h-why">
+  <section class="sec why-sec" id="why" aria-labelledby="h-why">
     <div class="copy">
       <h2 id="h-why">Why ambition and drive?</h2>
       <p>You choose what is worth pursuing. The agent keeps working toward it, checks what happened and brings you in when a choice needs your judgment.</p>
@@ -1686,17 +1618,6 @@ installer  Windows (Node 24), from the packed npm release candidate</pre>
     syncInstall();
   }
 
-  // On narrow screens the copy scrolls up over the stage, and the scene's "+1 row" and pillar labels are
-  // pinned to the stage. They are hidden while a copy block covers the top of the screen.
-  var copies = [].slice.call(d.querySelectorAll(".sec > .copy")), covers = copies.map(function () { return false; });
-  if (copies.length && "IntersectionObserver" in window) {
-    var stageIO = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) { covers[copies.indexOf(e.target)] = e.isIntersecting; });
-      d.documentElement.classList.toggle("stage-covered", covers.indexOf(true) !== -1);
-    }, { rootMargin: "-76px 0px -70% 0px" });
-    copies.forEach(function (c) { stageIO.observe(c); });
-  }
-
   // Exhibit tabs. Without scripting every exhibit is shown in order.
   var tabs = [].slice.call(d.querySelectorAll('[role="tab"]'));
   var show = function (tab, focus) {
@@ -1753,7 +1674,7 @@ installer  Windows (Node 24), from the packed npm release candidate</pre>
   window.addEventListener("hashchange", openTarget);
   openTarget();
 
-  // The hook card. The 3D ring and the no-WebGL buttons both fill it from a row of the hooks table.
+  // The hook card shows the selected row of the hooks table.
   var ST = { deny: "denies by default", on: "on, never denies", warn: "warns only", off: "off until switched" };
   var EV = { SessionStart: "Session start", UserPromptSubmit: "Each prompt", PreToolUse: "Before a tool runs", PostToolUse: "After a tool runs", Stop: "Turn end", SessionEnd: "Session end" };
   window.__pickHookCard = function (tr) {
