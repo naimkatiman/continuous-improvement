@@ -13,7 +13,7 @@ It does NOT bypass branch protection, force-push, or merge unreviewed PRs.
 
 Before invoking this command:
 
-1. A `RELEASE_PLAN.md` (or `docs/plans/YYYY-MM-DD-<slug>.md`) exists in the repo with a per-PR table, dependency graph, worktree-per-PR, and out-of-scope list. This is the Stacked-PR Plan Precondition of the `superpowers` skill.
+1. A `RELEASE_PLAN.md` (or `docs/plans/YYYY-MM-DD-<slug>.md`) exists in the repo with a per-PR table, dependency graph, worktree-per-PR, and out-of-scope list. The `superpowers` skill describes this plan under “Planning a release train.”
 2. The plan was reviewed and explicitly approved by the operator.
 3. The base branch (`main`) is clean and up to date with `origin/main`.
 4. CI is green on `origin/main`.
