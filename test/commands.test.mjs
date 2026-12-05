@@ -291,7 +291,7 @@ describe("commands/verify-install.md", () => {
         assert.match(check2, /restart Claude Code/i);
         assert.match(check2, /different refusal leaves the hook unverified/i);
         assert.match(content, /new row matches this session/i);
-        const target = check2.match(/see (QUICKSTART\.md)#([\w-]+)/);
+        const target = check2.match(/\]\(https:\/\/github\.com\/naimkatiman\/continuous-improvement\/blob\/main\/(QUICKSTART\.md)#([\w-]+)\)/);
         assert.ok(target, "Check 2 should link the troubleshooting section");
         const doc = readFileSync(join(__dirname, "..", target[1]), "utf8");
         const anchors = doc.split(/\r?\n/).filter((line) => /^#{2,6} /.test(line))
