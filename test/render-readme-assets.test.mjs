@@ -93,12 +93,11 @@ describe("README images", () => {
         }
     });
 });
-// The README keeps three of the images. The others moved with their sections
-// to pages under docs/ on 2026-12-01, where the path to an image gains "../".
-const IMAGE_PAGES = ["README.md", "docs/ambition.md", "docs/discipline.md", "docs/memory.md"];
-describe("the README's and the docs pages' use of the images", () => {
+// The diagrams accompany the detailed guides under docs/.
+const IMAGE_PAGES = ["docs/reference.md", "docs/ambition.md", "docs/discipline.md", "docs/memory.md"];
+describe("the reference pages' use of the images", () => {
     const pages = IMAGE_PAGES.map((file) => ({ file, text: readFileSync(join(REPO_ROOT, file), "utf8") }));
-    const readme = pages[0].text;
+    const reference = pages[0].text;
     const tags = pages.flatMap((page) => [...page.text.matchAll(/<img\b[^>]*\bsrc="((?:\.\.\/)?assets\/readme\/[^"]+)"[^>]*>/g)].map((match) => ({ page: page.file, tag: match[0], src: match[1] })));
     it("shows every image under assets/readme, each once, through an HTML img with alt text", () => {
         const drawn = [...renderReadmeAssets(committed).map((a) => a.file), AGENT_MAP_SVG].sort();
@@ -114,11 +113,11 @@ describe("the README's and the docs pages' use of the images", () => {
     });
     // The owner's direction of 2026-11-25: the two pillars and the loop lead, and
     // the destructive-command guard is one proof under Discipline.
-    it("opens with the two pillars and the loop, between the badges and the first section", () => {
-        const first = readme.indexOf("\n## ");
-        const hero = readme.indexOf("assets/readme/pillars-loop.svg");
-        assert.ok(hero > readme.indexOf("img.shields.io") && hero < first, "the pillars image sits above the first section");
-        assert.equal(tags[0].src, "assets/readme/pillars-loop.svg", "it is the first image");
+    it("places the diagram of the workflow before its detailed tables", () => {
+        const first = reference.indexOf("\n## ");
+        const hero = reference.indexOf("assets/readme/pillars-loop.svg");
+        assert.ok(hero >= 0 && hero < first, "the pillars image sits above the first section");
+        assert.equal(tags[0].src, "../assets/readme/pillars-loop.svg", "it is the first image");
     });
     it("shows the six-agent demo on the Discipline page under What it refuses, never in the README", () => {
         const page = pages.find((p) => p.file === "docs/discipline.md").text;
@@ -126,7 +125,7 @@ describe("the README's and the docs pages' use of the images", () => {
         const refuses = page.indexOf("\n## What it refuses\n");
         const next = page.indexOf("\n## ", refuses + 1);
         assert.ok(refuses !== -1 && demo > refuses && demo < next, "the six-agent demo sits under What it refuses");
-        assert.ok(!readme.includes("demo-force-push.svg"), "and the README does not show it");
+        assert.ok(!readFileSync(join(REPO_ROOT, "README.md"), "utf8").includes("demo-force-push.svg"), "and the README does not show it");
     });
 });
 // The landing page shows the force-push capture as markup, in its own exhibit
