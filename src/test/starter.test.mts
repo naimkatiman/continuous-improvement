@@ -42,6 +42,7 @@ it("starts each supported agent from the package CLI, repeats cleanly, and remov
     assert.match(rules, /specific task/i);
     assert.match(rules, /routine work independently/i);
     assert.match(rules, /three concise,? viable options/i);
+    assert.match(rules, /fewer.*viable/i);
     assert.match(rules, /recommend exactly one and explain why/i);
     assert.match(rules, /only the selected option/i);
     assert.match(rules, /verification-loop/);
@@ -89,6 +90,7 @@ it("saves the steering choice across setup, switches explicitly, and keeps the u
   assert.equal(pick.status, 0, pick.text);
   const milestone = readFileSync(path, "utf8");
   assert.match(milestone, /Steer at milestones/);
+  assert.match(milestone, /fewer.*viable/i);
   assert.match(milestone, /agree on the goal and success check up front/i);
   assert.match(milestone, /work independently between milestones/i);
   assert.match(milestone, /milestone needs a decision/i);

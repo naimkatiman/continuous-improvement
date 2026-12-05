@@ -4,7 +4,7 @@ Project-local rules for AI coding agents. Global rules live in `~/.codex/AGENTS.
 
 ## Repository
 
-- npm package `continuous-improvement` (two pillars for coding agents: the `be-ambitious` skill, and hooks, a local log and a seven-step loop; a Claude Code plugin, and `install --target <agent> --hooks` for the other agents, plus a GitHub Action transcript linter; per-agent support in [docs/AGENT-SUPPORT.md](docs/AGENT-SUPPORT.md))
+- npm package `continuous-improvement` (two pillars for coding agents: Ambition sets the goal and Drive delegates in-scope work under the project’s steering preference; a Claude Code plugin, and `install --target <agent> --hooks` for the other agents, plus a GitHub Action transcript linter; per-agent support in [docs/AGENT-SUPPORT.md](docs/AGENT-SUPPORT.md))
 - Marketplace at `.claude-plugin/marketplace.json` ships 5 plugins: 1 native + 4 vendored companions (Obra superpowers, addy/agent-skills, ruflo-swarm, oh-my-claudecode). pm-skills is out-of-band per [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
 - Source layout: `skills/`, `commands/`, `hooks/`, `agents/`, `bin/`, `lib/`, `templates/`, `instinct-packs/`, `synthetic-checks/`, `third-party/`, `plugins/continuous-improvement/`.
 
@@ -64,7 +64,7 @@ Project-local rules for AI coding agents. Global rules live in `~/.codex/AGENTS.
 
 2026-12-04: The setup guide assumed a fixed demo directory did not exist. Verify installation with the read-only `git rev-parse @{u}` probe and check for the guard’s specific refusal.
 
-Ask `recall` first — it searches the observation log across all sessions and finds matching past failures without anyone having curated them. The doc is the curated subset: each mistake paired with the invariant that now enforces it. Newest entry 2026-08-07 (`safety-guard` claimed enforcement it never shipped).
+Use `recall` to search previous tool calls. The dated ledger records recurring mistakes and their verification steps.
 
 ## Deferred → [docs/deferred.md](docs/deferred.md)
 
@@ -80,7 +80,7 @@ A skill is guidance the agent reads. Nothing checks that it was followed. Only a
 | Verification Discipline | [verification-loop](skills/verification-loop.md), with this checkout's [verification ladder](.claude/verify-ladder.json) | Set `CI_PROJECT_CHECK` to a trusted quick check to hold completion on failure on supported hosts. `CI_TYPECHECK_GATE=block` checks changed TypeScript when no project command is set |
 | Build pipeline | None | No hook. `bin/check-everything-mirror.mjs` and the `verify:generated` script fail CI on a stale generated file |
 | 7 Laws routing | [proceed-with-the-recommendation](skills/proceed-with-the-recommendation.md) executes the selected alternative or an explicitly approved list of tasks | None |
-| Recommendation shape | By default, ask at an open outcome-changing decision. With milestone steering, agree on the goal and success check up front and continue independently until a milestone needs a decision. When the user needs to choose, offer three concise options, recommend one and explain why. Use [wild-risa-balance](skills/wild-risa-balance.md) for explicitly requested broad brainstorming. | None |
+| Recommendation shape | By default, ask at an open outcome-changing decision. With milestone steering, agree on the goal and success check up front and continue independently until a milestone needs a decision. When the user needs to choose, offer three concise options when available. Recommend one and explain why. Use [wild-risa-balance](skills/wild-risa-balance.md) for explicitly requested broad brainstorming. | None |
 | Goal-Driven Execution | [goal-monitor](skills/goal-monitor.md) | `hooks/goal-drift-stop.mjs` logs drift by default. `CI_GOAL_DRIFT_GATE=block` can return an off-goal final reply on a supported host. The [agent support guide](docs/AGENT-SUPPORT.md) distinguishes recorded host use from adapter tests |
 
 AGENTS.md states the rule, a skill tells the agent how to follow it, and a hook refuses the call where one exists. Keep the three apart: do not write that a skill enforces.

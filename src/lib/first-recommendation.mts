@@ -24,7 +24,7 @@ const decisions = "Choose at meaningful decisions: When an open choice would cha
 const milestones = "Steer at milestones: agree on the goal and success check up front, then work independently between milestones. " +
   "Bring the user back in when a milestone needs a decision. Continue through milestones that need no decision. ";
 const choice =
-  "When asking the user to choose, offer exactly three concise, viable options. " +
+  "When asking the user to choose, offer three concise, viable options when available. If fewer options are viable, use only those. " +
   "Recommend exactly one and explain why in one sentence. Pause the work that depends on the choice. " +
   "When the user chooses, carry out only the selected option. Ask for missing facts or required permissions directly. " +
   "Pausing skill tips still leaves the user in control of these decisions.";
@@ -33,8 +33,8 @@ export const STEERING_GUIDANCE = { decisions: drive + decisions + choice, milest
 export type Steering = keyof typeof STEERING_GUIDANCE;
 
 // A session hook can run alongside project instructions for either mode.
-export const DECISION_GUIDANCE = drive + "Use the steering mode chosen by the user or project. " +
-  "The default is Choose at meaningful decisions. " + decisions + milestones + choice;
+export const DECISION_GUIDANCE = drive + "Follow the user's latest direction, then the project steering preference. " +
+  "Default mode: " + decisions + milestones + choice;
 
 /** Offer a concrete starting point from local metadata. Leave execution to the user and their agent. */
 export function firstRecommendation(root: string): string {
