@@ -11,31 +11,31 @@ You control the AI. The AI does not control you. "Full control" is the goal. Her
 | Destructive commands: `rm -rf`, `git reset --hard`, `git clean -fdx`, force pushes, `git branch -D`, `git stash drop`, `find -delete`, `DROP TABLE`, `Remove-Item -Recurse` and similar, through any shell tool. The reason names the rule that matched | On, every call | No switch: disable or uninstall | [`hooks/gateguard.mjs`](../hooks/gateguard.mjs), rules in [`lib/destructive-bash.mjs`](../lib/destructive-bash.mjs) |
 | A blind edit: an edit of an existing file the session has not read. New files always pass, and a project with no log yet passes | On | `CI_GATEGUARD_FILE_GATE=off`; `CI_GATEGUARD_EXCLUDE=<path fragments>` skips paths | [`hooks/gateguard.mjs`](../hooks/gateguard.mjs) |
 | An unquoted git `@{u}`-style ref, which PowerShell and Claude Code's Bash parser both misread. The reply prints the quoted command | On | No switch | [`hooks/gateguard.mjs`](../hooks/gateguard.mjs) |
-| A push to `main`, `master` or `release/*`, and a commit staging more than 15 files | Logged only | `CI_HOOKPACK_GATE=block` | [`hooks/hook-pack.mjs`](../hooks/hook-pack.mjs) |
+| A push to `main`, `master` or `release/*`, and a commit covering more than 15 files, including tracked changes staged by `git commit -a` | Logged only | `CI_HOOKPACK_GATE=block` | [`hooks/hook-pack.mjs`](../hooks/hook-pack.mjs) |
 | A change to the files and commands that wire the guardrails, such as `.claude/settings.json`, `.mcp.json`, `hooks.json` and the other agents' hook and MCP files | Logged only | `CI_CONFIG_GUARD=block` | [`hooks/config-guard.mjs`](../hooks/config-guard.mjs) |
-| A file-tool write outside the session's repository | Off | `CI_GATEGUARD_TARGET_LOCK=block` | [`hooks/gateguard.mjs`](../hooks/gateguard.mjs) |
-| Ending a turn with a failing typecheck on changed TypeScript files | Off | `CI_TYPECHECK_GATE=block` | [`hooks/typecheck-stop.mjs`](../hooks/typecheck-stop.mjs) |
+| A supported file-tool write or direct shell output redirection to a literal path outside the session's repository | Off | `CI_GATEGUARD_TARGET_LOCK=block` | [`hooks/gateguard.mjs`](../hooks/gateguard.mjs) |
+| Ending a turn with a failed project check or TypeScript typecheck | Off | `CI_PROJECT_CHECK` for a trusted command, or `CI_TYPECHECK_GATE=block` for TypeScript | [`hooks/typecheck-stop.mjs`](../hooks/typecheck-stop.mjs) |
 | Ending a turn with a wrap-up of 600 or more characters when recent calls drifted from the `## Goal` in `task_plan.md` | Logged only | `CI_GOAL_DRIFT_GATE=block`. Claude Code has a recorded host run. Additional adapters have fixture coverage | [`hooks/goal-drift-stop.mjs`](../hooks/goal-drift-stop.mjs) |
 
 <p><img src="../assets/readme/demo-force-push.svg" width="640" alt="The command git push --force origin main sent by Claude Code, Codex CLI, Gemini CLI, Cursor, GitHub Copilot CLI and Kiro CLI to the same hook file. Each agent gets a deny in its own reply format naming the rule git-push-force, and git status is allowed on all six with no output."><br><sub>Same command, six agents, one hook file: <code>hooks/gateguard.mjs</code>.</sub></p>
 
 <p><img src="../assets/readme/demo-blind-edit.svg" width="640" alt="Codex CLI sends an apply_patch of src/app.ts before reading it and gets a deny saying the session's log shows no read of the file. After a cat of the file is logged, the same patch goes through with no output."></p>
 
-"Logged only" rules write a debug-log line and refuse nothing, so they are off in practice ([Limits](../README.md#limits)). The two turn-end rows need a Stop gate: the reach line under [the loop table](../README.md#the-loop) names the agents that have one. Some agents' edit tools already check for a prior read; Claude Code's does. The blind-edit gate repeats that check from a hook.
+"Logged only" rules write a debug-log line and refuse nothing, so they are off in practice ([Limits](reference.md#limits)). The two turn-end rows need a Stop gate: the reach line under [the loop table](reference.md#the-loop) names the agents that have one. Some agents' edit tools already check for a prior read; Claude Code's does. The blind-edit gate repeats that check from a hook.
 
 ## What it logs
 
-One redacted row per tool call that runs, per repository, on your own disk ([`bin/observe.mjs`](../bin/observe.mjs)). The `ci_recall` MCP tool searches it by keyword relevance (BM25); on Claude Code `/recall` calls it. Denied calls, failed calls and your prompts are not in it. Up to 10 lessons you saved are printed into the next session ([`hooks/session.mjs`](../hooks/session.mjs)) where the agent has a session hook. Some agents get them from a rules file written by `ci lessons --format <agent> --write` instead, and Cline gets none: the reach line under [the loop table](../README.md#the-loop) names them. In a fresh project session, supported hosts receive first-reply guidance once, even before a lesson is saved. See [Memory](memory.md#memory).
+One redacted row per tool call that runs, per repository, on your own disk ([`bin/observe.mjs`](../bin/observe.mjs)). The `ci_recall` MCP tool searches it by keyword relevance (BM25); on Claude Code `/recall` calls it. Denied calls, failed calls and your prompts are not in it. Up to 10 lessons you saved are printed into the next session ([`hooks/session.mjs`](../hooks/session.mjs)) where the agent has a session hook. Some agents get them from a rules file written by `ci lessons --format <agent> --write` instead, and Cline gets none: the reach line under [the loop table](reference.md#the-loop) names them. In a fresh project session, supported hosts receive first-reply guidance once, even before a lesson is saved. See [Memory](memory.md#memory).
 
 ## What you can switch
 
-Every row above marked "Off" or "Logged only" waits for an environment variable, set where your agent starts. One command per agent turns the hooks off ([Turn it off](../README.md#turn-it-off)). What is on after install, and every hook with its default and its switch: [What turns on, what it costs, how to turn it off](#what-turns-on-what-it-costs-how-to-turn-it-off).
+Every row above marked "Off" or "Logged only" waits for an environment variable, set where your agent starts. One command per agent turns the hooks off ([Turn it off](reference.md#turn-it-off)). What is on after install, and every hook with its default and its switch: [What turns on, what it costs, how to turn it off](#what-turns-on-what-it-costs-how-to-turn-it-off).
 
 <p><img src="../assets/readme/demo-push-gate.svg" width="640" alt="With CI_HOOKPACK_GATE=block set, Claude Code sends git push origin main to hooks/hook-pack.mjs and gets a deny whose reason says the push targets the protected branch main and to open a feature branch and a pull request instead."></p>
 
 ## Where it runs
 
-On your machine, as Node processes that make no model call and no network call.
+The built-in checks run locally in Node. A command you configure through `CI_PROJECT_CHECK` runs in the project with the host’s permissions.
 
 <p><img src="../assets/readme/hero-flow.svg" width="640" alt="Flow: the agent asks to run a tool call; the guard hook decides first; a refused call gets a reply naming the rule and does not run; an allowed call runs and gets one redacted log row; saved lessons load when the next session starts. The hooks make no model or network calls."></p>
 
@@ -43,21 +43,21 @@ One hook file serves every agent: [`hooks/gateguard.mjs`](../hooks/gateguard.mjs
 
 ## What you do not control with it
 
-It is not a sandbox: the guard recognizes particular tool and shell operations, including direct output redirections. A program can open files internally. The full list, by step of the loop: [Limits](../README.md#limits).
+It is not a sandbox: the guard recognizes particular tool and shell operations, including direct output redirections. A program can open files internally. The full list, by step of the loop: [Limits](reference.md#limits).
 
 ## What turns on, what it costs, how to turn it off
 
-**Off switches** are under [Turn it off](../README.md#turn-it-off): `claude plugin disable continuous-improvement@continuous-improvement` on Claude Code, and `npx continuous-improvement install --uninstall --target <agent>` in the same project for any other agent.
+**Off switches** are under [Turn it off](reference.md#turn-it-off): `claude plugin disable continuous-improvement@continuous-improvement` on Claude Code, and `npx continuous-improvement install --uninstall --target <agent>` in the same project for any other agent.
 
-- **On after install:** the destructive-command deny (with the `@{u}` quoting rule), the blind-edit gate, the log, the lesson load (silent until a lesson at 0.5 or higher exists) and the MCP server. Every other hook refuses nothing and sends the model nothing until you set its switch: an environment variable where your agent starts, or a settings key for companion-preference.
-- **Process starts:** every hook is one Node process per call. A hook that is switched off still starts, reads its switch and exits. Claude Code's count is under [What it costs on Claude Code](claude-code.md#what-it-costs-on-claude-code).
-- **Context:** the hooks add text only when one acts: a deny reason, or the lesson lines at session start.
-- **Network and model calls:** none, from any hook, the logger or the MCP server. The package has no runtime dependencies.
-- **Disk:** the instincts root, which is `~/.claude/instincts` for every agent (the name is historical) unless `CI_INSTINCTS_HOME` moves it. It holds the log and the lessons of each repository under `<project-hash>/`, and the copy of the hooks under `runtime/<version>/`. No hook writes inside your repository.
+- **On after hook installation:** supported hosts check matching commands and edits and record tool calls. Eligible sessions also receive guidance and any saved lessons. The Claude plugin includes the MCP server. Other agents may require the setup step printed by the installer.
+- **Process starts:** every hook is one Node process per call. A registered hook still starts to check its switch. On supported native installations, `install --target <agent> --hooks --lean` omits optional registrations. Claude Code's count is under [What it costs on Claude Code](claude-code.md#what-it-costs-on-claude-code).
+- **Context:** the host can deliver guard refusals, session guidance, saved lessons and enabled notices. The event table below identifies which messages reach the agent.
+- **Network and model calls:** the bundled hook logic, logger and MCP server run locally. A user-configured project check can start other processes and use the network. The package has no runtime dependencies.
+- **Disk:** the instincts root, which is `~/.claude/instincts` for every agent (the name is historical) unless `CI_INSTINCTS_HOME` moves it. It holds the log and the lessons of each repository under `<project-hash>/`, and the copy of the hooks under `runtime/<version>/`. A check you configure through `CI_PROJECT_CHECK` runs with the agent’s local permissions and can write in the repository.
 
 ### Every hook, its event, default and switch
 
-The plugin registers 12 hook scripts and one MCP server on Claude Code, and `--hooks` wires the same scripts for another agent on the events that agent has ([AGENT-SUPPORT](AGENT-SUPPORT.md)). Events below use Claude Code's names: `PreToolUse` runs before a tool call, `PostToolUse` after it, `UserPromptSubmit` on each prompt, `Stop` at turn end, and `SessionStart` and `SessionEnd` at the edges of a session.
+The Claude Code plugin registers 13 event registrations using 12 distinct scripts (SessionStart and SessionEnd share one). It also registers an MCP server. Native hook installs use the events their host provides ([AGENT-SUPPORT](AGENT-SUPPORT.md)). Events below use Claude Code's names: `PreToolUse` runs before a tool call, `PostToolUse` after it, `UserPromptSubmit` on each prompt, `Stop` at turn end, and `SessionStart` and `SessionEnd` at the edges of a session.
 
 The goal-drift check runs without reaching the model and rewrites `goal-drift-state.json` at every turn end. On Claude Code, companion-preference writes its log row the same way. A `CI_*` name and its older `CLAUDE_*` twin do the same; when both are set, the `CLAUDE_*` one wins. "Debug log only" means a stderr line from a hook that exits 0. It is not part of the hook's answer, so treat it as unread.
 
@@ -65,8 +65,8 @@ The goal-drift check runs without reaching the model and rewrites `goal-drift-st
 |---|---|---|---|---|
 | Denies destructive commands through a shell tool (Bash, PowerShell and Monitor on Claude Code) | `hooks/gateguard.mjs`, `PreToolUse` | **On**, every match | None. Disable or uninstall | A deny reason of about 300 characters |
 | Denies an edit of an existing file that this session's log does not show it looked at: no read or edit of that path, and no shell, grep or glob call naming the file. Edit tools are `Edit`, `Write` and `MultiEdit` on Claude Code, `apply_patch` on Codex CLI, and each agent's own write tools ([AGENT-SUPPORT](AGENT-SUPPORT.md)). New files always pass | `hooks/gateguard.mjs`, `PreToolUse` | **On** | `CI_GATEGUARD_FILE_GATE=off`. `CI_GATEGUARD_EXCLUDE=<path fragments>` skips matching paths | A two-line reason, only on a blind edit |
-| Denies a file-tool write whose absolute path is outside the session's repository | `hooks/gateguard.mjs`, `PreToolUse` | Off | `CI_GATEGUARD_TARGET_LOCK=block` | A deny reason |
-| Flags a push to `main`, `master` or `release/*`, and a commit staging more than 15 files | `hooks/hook-pack.mjs`, `PreToolUse` | Debug log only | `CI_HOOKPACK_GATE` or `CLAUDE_CI_HOOKPACK_GATE`: `block` or `off` | In `block`, a one-line deny reason |
+| Checks supported file-tool writes and direct shell redirections to literal paths. Denies a target resolved outside the session’s repository | `hooks/gateguard.mjs`, `PreToolUse` | Off | `CI_GATEGUARD_TARGET_LOCK=block` | A deny reason |
+| Flags a push to `main`, `master` or `release/*`, and a commit covering more than 15 files, including tracked changes included by `--all` | `hooks/hook-pack.mjs`, `PreToolUse` | Debug log only | `CI_HOOKPACK_GATE` or `CLAUDE_CI_HOOKPACK_GATE`: `block` or `off` | In `block`, a one-line deny reason |
 | Flags a change to guardrail wiring: `.claude/settings.json`, `.mcp.json`, `hooks.json`, `claude plugin` and `claude mcp` commands, the other agents' hook, MCP and plugin files (such as `.codex/config.toml`, `.gemini/settings.json`, `.devin/hooks.v1.json`), and the plugin, mcp, extensions and hooks commands of the codex, gemini, qwen, grok, copilot and devin CLIs | `hooks/config-guard.mjs`, `PreToolUse` | Debug log only | `CI_CONFIG_GUARD=block` or `off`. `CI_CONFIG_GUARD_ALLOW=true` allows every match for the session it is set in, with a stderr line | In `block`, a deny reason |
 | **Claude Code only.** Logs a row to `companion-preference.jsonl` when a `Skill` call names `tdd-workflow`, `verification-loop`, `context-budget` or `ralph` by its bare name or with a `ci:` prefix; each has a counterpart in an optional companion plugin (a plugin from the same marketplace, listed under [Claude Code](claude-code.md#companion-plugins)), and this plugin ships neither a `context-budget` skill nor, since its retirement, a `ralph` skill. A plugin-namespaced name such as `continuous-improvement:tdd-workflow` is not matched, so on a plugin install this hook usually writes nothing and `strict-companions` denies nothing | `hooks/companion-preference.mjs`, `PreToolUse` | On, allows the call | The key `continuous_improvement.companion_preference` in `~/.claude/settings.json`. `strict-companions` makes it deny | Nothing by default |
 | Appends one redacted row per tool call to the local log | `bin/observe.mjs`, `PostToolUse` | **On** | None. Disable or uninstall | Nothing |
@@ -76,7 +76,7 @@ The goal-drift check runs without reaching the model and rewrites `goal-drift-st
 | Writes a reminder to run `/continuous-improvement` | `hooks/session.mjs`, `SessionEnd` | Debug log only | None | Nothing |
 | Scores recent tool calls against the `## Goal` in `task_plan.md` | `hooks/goal-drift-stop.mjs`, `Stop` | Debug log only | `CI_GOAL_DRIFT_GATE` or `CLAUDE_GOAL_DRIFT_GATE`: `block` or `off` | In `block`, a drifted wrap-up is sent back. Claude Code has a recorded host run. Additional adapters have fixture coverage |
 | Suggests saving a verified Workflow run as a draft lesson | `hooks/workflow-distill.mjs`, `Stop` | Off | `CI_WORKFLOW_DISTILL_NUDGE=on` or `CLAUDE_WORKFLOW_DISTILL_NUDGE=on` | Nothing. Debug log only, even when on |
-| Runs the project typecheck when TypeScript files changed | `hooks/typecheck-stop.mjs`, `Stop` | Off | `CI_TYPECHECK_GATE` or `CLAUDE_TYPECHECK_GATE`: `block` or `warn` | In `block`, the last 15 lines of the output |
+| Runs the trusted command in `CI_PROJECT_CHECK` on project changes, or the built-in typecheck on TypeScript changes | `hooks/typecheck-stop.mjs`, `Stop` | Off | `CI_PROJECT_CHECK` takes precedence over `CI_TYPECHECK_GATE` or `CLAUDE_TYPECHECK_GATE` | In `block`, the last 15 lines of the output |
 | Reminds about query cost when SQL or migration files changed | `hooks/query-cost-nudge.mjs`, `Stop` | Off | `CI_QUERY_COST_NUDGE=on` or `CLAUDE_QUERY_COST_NUDGE=on` | One reminder per session |
 
 **Disk, in more detail.** The log rotates at 10,000 rows and keeps the 10 newest archives. Commands you run can write inside your repository: `/planning-with-files` and the `ci_plan_init` tool write `task_plan.md`, `findings.md` and `progress.md` (to `.plans/<branch>/` for the current branch, or to the project root with no branch or with `CI_PLAN_TRAVEL=off`), `/handoff --repo` writes `handoff.md` beside them, and `/grill-with-docs` updates `CONTEXT.md` and ADRs.
@@ -93,15 +93,15 @@ For evidence, `CI_GATEGUARD_FILE_GATE=read` requires a same-session receipt from
 
 For observation logs, `CI_OBSERVATION_DETAIL=paths` stores event metadata and supported file paths without command bodies or output. It applies to future rows. Search has less content in this mode.
 
-## Environment switches: every one the hooks and tools read
+## Environment switches for hooks and tools
 
 Set a switch where your agent starts. An unrecognized value falls back to the default. Where an older `CLAUDE_*` name exists, either name works; when both are set, the older name wins.
 
 | Variable | Older name | Values | Default | Effect |
 |---|---|---|---|---|
-| `CI_GATEGUARD_FILE_GATE` | | `evidence`, `strict`, `off` | `evidence` | `off` disables the blind-edit gate. `strict` brings back the older gate: the first edit of every file is denied with a fact list until a clear command is run. In the default mode a project with no observation log is allowed, because the gate has nothing to judge by |
+| `CI_GATEGUARD_FILE_GATE` | | `evidence`, `read`, `strict`, `off` | `evidence` | `read` requires a successful same-session read receipt for an existing file. `off` disables the blind-edit gate. `strict` brings back the older gate: the first edit of every file is denied with a fact list until a clear command is run. In the default mode a project with no observation log is allowed, because the gate has nothing to judge by |
 | `CI_GATEGUARD_EXCLUDE` | | comma-separated path fragments | unset | Skips the blind-edit gate and the wrong-repository lock for matching paths (substring match on the forward-slash path). A fragment of one character, `./` or `..` makes the hook report that the file gate is off, on stderr, which reaches nobody. `/` and `.` do match every path; a single letter skips only the paths that contain it. Destructive commands are never excluded |
-| `CI_GATEGUARD_TARGET_LOCK` | | `block` | off | Denies a file-tool write whose absolute path is outside the session's repository |
+| `CI_GATEGUARD_TARGET_LOCK` | | `block` | off | Checks supported file-tool writes and direct shell redirections to literal paths. Denies a target resolved outside the session’s repository |
 | `GATEGUARD_MAX_CLEARED_FILES` | | positive integer | 1000 | Per-session cap on cleared files for the file gate |
 | `CI_HOOKPACK_GATE` | `CLAUDE_CI_HOOKPACK_GATE` | `warn`, `block`, `off` | `warn` | Push and commit-size gate (`hooks/hook-pack.mjs`) |
 | `CI_CONFIG_GUARD` | | `warn`, `block`, `off` | `warn` | Guardrail-config guard (`hooks/config-guard.mjs`) |

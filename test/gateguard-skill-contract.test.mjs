@@ -289,6 +289,9 @@ describe(`${SKILL} matches the destructive-command classifier`, () => {
         noProblems(problems);
     });
     it('commands the "Not matched" list names are still allowed', () => {
+        assert.match(skill, /git rev-parse @\{u\}/);
+        assert.match(skill, /CI_GATEGUARD_FILE_GATE=read/);
+        assert.doesNotMatch(skill, /shell writes skip rule 2|target lock also passes relative paths|ci-guard-probe-does-not-exist/i);
         const named = notMatchedSpans(skill);
         const problems = [];
         for (const { named: text, command, tool = "Bash" } of NOT_MATCHED) {
