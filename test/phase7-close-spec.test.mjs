@@ -27,7 +27,7 @@ for (const mirror of MIRRORS) {
             ["complete a resolved task without a menu", /finish without another menu/i],
             ["handle genuine missing facts directly", /missing fact/i],
             ["keep permissions explicit", /required permission/i],
-            ["retain the opt-in heading format", /CI_THREE_SECTION_CLOSE/],
+            ["leave formatting to the task", /format that fits the task/i],
             ["mark exactly one recommendation", /exactly one.*recommended/i],
             ["explain the recommendation", /explain why/i],
             ["reserve wider brainstorming for requests", /explicitly requested.*portfolio/i],
