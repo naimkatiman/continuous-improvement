@@ -1,7 +1,7 @@
 [
   {
     "name": "continuous-improvement",
-    "description": "The discipline pillar, beside the be-ambitious skill (ambition). Tells the agent to work a task in seven steps: research, plan, implement, review, contemplate, relearn and learn, iterate. Use when a task changes code (fix, refactor) or runs commands. Also use for a first recommendation or when someone asks which available skill fits their task. Before the final report, if the user corrected you, an approach was dropped or a check failed twice, or when the user asks to reflect: read the session log, write the reflection and save its rule as a project instinct the next session can load. Other simple questions can be answered directly."
+    "description": "The drive pillar, beside the be-ambitious skill (ambition). Tells the agent to work a task in seven steps: research, plan, implement, review, contemplate, relearn and learn, iterate. Use when a task changes code (fix, refactor) or runs commands. Also use for a first recommendation or when someone asks which available skill fits their task. Before the final report, if the user corrected you, an approach was dropped or a check failed twice, or when the user asks to reflect: read the session log, write the reflection and save its rule as a project instinct the next session can load. Other simple questions can be answered directly."
   },
   {
     "name": "audit",
@@ -45,7 +45,7 @@
   },
   {
     "name": "proceed-with-the-recommendation",
-    "description": "Walks the list of recommendations or suggestions the agent gave in its previous turn, in the original order: restate and tag each item, route it to a skill or an inline fallback, verify it before the next one, reflect at the end, and close with three sections (done, next, recommendation). Use when the user approves that list or plan or gives it the green light, for example go ahead, do all of it, or yes do it. Not when the previous turn held no list. It holds a destructive step the user has not named and asks. Standalone, with inline fallbacks. Guidance for all 7 Laws."
+    "description": "Executes a selected recommendation, or walks the user-approved plan or checklist in order. Use when the user picks an option, says go ahead with the recommended one, approves the plan, or asks to work through every item in a list of compatible actions. Route and verify each approved change before moving on. Hold any destructive step the user has not authorized. Standalone, with inline fallbacks. Guidance for all 7 Laws."
   },
   {
     "name": "recall",
@@ -85,6 +85,6 @@
   },
   {
     "name": "wild-risa-balance",
-    "description": "Shapes a recommendation list so bold options and safe ones do not compete in one flat list. The agent writes exactly 2 WILD bets on top and at least 5 RISA safe items below, or 3 to 5 plain items for a beginner, then waits for the operator's go before acting. Use when writing a list of 3 or more recommendations, or when a plan looks too cautious or too speculative. Not for carrying the list out. Guidance for Law 2 (Plan Is Sacred), with no hook behind it."
+    "description": "When a user needs a short list of what to do next, frame the choice around their goal. Give three concise options, recommend one and explain why. Use for a recommendation when different directions change the outcome, or on request to brainstorm options including risky ideas and bold bets apart from safe recommendations. Routine work continues. Use the WILD/RISA format only for an explicitly requested broad portfolio. Guidance for Law 2 (Plan Is Sacred)."
   }
 ]

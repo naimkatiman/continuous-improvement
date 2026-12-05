@@ -15,7 +15,7 @@ The plugin ships **22 skills**: 1 core + 1 featured + 7 tier-1 + 12 tier-2 + 1 a
 | Tier | Skill | What it describes | Backed by |
 |---|---|---|---|
 | core | `continuous-improvement` | The 7 Laws loop: research, plan, execute, verify, reflect, learn, iterate | logger, MCP server |
-| featured | `proceed-with-the-recommendation` | Walk a recommendation list top to bottom, verifying each item | `scripts/route-recommendation.mjs` |
+| featured | `proceed-with-the-recommendation` | Carry out the selected direction or verify each task in an approved checklist | `scripts/route-recommendation.mjs` |
 | 1 | `deploy-receipt` (U) | A merge is done when the provider reports the merged SHA live and the healthcheck returns 200 | bash scripts (need `bash` and `jq`) |
 | 1 | `gateguard` (M) | What `hooks/gateguard.mjs` refuses, and what the agent does after a refusal | `hooks/gateguard.mjs` |
 | 1 | `model-forward` | Go with the model; skills are scaffolding | prose |
@@ -46,7 +46,7 @@ Sorted by tier, then by name. The Law column is the Law tag in each skill's `des
 | # | Skill | Tier | Law | What it tells the agent to do | Code behind it |
 |---|-------|------|-----|-------------------------------|----------------|
 | 1 | [`continuous-improvement`](../SKILL.md) | core | all 7 (the spec) | Work a task in seven steps: research, plan, implement, review, contemplate, relearn and learn, iterate (in the words of the 7 Laws: research, plan, execute, verify, reflect, learn, iterate). Before the final report, when you corrected the agent, an approach was dropped or a check failed twice, write a reflection and save its rule as a lesson the next session can load | The logger `bin/observe.mjs`, the MCP server, and `hooks/session.mjs`, which prints saved lessons at session start. No code writes the reflection or saves the lesson |
-| 2 | [`proceed-with-the-recommendation`](../skills/proceed-with-the-recommendation.md) ⭐ | featured | all 7 | Walk a recommendation list top to bottom: route each item, verify it before starting the next, and stop at an item marked `needs-approval` | `scripts/route-recommendation.mjs` |
+| 2 | [`proceed-with-the-recommendation`](../skills/proceed-with-the-recommendation.md) ⭐ | featured | all 7 | Carry out the selected alternative. For an approved checklist, route and verify each task in order, respecting items marked `needs-approval` | `scripts/route-recommendation.mjs` |
 | 3 | [`deploy-receipt`](../skills/deploy-receipt.md) | 1 | 4 | Treat a merge into an auto-deploy branch as done only when the provider reports the merged SHA live and a healthcheck returns 200. You invoke it; the model does not load it on its own | bash scripts in `scripts/` (need `bash` and `jq`) |
 | 4 | [`gateguard`](../skills/gateguard.md) | 1 | 1 | Describes the hook `hooks/gateguard.mjs`: what it matches, and what the agent does after a refusal. The hook refuses a destructive shell command that matches its rule list, and nothing the agent does clears that refusal: the agent stops, shows you the command and waits, and only you can run it. In its default mode the hook also refuses an edit of an existing file when the session's log shows no read of it, and the agent reads the file and retries. The four-fact list on the first edit of every file applies only under `CI_GATEGUARD_FILE_GATE=strict` | `hooks/gateguard.mjs` does the refusing, with the rule list in `lib/destructive-bash.mjs` |
 | 5 | [`model-forward`](../skills/model-forward.md) | 1 | all 7 | Hold a stance: go with the model, treat skills as scaffolding, keep goal-driven execution and guardrails as the durable core | Prose |
@@ -65,7 +65,7 @@ Sorted by tier, then by name. The Law column is the Law tag in each skill's `des
 | 18 | [`roast`](../skills/roast.md) | 2 | 1 | Attack an idea as five personas (Contrarian, Expansionist, Logician, Researcher, Buyer), then give one GO / RESHAPE / KILL verdict and the cheapest 48-hour test | Prose |
 | 19 | [`simplicity-review`](../skills/simplicity-review.md) | 2 | 4 | Find code that is more complicated than the job needs. Two modes: review reports TRIM findings or GO and edits nothing; apply simplifies one change at a time, reruns the existing tests unmodified after each, and undoes a change that fails | Prose |
 | 20 | [`skill-distillation`](../skills/skill-distillation.md) | 2 | 7 | Turn tool sequences that recurred across successful sessions into draft lessons for you to review | The `ci_distill_*` MCP tools. `hooks/workflow-distill.mjs` is off by default |
-| 21 | [`wild-risa-balance`](../skills/wild-risa-balance.md) | 2 | 2 | Shape a recommendation list as bold options (WILD) above a safe baseline (RISA) | Prose |
+| 21 | [`wild-risa-balance`](../skills/wild-risa-balance.md) | 2 | 2 | Explore bold options (WILD) and a safe baseline (RISA) when the user requests a broad brainstorm | Prose |
 | 22 | [`superpowers`](../skills/superpowers.md) | companion | activator | A routing table the agent reads to pick a skill for a task, in this plugin or in one of four optional companion plugins, with inline steps for when none is installed. No program does the routing | `hooks/companion-preference.mjs` logs some `Skill` calls and denies nothing by default |
 
 ## What the tier means
