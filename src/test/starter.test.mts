@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -78,6 +78,68 @@ it("recommends one detected check or a README walkthrough without running projec
   assert.doesNotMatch(start(["--target", "unknown"]).text, /Recommended first step/);
 });
 
+it("saves the steering choice across setup, switches explicitly, and keeps the user's rules on undo", () => {
+  const path = join(project, "AGENTS.md");
+  const original = "My project instructions\r\n";
+  writeFileSync(path, original);
+  assert.match(start(["--help"]).text, /--steering decisions\|milestones/);
+  assert.equal(start().status, 0);
+  assert.match(readFileSync(path, "utf8"), /Choose at meaningful decisions/);
+  const pick = start(["--steering", "milestones"]);
+  assert.equal(pick.status, 0, pick.text);
+  const milestone = readFileSync(path, "utf8");
+  assert.match(milestone, /Steer at milestones/);
+  assert.match(milestone, /agree on the goal and success check up front/i);
+  assert.match(milestone, /work independently between milestones/i);
+  assert.match(milestone, /milestone needs a decision/i);
+  assert.match(milestone, /required permissions directly/i);
+  assert.doesNotMatch(milestone, /When an open choice would change the outcome/);
+  assert.equal(start().status, 0);
+  assert.equal(readFileSync(path, "utf8"), milestone);
+  for (const flags of [["--steering"], ["--steering", "never"], ["--steering", "decisions", "--steering", "milestones"], ["--steering", "decisions", "--undo"]]) {
+    assert.notEqual(start(flags).status, 0);
+    assert.equal(readFileSync(path, "utf8"), milestone);
+  }
+  assert.equal(start(["--steering", "decisions"]).status, 0);
+  assert.match(readFileSync(path, "utf8"), /When an open choice would change the outcome/);
+  assert.equal(start(["--steering", "milestones"]).status, 0);
+  assert.equal(start(["--undo"]).status, 0);
+  assert.equal(readFileSync(path, "utf8"), original);
+});
+
+it("offers both steering modes in interactive setup after agent selection and accepts Enter for the default", async () => {
+  const terminal = join(sandbox, "tty.cjs");
+  writeFileSync(terminal, "process.stdin.isTTY = true; process.stdout.isTTY = true;");
+  for (const [answer, saved] of [["2", "Steer at milestones"], ["", "Choose at meaningful decisions"]]) {
+    const child = spawn(process.execPath, ["--require", terminal, cli, "start"], {
+      cwd: project, timeout: 10_000, env: { ...process.env, HOME: home, USERPROFILE: home, CLAUDECODE: "",
+        CODEX_THREAD_ID: "", GEMINI_CLI: "", CURSOR_AGENT: "" },
+    });
+    let log = "";
+    let inputs = 0;
+    const completed = new Promise<number | null>((resolve, reject) => {
+      child.on("error", reject);
+      child.on("close", resolve);
+    });
+    child.stdout.setEncoding("utf8").on("data", (chunk: string) => {
+      log += chunk;
+      if (inputs === 0 && log.includes("Enter its number or name")) {
+        inputs++;
+        child.stdin.write("codex\n");
+      } else if (inputs === 1 && log.includes("Steer at milestones")) {
+        inputs++;
+        child.stdin.write(answer + "\n");
+      }
+    });
+    child.stderr.setEncoding("utf8").on("data", (chunk: string) => { log += chunk; });
+    assert.equal(await completed, 0, log);
+    assert.equal(inputs, 2, log);
+    assert.match(log, /Choose at meaningful decisions \(default\)/);
+    assert.ok(readFileSync(join(project, "AGENTS.md"), "utf8").includes(saved));
+    assert.equal(start(["--undo"]).status, 0);
+  }
+});
+
 it("detects an existing agent, refreshes its check and preserves surrounding bytes on undo", () => {
   const path = join(project, "CLAUDE.md");
   const original = "\uFEFFLocal guidance  \r\n\r\n";
@@ -102,6 +164,7 @@ it("detects an existing agent, refreshes its check and preserves surrounding byt
   assert.doesNotMatch(refreshed.text, /Recommended first step/);
   const rules = readFileSync(path, "utf8");
   assert.ok(rules.startsWith(original));
+  assert.match(rules, /Choose at meaningful decisions/);
   assert.match(rules, /npm test/);
   assert.match(rules, /three concise,? viable options/i);
   writeFileSync(path, rules + "Later user addition.\r\n");

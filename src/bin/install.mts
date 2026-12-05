@@ -889,7 +889,8 @@ Usage: npx continuous-improvement <subcommand> [options]
 
 Start with a project task:
   npx continuous-improvement start
-  Chooses your coding agent or asks once. Use start --help for target and undo options.
+  Choose at meaningful decisions (default), or run start --steering milestones.
+  Use start --help to choose your agent, change your steering mode, or undo setup.
 
 In your project's git repository (add --dry-run to preview):
   npx continuous-improvement install --target <agent> --hooks
@@ -998,6 +999,7 @@ function printInstallRecommendation(root: string): void {
   const step = project ? firstRecommendation(project) : "Open the project you want to improve and pick one task a user should be able to finish.";
   console.log("Recommended first step: " + step);
   console.log('In your project chat, ask: “Use continuous-improvement to recommend one improvement here.”');
+  console.log("By default, your agent asks at meaningful decisions. For more independence, tell it “Steer at milestones.” Agree on the goal and success check up front.");
 }
 
 const args = process.argv.slice(2);
