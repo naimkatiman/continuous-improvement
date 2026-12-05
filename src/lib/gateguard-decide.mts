@@ -224,10 +224,9 @@ function buildTargetLockReason(strayPath: string, projectRoot: string): string {
 // --- File gate mode --------------------------------------------------------
 // CI_GATEGUARD_FILE_GATE picks how a mutating file call is judged. `evidence`
 // (the default, also for an unset or empty value) asks the observation log
-// whether the session looked at the file. `strict` is the fact-list gate, the
-// only behaviour before the modes existed. `off` skips the file gate. A value
-// that is none of the three is read as `evidence` and reported on stderr, so a
-// typo never picks a mode quietly.
+// whether the session looked at the file. `read` requires a recorded file read;
+// `strict` uses a fact list. `off` skips the file gate. Unknown modes fall back
+// to evidence and are reported on stderr.
 const FILE_GATE_MODES = ["evidence", "strict", "off", "read"] as const;
 export type FileGateMode = (typeof FILE_GATE_MODES)[number];
 

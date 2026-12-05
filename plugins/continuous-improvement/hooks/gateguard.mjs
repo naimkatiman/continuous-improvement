@@ -10,15 +10,16 @@
  *          A bare { decision: "allow" } is not schema-valid for PreToolUse
  *          (the deprecated enum is "approve" | "block") and surfaces as a
  *          "Hook JSON output validation failed" error on every tool call.
- * Exit   : 0 always (decision is in stdout, fail-open on parse error).
+ * Exit   : allow/deny is encoded for the host. Malformed JSON is allowed by default; CI_HOOK_FAILURE=block denies malformed input.
  *
- * The file gate (Edit, Write, MultiEdit, NotebookEdit) has three modes, picked
+ * The file gate (Edit, Write, MultiEdit, NotebookEdit) has four modes, picked
  * by CI_GATEGUARD_FILE_GATE:
  * - evidence (the default): allow a new file, a file with a recorded clearance,
  *   and a file this session's observation rows show was looked at
  *   (lib/gateguard-evidence.mjs). A blind edit of an existing file is denied
  *   with a two-line reason. With no observation log the gate cannot judge and
  *   allows.
+ * - read: require an observed successful file read in this session before writing an existing file.
  * - strict: the three-stage gate per skills/gateguard.md:
  *   - DENY  : first mutating tool call per file, with fact-list reason
  *   - FORCE : agent presents facts (model-side; out of band)
