@@ -44,7 +44,7 @@ Full behavior is defined in [`skills/proceed-with-the-recommendation.md`](../ski
 4. **Verify (Law 4)** — smallest check per item, non-transitive (no later item retroactively verifies an earlier one)
 5. **Iterate (Law 6)** — one change → verify → next; never carry a failure forward
 6. **Reflect (Laws 5 + 7)** — record a useful lesson when the work calls for it
-7. **Close** — give the verified outcome. Follow the user's steering preference. If they need to decide at this point, offer three concise alternatives with one recommended and a reason. Finish once the goal is met.
+7. **Close** — give the verified outcome. Follow the user's steering preference. If they need to decide at this point, offer three concise alternatives when available. Use fewer if only those are viable. Recommend one with a reason. Finish once the goal is met.
 
 ## Scope and permissions
 
