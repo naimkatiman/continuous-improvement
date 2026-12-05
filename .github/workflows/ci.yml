@@ -151,6 +151,26 @@ jobs:
       - run: npm ci
       - run: npm test
 
+  windows-install:
+    name: Windows packaged installer
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install and remove rules from the packed npm package
+        shell: pwsh
+        run: |
+          $prefix = Join-Path $env:RUNNER_TEMP 'packed-installer'
+          New-Item -ItemType Directory -Path $prefix | Out-Null
+          $archive = npm.cmd pack --silent --pack-destination $prefix
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm.cmd install --prefix $prefix --offline --ignore-scripts --no-audit --no-fund (Join-Path $prefix $archive)
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node .github/scripts/smoke-packed-installer.mjs (Join-Path $prefix 'node_modules/continuous-improvement')
+
   lint-transcript:
     runs-on: ubuntu-latest
     steps:

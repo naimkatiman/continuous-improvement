@@ -23,6 +23,8 @@ export const MANAGED_END = "<!-- continuous-improvement:end -->";
 export interface TargetWrite {
   content: string;
   relPath: string;
+  /** Whole rules only: contents observed before any target was installed. */
+  previousRule?: string | null;
 }
 
 export interface TargetPlan {
@@ -117,6 +119,7 @@ export function planTargetWrites(
   targetId: string,
   skillMd: string,
   readExisting: (relPath: string) => string | null,
+  recordedRuleMatches?: (relPath: string, existing: string) => boolean | undefined,
 ): TargetPlan {
   if (targetId === "claude") {
     throw new Error("claude is handled by the standard installer flow, not planTargetWrites");
@@ -135,7 +138,14 @@ export function planTargetWrites(
 
   if (spec.mode === "whole") {
     const content = targetId === "cursor" ? renderCursorRule(skillMd) : `${stripFrontmatter(skillMd).trim()}\n`;
-    writes.push({ relPath: spec.relPath, content });
+    const previousRule = readExisting(spec.relPath);
+    if (previousRule !== null) {
+      const recordedMatch = recordedRuleMatches?.(spec.relPath, previousRule);
+      if (recordedMatch === false || (recordedMatch === undefined && previousRule !== content)) {
+        throw new Error(`${spec.relPath} contains an existing rule this installer cannot replace. Move your rule to another filename before installing. Nothing was written.`);
+      }
+    }
+    writes.push({ relPath: spec.relPath, content, previousRule });
   } else {
     const block = renderManagedBlock(skillMd);
     writes.push({ relPath: spec.relPath, content: mergeManagedBlock(readExisting(spec.relPath), block) });

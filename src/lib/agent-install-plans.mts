@@ -179,6 +179,8 @@ export interface LedgerFile {
 }
 
 export interface ConfigWrite extends LedgerFile {
+  /** Only present for a whole project rule. Recheck it before committing the planned write. */
+  previousRule?: string | null;
   content: string;
   /** File mode for a script the agent executes directly (Cline's sh hook). */
   mode?: number;

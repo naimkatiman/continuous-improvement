@@ -304,6 +304,10 @@ describe("renderers", () => {
     for (const r of AGENT_SUPPORT.filter((x) => blocksPreTool(x))) {
       assert.ok(html.includes(`<th role="rowheader" scope="row">${r.names[0]}</th>`), `${r.id} name in html`);
       assert.ok(html.includes(`<code>${r.install[0]}</code>`), `${r.id} install in html`);
+      const agentRow = html.split('<tr role="row">').find((tr) => tr.includes(`scope="row">${r.names[0]}</th>`))!;
+      const basis = { tested: "Captured host runs", local: "Installed binary", docs: "Vendor documentation" }[r.evidence];
+      const check = existsSync(join(REPO_ROOT, "fixtures", "agent-matrix", r.id + ".json")) ? "hook input fixtures" : "simulated plugin API";
+      assert.ok(agentRow.includes(`#${headingAnchor(r.names[0]!)}">${basis} and ${check}</a>`), `${r.id} evidence beside the install command`);
     }
   });
 

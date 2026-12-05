@@ -11,6 +11,7 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, relative } from "node:path";
@@ -18,6 +19,7 @@ import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { planTargetWrites } from "../lib/install-targets.mjs";
+import { type Ledger } from "../lib/agent-install-plans.mjs";
 
 const REPO_ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const INSTALL = join(REPO_ROOT, "bin", "install.mjs");
@@ -632,16 +634,65 @@ describe("install --hooks records the rules file it writes", () => {
     assert.ok(!existsSync(join(b.project, "GEMINI.md")));
   });
 
-  it("keeps a rules file whose text outside our block changed, and a whole rules file that was there before", () => {
+  it("keeps text added outside the installed managed block", () => {
     const b = box();
-    mkdirSync(join(b.project, ".cursor", "rules"), { recursive: true });
-    writeFileSync(join(b.project, ".cursor", "rules", "continuous-improvement.mdc"), "mine\n");
-    assert.equal(run(b, ["install", "--target", "codex,cursor", "--hooks"]).status, 0);
+    assert.equal(run(b, ["install", "--target", "codex", "--hooks"]).status, 0);
     const agents = join(b.project, "AGENTS.md");
     writeFileSync(agents, `${readFileSync(agents, "utf8")}\nAdded later.\n`);
-    assert.equal(run(b, ["--uninstall", "--target", "codex,cursor"]).status, 0);
+    assert.equal(run(b, ["--uninstall", "--target", "codex"]).status, 0);
     assert.equal(readFileSync(agents, "utf8"), "Added later.\n");
-    assert.ok(existsSync(join(b.project, ".cursor", "rules", "continuous-improvement.mdc")), "not ours to delete");
+  });
+
+  it("refuses a conflicting whole rule before writing any part of a mixed install", () => {
+    const original = Buffer.from("\uFEFFKeep our project rule.\r\n");
+    for (const [target, rel] of [["cursor", ".cursor/rules/continuous-improvement.mdc"], ["windsurf", ".windsurf/rules/continuous-improvement.md"]] as const) {
+      for (const hooks of [false, true]) {
+        const b = box();
+        const path = join(b.project, rel);
+        mkdirSync(dirname(path), { recursive: true });
+        writeFileSync(path, original);
+        const targets = hooks ? `codex,${target}` : `claude,codex,${target}`;
+        const result = run(b, ["install", "--target", targets, ...(hooks ? ["--hooks"] : [])]);
+        assert.equal(result.status, 1, result.stdout);
+        assert.ok(result.stderr.includes(rel), result.stderr);
+        assert.deepEqual(tree(b.project), [rel]);
+        assert.deepEqual(tree(b.home), []);
+        assert.deepEqual(readFileSync(path), original);
+        const uninstall = run(b, ["--uninstall", "--target", target]);
+        assert.equal(uninstall.status, 0, uninstall.stderr);
+        assert.deepEqual(readFileSync(path), original);
+      }
+    }
+  });
+
+  it("keeps an identical unowned whole rule on uninstall and preserves an edited installed rule on reinstall", () => {
+    const b = box();
+    const rule = join(b.project, ".cursor", "rules", "continuous-improvement.mdc");
+    const install = ["install", "--target", "cursor"];
+    assert.equal(run(b, install).status, 0);
+    const original = readFileSync(rule);
+    assert.equal(run(b, install).status, 0);
+    assert.equal(run(b, [...install, "--hooks"]).status, 0);
+    assert.equal(run(b, ["--uninstall", "--target", "cursor"]).status, 0);
+    assert.deepEqual(readFileSync(rule), original, "adding hooks must not take ownership of a rules-only file");
+    const c = box();
+    const owned = join(c.project, ".cursor", "rules", "continuous-improvement.mdc");
+    assert.equal(run(c, [...install, "--hooks"]).status, 0);
+    // An older release's unmodified rule can be upgraded using its recorded hash.
+    const priorRule = "Previously installed rule.\n";
+    const ledger = JSON.parse(readFileSync(ledgerPath(c), "utf8")) as Ledger;
+    const prior = ledger.entries[0]!.files.find((file) => file.path === slash(owned))!;
+    prior.script = { sha256: createHash("sha256").update(priorRule).digest("hex") };
+    writeFileSync(ledgerPath(c), JSON.stringify(ledger));
+    writeFileSync(owned, priorRule);
+    assert.equal(run(c, [...install, "--hooks"]).status, 0);
+    assert.deepEqual(readFileSync(owned), original);
+    const modified = Buffer.concat([readFileSync(owned), Buffer.from("\r\nOur local edits.\r\n")]);
+    writeFileSync(owned, modified);
+    assert.equal(run(c, [...install, "--hooks"]).status, 1);
+    assert.deepEqual(readFileSync(owned), modified);
+    run(c, ["--uninstall", "--target", "cursor"]);
+    assert.deepEqual(readFileSync(owned), modified);
   });
 
   it("with --scope user outside a project, writes no rules file into the cwd or the home, and says why", () => {

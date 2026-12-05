@@ -12,7 +12,7 @@
 | `aider` | `CONVENTIONS.md`, plus a minimal `.aider.conf.yml` if none exists |
 | `copilot` | `.github/copilot-instructions.md` |
 
-`GEMINI.md`, `AGENTS.md`, `.rules`, `CONVENTIONS.md` and `copilot-instructions.md` are shared files: the text goes into a managed block, so what you wrote there stays and a reinstall replaces only the block. The Cursor and Windsurf files belong to this package and are written whole.
+`GEMINI.md`, `AGENTS.md`, `.rules`, `CONVENTIONS.md` and `copilot-instructions.md` are shared files: the text goes into a managed block, so what you wrote there stays and a reinstall replaces only the block. Cursor and Windsurf use dedicated rule files. Setup creates a missing rule and leaves an identical one in place. A hook install can update a rule whose contents still match its installation record. If the existing rule differs and setup cannot verify ownership, it stops before installing any of the selected targets. Move the existing rule to a different filename if you want to keep it alongside the package rule.
 
 `--target <agent> --hooks` installs the guard hooks for the agents that have a hook this package can use, and writes or prints the MCP server step. Which agents those are, what each one blocks and the step that follows each install are in [AGENT-SUPPORT.md](AGENT-SUPPORT.md). Saved lessons reach an agent with no session hook through `npx -p continuous-improvement ci lessons --format <agent> --write`.
 
