@@ -129,6 +129,7 @@ describe("wild-risa-balance How to Apply behavioral spec", () => {
                 it(`RISA baseline example block contains exactly ${RISA_EXAMPLE_COUNT} numbered items`, () => {
                     const risaBlock = extractBlockAfterHeader(exampleSection, RISA_BASELINE_BLOCK_HEADER_RE, mirror.path, "RISA baseline");
                     const found = countNumberedLines(risaBlock);
+                    assert.deepEqual([...exampleSection.matchAll(/^(\d+)\. /gm)].map((row) => row[1]), ["1", "2", "3", "4", "5", "6", "7"], "each selection must identify exactly one idea across both blocks");
                     assert.equal(found, RISA_EXAMPLE_COUNT, `${mirror.path}: Example block "RISA baseline" must show exactly ${RISA_EXAMPLE_COUNT} numbered items, found ${found}. The example must mirror the rule "at least 5" floor.`);
                 });
                 it(`Example section contains closing total literal "${EXAMPLE_TOTAL_LITERAL}"`, () => {

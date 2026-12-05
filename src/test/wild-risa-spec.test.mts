@@ -232,6 +232,11 @@ describe("wild-risa-balance How to Apply behavioral spec", () => {
             "RISA baseline",
           );
           const found = countNumberedLines(risaBlock);
+          assert.deepEqual(
+            [...exampleSection.matchAll(/^(\d+)\. /gm)].map((row) => row[1]),
+            ["1", "2", "3", "4", "5", "6", "7"],
+            "each selection must identify exactly one idea across both blocks",
+          );
           assert.equal(
             found,
             RISA_EXAMPLE_COUNT,
