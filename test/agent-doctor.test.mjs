@@ -17,6 +17,7 @@ import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { DOCTOR_AGENTS, DOCTOR_PROBES, DOCTOR_RPC_METHODS, findOnPath, parseDoctorArgs, runDoctor, summarizeCodexHooks, } from "../lib/agent-doctor.mjs";
 import { HOOK_AGENT_IDS, PLUGIN_AGENT_IDS } from "../lib/agent-install-plans.mjs";
+import { getPluginHooksConfig } from "../lib/plugin-metadata.mjs";
 const REPO_ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const CLI = join(REPO_ROOT, "bin", "unified-cli.mjs");
 const roots = [];
@@ -123,6 +124,14 @@ describe("summarizeCodexHooks", () => {
     });
     it("reads a plugin hook by its pluginId", () => {
         assert.match(line({ data: [{ hooks: [{ command: "node x.mjs", pluginId: "continuous-improvement@mkt", trustStatus: "modified" }] }] }), /1 continuous-improvement hook: 1 modified/);
+    });
+    it("counts the plugin's SessionStart command that carries the setup-offer flag", () => {
+        const command = getPluginHooksConfig({ offerSetup: true }).hooks.SessionStart[0].hooks[0].command;
+        assert.match(command, / --recommend-first --offer-setup$/);
+        assert.match(line({ data: [{ hooks: [{ command, pluginId: "continuous-improvement@mkt", trustStatus: "trusted" }] }] }), /1 continuous-improvement hook: 1 trusted$/);
+        // The same flags on a runtime-copy command, which is recognised by its text.
+        const runtime = { command: `node "${RT}/hooks/session.mjs" --recommend-first --offer-setup --agent codex`, trustStatus: "trusted" };
+        assert.match(line({ data: [{ hooks: [runtime] }] }), /1 continuous-improvement hook: 1 trusted$/);
     });
     it("does not count another plugin's hook, or one outside the runtime copy, as ours because of its script name", () => {
         // Review finding: a foreign plugin's hooks/session.mjs was counted as ours.

@@ -82,11 +82,13 @@ export interface NeutralEvent {
  * allow: no opinion, the call proceeds. deny: block the tool call. context:
  * text the agent adds to the model's context. continue: a Stop hook asks for
  * another turn. `notices` are stderr lines for the user, any decision.
+ * `userNotice` is one line the agent's own interface shows the user beside a
+ * SessionStart context. Only the claude encoder sends it (systemMessage).
  */
 export type Decision =
   | { kind: "allow"; notices?: readonly string[] }
   | { kind: "deny"; reason: string; notices?: readonly string[] }
-  | { kind: "context"; text: string; notices?: readonly string[] }
+  | { kind: "context"; text: string; userNotice?: string; notices?: readonly string[] }
   | { kind: "continue"; reason: string; notices?: readonly string[] };
 
 export interface EncodedOutput {
@@ -451,6 +453,15 @@ function encodeClaude(event: string, decision: Decision, stderr: string): Encode
         exitCode: 0,
       };
     case "context":
+      // Plain stdout is the SessionStart context. A line for the user needs the
+      // JSON form: Claude Code prints systemMessage as "SessionStart:startup says: ...".
+      if (event === "SessionStart" && decision.userNotice) {
+        return {
+          stdout: `${JSON.stringify({ systemMessage: decision.userNotice, hookSpecificOutput: { hookEventName: event, additionalContext: decision.text } })}\n`,
+          stderr,
+          exitCode: 0,
+        };
+      }
       if (event === "SessionStart") return { stdout: decision.text, stderr, exitCode: 0 };
       return {
         stdout: `${JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext: decision.text } })}\n`,

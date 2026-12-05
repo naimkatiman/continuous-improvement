@@ -27,6 +27,14 @@ The second command does not install right away: Claude Code opens a panel that s
 
 Then restart Claude Code once so the commands load.
 
+## Step 3: set it up for your project
+
+Open your project in Claude Code. The first time, Claude Code shows one line that says continuous-improvement is on and names the setup command. Type `/setup`, then or at any later time, and choose `/continuous-improvement:setup` in the list Claude Code shows.
+
+Setup confirms that the safety checks are running, finds the check your project already defines, and asks one question. It saves a yes as a reminder the agent reads at the start of every session in that project. A reminder is not a lock. Running `/setup` again lets you switch it off. Setup was tried in Claude Code's terminal program. In the desktop app or the VS Code extension it may tell you that a reminder cannot be kept in this folder. The safety checks do not depend on the reminder.
+
+If you do not see that line, type `/setup` anyway. It tells you when the safety checks are not running, and the usual cause is that Node.js is missing.
+
 ## How to tell it worked
 
 Ask Claude to run git status, then type /verify-install. It worked when the reply's last line starts with ✓ wired. A line that starts with ✗ names what to fix.

@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { SETUP_NOTICE } from "../lib/first-recommendation.mjs";
 import { hashProjectRoot } from "../lib/gateguard-state.mjs";
 import { getPluginHooksConfig, getToolNames } from "../lib/plugin-metadata.mjs";
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
@@ -148,6 +149,95 @@ describe("plugin-managed hook runtime portability", () => {
             assert.match(cursor, /first conversation after setup/i);
             assert.match(cursor, /verification-loop/);
             assert.match(start("claude", "startup", fixture.otherProjectDir).stdout, /first conversation after setup/i);
+        });
+    });
+    // Only the Claude Code plugin's own hooks.json carries --offer-setup: the
+    // generator passes { offerSetup: true }, and every other caller of
+    // getPluginHooksConfig (the installs for other agents) gets the plain command.
+    it("adds the setup-offer flag only for the Claude Code plugin's hooks.json", () => {
+        const flagged = (getPluginHooksConfig({ offerSetup: true }).hooks.SessionStart ?? []).flatMap((entry) => entry.hooks.map((hook) => hook.command));
+        assert.deepEqual(flagged, ['node "${CLAUDE_PLUGIN_ROOT}/hooks/session.mjs" --recommend-first --offer-setup']);
+        assert.deepEqual(getPluginHooksConfig({ offerSetup: false }), getPluginHooksConfig());
+        assert.deepEqual({ ...getPluginHooksConfig({ offerSetup: true }).hooks, SessionStart: undefined }, { ...getPluginHooksConfig().hooks, SessionStart: undefined }, "only the SessionStart command differs");
+        const committed = JSON.parse(readFileSync(join(REPO_ROOT, "plugins", "continuous-improvement", "hooks", "hooks.json"), "utf8"));
+        assert.deepEqual(committed.hooks.SessionStart.flatMap((entry) => entry.hooks.map((hook) => hook.command)), flagged);
+    });
+    describe("the setup notice", () => {
+        const start = (fixture, args, source = "startup") => {
+            const input = JSON.stringify({ hook_event_name: "SessionStart", source, cwd: fixture.projectRoot });
+            const result = runSession(input, fixture.home, fixture.projectRoot, {}, BUNDLED_SESSION_HOOK, args);
+            assert.equal(result.status, 0, result.stderr);
+            return result.stdout;
+        };
+        const PLUGIN = ["--recommend-first", "--offer-setup", "--agent", "claude"];
+        it("names the command a user types, by its full plugin name", () => {
+            assert.match(SETUP_NOTICE, /\/continuous-improvement:setup/);
+            assert.doesNotMatch(SETUP_NOTICE, /\n/, "one line");
+            // Setup always checks that the plugin is working. It finds something to
+            // set up only in a project whose files name a check, so the line
+            // promises the first and not a tailoring every project gets.
+            assert.equal(SETUP_NOTICE, "continuous-improvement is on for this project. To check it is working and set it up, type /continuous-improvement:setup");
+        });
+        it("has Claude Code show the notice in a project's first plugin session, beside the welcome and the lessons, and only then", () => {
+            withSessionFixture((fixture) => {
+                writeLesson(fixture.projectDir, { id: "first", trigger: "editing", body: "Check the result.", confidence: 0.9 });
+                const first = JSON.parse(start(fixture, PLUGIN));
+                assert.deepEqual(Object.keys(first), ["systemMessage", "hookSpecificOutput"]);
+                assert.equal(first.systemMessage, SETUP_NOTICE);
+                assert.deepEqual(Object.keys(first.hookSpecificOutput), ["hookEventName", "additionalContext"]);
+                assert.equal(first.hookSpecificOutput.hookEventName, "SessionStart");
+                const context = first.hookSpecificOutput.additionalContext;
+                assert.match(context, /first conversation after setup/i, "the model still gets the welcome");
+                assert.match(context, /verification-loop/, "and the standing skill guidance");
+                assert.match(context, /Check the result/, "and the lessons");
+                assert.doesNotMatch(context, /continuous-improvement:setup/, "the model is not asked to make the offer");
+                assert.ok(readdirSync(fixture.projectDir).includes("first-reply-claude.seen"), "the notice rides on the welcome's marker");
+                const second = start(fixture, PLUGIN, "new");
+                assert.doesNotMatch(second, /systemMessage/, "a later session is plain context again");
+                assert.doesNotMatch(second, /continuous-improvement:setup/);
+                assert.doesNotMatch(second, /first conversation after setup/i);
+                assert.match(second, /verification-loop/);
+                assert.match(second, /Check the result/);
+            });
+        });
+        it("shows no notice to a project that had its welcome before the plugin carried the flag", () => {
+            withSessionFixture((fixture) => {
+                assert.match(start(fixture, ["--recommend-first", "--agent", "claude"]), /first conversation after setup/i);
+                assert.deepEqual(readdirSync(fixture.projectDir), ["first-reply-claude.seen"]);
+                const later = start(fixture, PLUGIN);
+                assert.doesNotMatch(later, /systemMessage/);
+                assert.doesNotMatch(later, /continuous-improvement:setup/);
+                assert.match(later, /verification-loop/, "the standing skill guidance still follows");
+                assert.deepEqual(readdirSync(fixture.projectDir), ["first-reply-claude.seen"]);
+            });
+        });
+        it("keeps the first session's output plain text without the flag", () => {
+            withSessionFixture((fixture) => {
+                const first = start(fixture, ["--recommend-first", "--agent", "claude"]);
+                assert.match(first, /^In the first conversation after setup/);
+                assert.doesNotMatch(first, /systemMessage/);
+            });
+        });
+        // The OpenCode and Amp bridges run the hook as the claude agent and name
+        // themselves with --recommend-first=<host>. They are not Claude Code.
+        it("shows no notice through the OpenCode or the Amp bridge, even with the flag", () => {
+            for (const bridge of ["opencode", "amp"]) {
+                withSessionFixture((fixture) => {
+                    const first = start(fixture, [`--recommend-first=${bridge}`, "--offer-setup", "--agent", "claude"]);
+                    assert.match(first, /^In the first conversation after setup/, bridge);
+                    assert.doesNotMatch(first, /systemMessage|continuous-improvement:setup/, bridge);
+                    assert.deepEqual(readdirSync(fixture.projectDir), [`first-reply-${bridge}.seen`], bridge);
+                });
+            }
+        });
+        it("leaves another agent on the welcome with no notice, under its own first-reply marker", () => {
+            withSessionFixture((fixture) => {
+                const cursor = JSON.parse(start(fixture, ["--recommend-first", "--offer-setup", "--agent", "cursor"]));
+                assert.match(cursor.additional_context, /first conversation after setup/i);
+                assert.doesNotMatch(JSON.stringify(cursor), /continuous-improvement:setup/);
+                assert.equal("systemMessage" in cursor, false);
+                assert.deepEqual(readdirSync(fixture.projectDir), ["first-reply-cursor.seen"]);
+            });
         });
     });
     // Claude Code on Windows exposes a first-class PowerShell tool with the same

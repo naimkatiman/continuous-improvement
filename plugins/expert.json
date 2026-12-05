@@ -2,7 +2,7 @@
   "name": "continuous-improvement",
   "version": "3.32.2",
   "mode": "expert",
-  "description": "Ambition and drive for coding agents, expert mode of the MCP server: all 19 tools. Search the log (ci_recall), save and weigh lessons (ci_create_instinct, ci_reinforce), write the plan files (ci_plan_init) and score recent calls against the goal (ci_goal_check). The bundled skills, be-ambitious among them, are guidance the agent reads. Nothing applies a lesson for you.",
+  "description": "Ambition and drive for coding agents, expert mode of the MCP server: all 20 tools. Search the log (ci_recall), save and weigh lessons (ci_create_instinct, ci_reinforce), write the plan files (ci_plan_init) and score recent calls against the goal (ci_goal_check). The bundled skills, be-ambitious among them, are guidance the agent reads. Nothing applies a lesson for you.",
   "tools": [
     {
       "name": "ci_status",
@@ -27,6 +27,10 @@
     {
       "name": "ci_create_instinct",
       "what": "Manually create instincts with custom triggers and confidence"
+    },
+    {
+      "name": "ci_setup_check",
+      "what": "Read the project's own check, and keep or switch off the one reminder to run it"
     },
     {
       "name": "ci_observations",

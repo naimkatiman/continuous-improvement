@@ -51,6 +51,7 @@ npx continuous-improvement install --target codex --hooks --dry-run
 - The install copies the hooks to a stable place under your home directory, so the guard keeps working after npx clears its cache.
 - The project-scoped `--hooks` install needs a recognized project directory. Run it from your Git checkout. For user-level configuration, pass `--scope user`.
 - For Claude Code, `npx continuous-improvement install` installs the core and ship skills and wires the activity log. The Claude Code plugin adds the guard. Use the plugin ([Two install paths](claude-code.md#two-install-paths)).
+- On the Claude Code plugin, type `/setup` after the restart and choose `/continuous-improvement:setup` in the list Claude Code shows: it confirms protection is on, asks one question and tells you what the agent will be reminded of.
 - If you installed the plugin before, update it first: Claude Code keeps its cached copy until the version number changes. The two update commands are under [Two install paths](claude-code.md#two-install-paths).
 - If the project pins an older release, use `npx continuous-improvement@latest` followed by the command you need.
 - In this reference, `ci <command>` means `npx -p continuous-improvement ci <command>`, or `ci <command>` after `npm i -g continuous-improvement`.

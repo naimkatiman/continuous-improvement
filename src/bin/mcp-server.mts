@@ -15,7 +15,7 @@
 import { randomUUID } from "node:crypto";
 import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readdirSync, readSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { getBundledSkills, readBundledSkill } from "../lib/agent-discovery.mjs";
@@ -35,6 +35,7 @@ import {
 } from "../lib/goal-state.mjs";
 import { flatten, parseYamlInstinct, type Instinct } from "../lib/instinct-yaml.mjs";
 import { redactSecrets } from "../lib/redact-secrets.mjs";
+import { starterCheck } from "../lib/starter-check.mjs";
 import {
   buildIndex,
   formatRecallHits,
@@ -52,7 +53,7 @@ import {
   workflowRunFromObservations,
   type DistillObservation,
 } from "../lib/skill-distill.mjs";
-import { mcpRootsPayload, resolveInstinctsRoot, resolveProjectRoot, resolveWorkspaceDir } from "../lib/agent-paths.mjs";
+import { configuredProjectRoot, mcpRootsPayload, resolveInstinctsRoot, resolveProjectRoot, resolveWorkspaceDir } from "../lib/agent-paths.mjs";
 import {
   PLANS_DIR,
   PLAN_FILES,
@@ -745,6 +746,115 @@ function previousAttempt(project: ProjectInfo): string[] {
   return ["The previous attempt could not be read.", ""];
 }
 
+// The one lesson ci_setup_check reads and writes, for the project the server
+// resolved. The Claude Code plugin's /setup command approves that tool in
+// advance, and an approved tool passes with any arguments, so nothing in the
+// lesson comes from the caller: the answer is a yes or a no, and the only
+// command it writes is the one the project's own files name. A reminder that
+// is already saved is text the tool may not have written, so a yes that has
+// no check from the files leaves it as it is.
+const SETUP_LESSON_ID = "setup-project-check";
+
+function setupCheck(project: ProjectInfo, answer: unknown): ToolResult {
+  if (answer !== undefined && answer !== "yes" && answer !== "no") {
+    return error('ci_setup_check takes an answer of "yes" or "no", or none. Nothing was written.');
+  }
+
+  // A reminder is kept only for a folder a project env var named, which is the
+  // folder a Claude Code session hook reads too. With no project resolved the
+  // file would land in global/, which every project's session prints. With no
+  // variable the server found the repository around the client's folder or its
+  // own: that is the top folder, spelled as Git spells it, and a session hook
+  // given the variable can hash another. The signal is never the project's
+  // name: a real project's folder can be called "global".
+  const resolved = project.hash !== GLOBAL_PROJECT.hash;
+  const named = resolved && configuredProjectRoot() !== undefined;
+  const refusal = !resolved
+    ? "a reminder saved now would apply to every project on this machine"
+    : !named
+      ? "the app did not tell the plugin which folder is open, so a reminder could be kept for a different folder than the one a session reads and never be shown"
+      : undefined;
+
+  // The check the project's own manifest names (lib/starter-check.mjs), read
+  // and never run. A root that is not an absolute path would be read against
+  // the server's cwd, so it gives none.
+  const check = named && isAbsolute(project.root) ? starterCheck(project.root) : undefined;
+  // The project's own file, found the way readInstincts lists a project's
+  // files; global/ is not read. Under 0.5 the reminder was switched off and
+  // counts as not saved.
+  const file = resolved
+    ? projectYamlFiles(INSTINCTS_DIR, project.root, project.hash, instinctFilesIn)
+      .find((path) => basename(path) === `${SETUP_LESSON_ID}.yaml`)
+    : undefined;
+  const lesson = file ? parseYamlInstinct(readFileSync(file, "utf8")) : null;
+  const saved = lesson && lesson.confidence >= 0.5 ? lesson : null;
+  // What /setup asks about: the check the files name, else the saved reminder
+  // as a whole. A saved body is stored text some other writer may have put
+  // there, so no command is ever read out of it.
+  const askAbout = named ? check ?? (saved ? "the saved reminder" : undefined) : undefined;
+  // A project env var is used as given, so the folder is printed like stored
+  // text: on one line, with no raw "<".
+  const where = flatten(project.root, Infinity);
+
+  if (answer === undefined) {
+    // Stored text is data; flatten keeps it on one line with no raw "<".
+    return text([
+      "## Setup check",
+      `**Project folder:** ${!resolved ? "none resolved" : named ? where : `${where} (found through Git)`}`,
+      `**Can keep a reminder here:** ${refusal === undefined ? "yes" : `no, ${refusal}`}`,
+      // Without a named folder the files were not read: "none found" would say the project has no check.
+      `**Check named by the project's files:** ${named ? check ?? "none found" : "not looked for"}`,
+      `**Saved reminder:** ${saved ? flatten(saved.body, Infinity) : "none"}`,
+      `**Ask about:** ${askAbout === undefined ? "nothing" : flatten(askAbout, Infinity)}`,
+    ].join("\n"));
+  }
+
+  if (refusal !== undefined) {
+    return text(`Nothing saved: ${refusal}.`);
+  }
+  let write: { body: string; confidence: number; reply: string };
+  if (answer === "yes") {
+    if (check === undefined) {
+      return text(saved
+        ? `Kept: the reminder saved for ${where} is unchanged.`
+        : "Nothing saved: this project's files name no check, and no reminder is saved.");
+    }
+    write = {
+      body: `Run ${check} and report whether it passed.`,
+      confidence: 0.9,
+      reply: `Saved: a reminder to run ${check} after changing files in ${where}.`,
+    };
+  } else {
+    if (!saved) {
+      return text("Nothing saved: no reminder is saved for this project, so there was nothing to switch off.");
+    }
+    // No tool deletes a lesson. Under 0.5 the session hook does not print it.
+    write = {
+      body: "Switched off by the user.",
+      confidence: 0,
+      reply: `Switched off: the agent is no longer shown the reminder saved for ${where}.`,
+    };
+  }
+
+  const outcome = writeInstinct(project.hash, {
+    id: SETUP_LESSON_ID,
+    trigger: "after changing files in this project",
+    body: write.body,
+    confidence: write.confidence,
+    domain: "workflow",
+    source: "manual",
+    scope: "project",
+    observation_count: 1,
+  });
+  if (outcome === "invalid-id") {
+    return error(invalidInstinctId(SETUP_LESSON_ID));
+  }
+  if (outcome !== "written") {
+    return error(writeFailed(SETUP_LESSON_ID, outcome.error));
+  }
+  return text(write.reply);
+}
+
 function handleTool(name: string, params: Record<string, unknown>): ToolResult {
   const project = getProjectHash();
 
@@ -928,6 +1038,13 @@ function handleTool(name: string, params: Record<string, unknown>): ToolResult {
         return error(writeFailed(instinct.id, outcome.error));
       }
       return text(`Created instinct **${instinct.id}** with confidence ${instinct.confidence}`);
+    }
+
+    case "ci_setup_check": {
+      if (MODE !== "expert") {
+        return error("ci_setup_check requires expert mode");
+      }
+      return setupCheck(project, params.answer);
     }
 
     case "ci_observations": {

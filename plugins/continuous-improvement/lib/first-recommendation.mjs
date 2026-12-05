@@ -5,6 +5,10 @@ export const FIRST_REPLY_GUIDANCE = "In the first conversation after setup, if t
     "inspect the project briefly and recommend one attainable improvement. Say what you noticed, " +
     "why it matters and how to tell whether it worked. If the user gives you a specific task, " +
     "start with that task and include a suggestion only when it helps. Skip repeat introductions.";
+// The line Claude Code itself shows the user at the start of a project's first
+// session on the plugin (--offer-setup in hooks/session.mjs). The model is not
+// asked to say it. The command is commands/setup.md.
+export const SETUP_NOTICE = "continuous-improvement is on for this project. To check it is working and set it up, type /continuous-improvement:setup";
 export const ONGOING_SKILL_GUIDANCE = "When the task or stage changes, choose at most one skill available in this chat that would help. " +
     "For example, grill-me can clarify an unresolved decision, verification-loop can check a finished change, " +
     "and handoff can prepare work for the next session. Briefly name the skill and its benefit once when useful. " +

@@ -28,6 +28,7 @@ export type HookType =
 export interface SchemaProperty {
   default?: boolean | number | string | string[];
   description?: string;
+  enum?: string[];
   items?: {
     type: string;
   };
@@ -364,6 +365,23 @@ const EXPERT_TOOL_ENTRIES: ToolCatalogEntry[] = [
     },
   },
   {
+    name: "ci_setup_check",
+    description:
+      "Read what the setup command asks about for this project: its folder, the check its own package.json, go.mod or Cargo.toml names, and the one reminder saved for it (the lesson setup-project-check). With answer yes it saves that reminder for this project; with answer no it switches a saved one off. It takes no command from its caller, never runs the check and writes no other lesson.",
+    manifestWhat: "Read the project's own check, and keep or switch off the one reminder to run it",
+    inputSchema: {
+      type: "object",
+      properties: {
+        answer: {
+          type: "string",
+          enum: ["yes", "no"],
+          description: "The user's answer to the setup question. Leave it out to read the state and change nothing.",
+        },
+      },
+      required: [],
+    },
+  },
+  {
     name: "ci_observations",
     description: "View recent tool call observations captured by hooks.",
     manifestWhat: "View raw tool call observations captured by hooks",
@@ -669,7 +687,7 @@ export function getClaudePluginManifest(): ClaudePluginManifest {
   };
 }
 
-export function getPluginHooksConfig(): PluginHooksConfig {
+export function getPluginHooksConfig(options: { offerSetup?: boolean } = {}): PluginHooksConfig {
   // Cold Node startup on loaded Windows hosts has exceeded five seconds.
   const hookTimeoutSeconds = 30;
   const gateguardCommand = {
@@ -770,7 +788,10 @@ export function getPluginHooksConfig(): PluginHooksConfig {
       ],
       PostToolUse: [{ hooks: [observeCommand] }],
       UserPromptSubmit: [{ hooks: [routePromptCommand, recallBriefingCommand] }],
-      SessionStart: [{ hooks: [{ ...sessionCommand, command: sessionCommand.command + " --recommend-first" }] }],
+      // --offer-setup is for the Claude Code plugin's own hooks.json, whose
+      // generator passes offerSetup. The installs for other agents call this
+      // with no option, so their session command never carries the flag.
+      SessionStart: [{ hooks: [{ ...sessionCommand, command: sessionCommand.command + " --recommend-first" + (options.offerSetup ? " --offer-setup" : "") }] }],
       SessionEnd: [{ hooks: [sessionCommand] }],
       Stop: [{ hooks: [goalDriftStopCommand, workflowDistillCommand, typecheckStopCommand, queryCostNudgeCommand] }],
     },

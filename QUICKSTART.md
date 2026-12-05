@@ -69,15 +69,15 @@ The ids are `codex`, `gemini`, `qwen`, `cursor`, `copilot`, `grok`, `devin`, `ki
 /plugin install continuous-improvement@continuous-improvement
 ```
 
-The doubled name is `<plugin>@<marketplace>`. Restart Claude Code once so the commands load. For an existing installation, follow the [plugin update instructions](https://github.com/naimkatiman/continuous-improvement/blob/main/docs/claude-code.md#two-install-paths).
+The doubled name is `<plugin>@<marketplace>`. Restart Claude Code once so the commands load. Then type `/setup` and choose `/continuous-improvement:setup` in the list Claude Code shows: it confirms protection is on, asks one question and tells you what the agent will be reminded of. For an existing installation, follow the [plugin update instructions](https://github.com/naimkatiman/continuous-improvement/blob/main/docs/claude-code.md#two-install-paths).
 
 What is on after this step:
 
 - a guard hook that refuses destructive shell commands ([`hooks/gateguard.mjs`](hooks/gateguard.mjs); `gateguard` is its code name), on the condition your agent's row in the table states
 - the same hook refusing an edit to an existing file that the session has not read
 - a local log of tool calls ([`bin/observe.mjs`](bin/observe.mjs))
-- recorded lessons at session start ([`hooks/session.mjs`](hooks/session.mjs)). Supported hosts receive skill guidance in new foreground project chats. The welcome recommendation is delivered once per project and agent. For other hosts, use the question printed by the installer. The agents that get lessons another way are named under [the workflow reference](https://github.com/naimkatiman/continuous-improvement/blob/main/docs/reference.md#the-loop)
-- an MCP server, written by the install or added by the step it printed. Its MCP tools (19 of them, all named `ci_*`) search the log, save lessons and hold a goal
+- recorded lessons at session start ([`hooks/session.mjs`](hooks/session.mjs)). Supported hosts receive skill guidance in new foreground project chats. The welcome recommendation is delivered once per project and agent. On the Claude Code plugin, that first session also shows you one line that names `/setup`. For other hosts, use the question printed by the installer. The agents that get lessons another way are named under [the workflow reference](https://github.com/naimkatiman/continuous-improvement/blob/main/docs/reference.md#the-loop)
+- an MCP server, written by the install or added by the step it printed. Its MCP tools (20 of them, all named `ci_*`) search the log, save lessons and hold a goal
 - a goal-drift check at turn end, on agents with a turn-end hook. By default it rewrites `goal-drift-state.json` and writes a debug-log line on drift, and can record a visible warning if `CI_HOOK_WARNINGS=visible` is enabled
 - on Claude Code only, a hook that appends a row to `companion-preference.jsonl` when a `Skill` call names one of four skills by its bare name or with a `ci:` prefix (a plugin-namespaced name is not matched)
 

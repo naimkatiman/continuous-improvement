@@ -230,6 +230,11 @@ export function renderExportedSkill(text: string, runtimeDir: string): string {
   return `${rewritten.slice(0, end)}${front[2] ? "" : eol}${SKILL_MARK}${eol}${rewritten.slice(end)}`;
 }
 
+// Commands that are not copied to another agent as a skill. setup calls the
+// Claude Code plugin's copy of ci_setup_check by name, sends the user to
+// Claude Code's /plugin screen, and has been run on Claude Code only.
+const CLAUDE_CODE_ONLY_COMMANDS: ReadonlySet<string> = new Set(["setup"]);
+
 // The npx installer's owner file beside its ~/.claude/skills/ship copy (src/bin/install.mts).
 const SHIP_OWNER = ".continuous-improvement-owner";
 
@@ -253,7 +258,7 @@ export function planSkillExport(agent: string, ctx: SkillExportContext, catalog:
   const target = TARGETS[agent]!;
   const dir = ctx.scope === "user" ? target.user(ctx) : join(ctx.projectRoot, target.project);
   const skillNames = new Set(catalog.skills.map((source) => source.name));
-  const asSkills = target.commandFormat === null ? catalog.commands.filter((command) => !skillNames.has(command.name)) : [];
+  const asSkills = target.commandFormat === null ? catalog.commands.filter((command) => !skillNames.has(command.name) && !CLAUDE_CODE_ONLY_COMMANDS.has(command.name)) : [];
   const readsClaude = target.readsClaudeSkills(ctx);
   const plan: SkillExport = { dir, files: [], notes: [], warnings: [] };
   const already: string[] = [];
