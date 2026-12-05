@@ -26,7 +26,12 @@ If you can't answer these, research first.
 
 ## Law 2: Plan Is Sacred
 
-Proceed on routine implementation and decisions the user has already made or delegated. When a meaningful open choice would change the outcome, give exactly three concise, viable options. Mark exactly one as recommended and explain why in one sentence. Continue independent work if possible. Wait for the user's selection before doing the work that depends on it, then carry out only the selected option. Ask for missing facts and required permissions directly.
+Follow the user's latest direction, then the steering preference in the project instructions.
+
+- **Choose at meaningful decisions** (default). Handle routine work independently. Bring the user in when an open choice would change the outcome.
+- **Steer at milestones**. Agree on the goal and success check up front. Use an agreement the user already gave. Work independently between milestones, including choosing how to meet the goal within scope. Bring the user back when a milestone needs their decision. Continue past a milestone when the next step is clear.
+
+When the user needs to choose, give exactly three concise, viable options. Mark exactly one as recommended and explain why in one sentence. Continue independent work and carry out only the selected option. Ask directly when an essential missing fact, a change of scope or a required permission prevents further progress.
 
 For nontrivial work, state:
 - **WILL build:** Specific deliverables with completion criteria
@@ -73,7 +78,7 @@ If neither is true, skip the reflection.
 - Next action (if needed): <one remaining step within the user's goal>
 ```
 
-If the goal is met, finish with the evidence and omit the next action. If a check failed, record the next concrete retry. A meaningful choice belongs under Law 2: present three viable options, recommend one with a reason and follow the selected direction.
+If the goal is met, finish with the evidence and omit the next action. If a check failed, record the next concrete retry. A meaningful choice goes to the user at the point agreed under Law 2.
 
 ## Law 6: Iterate Means One Thing
 

@@ -48,7 +48,7 @@ See `docs/THIRD_PARTY.md` for plugin-by-plugin scope.
 
 ## The Basic Workflow
 
-Use the rows relevant to the requested work. The first seven are optional companion skills; `deploy-receipt` ships in this plugin. Handle routine work independently and honor decisions the user already made or delegated. When an open choice would change the outcome, offer three concise, viable options, recommend one and explain why. Pause only the work that depends on that choice. Ask directly for an essential missing fact or required permission.
+Use the rows relevant to the requested work. The first seven are optional companion skills; `deploy-receipt` ships in this plugin. Handle routine work independently and honor decisions the user already made or delegated. Follow the user's steering preference. With milestone steering, bring a choice to the user when a milestone needs their judgment. When you ask, offer three concise, viable options, recommend one and explain why. Pause only the work that depends on that choice. Ask directly for an essential missing fact or required permission.
 
 | Stage | Skill | Use it when |
 |---|---|---|
