@@ -169,3 +169,16 @@ jobs:
       - name: Verify the deployed page serves this version
         if: steps.cf.outputs.configured == 'true'
         run: node bin/check-live-landing-rev.mjs
+
+      # IndexNow tells Bing, Yandex, Seznam, Naver, Yep and the Internet
+      # Archive that the site changed. Google does not take part. The key is
+      # public by design: it is the name and the content of
+      # docs/landing/<key>.txt, which an engine fetches to check the request.
+      # The script reads the key from that file and sends the request. A
+      # search-engine outage must never fail a release, so the script warns
+      # and the job stays green. To send the request again, run the script
+      # from a checkout (docs/RELEASING.md, "Landing page").
+      - name: Tell IndexNow the site changed
+        if: steps.cf.outputs.configured == 'true'
+        continue-on-error: true
+        run: bash .github/scripts/indexnow.sh

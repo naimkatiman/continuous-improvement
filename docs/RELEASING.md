@@ -15,6 +15,8 @@ The release pipeline is **tag-triggered**. Pushing a `v*` tag publishes the npm 
 
 ### 1. Bump version on a release PR
 
+Pick the version first. Several sessions can release from this repository, so read the state before you bump: `gh run list --workflow=release.yml --limit 3` and `git ls-remote --tags origin`. If a release run is in progress, wait for it and read the tags again. The new version is above the newest tag, whatever number you planned: the next minor for a release that adds a feature, the next patch for one that only fixes.
+
 The PR contains the version bump, the four landing-page release markers, and the regenerated plugin manifests. `src/lib/plugin-metadata.mts` derives `VERSION` from `package.json` at runtime, so `npm run build` propagates the bump to all 5 generated manifests automatically. Update the `vX.Y.Z` and `REV X.Y.Z` markers in `docs/landing/index.html`; `npm run verify:landing-version` fails if any marker is missing, mixed, or stale.
 
 ```bash
@@ -135,7 +137,8 @@ curl -s https://continuous-improvement.dev/ | grep -o "REV 3.[0-9.]*"   # confir
 ```
 
 `main` is the project's production branch, so that single command updates production **and** the custom
-domain (no preview-only step). Run by hand, the deploy uses your local wrangler OAuth session.
+domain (no preview-only step). Run by hand, the deploy uses your local wrangler OAuth session. A hand
+deploy tells no search engine anything, so run `bash .github/scripts/indexnow.sh` once after it.
 
 ### Automated on release (preferred)
 
@@ -148,6 +151,15 @@ silent no-op deploy fails the release instead of waiting for the next morning's 
 This exists because every release moves the landing's version markers, so a release without a deploy
 leaves the site a version behind by construction. v3.22.0 and v3.23.0 both shipped that way and the
 domain sat two releases stale with `landing-drift.yml` red from 2026-09-02.
+
+After the live check, the workflow tells the IndexNow engines (Bing, Yandex, Seznam, Naver, Yep and
+the Internet Archive) the addresses in `docs/landing/sitemap.xml`. The step prints the status and
+never fails a release: 200 means accepted, and 202 means received with the key file not yet checked.
+To send the request again, from a checkout of the newest release tag, so the addresses sent are the ones the site serves:
+
+```bash
+bash .github/scripts/indexnow.sh
+```
 
 It needs two repository secrets. Until both are set the step logs a warning and skips, so releases
 still complete and the manual command above stays the fallback:

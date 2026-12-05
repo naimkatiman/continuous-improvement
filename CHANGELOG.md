@@ -6,6 +6,8 @@ All notable changes to this skill are documented here.
 
 ## [Unreleased]
 
+- Each release now tells the IndexNow engines (Bing, Yandex, Seznam, Naver, Yep and the Internet Archive) which addresses of the site changed. The step warns and never fails a release. `bash .github/scripts/indexnow.sh`, run from a checkout, sends the request again.
+
 ## [3.32.2] (2026-12-05)
 
 - Cursor and Windsurf setup now stops before replacing an existing project rule. The installer checks all requested targets first. A Windows release check exercises installation and removal from the packed npm artifact.
