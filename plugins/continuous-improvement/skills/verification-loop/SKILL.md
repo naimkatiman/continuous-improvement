@@ -55,15 +55,15 @@ verify-ladder (resolved):
    Any field omitted falls through to step 2 for that field only. A field set to the literal JSON `null` means "skip this phase for this project" — the resolver records source `manifest:null`. Underscore-prefixed keys (`_doc`, `_node_example`, etc.) are ignored as documentation/examples.
 2. **Sniff `package.json` `scripts`** for `build`, `typecheck` or `tsc`, `lint`, `test`, `audit` or `security`. Tie-breaker when multiple scripts could match a phase: prefer `verify:<phase>` over `<phase>` over `<phase>:*` (wildcard tail). Do NOT pick `test` when `verify:test` exists; the operator's explicit verification surface always wins over the convenience alias.
 3. **Sniff per-language toolchain files** if `package.json` is absent: `Cargo.toml` → `cargo build` / `cargo check` / `cargo clippy` / `cargo test` / `cargo audit`, `go.mod` → `go build ./...` / `go vet ./...` / `go test ./...`, `pyproject.toml` → `pyright` / `ruff check .` / `pytest`, `Gemfile` → `bundle exec rspec` / `bundle exec rubocop`.
-4. **Ask the operator** (source `ask-operator`) if none of the above resolves the field. Do not invent.
+4. **Unresolved** (source `ask-operator`): the repository has supplied no command for the field. Follow the missing-row handling below.
 
 Each row shows the resolved command + its source (`manifest`, `sniff:<file>:<key>`, `manifest:null`, or `ask-operator`). The fenced block is the contract surface — every later phase reads from this resolved ladder, never from a hardcoded fallback.
 
 A starter manifest is provided at `templates/verify-ladder.example.json`; copy it to `.claude/verify-ladder.json` and trim per project.
 
-**Rows without a command.** A row marked `ask operator` has no command: ask the operator for it, and if they have none, record that phase as `skipped` in the report. A row marked `skipped` (the manifest set it to `null`) is skipped on purpose. Do not substitute a command the ladder did not resolve.
+**Rows without a command.** Record an unmatched optional row as unavailable and keep running relevant checks. A manifest `null` deliberately skips its phase. Ask for missing information only when a check is essential to the requested outcome and repository evidence cannot supply it. Report such a result as unverified until the required evidence exists. Never invent a command or report a missing check as passed.
 
-Phase 0 is done when the block is printed and every row is a command, a deliberate skip, or a question you have asked.
+Phase 0 is done when the applicable checks and any gaps are clear.
 
 **How Phases 1–5 use the ladder.** Each phase runs the command in its ladder row, exactly as resolved. The commands shown inside those phases are examples of what a row holds for a Node project (and one Python example); they are not defaults. Take pass or fail from the command's exit code. Shorten long output when you quote it, but do not pipe the command through `head` or `tail`, which hides the exit code.
 

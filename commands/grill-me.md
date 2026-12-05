@@ -1,11 +1,11 @@
 ---
 name: grill-me
-description: "Interview the user relentlessly about a plan or design until shared understanding is reached. Ported from mattpocock/skills under MIT."
+description: "Clarify unresolved choices that affect a plan or design. Ported from mattpocock/skills under MIT."
 ---
 
 # /grill-me
 
-Stress-test the current plan or design by interviewing the user one question at a time, walking every branch of the decision tree, and recommending an answer for each.
+Use a focused interview when an open choice changes the design or the user asks for one.
 
 ## Trigger phrases
 
@@ -18,18 +18,10 @@ Stress-test the current plan or design by interviewing the user one question at 
 ## What happens
 
 1. Identify the current plan or design from the conversation — the high-level goal, the assumptions in play, the decisions already made.
-2. Walk the decision tree top-down. For each unresolved branch, ask exactly **one question** with a **recommended answer**.
+2. Handle routine work independently and honor decisions the user already made or delegated. When an open choice would change the outcome, offer three concise, viable options, recommend one and explain why. Pause only the work that depends on that choice. Ask directly for an essential missing fact or required permission.
 3. Before asking, check whether the codebase already answers the question (`grep`, `ls`, file reads). If it does, use that and skip the question.
 4. Resolve dependencies in order — do not ask about deployment before the data model is pinned.
 5. Stop when the plan is shippable cold to a fresh agent. Do not interview past the point of usefulness.
-
-## Five interview rules
-
-1. **One question at a time.** Never multi-question; force depth on every branch.
-2. **Always recommend.** Every question carries "my answer would be X because Y".
-3. **Explore before asking.** Code answers beat user-attention answers.
-4. **Walk the tree, do not jump.** Order matters.
-5. **Stop when shippable.** End state is a plan a fresh agent could execute, not an infinite interview.
 
 ## Skill file
 
