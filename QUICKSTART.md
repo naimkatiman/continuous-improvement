@@ -20,6 +20,18 @@ The command needs Node 18 or newer. It looks for your coding agent, saves a shor
 
 Setup prints one recommended first step. Open your project chat and say “Hi, where should I start?” The agent is asked to look at the project, suggest one improvement and explain how you could tell it worked. If you already have a task, give it that task directly. The agent can run a relevant check, fix a failure it caused and retry once.
 
+### When you choose the direction
+
+You set the goal. The agent handles routine work, including trying a small change and checking the result. When a choice would change the outcome and you haven't already decided, it gives three concise options and explains one recommendation.
+
+For example, suppose the goal is to keep a team informed without interrupting its day. The decision is when people should receive updates.
+
+1. Daily digest (recommended). One message covers the day's changes with a single interruption.
+2. Immediate updates. People hear about each change as it happens.
+3. On-demand summary. People check for updates when they need them.
+
+Reply “1” and the agent continues with the daily digest. The other two ideas stay off the task list.
+
 ### Learn the skills as you work
 
 Keep asking for work in your own words. When you finish a fix and ask how to check it, the agent can introduce `verification-loop` and run a relevant check. If an error looks familiar, `recall` can search recorded work for the earlier fix. When you say “Someone else is picking this up tomorrow,” `handoff` can summarize what changed and what still needs doing. The agent checks which skills your installation provides. With the starter alone it can carry out the available steps in plain language.

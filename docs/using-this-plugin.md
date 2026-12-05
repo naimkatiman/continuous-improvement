@@ -4,7 +4,7 @@ A practical guide to the plugin on Claude Code: what to invoke at each point of 
 
 ## What this plugin actually is
 
-Two pillars for a coding agent. Ambition is the `be-ambitious` skill: guidance for working on the goal behind a task, with a target and a check set first. Discipline is hooks, a local log and the 7 Laws of AI Agent Discipline, run as one loop (research, plan, implement, review, contemplate, relearn and learn, iterate). On the discipline side, three things do the work:
+Ambition starts with the goal behind the task. The `be-ambitious` skill helps set a target and a way to check it. Drive keeps the work moving: the agent handles routine steps and brings you three options with one recommendation when your choice would change the outcome. These features support the work:
 
 - **Guard hooks.** `hooks/gateguard.mjs` denies an edit of an existing file the session has not read, and every destructive shell command. Other hooks ship switched off or log-only until you set a variable: the "What it refuses" table in [discipline.md](discipline.md#what-it-refuses) lists each one with its switch.
 - **A log and lessons.** `bin/observe.mjs` appends one redacted row per tool call to a local log, and `/recall` searches it. `/continuous-improvement` records a correction as a lesson when you run it, and `hooks/session.mjs` prints the lessons at 0.5 confidence and above (at most 10) into the next session's context. Nothing applies a lesson for you: it works because the model reads it.
@@ -71,7 +71,7 @@ If you do nothing else, do this. Each step ends in something you can check.
 | Habit | Invoke | From |
 |---|---|---|
 | Fix one defect and open one pull request | `/ship` | Ships |
-| Walk a list of recommendations in order, verifying each | `/proceed-with-the-recommendation` | Ships |
+| Carry out the direction you chose, or verify each item on an approved checklist | `/proceed-with-the-recommendation` | Ships |
 | Compare N candidates against one contract test | `superpowers:dispatching-parallel-agents`, with one sub-agent per candidate. The rules for the comparison are in the fan-out row of the routing table in `/proceed-with-the-recommendation`: one base ref and one shared contract test, freeze the candidate list and the contract test first, name the winner from the measured rubric, merge nothing | The rules ship. `superpowers:dispatching-parallel-agents` is a companion: `/plugin install superpowers@continuous-improvement` |
 | Run independent tasks in parallel | `superpowers:dispatching-parallel-agents` | Companion: `/plugin install superpowers@continuous-improvement` |
 | Loop over a PRD story by story | `/proceed-with-the-recommendation`: the story loop is written in the first row of its routing table. A dedicated loop skill is `oh-my-claudecode:ralph` | The story loop ships. `oh-my-claudecode:ralph` is a companion: `/plugin install oh-my-claudecode@continuous-improvement` |

@@ -1,6 +1,6 @@
 # Discipline
 
-This page is the detail behind the Discipline pillar of the [README](../README.md): what the hooks refuse and log, every hook with its default, switch and cost, every environment variable, and the settings for unattended runs and CI.
+The Drive pillar lets you steer the outcome and leaves routine work to the agent. Discipline supports that work through checks, a local log and optional guards. This page covers each hook, its default, its cost and the settings for unattended runs and CI. [Workflow overview](../README.md)
 
 You control the AI. The AI does not control you. "Full control" is the goal. Here is what you control today, in four parts, and what you do not.
 
