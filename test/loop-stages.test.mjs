@@ -439,6 +439,9 @@ describe("the landing page's first screen", () => {
     const tiles = [...setup.matchAll(/<li><b>([^<]+)<\/b>([\s\S]*?)<\/li>/g)].map((m) => ({ title: m[1], body: plain(m[2]) }));
     it("leads with the headline: the h1, the title and the link-preview titles", () => {
         assert.equal(plain(/<h1 id="h-top">([\s\S]*?)<\/h1>/.exec(hero)[1]), HEADLINE);
+        const description = hero.indexOf("Give your coding agent a task and a way to check its work. Add optional hooks to catch risky commands before they run.");
+        assert.ok(description >= 0 && description < hero.indexOf('href="#setup"'), "the product is explained above Get started");
+        assert.match(landing.split("</header>")[0], /href="https:\/\/github\.com\/naimkatiman\/continuous-improvement">GitHub<\/a>/);
         const title = /<title>([^<]*)<\/title>/.exec(landing)[1];
         assert.match(title, /Aim high, stay in control/);
         assert.equal(metaOf("og:title"), title);
