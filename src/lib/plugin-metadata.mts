@@ -702,11 +702,6 @@ export function getPluginHooksConfig(): PluginHooksConfig {
     command: "node \"${CLAUDE_PLUGIN_ROOT}/hooks/session.mjs\"",
     timeout: hookTimeoutSeconds,
   };
-  const threeSectionCloseCommand = {
-    type: "command" as const,
-    command: "node \"${CLAUDE_PLUGIN_ROOT}/hooks/three-section-close.mjs\"",
-    timeout: hookTimeoutSeconds,
-  };
   const goalDriftStopCommand = {
     type: "command" as const,
     command: "node \"${CLAUDE_PLUGIN_ROOT}/hooks/goal-drift-stop.mjs\"",
@@ -777,7 +772,7 @@ export function getPluginHooksConfig(): PluginHooksConfig {
       UserPromptSubmit: [{ hooks: [routePromptCommand, recallBriefingCommand] }],
       SessionStart: [{ hooks: [{ ...sessionCommand, command: sessionCommand.command + " --recommend-first" }] }],
       SessionEnd: [{ hooks: [sessionCommand] }],
-      Stop: [{ hooks: [threeSectionCloseCommand, goalDriftStopCommand, workflowDistillCommand, typecheckStopCommand, queryCostNudgeCommand] }],
+      Stop: [{ hooks: [goalDriftStopCommand, workflowDistillCommand, typecheckStopCommand, queryCostNudgeCommand] }],
     },
   };
 }
