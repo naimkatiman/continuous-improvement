@@ -13,7 +13,7 @@ const REPO_ROOT = join(__dirname, "..");
 // in its Phase 1 section, naming both the upstream skill and the block-shape
 // contract phrasing.
 const PROCEED_WILD_RISA_REF_LITERAL = "wild-risa-balance";
-const PROCEED_PHASE1_BLOCK_SHAPE_LITERAL = "2 WILD + at least 5 RISA";
+const PROCEED_PHASE1_BLOCK_SHAPE_LITERAL = "only the selected direction";
 // The exact "composed under" phrase as written in the SKILL.md (with the
 // embedded backticks around the skill name).
 const PROCEED_COMPOSED_UNDER_LITERAL = "composed under `wild-risa-balance`";
@@ -104,13 +104,13 @@ describe("cross-skill contract — proceed-with-the-recommendation references wi
         );
       });
 
-      it("Phase 1 contains the block-shape contract literal '2 WILD + at least 5 RISA'", () => {
+      it("Phase 1 restricts alternatives to the selected direction", () => {
         assertContains(
           phase1,
           PROCEED_PHASE1_BLOCK_SHAPE_LITERAL,
           mirror.path,
           "Half 1",
-          "Phase 1 block-shape contract literal",
+          "Phase 1 selection boundary",
         );
       });
 

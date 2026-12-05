@@ -7,133 +7,51 @@ import { fileURLToPath } from "node:url";
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const REPO_ROOT = join(__dirname, "..");
 
-// Audience-tier text added 2026-05-03 to wild-risa-balance + proceed-with-the-recommendation
-// (source skill + plugin mirror, four files total). Each literal here defends a normative
-// behavior — dropping any of them silently downgrades the tier contract back to a flat
-// expert-only block, which is the exact failure mode the floor lint was created to prevent.
+// The same published skills reach standalone and marketplace installations.
+const skills = [
+  {
+    name: "wild-risa-balance",
+    checks: [
+      ["routine steps continue without a menu", /Continue routine, reversible work/i],
+      ["a material change has a concrete trigger", /change the outcome, scope, cost or risk/i],
+      ["offer three viable alternatives", /three concise, viable options/i],
+      ["recommend exactly one", /Mark exactly one .*recommended/i],
+      ["tie the reason to the user's goal", /one sentence explaining why/i],
+      ["avoid padding when only clarification is needed", /Never invent a third option/i],
+      ["honor a selection", /only the selected direction/i],
+      ["keep the broader format opt-in", /explicitly asks for a broad WILD\/RISA portfolio/i],
+      ["avoid routine end-of-task prompts", /finish without another menu/i],
+    ],
+  },
+  {
+    name: "proceed-with-the-recommendation",
+    checks: [
+      ["recognize selection by number or label", /number or label/i],
+      ["execute only the selected branch", /only the selected direction/i],
+      ["distinguish an ambiguous yes", /bare .yes. with no clear referent/i],
+      ["respect a uniquely recommended choice", /the recommended one/i],
+      ["walk a genuinely approved checklist", /approved additive checklist/i],
+      ["preserve required permissions", /permission.*still applies/i],
+      ["avoid an automatic closing choice", /finish without another menu/i],
+    ],
+  },
+] as const;
 
-interface MirrorPair {
-  source: string;
-  pluginMirror: string;
-}
-
-interface LiteralCheck {
-  literal: string;
-  rationale: string;
-}
-
-const WILD_RISA_MIRRORS: MirrorPair = {
-  source: "skills/wild-risa-balance.md",
-  pluginMirror: "plugins/continuous-improvement/skills/wild-risa-balance/SKILL.md",
-};
-
-const PROCEED_MIRRORS: MirrorPair = {
-  source: "skills/proceed-with-the-recommendation.md",
-  pluginMirror: "plugins/continuous-improvement/skills/proceed-with-the-recommendation/SKILL.md",
-};
-
-const WILD_RISA_LITERALS: ReadonlyArray<LiteralCheck> = [
-  {
-    literal: "## Audience Tiers (beginner vs expert)",
-    rationale: "section heading — without it the tier split is invisible to skill consumers",
-  },
-  {
-    literal: "### Beginner tier (lite shape)",
-    rationale: "beginner subsection — without it the lite shape rule is gone",
-  },
-  {
-    literal: "### Expert tier",
-    rationale: "expert subsection — without it the default-tier shape is gone",
-  },
-  {
-    literal: "### Tier signal in the 3-section close",
-    rationale: "tier-signal-in-close subsection — required for self-describing audit trail",
-  },
-  {
-    literal: "3 minimum, 5 maximum",
-    rationale: "beginner item-count rule — defends against silent reversion to floor-only",
-  },
-  {
-    literal: "Opus 4.7",
-    rationale: "model-version lock — forces a deliberate update when moving beyond Opus 4.7",
-  },
-  {
-    literal: `### The "no" escape valve (both tiers)`,
-    rationale: "no-escape subsection — without it the operator handoff signal is lost and tiers degrade to padding",
-  },
-  {
-    literal: "Recommendation: no",
-    rationale: "literal escape phrase — defends against silent rephrasing that would orphan the handoff convention",
-  },
-  {
-    literal: "switch context",
-    rationale: "operator action clause — defends the handoff semantic (fresh session / different agent / different framing)",
-  },
-];
-
-const PROCEED_LITERALS: ReadonlyArray<LiteralCheck> = [
-  {
-    literal: "Beginner tier:**",
-    rationale: "Phase 1 contract beginner-tier bullet — accepts 3..5 unlabeled blocks",
-  },
-  {
-    literal: "3 ≤ n ≤ 5",
-    rationale: "Phase 1 contract beginner-tier item-count clause — exact bounds matter",
-  },
-  {
-    literal: "Tier signal in the heading",
-    rationale: "Phase 7 close paragraph header — instructs renderer to add tier suffix",
-  },
-  {
-    literal: "## Recommendation (expert)",
-    rationale: "Phase 7 close — expert tier-suffixed heading example",
-  },
-  {
-    literal: "## Recommendation (beginner)",
-    rationale: "Phase 7 close — beginner tier-suffixed heading example",
-  },
-  {
-    literal: `The "no" escape valve (both tiers)`,
-    rationale: "Phase 7 close paragraph header — locks the operator handoff signal in the renderer contract",
-  },
-  {
-    literal: "explicit handoff signal",
-    rationale: "Phase 7 close clause naming the no-escape semantic — defends against silent rewording into 'optional skip'",
-  },
-];
-
-function assertLiteralPresent(
-  filePath: string,
-  literal: string,
-  rationale: string,
-): void {
-  const content = readFileSync(join(REPO_ROOT, filePath), "utf8");
-  assert.ok(
-    content.includes(literal),
-    `${filePath} is missing required tier literal:\n  ${JSON.stringify(literal)}\nWhy this literal is locked: ${rationale}.\nDropping it would silently downgrade the tier contract — the same failure mode the existing "2 WILD + 5 RISA = 7 items minimum" floor lint guards against.`,
-  );
-}
-
-describe("wild-risa-balance audience tier contract", () => {
-  for (const filePath of [WILD_RISA_MIRRORS.source, WILD_RISA_MIRRORS.pluginMirror]) {
-    describe(filePath, () => {
-      for (const { literal, rationale } of WILD_RISA_LITERALS) {
-        it(`contains literal ${JSON.stringify(literal)}`, () => {
-          assertLiteralPresent(filePath, literal, rationale);
+for (const skill of skills) {
+  for (const path of [`skills/${skill.name}.md`, `plugins/continuous-improvement/skills/${skill.name}/SKILL.md`]) {
+    describe(path, () => {
+      const content = readFileSync(join(REPO_ROOT, path), "utf8");
+      for (const [label, pattern] of skill.checks) {
+        it(label, () => {
+          assert.match(content, pattern);
+          if (label === "offer three viable alternatives") {
+            const decision = content.split("## Optional portfolio brainstorming")[0]!;
+            const options = [...decision.matchAll(/^([1-9])\. (.+)$/gm)];
+            assert.deepEqual(options.map((option) => option[1]), ["1", "2", "3"]);
+            assert.equal(options.filter((option) => /\(recommended\)/i.test(option[2]!)).length, 1);
+          }
         });
       }
     });
   }
-});
-
-describe("proceed-with-the-recommendation tier-aware contract", () => {
-  for (const filePath of [PROCEED_MIRRORS.source, PROCEED_MIRRORS.pluginMirror]) {
-    describe(filePath, () => {
-      for (const { literal, rationale } of PROCEED_LITERALS) {
-        it(`contains literal ${JSON.stringify(literal)}`, () => {
-          assertLiteralPresent(filePath, literal, rationale);
-        });
-      }
-    });
-  }
-});
+}
