@@ -192,7 +192,7 @@
       "name": "Multi-session retrospective across a sprint",
       "patterns": ["retrospective", "sprint review", "multi.session review", "what worked.*what failed"],
       "preferred": ["continuous-improvement"],
-      "fallback": "What worked / what failed / what to do differently / 3 ranked next moves.",
+      "fallback": "Record what worked, what failed and one next action if needed. If the goal is met, finish with the evidence.",
       "marker": null
     },
     {

@@ -65,7 +65,7 @@ npx continuous-improvement install
 2. Plan Is Sacred — state WILL/WILL NOT/VERIFY before acting
 3. One Thing at a Time — complete and verify one task before the next
 4. Verify Before Reporting — "done" requires actual proof
-5. Reflect After Sessions — capture what worked, what failed, and the top-3 next moves
+5. Reflect After Sessions — capture what worked, what failed and a next action if work remains
 6. Iterate One Change — one change, verify, then next
 7. Learn From Every Session — patterns become instincts
 
@@ -73,7 +73,7 @@ The loop runs them in this order: Research (Law 1) → Plan (Law 2) → Implemen
 
 ## Reflection Block (Law 5 -> Law 6 Handoff)
 
-Each reflection ends with a ranked top-3 of concrete core-development next moves:
+Use this reflection when requested or when a correction, reversal or repeated failure calls for it:
 
 ```
 ## Reflection
@@ -81,13 +81,10 @@ Each reflection ends with a ranked top-3 of concrete core-development next moves
 - What failed:
 - What I'd do differently:
 - Rule to add:
-- Iteration — Next best recommendations (ranked, top 3):
-  1. <primary>
-  2. <alternative — different angle>
-  3. <alternative — smaller/larger scope>
+- Next action (if needed): <one remaining step or retry within the agreed goal>
 ```
 
-The Iteration field is build/fix/refactor/investigate moves only — not git steps, not verification re-runs, not deploy actions. Format per item: `<verb> <object at path:line> (<why>)`. Full spec in SKILL.md.
+If the goal is met, finish with the evidence. When a meaningful choice changes the outcome, give three concise options, recommend one with a reason and continue with the user's selection.
 
 ## Key Concepts
 
