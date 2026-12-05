@@ -11,7 +11,7 @@ argument-hint: "[task] | rewrite [prompt] | audit"
 
 One task in. The work comes out done at the altitude, depth and range the best person in the field would bring to it, checked by something other than you, with one piece left behind that makes the next run need less of the human.
 
-This is the Ambition pillar of continuous-improvement. It is guidance: text you read and follow. No hook checks that you followed it. The Discipline pillar is the part that code backs, and the two meet in ground rules 5 and 6 below: you do not grade your own work, and anything hard to reverse waits for a yes. Where the hooks are installed, a destructive command is still refused by `hooks/gateguard.mjs`, whatever the brief says.
+This is the Ambition pillar of continuous-improvement. Begin with the user's desired outcome. The Drive pillar lets the user steer meaningful choices as you work. Try reversible ideas within the agreed scope and use the judge to see which ideas worked. The skill is guidance. Where installed, `hooks/gateguard.mjs` still refuses matching destructive commands.
 
 Credit: the method is from Felix Rieseberg, *How to be more ambitious: A tutorial for humans with models* (13 October 2026), https://felixrieseberg.com/how-to-be-more-ambitious-a-tutorial-for-humans-with-models/. The article coaches a person who prompts a model. This skill turns it around: you apply each technique to yourself, then do the work. The four depth questions in step 2 restate the article's. The other wording, the examples and the rules marked *(added)* are this skill's own.
 
@@ -43,7 +43,7 @@ Credit: the method is from Felix Rieseberg, *How to be more ambitious: A tutoria
 
 **Missing prerequisites.** Higher rungs need a machine to run things on, permission to add tools, and the real data. Where some of that is missing, work the highest rung your access supports, and say in the report what the next rung needs.
 
-**If you are running as a sub-agent**, you cannot ask the user anything. Make each escalation decision yourself, keep the literal ask as the floor, do not install software or request credentials, and skip anything outward-facing.
+**If you are running as a sub-agent**, make routine decisions within your assignment. Send a choice that would change the user's outcome to the coordinating agent, then continue work independent of that choice. Keep the literal ask as the floor, do not install software or request credentials, and skip anything outward-facing.
 
 ## 1. Climb (Altitude)
 
@@ -57,7 +57,7 @@ Rung 3 (process):   Each release reports checkout success from production data,
                     and a drop opens an issue that names the offending commit
 ```
 
-Pick the rung you will execute: as high as your data and access allow, and as high as a judge can reach. A rung whose judge finishes later (a month of shadow running) counts if you build the judge and start it. Altitude pays most for outcomes (reliability, revenue, decisions, risk). For work judged by taste, stay near the asked rung and spend the ambition on Depth and Range. A sign you should climb: the user would otherwise schedule a meeting about this work.
+Pick the highest rung within the user's chosen goal that your data, access and judge can reach. If a higher rung would change the outcome, offer it as a choice in step 5. A rung whose judge finishes later (a month of shadow running) counts if you build the judge and start it. Altitude pays most for outcomes (reliability, revenue, decisions, risk). For work judged by taste, stay near the asked rung and spend the ambition on Depth and Range.
 
 ## 2. Go deeper (Depth)
 
@@ -105,7 +105,7 @@ A second model is a judge only when nothing runnable exists, and only with a rub
 
 ## 5. Show the brief, then go
 
-Write the brief: asked rung, executed rung, target, crew, judge and its baseline. Show the user the short version and start working in the same turn. Wait for a yes first only if the executed rung replaces their deliverable, needs something only they can provide, or touches anything outward-facing. Write the brief into the project only if the user asks.
+Write the brief: asked rung, executed rung, target, crew, judge and its baseline. Show the user the short version and start routine work in the same turn. If choosing a different rung would change the outcome and the user has not decided or delegated that choice, give exactly three concise, viable options. Recommend exactly one, give a short reason, and carry out only the selected direction. Ask for missing information and any permission required by ground rule 6 directly. Write the brief into the project only if the user asks.
 
 ## 6. Execute
 
@@ -157,6 +157,6 @@ Research, Plan, Implement, Review, Contemplate, Relearn and learn, Iterate. This
 - [`goal-monitor`](./goal-monitor.md): once you put the goal in `task_plan.md` under `## Goal`, it scores recent tool calls against it by keyword overlap. It reports drift, and blocks nothing by default.
 - [`verification-loop`](./verification-loop.md): the ladder to run as the judge for code.
 - [`roast`](./roast.md) and [`grill-me`](./grill-me.md): pressure-test the brief before a Full run.
-- [`gateguard`](./gateguard.md): the Discipline pillar's hook, which applies to an ambitious run like any other.
+- [`gateguard`](./gateguard.md): the hook that checks tool calls during ambitious work.
 
 Eval, 2026-11-30: with this skill invoked, 14 of 20 opening messages set a numeric target and an outside check, against 1 of 20 without it, measured on the opening plan, not on the work ([method, every reply and the limits](https://github.com/naimkatiman/continuous-improvement/blob/main/evals/be-ambitious/README.md)).
