@@ -549,7 +549,7 @@ describe("the landing page's pillar sections", () => {
     it("provides native disclosures for the guide and technical reference, and a link back to the tour", () => {
         assert.match(landing, /<details id="guide">\s*<summary[^>]*>[\s\S]*?Read the guide[\s\S]*?<\/summary>/);
         assert.match(landing, /<details id="technical-reference"[^>]*>\s*<summary[^>]*>[\s\S]*?Technical reference[\s\S]*?<\/summary>/i);
-        assert.match(landing, /<a [^>]*href="#top"[^>]*>Back to animation<\/a>/);
+        assert.match(landing, /<a [^>]*href="#top"[^>]*>Full animation<\/a>/);
     });
     it("explain how to use be-ambitious and credit the original method", () => {
         const ambition = sectionOf("ambition");
