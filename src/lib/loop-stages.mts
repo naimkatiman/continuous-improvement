@@ -1,7 +1,7 @@
 // loop-stages.mts — The two pillars and the loop, as data.
 //
-// The owner's direction of 2026-11-25: two pillars, ambition (the be-ambitious
-// skill) and discipline (hooks, a local log, switches), joined by one loop of
+// Ambition sets the goal and Drive gives the user meaningful choices,
+// with discipline supplied by checks throughout one loop of
 // seven steps in this order: research, plan, implement, review, contemplate,
 // relearn and learn, iterate. Each step restates one law of the core skill
 // (SKILL.md) without renumbering it, so step 6 is Law 7 and step 7 is Law 6.
@@ -46,10 +46,10 @@ export interface Pillar {
   kind: string;
 }
 
-/** The two pillars. Ambition is a skill, so guidance; discipline is code that runs on the user's machine. */
+/** Ambition and Drive guide the work. Installed hooks and project checks support it. */
 export const PILLARS: readonly Pillar[] = [
-  { name: "Ambition", claim: "you have big goals", ships: "be-ambitious", shipsIsName: true, kind: "a skill: guidance the agent reads" },
-  { name: "Discipline", claim: "you control the AI", ships: "hooks, a log, switches", shipsIsName: false, kind: "Node scripts on your machine" },
+  { name: "Ambition", claim: "you set the goal", ships: "be-ambitious", shipsIsName: true, kind: "a skill: guidance the agent reads" },
+  { name: "Drive", claim: "you steer the outcome", ships: "choices and checks", shipsIsName: false, kind: "guidance backed by checks" },
 ];
 
 export const LOOP_MARKS = ["refuses by default", "off until you switch it on", "records and loads", "none"] as const;
@@ -162,7 +162,7 @@ export const LOOP_STAGES: readonly LoopStage[] = [
     hooks: [{ file: "hooks/goal-drift-stop.mjs", event: "Stop" }],
     defaultMode: "warn",
     switch: "CI_GOAL_DRIFT_GATE=block",
-    given: "The rule: state what you will build, what you will not, how you will verify, and the fallback. `be-ambitious` tells the agent to set the goal and a target first. `ci_plan_init` writes `task_plan.md`, and `ci_goal_check` scores recent calls against its `## Goal`",
+    given: "`be-ambitious` sets the goal and a target first. State the scope, check and fallback. Continue routine work. When the user's choice changes the outcome, offer three concise options, recommend one and explain why. `ci_plan_init` writes `task_plan.md`, and `ci_goal_check` scores recent calls against its `## Goal`",
     does: () => `${link("hooks/goal-drift-stop.mjs")} with \`CI_GOAL_DRIFT_GATE=block\` sends a drifted wrap-up back. Claude Code has a recorded host run. Tests replay final replies from Codex, Devin, Gemini, Goose, Grok and Qwen. No hook requires a plan before the first edit`,
     covers: "final reply",
   },
