@@ -72,7 +72,7 @@ Grouped by the job, not the tier. Each skill gets the **trigger** that is unique
 |---|---|---|
 | `tdd-workflow` | A change needs a failing test before any implementation lands | Pure docs, config, or generated-artifact changes |
 
-Bounded blast radius is not a separate skill: set `CI_GATEGUARD_TARGET_LOCK=block` and `hooks/gateguard.mjs` refuses a file-tool write whose absolute path is outside the session project root. Relative paths and shell commands pass. That switch replaced the retired `safety-guard` skill on 2026-08-07.
+Set `CI_GATEGUARD_TARGET_LOCK=block` to have `hooks/gateguard.mjs` deny supported file writes and direct shell redirections to literal targets outside the project. The hook resolves relative targets using the reported working directory.
 
 ### Verify — *prove it* (Law 3 + 4)
 
@@ -201,6 +201,6 @@ The skills that get confused, separated by the one word that distinguishes them.
 
 - [`docs/skills.md`](skills.md) — the full catalog with per-skill descriptions and Law tagging
 - [`docs/using-this-plugin.md`](using-this-plugin.md) — the daily loop and the agentic-engineering habit mapping
-- [`README.md`](../README.md): install, the loop and the limits
+- [Workflow reference](reference.md): install, the loop and the limits
 - [`docs/discipline.md`](discipline.md#what-turns-on-what-it-costs-how-to-turn-it-off): the hook table
 - [`SKILL.md`](../SKILL.md) — the full 7 Laws spec

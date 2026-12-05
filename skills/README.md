@@ -49,7 +49,7 @@ The plugin install bundles every skill on this page, and each one loads when you
 | `skill-distillation` | Turn tool sequences that recurred across successful sessions into draft lessons for you to review | End of a session, after a multi-step task that worked |
 | `wild-risa-balance` | Shape a recommendation list as bold options (WILD: Wild, Imaginative, Limitless, Disruptive) above a safe baseline (RISA: Realistic, Important, Specific, Agreeable) | Lists where bold options keep losing to safe ones |
 
-Write safety for autonomous runs is not a tier-2 skill. It is a switch on the tier-1 guard hook: `CI_GATEGUARD_TARGET_LOCK=block` has [`hooks/gateguard.mjs`](../hooks/gateguard.mjs) deny a file-tool write whose absolute path is outside the session's repository. Relative paths and shell commands pass. That switch replaced the `safety-guard` skill, retired on 2026-08-07.
+Write safety for autonomous runs is not a tier-2 skill. It is a switch on the tier-1 guard hook: `CI_GATEGUARD_TARGET_LOCK=block` has [`hooks/gateguard.mjs`](../hooks/gateguard.mjs) deny recognized file writes and literal shell output redirects outside the session's repository. It resolves relative paths using the host's working directory. That switch replaced the `safety-guard` skill, retired on 2026-08-07.
 
 ## Always-bundled companions
 

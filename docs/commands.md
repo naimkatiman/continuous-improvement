@@ -1,6 +1,6 @@
 # Commands
 
-This page lists every Claude Code slash command and every command-line tool in the npm package; the [README](../README.md) has the short table of which skill fits which job.
+This page lists every Claude Code slash command and every command-line tool in the npm package; the [skill guide](skill-use-cases.md) shows which skill fits each job.
 
 ## Slash commands
 

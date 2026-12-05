@@ -25,7 +25,7 @@
   },
   {
     "name": "grill-me",
-    "description": "Interviews the user about a plan or design one question at a time. Read the codebase first. Ask about unresolved decisions that affect the outcome; give three viable options and recommend one. Use to poke holes in a plan, close gaps in a vague goal such as speed up the API, or when the user says ask me what you need, grill me or stress-test this plan. Stop when the plan is clear. Ported from mattpocock/skills under MIT. Guidance for Law 1 (Research Before Executing)."
+    "description": "Interviews the user about a plan or design one question at a time. Read the codebase first. Ask about unresolved decisions that affect the outcome; present the viable options and recommend one. Use to poke holes in a plan, close gaps in a vague goal such as speed up the API, or when the user says ask me what you need, grill me or stress-test this plan. Stop when the plan is clear. Ported from mattpocock/skills under MIT. Guidance for Law 1 (Research Before Executing)."
   },
   {
     "name": "grill-with-docs",
@@ -85,6 +85,6 @@
   },
   {
     "name": "wild-risa-balance",
-    "description": "Use when the user explicitly requests a brainstorm of risky ideas, bold options, moonshots or safe recommendations. Explore WILD experiments and practical RISA routes, at a depth that fits the goal. Distill a real decision to three concise options with one reasoned recommendation. Guidance for Law 2 (Plan Is Sacred)."
+    "description": "Use when the user explicitly requests a brainstorm of risky ideas, bold options, moonshots or safe recommendations. Explore WILD experiments and practical RISA routes, at a depth that fits the goal. For a real decision, offer up to three viable options with one reasoned recommendation. Guidance for Law 2 (Plan Is Sacred)."
   }
 ]

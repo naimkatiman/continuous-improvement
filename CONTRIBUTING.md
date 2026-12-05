@@ -139,7 +139,7 @@ hooks/session.sh            → Legacy bash scripts from older installs. No curr
 
 Which hook runs on which event, with its default and its switch, is the table under "What turns on, what it costs, how to turn it off" in [docs/discipline.md](docs/discipline.md#what-turns-on-what-it-costs-how-to-turn-it-off).
 
-The images under `assets/readme/`, which the README and the pages under `docs/` show, are drawn by `node bin/render-readme-assets.mjs --write` from real runs captured by `node bin/capture-readme-demos.mjs`, and the pillars image from the loop's own table in `src/lib/loop-stages.mts`. `node bin/check-agent-matrix.mjs --write` writes the agents map, the agent table and the loop table. A test fails when one drifts, and the release steps recapture them.
+The images under `assets/readme/`, used by the technical guides, are drawn by `node bin/render-readme-assets.mjs --write` from real runs captured by `node bin/capture-readme-demos.mjs`, and the pillars image from the loop's own table in `src/lib/loop-stages.mts`. `node bin/check-agent-matrix.mjs --write` writes the agents map, the agent table and the loop table. A test fails when one drifts, and the release steps recapture them.
 
 The root `AGENTS.md` is `CLAUDE.md` with the file names swapped, and `src/test/rules-files-sync.test.mts` fails when they differ, so edit `CLAUDE.md` and regenerate `AGENTS.md` from it with three replacements in this order: `~/.claude/CLAUDE.md` becomes `~/.codex/AGENTS.md`, then every `CLAUDE.md` becomes `AGENTS.md`, then every `claude.md` becomes `agents.md`.
 
@@ -253,16 +253,16 @@ A slash command is optional. If you also add `commands/<your-skill>.md`, write i
 It runs the `--write` mode of the four lints that pin a count, with the build before the last of them. Each lint derives its number from the files on disk and rewrites only the strings below. It finds a string by the words around the number, never by the number alone, and it changes the digits (and the ordinal suffix) and nothing else on the line.
 
 - **`N bundled skills`** in `package.json`, `llms.txt`, `.cloudplugin/marketplace.json` and `src/lib/plugin-metadata.mts` (the build writes the plugin manifests from that file), and the "Bundled skills" cell in `docs/landing/index.html`.
-- **`N skills`** in `README.md`, `docs/skills.md`, `docs/skill-use-cases.md` and this file.
+- **`N skills`** in `docs/reference.md`, `docs/skills.md`, `docs/skill-use-cases.md` and this file.
 - **`N-skill catalog`** in `docs/skills.md` and `docs/using-this-plugin.md`.
-- **The tier breakdown** (`1 core + 1 featured + A tier-1 + B tier-2 + C always-bundled`) in `README.md`, `docs/skills.md` and `docs/skill-use-cases.md`.
-- **The ordinal of the next skill** (as in "Adding a Nth skill") in `README.md` and `docs/skills.md`.
+- **The tier breakdown** (`1 core + 1 featured + A tier-1 + B tier-2 + C always-bundled`) in `docs/skills.md` and `docs/skill-use-cases.md`.
+- **The ordinal of the next skill** (as in "Adding a Nth skill") in `docs/skills.md`.
 - **`All N commands`** and **`All N ship`** in the "Slash commands" section of `docs/commands.md`.
 - **`N skills and M slash commands`** in `docs/skills.md` and `docs/using-this-plugin.md`.
 - **`| Skills / commands | N / M |`**, **`adds J names to the listing`** and **`N skills and M commands, S of which share a name`** in `docs/claude-code.md`.
-- **`N skills, M commands, A agents`** and **`listing:</b> J names`** in `docs/landing/index.html`.
+- **`N skills, M commands, A agents`** in `docs/landing/index.html`.
 
-On a tree whose counts are right it changes no file. When the phrase is missing from a file, or the file states two different old values for it, the command leaves that file alone and exits 1 with the same line the lint prints: the file and the string it expects. Write the string in and run the command again. `N skills` and the ordinal are common words, so they are rewritten only where N is the old total that a tier breakdown or a catalog title states, and never inside an HTML tag. A sentence about some other number of skills is left as it is, and so is the alt text of the README's dry-run picture, which describes a capture.
+On a tree whose counts are right it changes no file. When the phrase is missing from a file, or the file states two different old values for it, the command leaves that file alone and exits 1 with the same line the lint prints: the file and the string it expects. Write the string in and run the command again. `N skills` and the ordinal are common words, so they are rewritten only where N is the old total that a tier breakdown or a catalog title states, and never inside an HTML tag. A sentence about some other number of skills is left as it is, and so is the alt text of the technical reference's dry-run picture, which describes a capture.
 
 `fix:counts` is not a lint and is not part of `verify:all`.
 
@@ -276,9 +276,9 @@ On a tree whose counts are right it changes no file. When the phrase is missing 
 | `verify:skill-tiers` | a skill has a missing or unrecognized `tier:` value |
 | `verify:skill-law-tag` | a skill's description contains no Law tag (the core skill is exempt) |
 | `verify:skill-count` | the manifests, `package.json`, `llms.txt` or the landing page state a different "N bundled skills" than the bundle holds |
-| `verify:skill-count-prose` | `README.md`, `docs/skills.md`, `docs/skill-use-cases.md`, `CONTRIBUTING.md` or `docs/using-this-plugin.md` states a stale total, tier breakdown or next-skill ordinal. Its second command, `bin/check-skill-rows.mjs`, fails when a skill has no row in one of the four hand-written tables, when a table keeps a row for a skill that is gone, or when one of seven count sentences in `docs/skills.md`, `docs/using-this-plugin.md`, `docs/claude-code.md` and `docs/landing/index.html` states another number |
+| `verify:skill-count-prose` | `docs/reference.md`, `docs/skills.md`, `docs/skill-use-cases.md`, `CONTRIBUTING.md` or `docs/using-this-plugin.md` states a stale total, tier breakdown or next-skill ordinal. Its second command, `bin/check-skill-rows.mjs`, fails when a skill has no row in one of the four hand-written tables, when a table keeps a row for a skill that is gone, or when one of seven count sentences in `docs/skills.md`, `docs/using-this-plugin.md`, `docs/claude-code.md` and `docs/landing/index.html` states another number |
 | `verify:docs-substrings` | a doc lost a substring that a test asserts on |
-| `verify:doc-runtime-claims` | a line in `README.md`, `QUICKSTART.md` or `skills/*.md` says "PreToolUse hook", "physically block" or "runtime gate" with no `hooks/<name>.mjs` reference within five lines |
+| `verify:doc-runtime-claims` | a line in `README.md`, `docs/reference.md`, `QUICKSTART.md` or `skills/*.md` says "PreToolUse hook", "physically block" or "runtime gate" with no `hooks/<name>.mjs` reference within five lines |
 | `verify:scripts-citation-drift` | a skill cites `scripts/<file>` and the inventory in `scripts/README.md` does not list that skill, or the reverse |
 | `verify:routing-targets` | `proceed-with-the-recommendation` names a routing target that is neither bundled nor declared in `optional-companions.json` |
 | `verify:everything-mirror` | a non-skill file in `plugins/continuous-improvement/` differs from its root-level source |
@@ -297,7 +297,7 @@ A skill fits when it gives the agent guidance for at least one of the 7 Laws, or
 - The skill tables in [docs/skills.md](docs/skills.md) and [skills/README.md](skills/README.md) are hand-written, one row per skill. `verify:all` fails when a skill has no row or a row has no skill. It does not read what a row says. The count beside them (docs/skills.md says "22 skills") is set by `npm run fix:counts`.
 - A command's line in the "Slash commands" list of [docs/commands.md](docs/commands.md) is written by hand, because it carries a description. `verify:command-count` names a command that has no line.
 - Three docs say "10 commands" for what the npm installer copies (`COMMAND_FILES` in `src/bin/install.mts`). It is a different number from the count of slash commands, and no lint reads it.
-- The README's dry-run picture and its alt text state the skill count as it was when the picture was captured. The release steps recapture it.
+- The technical reference's dry-run picture and its alt text state the skill count as it was when the picture was captured. The release steps recapture it.
 - Moving a skill between tiers is a manual edit to the frontmatter `tier:` field, and the maintainer makes that call. Run `npm run build` and `npm run fix:counts` afterwards: the tier breakdown changes.
 
 ## Testing
@@ -347,14 +347,14 @@ Tests must:
 
 Every bundled skill and command is guidance for at least one of the 7 Laws. Guidance is text the agent reads, and nothing checks that the agent followed it. The last column is the code: what a hook does for that Law, and whether it is on by default. Where it says "None", the Law is a written rule and no code backs it.
 
-The user-facing version of this table is the loop table in the [README](README.md), rendered from `src/lib/loop-stages.mts`. If the two disagree, that file is right and this table needs the fix.
+The [workflow reference](docs/reference.md#the-loop) is generated from `src/lib/loop-stages.mts`. Update that source when the shipped loop changes.
 
 | Law | Guidance the agent reads (skills, `/commands`) | Code that runs |
 |-----|------------------------------------------------|----------------|
 | **Law 1, Research Before Executing** | `gateguard` (describes the hook), `recall`, `reconcile`, `grill-me`, `grill-with-docs`, `roast`, `ship` | `hooks/gateguard.mjs` denies an edit of an existing file the session has not read. On by default; `CI_GATEGUARD_FILE_GATE=off` turns it off |
-| **Law 2, Plan Is Sacred** | `be-ambitious`, `intent-driven-development`, `wild-risa-balance`, `goal-monitor`, `/planning-with-files`, `/goal-check` | `hooks/goal-drift-stop.mjs` scores recent calls against the `## Goal` in `task_plan.md` and writes a debug-log line. It sends a drifted wrap-up back only with `CI_GOAL_DRIFT_GATE=block`, shown to work on Claude Code only. No hook requires a plan |
-| **Law 3, One Thing at a Time** | `tdd-workflow`, `ship` | None checks "one thing at a time". `hooks/gateguard.mjs` denies destructive commands on every call. `hooks/hook-pack.mjs` denies a push to a protected branch and a commit staging more than 15 files, only with `CI_HOOKPACK_GATE=block` |
-| **Law 4, Verify Before Reporting** | `verification-loop`, `tdd-workflow`, `ship`, `deploy-receipt`, `audit`, `simplicity-review` | `hooks/typecheck-stop.mjs` holds a turn open on a failing typecheck, only with `CI_TYPECHECK_GATE=block` and only for TypeScript. No hook runs tests, lint or a build |
+| **Law 2, Plan Is Sacred** | `be-ambitious`, `intent-driven-development`, `wild-risa-balance`, `goal-monitor`, `/planning-with-files`, `/goal-check` | `hooks/goal-drift-stop.mjs` scores recent calls against the `## Goal` in `task_plan.md` and writes a debug-log line. It sends a drifted wrap-up back only with `CI_GOAL_DRIFT_GATE=block`, verified on Claude Code in a recorded host run and replayed with six other agent adapters. No hook requires a plan |
+| **Law 3, One Thing at a Time** | `tdd-workflow`, `ship` | None checks "one thing at a time". `hooks/gateguard.mjs` denies matching destructive shell commands. `hooks/hook-pack.mjs` denies a push to a protected branch and a commit covering more than 15 files, including tracked changes staged by `git commit -a`, only with `CI_HOOKPACK_GATE=block` |
+| **Law 4, Verify Before Reporting** | `verification-loop`, `tdd-workflow`, `ship`, `deploy-receipt`, `audit`, `simplicity-review` | `hooks/typecheck-stop.mjs` holds a turn open on a failing typecheck, when `CI_TYPECHECK_GATE=block` is enabled. On supported hosts, `CI_PROJECT_CHECK` takes precedence and runs the configured project command, which can be a test, lint or build |
 | **Law 5, Reflect After Every Session** | `handoff`, `/continuous-improvement`, `/seven-laws`, `/dashboard` | None |
 | **Law 6, Iterate Means One Thing** | The Law 6 section of the core skill, [SKILL.md](SKILL.md). No other skill carries a Law 6 tag since `ralph` was retired | None |
 | **Law 7, Learn From Every Session** | `skill-distillation`, `grill-with-docs`, `/distill`, `/harvest`, `/continuous-improvement` | `bin/observe.mjs` logs each tool call that runs. `hooks/session.mjs` prints up to 10 saved lessons at session start. Neither can refuse a call, and nothing saves or applies a lesson for you |
