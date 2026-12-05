@@ -3,8 +3,7 @@
 /**
  * Hook Stats Reader
  *
- * Reads JSONL telemetry written by Claude Code Stop hooks (e.g. the
- * three-section-close hook) from `<HOME>/.claude/hook-telemetry/*.jsonl`
+ * Reads historical JSONL telemetry written by earlier plugin versions from `<HOME>/.claude/hook-telemetry/*.jsonl`
  * and prints per-hook aggregate counts over a recent time window.
  *
  * Each input line is JSON of the shape:

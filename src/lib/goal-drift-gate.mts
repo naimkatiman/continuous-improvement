@@ -15,7 +15,7 @@ import {
   type GoalObservation,
 } from "./goal-state.mjs";
 
-// Matches the three-section-close wrap-up threshold: a substantive Stop reply is
+// A substantive Stop reply is treated as
 // a completion report. This is the non-lexical "claims done" proxy — no keyword
 // matching, so it cannot false-fire on the word "done" in ordinary prose.
 const MIN_LENGTH_TO_GATE = 600;
