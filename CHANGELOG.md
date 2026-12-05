@@ -6,6 +6,9 @@ All notable changes to this skill are documented here.
 
 ## [Unreleased]
 
+## [3.32.0] (2026-12-05)
+
+- Project setup now remembers when you want to steer. Choose at meaningful decisions by default, or agree on a goal and success check and let the agent work independently between milestones.
 - Ambition sets the goal. Drive lets the agent handle routine work and brings the user in for meaningful choices. The agent offers three concise options, recommends one with a reason and follows the selected direction.
 - Retired the reply-format Stop hook and its switches. Routine work can finish as soon as the result is verified. Reflection records a next action only when work remains, and brainstorming has no minimum number or mix of ideas.
 
