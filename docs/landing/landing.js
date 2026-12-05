@@ -511,7 +511,7 @@
   }
   var guide = d.getElementById("guide"), guideCopy = d.querySelector("#loop > .copy");
   var tour = [
-    { key: "hero", label: "Ambition & discipline" },
+    { key: "hero", label: "Ambition & drive" },
     { key: "gate", label: "Guard" },
     { key: "installs", label: "Hook lifecycle" },
     { key: "cost", label: "Process cost" }
@@ -666,7 +666,7 @@
     ["hero", "ambition"].forEach(function (set) {
       var o = { desktopOnly: set === "ambition" };
       hudEl("split pillar", "<b>Ambition</b> <span>a skill</span>", set, [AMB[0], AMB_TOP + 0.3, AMB[2]], o);
-      hudEl("split pillar", "<b>Discipline</b> <span>hooks</span>", set, [DIS[0], DIS_TOP + 0.55, DIS[2]], o);
+      hudEl("split pillar", "<b>Drive</b> <span>you steer</span>", set, [DIS[0], DIS_TOP + 0.55, DIS[2]], o);
     });
     plusLabel = hudEl("plus", "+1 row", "gate", [LOG[0], 1.6, 0], { until: true });
     partLabel = hudEl("part", "", "native", [0, 3.7, 0], { part: true });

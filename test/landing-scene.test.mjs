@@ -217,7 +217,7 @@ describe("the camera of each section of the landing page", () => {
         assert.equal(page.verdictFloats(), false, "the tour keeps the explanatory verdict in the guide");
         assert.equal(page.stepScene("next"), "Hook lifecycle");
         assert.equal(page.stepScene("next"), "Process cost");
-        assert.equal(page.stepScene("next"), "Ambition & discipline");
+        assert.equal(page.stepScene("next"), "Ambition & drive");
         assert.equal(page.stepScene("prev"), "Process cost");
         page.setGuide(true);
         page.run(0.2);
@@ -314,7 +314,7 @@ describe("the set behind the hero, the loop and Ambition", () => {
         for (const id of ["top", "ambition"]) {
             const page = new Page(true).scrollTo(id);
             page.run(0.2);
-            assert.deepEqual(page.labels(), id === "top" ? [] : ["Ambition a skill", "Discipline hooks"], id);
+            assert.deepEqual(page.labels(), id === "top" ? [] : ["Ambition a skill", "Drive you steer"], id);
         }
         const loop = new Page(true).scrollTo("loop");
         loop.run(0.2);
@@ -359,7 +359,7 @@ describe("the stills that stand in for the world", () => {
         const tablets = [...hero.matchAll(/<rect class="t (\w+)" data-step="(\d)"/g)].sort((a, b) => Number(a[2]) - Number(b[2]));
         assert.deepEqual(tablets.map((m) => Number(m[2])), LOOP_STAGES.map((_, i) => i + 1));
         assert.deepEqual(tablets.map((m) => m[1]), marks);
-        assert.deepEqual([...hero.matchAll(/<text [^>]*>([^<]+)<\/text>/g)].map((m) => m[1]), ["Ambition", "Discipline"]);
+        assert.deepEqual([...hero.matchAll(/<text [^>]*>([^<]+)<\/text>/g)].map((m) => m[1]), ["Ambition", "Drive"]);
         assert.doesNotMatch(hero, /class="still"/);
         assert.ok(sectionOf("discipline").includes('class="still"'), "the flat gate is under Discipline");
     });
