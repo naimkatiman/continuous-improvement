@@ -13,7 +13,7 @@
 //   records and loads           a hook logs or prints, and cannot refuse
 //   none                        a written rule; no hook checks it
 //
-// The README loop table and the landing page's list of steps
+// The reference loop table and the landing page's list of steps
 // (bin/check-agent-matrix.mjs splices each between the loop-table markers and
 // fails on drift) and assets/readme/pillars-loop.svg
 // (bin/render-readme-assets.mjs) are rendered from this table. The loop line
@@ -55,7 +55,7 @@ export const PILLARS: readonly Pillar[] = [
 export const LOOP_MARKS = ["refuses by default", "off until you switch it on", "records and loads", "none"] as const;
 export type LoopMark = (typeof LOOP_MARKS)[number];
 
-/** What each mark means, in the words the README legend uses. Each holds for every step that carries the mark. */
+/** What each mark means, in the words the reference legend uses. Each holds for every step that carries the mark. */
 export const MARK_MEANING: Readonly<Record<LoopMark, string>> = {
   "refuses by default": "a hook answers deny before the call runs",
   "off until you switch it on": "the hook ships and refuses nothing until you set the variable",
@@ -129,15 +129,15 @@ export interface LoopStage {
   defaultMode: LoopDefault;
   /** The switch as a variable name or NAME=value, or an empty string when there is none. */
   switch: string;
-  /** README cell: what the agent is given. Markdown. */
+  /** reference cell: what the agent is given. Markdown. */
   given: string;
-  /** README cell: what a hook does, after the bold mark. Markdown. */
+  /** reference cell: what a hook does, after the bold mark. Markdown. */
   does: (facts: LoopFacts) => string;
   /** What the image prints beside the step's hook file: what that hook covers, or "". */
   covers: string;
 }
 
-const link = (file: string): string => `[\`${file}\`](${file})`;
+const link = (file: string): string => `[\`${file}\`](../${file})`;
 const LINTER = "[transcript linter](#unattended-runs-and-ci)";
 
 /** The seven steps, in the owner's order. */
@@ -162,7 +162,7 @@ export const LOOP_STAGES: readonly LoopStage[] = [
     hooks: [{ file: "hooks/goal-drift-stop.mjs", event: "Stop" }],
     defaultMode: "warn",
     switch: "CI_GOAL_DRIFT_GATE=block",
-    given: "`be-ambitious` sets the goal and a target first. State the scope, check and fallback. Follow the user's setup preference: ask at meaningful decisions by default, or work independently until a milestone needs a decision. When asking, offer three concise options, recommend one and explain why. `ci_plan_init` writes `task_plan.md`, and `ci_goal_check` scores recent calls against its `## Goal`",
+    given: "`be-ambitious` sets the goal and a target first. State the scope, check and fallback. Follow the user's setup preference: ask at meaningful decisions by default, or work independently until a milestone needs a decision. When asking, offer three concise options when available, recommend one and explain why. `ci_plan_init` writes `task_plan.md`, and `ci_goal_check` scores recent calls against its `## Goal`",
     does: () => `${link("hooks/goal-drift-stop.mjs")} with \`CI_GOAL_DRIFT_GATE=block\` sends a drifted wrap-up back. Claude Code has a recorded host run. Tests replay final replies from Codex, Devin, Gemini, Goose, Grok and Qwen. No hook requires a plan before the first edit`,
     covers: "final reply",
   },
@@ -266,7 +266,7 @@ const list = (items: readonly string[]): string =>
   items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 
 /**
- * The README block between the loop-table markers: the table, the legend for
+ * The reference block between the loop-table markers: the table, the legend for
  * the four marks, and which agents each part reaches. Every count in it comes
  * from the support table.
  */
@@ -311,18 +311,18 @@ const DEFAULT_LABEL: Readonly<Record<LoopDefault, string>> = {
 
 const escapeHtml = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-/** A README cell as landing-page HTML: a file link goes to the file on GitHub, a `#` link to the README section, backticks become code. */
+/** A reference cell as landing-page HTML: a file link goes to the file on GitHub, a `#` link to the reference section, backticks become code. */
 function cellHtml(markdown: string): string {
   return escapeHtml(markdown)
-    .replace(/\[`([^`\]]+)`\]\(([^)#\s]+)\)/g, (_match, label: string, file: string) => `<a href="${REPO_URL}/blob/main/${file}"><code>${label}</code></a>`)
-    .replace(/\[([^\]]+)\]\((#[^)\s]+)\)/g, (_match, label: string, anchor: string) => `<a href="${REPO_URL}${anchor}">${label}</a>`)
+    .replace(/\[`([^`\]]+)`\]\(\.\.\/([^)#\s]+)\)/g, (_match, label: string, file: string) => `<a href="${REPO_URL}/blob/main/${file}"><code>${label}</code></a>`)
+    .replace(/\[([^\]]+)\]\((#[^)\s]+)\)/g, (_match, label: string, anchor: string) => `<a href="${REPO_URL}/blob/main/docs/reference.md${anchor}">${label}</a>`)
     .replace(/`([^`]+)`/g, "<code>$1</code>");
 }
 
 /**
  * The landing page's block between the loop-table markers: the seven steps as
  * a numbered list, each with its law, its mark and the hook files behind it,
- * and a disclosure holding the same two cells the README table prints; then
+ * and a disclosure holding the same two cells the reference table prints; then
  * the four marks with the steps that carry each, and the reach line. Same
  * data as `renderLoopTableMarkdown`, so the two cannot disagree.
  */

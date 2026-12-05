@@ -8,16 +8,16 @@
  * user reads before installing to those rows:
  *
  *   - docs/AGENT-SUPPORT.md is rendered from the rows, whole.
- *   - README.md and docs/landing/index.html carry the tier table between
+ *   - docs/reference.md and docs/landing/index.html carry the tier table between
  *     `<!-- agent-matrix:start -->` and `<!-- agent-matrix:end -->`. Both
  *     list only the rows that block a destructive command (the owner's
- *     2026-11-22 call: the README names the agents it works on, and the
+ *     2026-11-22 call: the reference lists the agents it works on, and the
  *     landing page follows it); docs/AGENT-SUPPORT.md keeps every row.
- *   - README.md and docs/landing/index.html carry the loop between
+ *   - docs/reference.md and docs/landing/index.html carry the loop between
  *     `<!-- loop-table:start -->` and `<!-- loop-table:end -->`, a table in
- *     the README and a list of steps on the landing page, both rendered from
+ *     the reference and a list of steps on the landing page, both rendered from
  *     lib/loop-stages.mjs with their agent counts taken from the rows.
- *   - assets/readme/agents-map.svg, the README's map of those same rows, is
+ *   - assets/readme/agents-map.svg, the reference map of those same rows, is
  *     rendered from them byte for byte.
  *   - .cloudplugin/marketplace.json carries compatibleWith from the rows that
  *     block, and the package.json version (the build writes both).
@@ -66,15 +66,15 @@ import {
 import { LOOP_TABLE_END, LOOP_TABLE_START, renderLoopStepsHtml, renderLoopTableMarkdown } from "../lib/loop-stages.mjs";
 import { IMAGE_WIDTH, PAD, charsFit, rect, richText, svgDocument, text, wrap } from "../lib/readme-svg.mjs";
 
+export const WORKFLOW_REFERENCE = "docs/reference.md";
 export const SUPPORT_DOC = "docs/AGENT-SUPPORT.md";
 export const CLOUDPLUGIN = ".cloudplugin/marketplace.json";
 export const AGENT_MAP_SVG = "assets/readme/agents-map.svg";
 export const BLOCK_START = "<!-- agent-matrix:start -->";
 export const BLOCK_END = "<!-- agent-matrix:end -->";
-// The README keeps its first screen, the loop, Install, the agent table and Limits, and links
-// to these pages for the rest (2026-12-01). The sentences that moved there stay in the scan.
+// Include both the public getting-started page and the detailed runtime claims.
 export const README_DETAIL_PAGES: readonly string[] = ["docs/ambition.md", "docs/discipline.md", "docs/memory.md", "docs/claude-code.md", "docs/commands.md"];
-export const CLAIM_SCAN_FILES: readonly string[] = ["README.md", "QUICKSTART.md", "llms.txt", SUPPORT_DOC, "docs/landing/index.html", ...README_DETAIL_PAGES];
+export const CLAIM_SCAN_FILES: readonly string[] = ["README.md", WORKFLOW_REFERENCE, "QUICKSTART.md", "llms.txt", SUPPORT_DOC, "docs/landing/index.html", ...README_DETAIL_PAGES];
 // Only the bold lead of each [Unreleased] entry is scanned: the lead is the
 // outcome a reader takes away, released sections are history, and an entry's
 // body walks through mechanism (encoders, exit codes) the sentence heuristic
@@ -479,7 +479,7 @@ export function headingAnchor(heading: string): string {
   return heading.toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, "").replace(/ /g, "-");
 }
 
-/** The README's `--target` cell: the id and any extra flag the install needs, or the plugin for Claude Code. */
+/** The reference table's `--target` cell: the id and any extra flag the install needs, or the plugin for Claude Code. */
 function targetCell(row: AgentSupport): string {
   const id = /--target (\S+)/.exec(row.install[0] ?? "")?.[1];
   if (id === undefined) return "plugin, see [Install](#install)";
@@ -488,7 +488,7 @@ function targetCell(row: AgentSupport): string {
 }
 
 /**
- * The README tier table: only the rows that block a destructive command. Each
+ * The reference tier table: only the rows that block a destructive command. Each
  * row links to its section in the support doc, which keeps the install
  * commands, the follow-up step and what the agent cannot do.
  */
@@ -497,7 +497,7 @@ export function renderReadmeTierMarkdown(rows: readonly AgentSupport[] = AGENT_S
     "| Agent | `--target` | Tier | Blocks a destructive command | Lessons at session start | MCP server | Setup and limits |",
     "|---|---|---|---|---|---|---|",
     ...rows.filter((row) => blocksPreTool(row)).map((row) =>
-      `| ${row.names[0]} | ${targetCell(row)} | ${supportTier(row)} | ${row.blocks} | ${LESSONS[row.lessons]} | ${row.mcp ? "yes" : "no"} | [details](${SUPPORT_DOC}#${headingAnchor(row.names[0]!)}) |`),
+      `| ${row.names[0]} | ${targetCell(row)} | ${supportTier(row)} | ${row.blocks} | ${LESSONS[row.lessons]} | ${row.mcp ? "yes" : "no"} | [details](AGENT-SUPPORT.md#${headingAnchor(row.names[0]!)}) |`),
   ];
   return lines.join("\n");
 }
@@ -511,11 +511,11 @@ interface RenderedBlock {
   render: (rows: readonly AgentSupport[]) => string;
 }
 
-// Every block a doc carries between a marker pair. The README and the landing page have two each.
+// Every block a doc carries between a marker pair. The technical reference and landing page have two each.
 const RENDERED_BLOCKS: readonly RenderedBlock[] = [
-  { file: "README.md", start: BLOCK_START, end: BLOCK_END, what: "tier table", render: renderReadmeTierMarkdown },
+  { file: WORKFLOW_REFERENCE, start: BLOCK_START, end: BLOCK_END, what: "tier table", render: renderReadmeTierMarkdown },
   { file: "docs/landing/index.html", start: BLOCK_START, end: BLOCK_END, what: "tier table", render: renderTierHtml },
-  { file: "README.md", start: LOOP_TABLE_START, end: LOOP_TABLE_END, what: "loop table", render: (rows) => renderLoopTableMarkdown(rows) },
+  { file: WORKFLOW_REFERENCE, start: LOOP_TABLE_START, end: LOOP_TABLE_END, what: "loop table", render: (rows) => renderLoopTableMarkdown(rows) },
   { file: "docs/landing/index.html", start: LOOP_TABLE_START, end: LOOP_TABLE_END, what: "list of loop steps", render: (rows) => renderLoopStepsHtml(rows) },
 ];
 
@@ -527,7 +527,7 @@ const MAP_GROUPS: ReadonlyArray<readonly [ReturnType<typeof supportTier>, string
 /**
  * assets/readme/agents-map.svg: one chip per row that blocks a destructive
  * command, grouped by tier under the tier's meaning. The chips carry names
- * only; the README table under the map carries each agent's condition.
+ * only; the reference table under the map carries each agent's condition.
  */
 export function renderAgentMapSvg(rows: readonly AgentSupport[] = AGENT_SUPPORT): string {
   const working = rows.filter((row) => blocksPreTool(row));
@@ -664,7 +664,7 @@ function main(): void {
   }
   const violations = checkAgentMatrix(repoRoot);
   if (violations.length === 0) {
-    console.log(`OK agent-matrix: ${AGENT_SUPPORT.length} rows; ${SUPPORT_DOC}, the README and landing tier tables and loop blocks, ${AGENT_MAP_SVG} and ${CLOUDPLUGIN} match the rows, and no scanned doc or ${CHANGELOG_FILE} [Unreleased] lead claims blocking for an agent that cannot block, or leaves out a condition or surface.`);
+    console.log(`OK agent-matrix: ${AGENT_SUPPORT.length} rows; ${SUPPORT_DOC}, the technical reference and landing tier tables and loop blocks, ${AGENT_MAP_SVG} and ${CLOUDPLUGIN} match the rows, and no scanned doc or ${CHANGELOG_FILE} [Unreleased] lead claims blocking for an agent that cannot block, or leaves out a condition or surface.`);
     exit(0);
   }
   console.error(`FAIL agent-matrix: ${violations.length} violation(s).\n`);

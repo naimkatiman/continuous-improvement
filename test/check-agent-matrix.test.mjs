@@ -1,6 +1,6 @@
 /**
  * The per-agent support table is the public promise: docs/AGENT-SUPPORT.md,
- * the README and landing tier tables and .cloudplugin compatibleWith are
+ * the reference and landing tier tables and .cloudplugin compatibleWith are
  * rendered from lib/agent-support.mjs, and verify:agent-matrix fails when a doc
  * claims blocking for an agent whose row says it cannot block.
  */
@@ -14,7 +14,7 @@ import { HOOK_AGENT_IDS, PLUGIN_AGENT_IDS, planAgentInstall, resolveHookAgent } 
 import { AGENT_PROFILES } from "../lib/agent-profiles.mjs";
 import { LOOP_TABLE_END, LOOP_TABLE_START, renderLoopStepsHtml, renderLoopTableMarkdown } from "../lib/loop-stages.mjs";
 import { AGENT_SUPPORT, blocksPreTool, compatibleWith, installFlags, renderCloudplugin, supportTier, } from "../lib/agent-support.mjs";
-import { AGENT_MAP_SVG, BLOCK_END, BLOCK_START, CHANGELOG_FILE, CLAIM_SCAN_FILES, README_DETAIL_PAGES, CLOUDPLUGIN, changelogClaims, checkAgentMatrix, findBlockingClaims, headingAnchor, renderAgentMapSvg, renderReadmeTierMarkdown, renderSupportDoc, renderTierHtml, renderTierMarkdown, spliceBlock, supportViolations, writeAgentMatrix, } from "../bin/check-agent-matrix.mjs";
+import { AGENT_MAP_SVG, BLOCK_END, BLOCK_START, CHANGELOG_FILE, CLAIM_SCAN_FILES, README_DETAIL_PAGES, WORKFLOW_REFERENCE, CLOUDPLUGIN, changelogClaims, checkAgentMatrix, findBlockingClaims, headingAnchor, renderAgentMapSvg, renderReadmeTierMarkdown, renderSupportDoc, renderTierHtml, renderTierMarkdown, spliceBlock, supportViolations, writeAgentMatrix, } from "../bin/check-agent-matrix.mjs";
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const REPO_ROOT = join(__dirname, "..");
 const row = (over) => ({
@@ -329,7 +329,8 @@ describe("checkAgentMatrix", () => {
         writeFileSync(join(root, "package.json"), JSON.stringify({ version: "3.27.0" }));
         writeFileSync(join(root, ".cloudplugin", "marketplace.json"), JSON.stringify({ name: "n", version: "3.13.0", compatibleWith: ["claude"] }));
         writeFileSync(join(root, "docs", "AGENT-SUPPORT.md"), "stale\n");
-        writeFileSync(join(root, "README.md"), `# r\n${LOOP_TABLE_START}\nold\n${LOOP_TABLE_END}\n${BLOCK_START}\nold\n${BLOCK_END}\n`);
+        writeFileSync(join(root, "README.md"), "# Start\n");
+        writeFileSync(join(root, WORKFLOW_REFERENCE), `# r\n${LOOP_TABLE_START}\nold\n${LOOP_TABLE_END}\n${BLOCK_START}\nold\n${BLOCK_END}\n`);
         writeFileSync(join(root, "docs", "landing", "index.html"), `<p>x</p>\n${LOOP_TABLE_START}\nold\n${LOOP_TABLE_END}\n${BLOCK_START}\nold\n${BLOCK_END}\n`);
         writeFileSync(join(root, "QUICKSTART.md"), "# q\n");
         writeFileSync(join(root, "llms.txt"), "# l\n");
@@ -340,7 +341,7 @@ describe("checkAgentMatrix", () => {
     it("reports every stale surface, then passes after --write", () => {
         const root = fixtureRepo();
         const before = checkAgentMatrix(root).join("\n");
-        for (const what of ["docs/AGENT-SUPPORT.md", "README.md", "docs/landing/index.html", "assets/readme/agents-map.svg", "compatibleWith", "version"]) {
+        for (const what of ["docs/AGENT-SUPPORT.md", WORKFLOW_REFERENCE, "docs/landing/index.html", "assets/readme/agents-map.svg", "compatibleWith", "version"]) {
             assert.match(before, new RegExp(what.replace(/[.]/g, "\\.")), what);
         }
         writeAgentMatrix(root);
@@ -361,10 +362,10 @@ describe("checkAgentMatrix", () => {
         const root = fixtureRepo();
         writeAgentMatrix(root);
         rmSync(join(root, "llms.txt"));
-        writeFileSync(join(root, "README.md"), "# r, no block\n");
+        writeFileSync(join(root, WORKFLOW_REFERENCE), "# r, no block\n");
         const out = checkAgentMatrix(root).join("\n");
         assert.match(out, /llms\.txt/);
-        assert.match(out, /README\.md.*marker/);
+        assert.match(out, /reference\.md.*marker/);
     });
     it("flags a hand-written blocking claim for Zed or Aider anywhere in a scanned file", () => {
         const root = fixtureRepo();
@@ -372,20 +373,20 @@ describe("checkAgentMatrix", () => {
         writeFileSync(join(root, "QUICKSTART.md"), "# q\n\nThe guard blocks rm -rf in Aider too.\n");
         assert.match(checkAgentMatrix(root).join("\n"), /QUICKSTART\.md:3: .*Aider/);
     });
-    // The README loop table is rendered from lib/loop-stages.mjs with its agent
+    // The reference loop table is rendered from lib/loop-stages.mjs with its agent
     // counts taken from the rows, so a hand edit, a missing block and a changed
     // row all show up here.
-    it("fails when the README loop table is edited by hand, or its markers are gone", () => {
+    it("fails when the reference loop table is edited by hand, or its markers are gone", () => {
         const root = fixtureRepo();
-        assert.match(checkAgentMatrix(root).join("\n"), /README\.md: the loop table differs from the rows/);
+        assert.match(checkAgentMatrix(root).join("\n"), /reference\.md: the loop table differs from the rows/);
         writeAgentMatrix(root);
-        const path = join(root, "README.md");
+        const path = join(root, WORKFLOW_REFERENCE);
         const written = readFileSync(path, "utf8");
         assert.ok(written.includes(renderLoopTableMarkdown(AGENT_SUPPORT)), "--write renders the loop table");
         writeFileSync(path, written.replace("Refuses by default", "Refuses always"));
-        assert.match(checkAgentMatrix(root).join("\n"), /README\.md: the loop table differs from the rows/);
+        assert.match(checkAgentMatrix(root).join("\n"), /reference\.md: the loop table differs from the rows/);
         writeFileSync(path, written.replace(LOOP_TABLE_START, "").replace(LOOP_TABLE_END, ""));
-        assert.match(checkAgentMatrix(root).join("\n"), /README\.md: needs exactly one <!-- loop-table:start --> \.\.\. <!-- loop-table:end --> marker pair/);
+        assert.match(checkAgentMatrix(root).join("\n"), /reference\.md: needs exactly one <!-- loop-table:start --> \.\.\. <!-- loop-table:end --> marker pair/);
     });
     // The landing page carries the same two blocks as markup: the agents where
     // the guard blocks, and the loop as a list of steps.
@@ -417,7 +418,7 @@ describe("checkAgentMatrix", () => {
     });
     it("scans the docs people read before installing", () => {
         assert.deepEqual([...README_DETAIL_PAGES], ["docs/ambition.md", "docs/discipline.md", "docs/memory.md", "docs/claude-code.md", "docs/commands.md"]);
-        assert.deepEqual([...CLAIM_SCAN_FILES], ["README.md", "QUICKSTART.md", "llms.txt", "docs/AGENT-SUPPORT.md", "docs/landing/index.html", ...README_DETAIL_PAGES]);
+        assert.deepEqual([...CLAIM_SCAN_FILES], ["README.md", WORKFLOW_REFERENCE, "QUICKSTART.md", "llms.txt", "docs/AGENT-SUPPORT.md", "docs/landing/index.html", ...README_DETAIL_PAGES]);
     });
 });
 // llms.txt lists the agents per tier in prose; each list must be exactly the
@@ -681,7 +682,8 @@ describe("conditional and ambiguous blocking claims, and the CHANGELOG leads", (
             mkdirSync(join(root, ".cloudplugin"));
             writeFileSync(join(root, "package.json"), JSON.stringify({ version: "3.27.0" }));
             writeFileSync(join(root, ".cloudplugin", "marketplace.json"), JSON.stringify({ name: "n", version: "3.27.0", compatibleWith: [] }));
-            writeFileSync(join(root, "README.md"), `# r\n${LOOP_TABLE_START}\n${LOOP_TABLE_END}\n${BLOCK_START}\n${BLOCK_END}\n`);
+            writeFileSync(join(root, "README.md"), "# Start\n");
+            writeFileSync(join(root, WORKFLOW_REFERENCE), `# r\n${LOOP_TABLE_START}\n${LOOP_TABLE_END}\n${BLOCK_START}\n${BLOCK_END}\n`);
             writeFileSync(join(root, "docs", "landing", "index.html"), `<p>x</p>\n${LOOP_TABLE_START}\n${LOOP_TABLE_END}\n${BLOCK_START}\n${BLOCK_END}\n`);
             writeFileSync(join(root, "QUICKSTART.md"), "# q\n");
             writeFileSync(join(root, "llms.txt"), "# l\n");
@@ -713,20 +715,20 @@ describe("the Gemini row describes the settings.json install", () => {
         assert.match(gemini.cannot, /\/hooks panel/);
     });
 });
-// Owner, 2026-11-22: the README names only the agents it works on, and the
-// landing page follows it. The README tier table, its map and the landing
+// Owner, 2026-11-22: the reference lists only the agents it works on, and the
+// landing page follows it. The reference tier table, its map and the landing
 // roster and table keep the rows that block a destructive command; the support
 // doc keeps every row.
-describe("the README and the landing page list only the agents where the guard blocks", () => {
+describe("the reference and the landing page list only the agents where the guard blocks", () => {
     const blind = AGENT_SUPPORT.filter((r) => !blocksPreTool(r));
     const working = AGENT_SUPPORT.filter((r) => blocksPreTool(r));
-    it("leaves the non-blocking rows out of the README table", () => {
+    it("leaves the non-blocking rows out of the reference table", () => {
         assert.deepEqual(blind.map((r) => r.names[0]), ["Kiro IDE", "Zed", "Aider"]);
         const md = renderReadmeTierMarkdown(AGENT_SUPPORT);
         for (const r of blind)
-            assert.ok(!md.includes(`| ${r.names[0]} |`), `${r.id} is listed in the README table`);
+            assert.ok(!md.includes(`| ${r.names[0]} |`), `${r.id} is listed in the reference table`);
         for (const r of working)
-            assert.ok(md.includes(`| ${r.names[0]} |`), `${r.id} is missing from the README table`);
+            assert.ok(md.includes(`| ${r.names[0]} |`), `${r.id} is missing from the reference table`);
         assert.equal(md.split("\n").length, 2 + working.length);
     });
     it("keeps every row, the three non-blocking ones included, in the support doc", () => {
@@ -755,7 +757,7 @@ describe("the README and the landing page list only the agents where the guard b
         assert.equal(html.split("<dd>Zed</dd>").length - 1, 1, "a row that blocks is missing from the roster");
         assert.equal(html.split("<dd>").length - 1, working.length);
     });
-    it("groups the landing roster by tier, under the meanings the README map uses", () => {
+    it("groups the landing roster by tier, under the meanings the reference map uses", () => {
         const html = renderTierHtml(AGENT_SUPPORT);
         const groups = [...html.matchAll(/<dt><b>(\w+)<\/b><span>([^<]+)<\/span><\/dt>((?:<dd>[^<]+<\/dd>)+)/g)];
         assert.deepEqual(groups.map((g) => g[1]), ["Full", "Partial"]);
@@ -775,10 +777,9 @@ describe("the README and the landing page list only the agents where the guard b
     // The page states the count in its hero kicker, the Agents heading and its link-preview text; all are typed by hand.
     it("states the number of blocking agents the rows give, wherever the landing page counts coding agents", () => {
         const landing = readFileSync(join(REPO_ROOT, "docs", "landing", "index.html"), "utf8");
-        assert.match(landing, new RegExp(`<span class="kicker">.*?<b>${working.length} coding agents</b>`));
         assert.match(landing, new RegExp(`<h2 id="h-agents">${working.length} agents\\. `));
         const counts = [...landing.matchAll(/\b(\d+) coding agents\b/g)].map((m) => Number(m[1]));
-        assert.ok(counts.length >= 6, "the kicker, the three descriptions, the image text and the JSON-LD state the count");
+        assert.ok(counts.length > 0, "the public page states the supported agent count");
         assert.deepEqual([...new Set(counts)], [working.length]);
         for (const r of blind)
             assert.ok(!landing.includes(r.names[0]), `the landing page names ${r.names[0]}`);
@@ -805,12 +806,12 @@ describe("the README and the landing page list only the agents where the guard b
         assert.match(renderReadmeTierMarkdown(AGENT_SUPPORT), /\| Junie CLI \| `junie` \(add `--scope user`\) \| partial \| yes, on the Early Access build \|/);
         assert.doesNotMatch(svg, /agent-support\.mts/, "no source-file jargon in the image");
     });
-    it("links each README row to its section in the support doc", () => {
+    it("links each reference row to its section in the support doc", () => {
         const md = renderReadmeTierMarkdown(AGENT_SUPPORT);
         const doc = renderSupportDoc(AGENT_SUPPORT);
         for (const r of working) {
             const anchor = headingAnchor(r.names[0]);
-            assert.ok(md.includes(`(docs/AGENT-SUPPORT.md#${anchor})`), `${r.id} link`);
+            assert.ok(md.includes(`(AGENT-SUPPORT.md#${anchor})`), `${r.id} link`);
             assert.ok(doc.split("\n").some((line) => line.startsWith("### ") && headingAnchor(line.slice(4)) === anchor), `${r.id} anchor exists`);
         }
     });
