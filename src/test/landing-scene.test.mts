@@ -1,7 +1,7 @@
 /**
  * The landing page's 3D world (docs/landing/landing.js), run without a GPU.
- * The tour leads with the two pillars. Reading the guide pauses the scene
- * while recorded examples stay available in the document. landing.js is one browser
+ * The guide pairs its text and recorded examples with the same animated tour.
+ * landing.js is one browser
  * script, so these tests run it in a vm against the real index.html, with a
  * stub document and a stub WebGL context that keeps the boxes each frame draws.
  */
@@ -61,6 +61,15 @@ class El {
   innerHTML = "";
   open = false;
   presses = 0;
+  width = 0;
+  height = 0;
+  clientWidth = 0;
+  clientHeight = 0;
+  top = 0;
+  left = 0;
+  getBoundingClientRect() {
+    return { top: this.top, left: this.left, bottom: this.top + this.clientHeight, right: this.left + this.clientWidth, height: this.clientHeight, width: this.clientWidth };
+  }
   constructor(attrs: Map<string, string> = new Map()) { this.attrs = attrs; }
   readonly classList = {
     add: (name: string) => { this.classes.add(name); },
@@ -94,7 +103,7 @@ class Page {
   private toggleListeners: Array<(event: {target: El}) => void> = [];
   private readonly created: El[] = [];
 
-  constructor(reduced = false, guideOpen = false, webgl = true) {
+  constructor(reduced = false, guideOpen = false, webgl = true, private readonly view = VIEW) {
     this.chips = tagsWith(html, "data-call").map((attrs) => new El(attrs));
     const guide = this.el("guide");
     guide.open = guideOpen;
@@ -124,11 +133,11 @@ class Page {
       location: { search: "" },
       // a frame's timestamp trails the script's own clock, as it does in a browser
       performance: { now: () => this.clock + 400 },
-      innerWidth: VIEW.width,
-      innerHeight: VIEW.height,
+      innerWidth: view.width,
+      innerHeight: view.height,
       devicePixelRatio: 1,
       scrollY: 0,
-      matchMedia: (query: string) => ({ matches: reduced && query.includes("reduced-motion"), addEventListener: () => undefined }),
+      matchMedia: (query: string) => ({ matches: query.includes("reduced-motion") ? reduced : query.includes("max-width") && view.width <= 860, addEventListener: () => undefined }),
       addEventListener: (type: string, fn: () => void) => { if (type === "scroll") this.scrollListeners.push(fn); },
       requestAnimationFrame: (fn: (now: number) => void) => {
         this.frames.set(++this.frameId, fn);
@@ -137,6 +146,7 @@ class Page {
       cancelAnimationFrame: (id: number) => this.frames.delete(id),
     };
     this.window["window"] = this.window;
+    this.layout();
     vm.runInNewContext(script, this.window);
   }
 
@@ -147,11 +157,30 @@ class Page {
     return this.el("scene-name").textContent;
   }
 
-  setGuide(open: boolean): void {
-    this.el("guide").open = open;
-    const guide = this.el("guide");
-    guide.listeners.get("toggle")?.forEach((listener) => listener());
-    this.toggleListeners.forEach((fn) => fn({ target: guide }));
+  setGuide(open: boolean): void { this.setDisclosure("guide", open); }
+
+  setDisclosure(id: string, open: boolean): void {
+    const target = this.el(id);
+    target.open = open;
+    this.layout();
+    target.listeners.get("toggle")?.forEach((listener) => listener());
+    this.toggleListeners.forEach((fn) => fn({ target }));
+  }
+
+  // Give the renderer different canvas bounds for the full tour and the docked guide view.
+  private layout(): void {
+    const canvas = this.el("world");
+    const guide = this.el("guide").open;
+    const narrow = this.view.width <= 860;
+    canvas.clientWidth = guide && !narrow ? Math.round(this.view.width * 0.4) : this.view.width;
+    canvas.clientHeight = guide ? (narrow ? 190 : this.view.height - 110) : this.view.height;
+    canvas.left = guide && !narrow ? this.view.width - canvas.clientWidth : 0;
+    canvas.top = guide ? 55 : 0;
+    for (const [i, id] of sectionIds.entries()) {
+      const section = this.el(id);
+      section.top = i * this.view.height - Number(this.window["scrollY"]);
+      section.clientHeight = id === "top" || id === "setup-panel" || this.el("technical-reference").open ? this.view.height : 0;
+    }
   }
 
   private gl(): unknown {
@@ -178,7 +207,8 @@ class Page {
   scrollTo(id: string, offset = 0): this {
     const section = sectionIds.indexOf(id);
     assert.notEqual(section, -1, `missing section #${id}`);
-    this.window["scrollY"] = section * VIEW.height + offset;
+    this.window["scrollY"] = section * this.view.height + offset;
+    this.layout();
     this.scrollListeners.forEach((fn) => fn());
     return this;
   }
@@ -310,39 +340,52 @@ describe("the hero tour", () => {
 
 describe("reading the guide", () => {
   for (const reduced of [false, true]) {
-    it(`pauses rendering and restores the selected chapter with reduced motion ${reduced ? "on" : "off"}`, () => {
-      const page = new Page(reduced);
-      page.run(1);
-      assert.equal(page.stepScene("next"), "Guard");
-      page.run(1);
-      const before = page.draws;
-      page.setGuide(true);
-      const selected = page.replays();
-      for (const id of ["discipline", "agents", "limits"]) {
-        page.scrollTo(id, 300).run(5);
-        assert.equal(page.draws, before, id);
-        assert.equal(page.scheduled, 0, id);
-        assert.equal(page.replays(), selected, "scrolling does not select a recorded example");
-        assert.equal(page.verdictFloats(), false);
-        assert.deepEqual(page.labels(), []);
+    it(`renders an interactive companion at the panel size with reduced motion ${reduced ? "on" : "off"}`, () => {
+      for (const view of [VIEW, { width: 390, height: 844 }]) {
+        const page = new Page(reduced, false, true, view);
+        const canvas = page.el("world");
+        page.run(1);
+        assert.deepEqual([canvas.width, canvas.height], [view.width, view.height]);
+        assert.equal(page.stepScene("next"), "Guard");
+        page.run(1);
+        const before = page.draws;
+        page.setGuide(true);
+        page.run(1);
+        assert.ok(page.draws > before, "opening the guide should draw the companion animation");
+        assert.deepEqual([canvas.width, canvas.height], [canvas.clientWidth, canvas.clientHeight]);
+        assert.notDeepEqual([canvas.width, canvas.height], [view.width, view.height]);
+        assert.equal(page.el("scene-name").textContent, "Guard", "setup keeps the selected chapter");
+        assert.equal(page.stepScene("next"), "Hook lifecycle", "tour controls work in the guide");
+        page.run(1);
+        const settled = page.draws;
+        page.run(2);
+        if (reduced) assert.equal(page.draws, settled, "a reduced-motion scene stays still until changed");
+        else assert.ok(page.draws > settled, "the companion continues animating during reading");
+        page.setGuide(false);
+        page.run(1);
+        assert.deepEqual([canvas.width, canvas.height], [view.width, view.height]);
+        assert.equal(page.el("scene-name").textContent, "Guard", "return restores the original full-tour chapter");
       }
-      page.setGuide(false);
-      page.run(1);
-      assert.ok(page.draws > before);
-      assert.equal(page.el("scene-name").textContent, "Guard");
-      assert.ok(atGate(page.boxes()).length > 20, "the selected model returned");
-      assert.equal(page.stepScene("next"), "Hook lifecycle");
     });
 
-    it(`opens a guide bookmark without drawing first with reduced motion ${reduced ? "on" : "off"}`, () => {
+    it(`follows bookmarked guide topics and keeps manual choices within a topic with reduced motion ${reduced ? "on" : "off"}`, () => {
       const page = new Page(reduced, true);
-      page.scrollTo("limits").run(3);
-      assert.equal(page.draws, 0);
-      assert.equal(page.scheduled, 0);
+      page.setDisclosure("technical-reference", true);
+      page.scrollTo("installs").run(2);
+      const title = () => page.el("scene-name").textContent;
+      assert.ok(page.draws > 0, "the bookmarked guide draws without a prior hero visit");
+      assert.equal(title(), "Hook lifecycle");
+      assert.equal(page.stepScene("next"), "Process cost");
+      page.scrollTo("installs", 100).run(1);
+      assert.equal(title(), "Process cost", "scrolling within a topic respects a manual choice");
+      page.scrollTo("limits").run(2);
+      assert.equal(title(), "Guard");
+      assert.ok(atGate(page.boxes()).length > 20);
+      page.scrollTo("why").run(2);
+      assert.equal(title(), "Ambition & drive");
       page.setGuide(false);
-      page.run(1);
-      assert.ok(page.draws > 0);
-      assert.equal(atGate(page.boxes()).length, 0, "starts at the first tour chapter");
+      page.run(2);
+      assert.equal(title(), "Ambition & drive", "a direct bookmark returns to the first tour chapter");
     });
   }
 
@@ -351,6 +394,8 @@ describe("reading the guide", () => {
     page.run(1);
     for (let i = 0; i < 3; i++) {
       page.setGuide(true);
+      page.run(0.2);
+      assert.equal(page.scheduled, 1);
       page.setGuide(false);
       page.run(0.2);
       assert.equal(page.scheduled, 1);
@@ -371,7 +416,7 @@ describe("reading the guide", () => {
     assert.equal(verdict.textContent, chosen.getAttribute("data-call"));
   });
 
-  it("updates the inline switch while the renderer is asleep", () => {
+  it("updates the inline switch while the companion is visible", () => {
     const page = new Page(false, true);
     const toggle = page.el("power");
     toggle.setAttribute("aria-checked", "true");
@@ -379,7 +424,8 @@ describe("reading the guide", () => {
       toggle.listeners.get("click")!.forEach((listener) => listener());
       assert.equal(toggle.getAttribute("aria-checked"), String(enabled));
       assert.equal(page.el("power-state").textContent, enabled ? "Enabled" : "Disabled");
-      assert.equal(page.scheduled, 0);
+      page.run(0.2);
+      assert.equal(page.scheduled, 1);
     }
   });
 
@@ -396,7 +442,8 @@ describe("reading the guide", () => {
         assert.equal(page.verdictFloats(), false);
       }
       page.run(3);
-      assert.equal(page.draws, 0);
+      if (webgl) assert.ok(page.draws > 0);
+      else assert.equal(page.draws, 0);
     });
   }
 });
