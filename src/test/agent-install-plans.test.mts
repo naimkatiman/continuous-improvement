@@ -164,7 +164,7 @@ describe("renderAgentHooks", () => {
     assert.deepEqual(Object.keys(codex), ["PreToolUse", "PostToolUse", "UserPromptSubmit", "SessionStart", "Stop"]);
     assert.deepEqual(codex.PreToolUse!.map((group) => group.matcher), ["^(Bash|apply_patch|exec_command)$", "^(Bash|exec_command)$", "^(Bash|apply_patch|exec_command)$"]);
     assert.equal(codex.PostToolUse![0]!.matcher, undefined);
-    assert.equal(codex.Stop![0]!.hooks.length, 5);
+    assert.equal(codex.Stop![0]!.hooks.length, 4);
 
     const qwen = renderAgentHooks("qwen", RT, false) as Hooks;
     assert.deepEqual(Object.keys(qwen), ["PreToolUse", "PostToolUse", "UserPromptSubmit", "SessionStart", "SessionEnd", "Stop"]);

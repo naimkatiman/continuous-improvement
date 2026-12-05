@@ -121,7 +121,7 @@ describe("cursor", () => {
         const pre = hooks.hooks.preToolUse;
         assert.deepEqual(pre[0], { type: "command", command: cmd("cursor", "hooks/gateguard"), timeout: 30, matcher: "^(Shell|Write|Delete)$" });
         assert.equal(pre[1].matcher, "^(Shell)$");
-        assert.deepEqual(hooks.hooks.stop.map((hook) => hook.command), ["three-section-close", "goal-drift-stop", "workflow-distill", "typecheck-stop", "query-cost-nudge"].map((name) => cmd("cursor", `hooks/${name}`)));
+        assert.deepEqual(hooks.hooks.stop.map((hook) => hook.command), ["goal-drift-stop", "workflow-distill", "typecheck-stop", "query-cost-nudge"].map((name) => cmd("cursor", `hooks/${name}`)));
         assert.deepEqual(json(plan, 1), { mcpServers: { "continuous-improvement": { type: "stdio", ...MCP } } });
         assert.deepEqual(ok(planAgentInstall("cursor", ctx({ scope: "user" }))).writes.map((write) => write.path), [`${HOME}/.cursor/hooks.json`, `${HOME}/.cursor/mcp.json`]);
     });
