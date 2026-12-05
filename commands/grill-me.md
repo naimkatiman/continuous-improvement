@@ -18,7 +18,7 @@ Use a focused interview when an open choice changes the design or the user asks 
 ## What happens
 
 1. Identify the current plan or design from the conversation — the high-level goal, the assumptions in play, the decisions already made.
-2. Handle routine work independently and honor decisions the user already made or delegated. When an open choice would change the outcome, offer three concise, viable options, recommend one and explain why. Pause only the work that depends on that choice. Ask directly for an essential missing fact or required permission.
+2. Handle routine work independently and honor decisions the user already made or delegated. When an open choice would change the outcome, offer three concise, viable options when available. If fewer are viable, use only those. Recommend one and explain why. Pause only the work that depends on that choice. Ask directly for an essential missing fact or required permission.
 3. Before asking, check whether the codebase already answers the question (`grep`, `ls`, file reads). If it does, use that and skip the question.
 4. Resolve dependencies in order — do not ask about deployment before the data model is pinned.
 5. Stop when the plan is shippable cold to a fresh agent. Do not interview past the point of usefulness.

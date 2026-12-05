@@ -28,7 +28,7 @@ Before the work starts it fixes a hard numeric target and a judge that can fail,
 
 ## What it will not do
 
-It is guidance, not a hook: nothing checks that the agent followed it. It carries its own rules, and they are text too: deliver the literal ask in the form you asked, do not grade your own work, and wait for a yes before anything hard to reverse or outward-facing (push, send, publish, deploy, spend, delete).
+It is guidance, not a hook: nothing checks that the agent followed it. It carries its own rules, and they are text too: deliver the literal ask in the form you asked, do not grade your own work, and get authorization for a hard-to-reverse or outward-facing action. Use explicit authorization the user has already given for that action and destination.
 
 ## Pairs with
 
