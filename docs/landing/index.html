@@ -37,8 +37,8 @@
   replay chips (data-call, in the Discipline section), the hooks table rows (tr[data-hook]) and the
   cost list (li[data-cost]). Change the markup and the world follows.
 
-  The hero contains the four 3D chapters. Opening the guide shows the document, with
-  the hook list, costs and recorded verdicts available inline.
+  The tour shares one canvas and one set of chapter controls between the full-screen hero
+  and the open guide. Hook details, costs and recorded verdicts are available inline.
 
   Three blocks are written by scripts, not by hand, and a check fails when one differs from its source:
     - between the loop-table markers: the seven steps, their marks and the reach line, from
@@ -53,7 +53,7 @@
   src/test/loop-stages.test.mts pins the headline, the pillar tiles, the install switch's default state,
   the section order, the exhibit step tags, the gap count in Limits and the image alt text.
   src/test/landing-scene.test.mts runs landing.js on this file: the tour chapters, inline examples, and the
-  rendering pause when the guide opens.
+  shared animation when the guide opens.
 
   Lints in "npm run verify:all" pin the markup below, and every release rewrites the version in it.
   Keep these exactly as they are written:
@@ -163,8 +163,8 @@ body:has(#guide[open]) .back-to-scene { display: inline-flex; }
 .no-js body:has(#top:target) .back-to-scene { display: none; }
 .no-js body:has(#top:target) .start-link { display: inline-flex; }
 body:has(#guide:not([open])) footer { display: none; }
-body:has(#guide[open]) #world,
-body:not(.no-js):has(#guide[open]) #top { display: none; }
+/* A browser without WebGL keeps the full reading width. */
+.nogl body:has(#guide[open]) #top { display: none; }
 body:not(.no-js) #guide[open] { padding-top: 60px; }
 .guide-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: var(--guide-tab); padding: 0 var(--gutter); border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line); list-style: none; background: var(--bg); color: var(--text); font: 600 14px var(--sans); cursor: pointer; scroll-margin-top: 60px; }
 .guide-toggle::-webkit-details-marker { display: none; }
@@ -503,6 +503,47 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
   th, td { border: 0; padding: 4px 0; }
   td[data-l]::before { content: attr(data-l) ": "; color: var(--text); font-weight: 600; font-size: 12px; }
 }
+
+/* With the guide open, the same tour has its own panel. Leave the document as the
+   scroll container so keyboard scrolling and native fragment navigation still work. */
+@media screen {
+  .js:not(.nogl) body:has(#guide[open]) {
+    --stage-width: clamp(320px, 38vw, 720px);
+    --stage-height: calc(100vh - 60px);
+    --stage-height: calc(100dvh - 60px);
+    --controls-height: 58px;
+  }
+  .js:not(.nogl) body:has(#guide[open]) #top {
+    position: fixed; z-index: 3; inset: 60px 0 auto auto;
+    width: var(--stage-width); height: var(--stage-height); min-height: 0; max-width: none;
+    margin: 0; padding: 0; background: var(--bg); border-left: 1px solid var(--line);
+  }
+  .js:not(.nogl) body:has(#guide[open]) #world {
+    position: absolute; inset: 0 0 auto; width: 100%; height: calc(100% - var(--controls-height));
+  }
+  .js:not(.nogl) body:has(#guide[open]) .scene-dock {
+    height: var(--controls-height); flex-direction: row; justify-content: center; align-items: center;
+    border-block: 1px solid var(--line); background: var(--bg);
+  }
+  .js:not(.nogl) body:has(#guide[open]) .scene-intro,
+  .js:not(.nogl) body:has(#guide[open]) .scene-dock::before { display: none; }
+  .js:not(.nogl) body:has(#guide[open]) :is(#guide, footer) { margin-right: var(--stage-width); }
+  .js:not(.nogl) body:has(#guide[open]) footer { z-index: 0; }
+}
+@media screen and (max-width: 860px) {
+  .js:not(.nogl) body:has(#guide[open]) {
+    --stage-width: 100%;
+    --stage-height: min(32vh, 248px);
+    --stage-height: min(32svh, 248px);
+    --reading-top: calc(60px + var(--stage-height));
+  }
+  .js:not(.nogl) body:has(#guide[open]) #top { border-left: 0; }
+  .js:not(.nogl) body:has(#guide[open]) :is(#guide, footer) { margin-right: 0; }
+  .js:not(.nogl) #guide[open] { padding-top: var(--reading-top); }
+  .js:not(.nogl) #guide[open] :is([id], summary, a, button, select, input) {
+    scroll-margin-top: calc(var(--reading-top) + 8px);
+  }
+}
 @media print {
   #world, header, .verdict, .tabs { display: none !important; }
   .sec { min-height: 0; padding: 20px; display: block; }
@@ -514,7 +555,6 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
 </head>
 <body class="no-js">
 <a class="skip" href="#main">Skip to content</a>
-<canvas id="world" aria-hidden="true"></canvas>
 
 <header>
   <div class="bar">
@@ -525,7 +565,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
       </a>
       <span class="ver vh">v3.32.1</span>
     </div>
-    <a class="back-to-scene" href="#top">Back to animation</a>
+    <a class="back-to-scene" href="#top">Full animation</a>
     <a href="https://github.com/naimkatiman/continuous-improvement">GitHub</a>
   </div>
 </header>
@@ -533,6 +573,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
 <main id="main" tabindex="-1">
 
   <section class="sec hero" id="top" tabindex="-1" aria-labelledby="h-top">
+    <canvas id="world" aria-hidden="true"></canvas>
     <svg class="still-loop" viewBox="0 0 520 400" aria-hidden="true">
       <ellipse class="ring" cx="260" cy="300" rx="250" ry="92"/>
       <rect class="t none" data-step="5" x="399" y="178" width="50" height="58" rx="4"/><rect class="t on" data-step="6" x="227" y="166" width="50" height="58" rx="4"/><path class="ln" d="M239 188h16m-16 12h6"/><rect class="t none" data-step="7" x="79" y="178" width="50" height="58" rx="4"/>

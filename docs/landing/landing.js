@@ -14,8 +14,8 @@
   A refused call never reaches the log stack and an allowed one adds a row to it, as observe.mjs
   logs only calls that complete.
 
-  The tour fits each selected model between the header and the dock. Opening the guide suspends
-  rendering. Its examples work independently, including without WebGL (?nogl);
+  The tour fits each selected model to the full opening view or the guide's companion panel.
+  The guide's examples also work without WebGL (?nogl);
   reduced motion stops ambient motion and renders only on change.
 */
 (function () {
@@ -498,16 +498,21 @@
     { key: "installs", label: "Hook lifecycle" },
     { key: "cost", label: "Process cost" }
   ];
-  var sceneIndex = 0, stageKeys = {};
+  var sceneIndex = 0, tourIndex = 0, stageKeys = {};
   var sceneName = d.getElementById("scene-name");
-  function changeScene(step) {
-    sceneIndex = (sceneIndex + step + tour.length) % tour.length;
+  function selectScene(index) {
+    if (index === sceneIndex) return;
+    sceneIndex = index;
     sceneName.textContent = tour[sceneIndex].label;
     if (tour[sceneIndex].key === "gate" && !state.reduced && calls.length) {
       fire(0);
       nextAuto = tNow + 4.4;
     }
     dirty = true;
+  }
+  function changeScene(step) {
+    selectScene((sceneIndex + step + tour.length) % tour.length);
+    if (!guide.open) tourIndex = sceneIndex;
   }
   var previousScene = d.getElementById("scene-prev"), nextScene = d.getElementById("scene-next");
   if (sceneName && previousScene && nextScene) {
@@ -560,7 +565,8 @@
   })();
   function fitAll() {
     var nr = narrowMQ.matches;
-    var stageRect = [0.06, Math.min(76 / vh, 0.24), 0.94, 1 - Math.min((nr ? 195 : 190) / vh, 0.4)];
+    var stageRect = guide.open ? [0.06, 0.06, 0.94, 0.94] :
+      [0.06, Math.min(76 / vh, 0.24), 0.94, 1 - Math.min((nr ? 195 : 190) / vh, 0.4)];
     tour.forEach(function (item) { stageKeys[item.key] = fitKey(SECT[item.key], nr, stageRect); });
   }
 
@@ -872,7 +878,7 @@
   }
 
   /* ------------------------------------------------------------------ framebuffers */
-  var vw = 1, vh = 1, bw = 1, bh = 1, dpr = 1;
+  var vw = 1, vh = 1, bw = 1, bh = 1, dpr = 1, guideLayout;
   var msFbo, msColor, msDepth, rsTex, bA, bB;
   function tex(w, h) {
     var t = gl.createTexture();
@@ -889,8 +895,10 @@
   }
   function freeTex(x) { if (x) { gl.deleteTexture(x.t); gl.deleteFramebuffer(x.f); } }
   function resize() {
-    vw = W.innerWidth; vh = W.innerHeight;
-    dpr = Math.min(W.devicePixelRatio || 1, narrowMQ.matches ? 1.5 : 1.75);
+    var width = Math.max(1, canvas.clientWidth), height = Math.max(1, canvas.clientHeight);
+    var density = Math.min(W.devicePixelRatio || 1, narrowMQ.matches ? 1.5 : 1.75);
+    if (msFbo && width === vw && height === vh && density === dpr && guideLayout === guide.open) return;
+    vw = width; vh = height; dpr = density; guideLayout = guide.open;
     bw = Math.max(1, Math.round(vw * dpr)); bh = Math.max(1, Math.round(vh * dpr));
     canvas.width = bw; canvas.height = bh;
     if (msFbo) { gl.deleteFramebuffer(msFbo); gl.deleteRenderbuffer(msColor); gl.deleteRenderbuffer(msDepth); }
@@ -917,26 +925,46 @@
   var cam = null;
   var pointer = [0, 0], pointerS = [0, 0];
   W.addEventListener("pointermove", function (e) {
-    if (guide.open || e.pointerType === "touch") return;
-    pointer = [e.clientX / vw * 2 - 1, e.clientY / vh * 2 - 1];
+    if (e.pointerType === "touch" || state.reduced) return;
+    var bounds = canvas.getBoundingClientRect();
+    pointer = e.clientX >= bounds.left && e.clientX <= bounds.right && e.clientY >= bounds.top && e.clientY <= bounds.bottom ?
+      [(e.clientX - bounds.left) / vw * 2 - 1, (e.clientY - bounds.top) / vh * 2 - 1] : [0, 0];
   }, { passive: true });
-  var dirty = true;
-  W.addEventListener("resize", function () {
-    if (!guide.open) resize();
-  });
-  d.addEventListener("toggle", function (event) {
-    if (event.target !== guide) return;
-    if (guide.open) {
-      if (pendingFrame !== null) W.cancelAnimationFrame(pendingFrame);
-      pendingFrame = null;
-      events.length = 0;
-      curtain = railHold = railPass = flash = 0;
-    } else {
-      if (!msFbo || vw !== W.innerWidth || vh !== W.innerHeight) resize();
-      last = performance.now();
-      dirty = true;
-      if (pendingFrame === null) pendingFrame = W.requestAnimationFrame(frame);
+  var dirty = true, guideScrollChanged = guide.open, activeSection = -1;
+  var reference = d.getElementById("technical-reference");
+  var guideSections = [
+    ["loop", 0], ["discipline", 1], ["installs", 2], ["exhibits", 1],
+    ["cost", 3], ["limits", 1], ["why", 0]
+  ].map(function (entry) { return { el: d.getElementById(entry[0]), chapter: entry[1] }; });
+  function syncGuideScene() {
+    var section = -1;
+    if (reference.open) {
+      var bounds = canvas.getBoundingClientRect();
+      var top = narrowMQ.matches ? Math.max(bounds.bottom, nextScene.getBoundingClientRect().bottom) : bounds.top;
+      var readingLine = top + (W.innerHeight - top) / 3;
+      for (var i = 0; i < guideSections.length; i++) {
+        if (guideSections[i].el.getBoundingClientRect().top > readingLine) break;
+        section = i;
+      }
     }
+    // A manual chapter choice lasts until the reader enters another section.
+    if (section !== activeSection) {
+      activeSection = section;
+      selectScene(section < 0 ? tourIndex : guideSections[section].chapter);
+    }
+  }
+  W.addEventListener("scroll", function () { guideScrollChanged = guide.open; }, { passive: true });
+  W.addEventListener("resize", function () { resize(); guideScrollChanged = guide.open; });
+  if (W.ResizeObserver) new W.ResizeObserver(resize).observe(canvas);
+  d.addEventListener("toggle", function (event) {
+    if (event.target === guide) {
+      resize();
+      if (!guide.open) {
+        activeSection = -1;
+        selectScene(tourIndex);
+      }
+    }
+    guideScrollChanged = guide.open;
   }, true);
   var onReduced = function () { state.reduced = reducedMQ.matches; dirty = true; };
   if (reducedMQ.addEventListener) reducedMQ.addEventListener("change", onReduced);
@@ -960,12 +988,10 @@
   }
   var eyeNow = [0, 0, 0];
   var samples = [], frameNo = 0, last = performance.now();
-  var pendingFrame = null;
   function frame(now) {
-    pendingFrame = null;
-    if (guide.open) return;
-    pendingFrame = W.requestAnimationFrame(frame);
+    W.requestAnimationFrame(frame);
     if (d.hidden) { last = now; return; }
+    if (guideScrollChanged) { guideScrollChanged = false; syncGuideScene(); }
     // a frame's timestamp can be older than the script's own clock, so the first step is never negative
     var dt = clamp((now - last) / 1000, 0, 0.05); last = now;
     var animating = !state.reduced;
@@ -1107,8 +1133,6 @@
       state.lumaMean = +m.toFixed(2);
     } catch (e) { state.lumaStd = -1; }
   }
-  if (!guide.open) {
-    resize();
-    pendingFrame = W.requestAnimationFrame(frame);
-  }
+  resize();
+  W.requestAnimationFrame(frame);
 })();
