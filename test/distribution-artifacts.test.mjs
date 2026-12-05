@@ -115,6 +115,13 @@ describe("distribution artifacts", () => {
         ];
         const missingPaths = requiredPaths.filter((relPath) => !packedPaths.has(relPath));
         assert.deepEqual(missingPaths, [], `npm package is missing required artifacts: ${missingPaths.join(", ")}`);
+        // The site page generator imports `marked`, a dev dependency, so the
+        // package must not ship it: the package has no runtime dependencies.
+        assert.ok(existsSync(join(REPO_ROOT, "bin", "render-site-pages.mjs")), "bin/render-site-pages.mjs is built");
+        assert.ok(packedPaths.has("bin/cli.mjs"), "the package ships bin/");
+        assert.ok(!packedPaths.has("bin/render-site-pages.mjs"), "bin/render-site-pages.mjs imports a dev dependency and must stay out of the npm package");
+        const packedSiteTool = [...packedPaths].filter((path) => path.includes("render-site-pages"));
+        assert.deepEqual(packedSiteTool, [], "no copy of the site page generator is packed");
     });
     it("executes a bundled helper against the consumer working directory", () => {
         const helper = join(BUNDLED_SCRIPTS, "resolve-verify-ladder.mjs");

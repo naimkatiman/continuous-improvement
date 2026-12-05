@@ -6,6 +6,8 @@ All notable changes to this skill are documented here.
 
 ## [Unreleased]
 
+- continuous-improvement.dev gains seven pages drawn from the repository's own Markdown (`/start`, `/faq`, `/quickstart`, `/hooks`, `/agents`, `/claude-code` and `/be-ambitious`) and a sitemap of all eight addresses. `node bin/render-site-pages.mjs --write` redraws them, and a test fails when a committed page differs from its source.
+- The site's title now says what the package is: hooks and skills for Claude Code, Codex, Cursor and more. Its footer links the seven new pages, and the npm keywords gain seven search terms.
 - Each release now tells the IndexNow engines (Bing, Yandex, Seznam, Naver, Yep and the Internet Archive) which addresses of the site changed. The step warns and never fails a release. `bash .github/scripts/indexnow.sh`, run from a checkout, sends the request again.
 
 ## [3.32.2] (2026-12-05)

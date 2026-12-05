@@ -21,8 +21,8 @@
  *   - .cloudplugin/marketplace.json carries compatibleWith from the rows that
  *     block, and the package.json version (the build writes both).
  *   - No sentence in README.md, QUICKSTART.md, llms.txt, docs/AGENT-SUPPORT.md,
- *     docs/landing/index.html or the pages the README hands its detail to
- *     (README_DETAIL_PAGES), nor the bold lead of a CHANGELOG.md
+ *     docs/landing/index.html, the pages the README hands its detail to
+ *     (README_DETAIL_PAGES), docs/start.md or docs/faq.md, nor the bold lead of a CHANGELOG.md
  *     [Unreleased] entry, names an agent whose row cannot block a tool call
  *     together with a blocking verb, unless the sentence negates it. A claim
  *     for a conditional row (Junie) must name its condition, and a short name
@@ -63,7 +63,8 @@ export const BLOCK_START = "<!-- agent-matrix:start -->";
 export const BLOCK_END = "<!-- agent-matrix:end -->";
 // Include both the public getting-started page and the detailed runtime claims.
 export const README_DETAIL_PAGES = ["docs/ambition.md", "docs/discipline.md", "docs/memory.md", "docs/claude-code.md", "docs/commands.md"];
-export const CLAIM_SCAN_FILES = ["README.md", WORKFLOW_REFERENCE, "QUICKSTART.md", "llms.txt", SUPPORT_DOC, "docs/landing/index.html", ...README_DETAIL_PAGES];
+// docs/start.md and docs/faq.md are sources of the site's /start and /faq pages (bin/render-site-pages.mjs).
+export const CLAIM_SCAN_FILES = ["README.md", WORKFLOW_REFERENCE, "QUICKSTART.md", "llms.txt", SUPPORT_DOC, "docs/landing/index.html", ...README_DETAIL_PAGES, "docs/start.md", "docs/faq.md"];
 // Only the bold lead of each [Unreleased] entry is scanned: the lead is the
 // outcome a reader takes away, released sections are history, and an entry's
 // body walks through mechanism (encoders, exit codes) the sentence heuristic

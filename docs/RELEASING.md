@@ -29,8 +29,10 @@ npm run build
 npm run verify:landing-version
 node bin/capture-readme-demos.mjs            # the README demos name the runtime path, so they change with the version
 node bin/render-readme-assets.mjs --write
-git add package.json package-lock.json \
-  docs/landing/index.html \
+# Keep this after the two commands above: they rewrite SVGs that /hooks and /be-ambitious show, and this copies them to docs/landing/img/.
+node bin/render-site-pages.mjs --write
+git add package.json package-lock.json CHANGELOG.md \
+  docs/landing \
   demo/captures/demos.json assets/readme/*.svg \
   .claude-plugin/marketplace.json \
   .cloudplugin/marketplace.json \

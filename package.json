@@ -38,7 +38,14 @@
     "claude-code-plugin",
     "claude-code-skill",
     "claude",
-    "anthropic"
+    "anthropic",
+    "claude-code-hooks",
+    "claude-code-skills",
+    "agent-skills",
+    "claude-skills",
+    "mcp-server",
+    "pretooluse",
+    "git-safety"
   ],
   "author": "naimkatiman",
   "license": "MIT",
@@ -89,7 +96,7 @@
     "verify:tool-count": "node bin/check-tool-count.mjs",
     "verify:reconcile-parity": "node bin/check-reconcile-parity.mjs",
     "verify:all": "npm run verify:skill-mirror && npm run verify:skill-tiers && npm run verify:skill-law-tag && npm run verify:skill-count && npm run verify:skill-count-prose && npm run verify:command-count && npm run verify:test-count && npm run verify:invariant-count && npm run verify:docs-substrings && npm run verify:everything-mirror && npm run verify:routing-targets && npm run verify:superpowers-companion-table && npm run verify:doc-runtime-claims && npm run verify:agent-matrix && npm run verify:test-imports-only && npm run verify:landing-version && npm run verify:scripts-citation-drift && npm run verify:third-party-shape && npm run verify:tool-count && npm run verify:reconcile-parity && npm run typecheck",
-    "fix:counts": "node bin/check-skill-count.mjs --write && node bin/check-skill-count-prose.mjs --write && node bin/check-command-count.mjs --write && npm run build && node bin/check-skill-rows.mjs --write"
+    "fix:counts": "node bin/check-skill-count.mjs --write && node bin/check-skill-count-prose.mjs --write && node bin/check-command-count.mjs --write && npm run build && node bin/check-skill-rows.mjs --write && node bin/render-site-pages.mjs --write"
   },
   "files": [
     ".claude-plugin/",
@@ -100,6 +107,7 @@
     "llms.txt",
     "action.yml",
     "bin/",
+    "!bin/render-site-pages.mjs",
     "lib/",
     "hooks/",
     "commands/",
@@ -112,6 +120,7 @@
   "type": "module",
   "devDependencies": {
     "@types/node": "^24.6.0",
+    "marked": "15.0.12",
     "typescript": "^5.9.3"
   }
 }
