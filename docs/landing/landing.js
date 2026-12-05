@@ -7,7 +7,7 @@
     - the hero, the loop and Ambition show two pillars inside a ring of seven tablets, one per step of
       the loop block (li[data-loop], data-mark), each edged in its mark. Ambition has as many blocks as
       its section has steps, Discipline as many courses as its section has tiles,
-    - selecting Guard, or reaching Discipline in the guide, replays verdicts captured from
+    - selecting Guard, or reaching Drive in the guide, replays verdicts captured from
       hooks/gateguard.mjs (the chips carry them as data-*). Agents keeps the gate in view, idle,
     - the lifecycle ring has one pylon per row of the hooks table (#installs), coloured by its default,
     - the cost columns are the process counts in the cost list (#cost).
@@ -1171,7 +1171,7 @@
   if (d.fonts && d.fonts.ready) d.fonts.ready.then(function () { measure(); dirty = true; });
   W.addEventListener("load", function () { measure(); dirty = true; });
   d.addEventListener("toggle", function (event) {
-    if (event.target === guide) fitAll();
+    if (event.target === guide || event.target.id === "technical-reference") fitAll();
     measure(); dirty = true;
   }, true);
   var onReduced = function () { state.reduced = reducedMQ.matches; dirty = true; };
