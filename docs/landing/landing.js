@@ -1,22 +1,21 @@
 /*
-  continuous-improvement.dev: the 3D world behind the page.
+  continuous-improvement.dev: the four-chapter 3D tour.
   Hand-written WebGL2, no library, no network request. Every mesh is one rounded box drawn with
   instancing; light, reflections, contact shadows, glass and bloom are shaders in this file.
 
   What it shows is data from the page, never invented:
-    - the hero, the loop and Ambition show two pillars inside a ring of seven tablets, one per step of
+    - the opening chapter shows two pillars inside a ring of seven tablets, one per step of
       the loop block (li[data-loop], data-mark), each edged in its mark. Ambition has as many blocks as
       its section has steps, Discipline as many courses as its section has tiles,
-    - selecting Guard, or reaching Drive in the guide, replays verdicts captured from
-      hooks/gateguard.mjs (the chips carry them as data-*). Agents keeps the gate in view, idle,
+    - selecting Guard replays verdicts captured from
+      hooks/gateguard.mjs (the chips carry them as data-*),
     - the lifecycle ring has one pylon per row of the hooks table (#installs), coloured by its default,
     - the cost columns are the process counts in the cost list (#cost).
   A refused call never reaches the log stack and an allowed one adds a row to it, as observe.mjs
   logs only calls that complete.
 
-  The tour fits each selected model between the header and the dock. Each open guide section names
-  the part of the world it shows and its own screen rectangle. The camera fits that model on any
-  viewport. Fallbacks: no WebGL (or ?nogl) adds class "nogl" and the page reads as a document;
+  The tour fits each selected model between the header and the dock. Opening the guide suspends
+  rendering. Its examples work independently, including without WebGL (?nogl);
   reduced motion stops ambient motion and renders only on change.
 */
 (function () {
@@ -33,11 +32,10 @@
   var chips = [].slice.call(d.querySelectorAll("[data-call]"));
   var hookRows = [].slice.call(d.querySelectorAll("tr[data-hook]"));
   var costItems = [].slice.call(d.querySelectorAll("[data-cost]"));
-  var sections = [].slice.call(d.querySelectorAll("[data-cam]"));
+  var guide = d.getElementById("guide");
   var loopItems = [].slice.call(d.querySelectorAll("li[data-loop]"));
   var blockCount = d.querySelectorAll("#ambition .steps > li").length || 5;
   var courseCount = d.querySelectorAll("#discipline .tiles > li").length || 4;
-  var hud = d.getElementById("hud");
   var live = d.getElementById("verdict-live");
 
   /* ------------------------------------------------------------------ verdict card (works without WebGL) */
@@ -460,18 +458,7 @@
     var w = vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15];
     return [x / w, y / w, w];
   }
-  function project(vp, p) { var n = projectNdc(vp, p); return [(n[0] * 0.5 + 0.5) * vw, (1 - (n[1] * 0.5 + 0.5)) * vh, n[2]]; }
-
   /* ------------------------------------------------------------------ world layout */
-  var BYPASS = [[-6.2, 0], [-2.0, 0], [-1.1, 1.3], [0, 2.05], [1.1, 1.9], [2.1, 1.75]], BYPASS_END = BYPASS[BYPASS.length - 1];
-  var BYPASS_CUM = [0], BYPASS_LEN = 0;
-  for (var bi = 1; bi < BYPASS.length; bi++) { BYPASS_LEN += Math.hypot(BYPASS[bi][0] - BYPASS[bi - 1][0], BYPASS[bi][1] - BYPASS[bi - 1][1]); BYPASS_CUM.push(BYPASS_LEN); }
-  function bypassAt(u) {
-    var s = u * BYPASS_LEN, j = 1;
-    while (j < BYPASS.length - 1 && BYPASS_CUM[j] < s) j++;
-    var a = BYPASS[j - 1], b = BYPASS[j], t = (s - BYPASS_CUM[j - 1]) / ((BYPASS_CUM[j] - BYPASS_CUM[j - 1]) || 1);
-    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[1] - a[1], b[0] - a[0])];
-  }
   var LOG = [4.6, 0, 0], RING = [-1.5, 0, -27], COST = [19, 0, -13], RR = 4.7;
   // The two pillars and the ring of seven stand off to the side of the gate. Angles run from the side
   // that faces the hero camera (LOOP_YAW) and grow to the right, so the steps read left to right in front.
@@ -487,26 +474,13 @@
   }
   var SLAB = [0.95, 0.055, 0.62], CALL = [0.46, 0.24, 0.32], SLAB_STEP = SLAB[1] * 2 + 0.03;
 
-  // Each section: what to show (an axis-aligned box, or the points in pts around its centre), from
-  // where (yaw, pitch in degrees: yaw 0 looks toward -z), lens, and the screen rectangle
-  // [x0, y0, x1, y1] (0..1, y down) it may fill. clear keeps that rectangle off the copy column; near
-  // widens the lens until the camera stands within that distance, so a narrow screen does not fog the set.
-  var DESK = [0.5, 0.14, 0.95, 0.88], PHONE = [0.07, 0.1, 0.93, 0.5];
+  // Fit the selected chapter to the space between the header and tour controls.
   var GATE_BOX = [[-1.9, 0, -1.5], [5.6, 3.25, 1.5]];
   var SECT = {
-    hero:     { box: [[LOOP[0] - 4.2, 0, LOOP[2] - 4.2], [LOOP[0] + 4.2, 3.6, LOOP[2] + 4.2]], pts: loopPts(TRACK_R + 0.2, AMB_TOP + 0.6), yaw: -24, pitch: 19, fov: 40, spot: [LOOP[0], LOOP[2], 5.5, 0.07], dim: 0, rect: [0.51, 0.12, 0.97, 0.86], clear: true, near: 19, rectPhone: [0.06, 0.13, 0.94, 0.4], phone: [-24, 17] },
-    loop:     { box: [[LOOP[0] - 4.2, 0, LOOP[2] - 4.2], [LOOP[0] + 4.2, 2.6, LOOP[2] + 4.2]], pts: loopPts(TRACK_R + 1.2, AMB_TOP), yaw: -24, pitch: 46, fov: 40, spot: [LOOP[0], LOOP[2], 6, 0.06], dim: 0, rect: [0.51, 0.13, 0.97, 0.88], clear: true, near: 20 },
-    ambition: { box: [[LOOP[0] - 4.2, 0, LOOP[2] - 4.2], [LOOP[0] + 4.2, 3.9, LOOP[2] + 4.2]], pts: loopPts(TRACK_R + 0.2, AMB_TOP + 0.6), yaw: -75, pitch: 9, fov: 40, spot: [LOOP[0], LOOP[2], 5, 0.07], dim: 0, rect: [0.51, 0.12, 0.97, 0.88], clear: true, near: 19 },
-    gate:     { box: GATE_BOX, yaw: -57, pitch: 19, fov: 28, spot: [0.6, 0.0, 4.5, 0.08], dim: 0, rect: [0.47, 0.1, 0.95, 0.84], rectPhone: [0.07, 0.08, 0.93, 0.36], phone: [-72, 15] },
-    agents:   { box: GATE_BOX, yaw: -57, pitch: 19, fov: 28, spot: [0.6, 0.0, 4.5, 0.08], dim: 0, rect: [0.47, 0.1, 0.95, 0.84], rectPhone: [0.07, 0.08, 0.93, 0.36], phone: [-72, 15] },
-    native:   { box: [[-1.0, 0, -1.7], [1.0, 6.1, 1.7]], yaw: -118, pitch: 14, fov: 24, spot: [1.5, 0, 5, 0.07], dim: 0, rect: [0.5, 0.12, 0.97, 0.88] },
-    installs: { box: [[RING[0] - RR - 0.9, 0, RING[2] - RR - 0.9], [RING[0] + RR + 0.9, 2.0, RING[2] + RR + 0.9]], yaw: 20, pitch: 60, fov: 30, spot: [RING[0], RING[2], 7.5, 0.05], dim: 0, rect: [0.46, 0.1, 0.93, 0.93] },
-    exhibits: { box: [[-1.5, 0, -1.7], [0.45, 3.25, 1.7]], yaw: -30, pitch: 4, fov: 20, spot: [1.5, 0, 5, 0.05], dim: 0.25, rect: [0.63, 0.14, 0.94, 0.86] },
-    cost:     { box: [[COST[0] - 4.8, 0, COST[2] - 0.6], [COST[0] + 4.8, 3.4, COST[2] + 2.0]], yaw: 0, pitch: 5, fov: 18, spot: [COST[0], COST[2], 7, 0.06], dim: 0, rect: [0.12, 0.42, 0.88, 0.9] },
-    local:    { rect: [0.46, 0.16, 0.84, 0.86], box: [[LOG[0] - 1.7, 0, -1.4], [LOG[0] + 1.7, 2.5, 1.4]], yaw: 40, pitch: 7, fov: 22, spot: [LOG[0], 0, 5.5, 0.06], dim: 0 },
-    limits:   { box: [[-3.6, 0, -1.4], [3.2, 3.2, 2.3]], yaw: -34, pitch: 36, fov: 28, spot: [0, 1, 6, 0.05], dim: 0, rect: [0.45, 0.16, 0.84, 0.8] },
-    off:      { box: [[-2.8, 0, -1.3], [5.6, 3.4, 1.3]], yaw: 30, pitch: 11, fov: 22, spot: [1.2, 0, 4.5, 0.08], dim: 0, rect: [0.47, 0.16, 0.97, 0.8] },
-    why:      { box: [[-12, 0, -32], [24, 3, 3]], yaw: -30, pitch: 34, fov: 34, spot: [0, -6, 14, 0.02], dim: 0.6, rect: [0.1, 0.1, 0.9, 0.9] },
+    hero:     { box: [[LOOP[0] - 4.2, 0, LOOP[2] - 4.2], [LOOP[0] + 4.2, 3.6, LOOP[2] + 4.2]], pts: loopPts(TRACK_R + 0.2, AMB_TOP + 0.6), yaw: -24, pitch: 19, fov: 40, spot: [LOOP[0], LOOP[2], 5.5, 0.07], phone: [-24, 17] },
+    gate:     { box: GATE_BOX, yaw: -57, pitch: 19, fov: 28, spot: [0.6, 0.0, 4.5, 0.08], phone: [-72, 15] },
+    installs: { box: [[RING[0] - RR - 0.9, 0, RING[2] - RR - 0.9], [RING[0] + RR + 0.9, 2.0, RING[2] + RR + 0.9]], yaw: 20, pitch: 60, fov: 30, spot: [RING[0], RING[2], 7.5, 0.05] },
+    cost:     { box: [[COST[0] - 4.8, 0, COST[2] - 0.6], [COST[0] + 4.8, 3.4, COST[2] + 2.0]], yaw: 0, pitch: 5, fov: 18, spot: [COST[0], COST[2], 7, 0.06] },
   };
   SECT.installs.pts = [];
   for (var pi = 0; pi < 16; pi++) {
@@ -518,20 +492,19 @@
     var pb = pj / 16 * Math.PI * 2;
     SECT.installs.ptsPhone.push([RING[0] + Math.cos(pb) * (RR + 0.8), 0, RING[2] + Math.sin(pb) * (RR + 0.8)], [RING[0] + Math.cos(pb) * (RR + 0.4), 2.6, RING[2] + Math.sin(pb) * (RR + 0.4)]);
   }
-  var guide = d.getElementById("guide"), guideCopy = d.querySelector("#loop > .copy");
   var tour = [
     { key: "hero", label: "Ambition & drive" },
     { key: "gate", label: "Guard" },
     { key: "installs", label: "Hook lifecycle" },
     { key: "cost", label: "Process cost" }
   ];
-  var sceneIndex = 0, stageWeight = 0, keys = {}, stageKeys = {};
+  var sceneIndex = 0, stageKeys = {};
   var sceneName = d.getElementById("scene-name");
   function changeScene(step) {
     sceneIndex = (sceneIndex + step + tour.length) % tour.length;
     sceneName.textContent = tour[sceneIndex].label;
     if (tour[sceneIndex].key === "gate" && !state.reduced && calls.length) {
-      fire(0, false);
+      fire(0);
       nextAuto = tNow + 4.4;
     }
     dirty = true;
@@ -542,11 +515,7 @@
     previousScene.addEventListener("click", function () { changeScene(-1); });
     nextScene.addEventListener("click", function () { changeScene(1); });
   }
-  function fitKey(s, narrow, stageRect) {
-    var rect = stageRect || (narrow ? (s.rectPhone || PHONE) : (s.rect || DESK));
-    if (!stageRect && s.clear && !narrow) rect = [Math.min(Math.max(rect[0], (copyRight() + 24) / vw), rect[2] - 0.12), rect[1], rect[2], rect[3]];
-    var dimK = narrow && s === SECT.exhibits ? 1 : s.dim;
-    if (narrow && (s === SECT.exhibits || s === SECT.why)) rect = [0.05, 0.1, 0.95, 0.9];
+  function fitKey(s, narrow, rect) {
     var b0 = s.box[0], b1 = s.box[1];
     var c = [(b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2, (b0[2] + b1[2]) / 2];
     var yaw = (narrow && s.phone ? s.phone[0] : s.yaw) * Math.PI / 180, pitch = (narrow && s.phone ? s.phone[1] : s.pitch) * Math.PI / 180;
@@ -579,12 +548,9 @@
     };
     var Df = fit();
     // Keep wide scenes legible on portrait screens: a distant camera leaves the model in fog.
-    var near = stageRect ? 16 : s.near;
-    while (near && Df > near && fov < 84) { fov += 4; Df = fit(); }
-    return { pos: [c[0] + dir[0] * Df, c[1] + dir[1] * Df, c[2] + dir[2] * Df], tgt: c, fov: fov, sx: sx, sy: sy, spot: s.spot, dim: dimK };
+    while (Df > 16 && fov < 84) { fov += 4; Df = fit(); }
+    return { pos: [c[0] + dir[0] * Df, c[1] + dir[1] * Df, c[2] + dir[2] * Df], tgt: c, fov: fov, sx: sx, sy: sy, spot: s.spot };
   }
-  // The hero dock has a different layout from the guide's copy column.
-  function copyRight() { return guideCopy && (!guide || guide.open) ? guideCopy.getBoundingClientRect().right : 0; }
   // ?cam=hero:yaw,pitch,fov overrides a section's view; used to compare framings, harmless otherwise
   (function () {
     var m = /[?&]cam=([a-z]+):([-0-9.,]+)/.exec(location.search);
@@ -595,7 +561,6 @@
   function fitAll() {
     var nr = narrowMQ.matches;
     var stageRect = [0.06, Math.min(76 / vh, 0.24), 0.94, 1 - Math.min((nr ? 195 : 190) / vh, 0.4)];
-    Object.keys(SECT).forEach(function (k) { keys[k] = fitKey(SECT[k], nr); });
     tour.forEach(function (item) { stageKeys[item.key] = fitKey(SECT[item.key], nr, stageRect); });
   }
 
@@ -633,170 +598,60 @@
   var costs = costItems.map(function (li, i) { return { el: li, n: +li.getAttribute("data-cost"), label: li.getAttribute("data-label"), i: i }; });
   function costX(i) { return COST[0] - 4.2 + i * 1.4; }
 
-  /* ------------------------------------------------------------------ HUD: HTML labels pinned to the world */
-  var hudEls = [];
-  function hudEl(cls, html, set, anchor, opt) {
-    var el = d.createElement(opt && opt.button ? "button" : "div");
-    el.className = "hud " + cls;
-    if (opt && opt.button) el.type = "button";
-    el.innerHTML = html;
-    hud.appendChild(el);
-    var o = { el: el, set: set, anchor: anchor, o: opt || {} };
-    hudEls.push(o);
-    return o;
-  }
-  var EVENT_LABEL = { SessionStart: "Session start", UserPromptSubmit: "Prompt", PreToolUse: "Before a tool runs", PostToolUse: "After it runs", Stop: "Turn end", SessionEnd: "Session end" };
-  var laneLabel = null, selLabel = null, offLabel = null, plusLabel = null, partLabel = null;
-  if (hud) {
-    stations.forEach(function (s) {
-      var lp = [RING[0] + Math.cos(s.a) * (RR + 2.05), 0.02, RING[2] + Math.sin(s.a) * (RR + 2.05)];
-      hudEl(Math.sin(s.a) < -0.2 ? "ev far" : "ev", "<span>" + EVENT_LABEL[s.ev] + "</span>", "installs", lp, { desktopOnly: true });
-    });
-    hooks.forEach(function (h) {
-      var o = hudEl("pin " + h.st, "<span class=\"vh\">" + h.file + ", " + h.st + "</span>", "installs", [h.p[0], h.height * 2 + 0.36, h.p[2]], { button: true });
-      o.el.setAttribute("aria-label", "Hook " + h.id + ": " + h.file + " on " + h.ev + ", default " + h.st);
-      o.el.addEventListener("click", function () { pickHook(h); });
-      o.el.addEventListener("pointerenter", function () { pickHook(h); });
-      h.pin = o;
-    });
-    costs.forEach(function (c, i) {
-      hudEl("col", "<b>" + c.n + "</b><span>" + c.label + "</span>", "cost", [costX(i), 0.02, COST[2] + 1.55], { row: true });
-    });
-    [["observations.jsonl", 0.3], ["project.json", 0.62], ["lessons, *.yaml", 0.94]].forEach(function (f) {
-      hudEl("file", f[0], "local", [LOG[0] + 0.3, f[1], LOG[2] - 0.64]);
-    });
-    selLabel = hudEl("sel", "", "installs", [0, 0, 0]);
-    hudEl("split", "<b>This plugin</b> the rules", "native", [0, 5.95, 0], { noPart: true });
-    hudEl("split", "<b>Claude Code</b> the hook it runs in", "native", [0, 0.1, -1.45], { noPart: true });
-    tablets.forEach(function (b) {
-      var far = Math.cos(b.a) < -0.3;
-      hudEl(far ? "ev step far" : "ev step", "<span>" + b.name + "</span>", "loop", far ? loopAt(b.a, TABLET_R, 2.1) : loopAt(b.a, TRACK_R + 0.5, 0.02), { desktopOnly: true });
-    });
-    ["hero", "ambition"].forEach(function (set) {
-      var o = { desktopOnly: set === "ambition" };
-      hudEl("split pillar", "<b>Ambition</b> <span>a skill</span>", set, [AMB[0], AMB_TOP + 0.3, AMB[2]], o);
-      hudEl("split pillar", "<b>Drive</b> <span>you steer</span>", set, [DIS[0], DIS_TOP + 0.55, DIS[2]], o);
-    });
-    plusLabel = hudEl("plus", "+1 row", "gate", [LOG[0], 1.6, 0], { until: true });
-    partLabel = hudEl("part", "", "native", [0, 3.7, 0], { part: true });
-    offLabel = hudEl("offl", "<b>Enabled</b> refused before it runs", "off", [0, 3.75, 0]);
-    laneLabel = hudEl("lane", "<code>Host boundary</code><span>work outside the agent’s tool calls</span>", "limits", [BYPASS_END[0] + 0.55, 0.5, BYPASS_END[1]]);
-  }
-  var hookCard = d.getElementById("hook-card"), scrim = d.getElementById("scrim");
-  var leader = null;
-  if (hud) { leader = d.createElement("div"); leader.className = "leader"; hud.appendChild(leader); }
-  function pickHook(h) {
-    selectedHook = h;
-    if (selLabel) { selLabel.el.innerHTML = h.file.replace(/^.*\//, "") + "<small>" + (EVENT_LABEL[h.ev] || h.ev) + "</small>"; selLabel.anchor = [h.p[0], h.height * 2 + 0.95, h.p[2]]; }
-    hooks.forEach(function (x) { if (x.pin) x.pin.el.setAttribute("aria-pressed", x === h ? "true" : "false"); });
-    if (W.__pickHookCard) W.__pickHookCard(h.el);
-    dirty = true;
-  }
-
-  /* ------------------------------------------------------------------ simulation state */
-  var events = [], stackN = 6, stackTarget = 6, lastUser = -1e9, slabGlow = 0;
+  /* ------------------------------------------------------------------ guard replay */
+  var events = [], stackN = 6, stackTarget = 6, slabGlow = 0;
   var curtain = 0, curtainCol = C.signal, railHold = 0, railPass = 0, flash = 0, flashCol = C.signal;
-  var liftS = 0, power = 1, powerTarget = 1, costBuild = 0, nextAuto = 1.2, autoIdx = 0, laneT = 0, nextOff = 0;
-  // hovering a comparison tile lights the part of the world it is about
-  var partHi = { gate: 0, log: 0, seam: 0, native: 0, lessons: 0, aside: 0 }, partTarget = null;
-  [].slice.call(d.querySelectorAll("[data-part]")).forEach(function (el) {
-    var on = function () { partTarget = el.getAttribute("data-part"); el.classList.add("on"); dirty = true; };
-    var off = function () { if (partTarget === el.getAttribute("data-part")) partTarget = null; el.classList.remove("on"); dirty = true; };
-    el.addEventListener("pointerenter", on); el.addEventListener("focus", on);
-    el.addEventListener("pointerleave", off); el.addEventListener("blur", off);
-  });
+  var costBuild = 0, nextAuto = 1.2, autoIdx = 0;
   var pres = { ring: 0, cost: 0, gate: 0, pillars: 1 };
   var tNow = 0;
-  var DENY_HOLD = 1.6, scan = 1, plusUntil = 0;
-  function fire(i, byUser) {
-    if (byUser && card) card.classList.add("pending");
+  var DENY_HOLD = 1.6, scan = 1;
+  function fire(i) {
     var c = calls[i];
     if (!c) return;
-    if (byUser) lastUser = tNow;
     events.forEach(function (e) { if (!e.done) e.t0 -= 20; });
     // a new call starts clean: the previous verdict's light does not bleed into it
     curtain = 0; railHold = 0; flash = 0; railPass = 0;
-    events.push({ c: c, t0: tNow, done: false, shown: false, mode: powerTarget < 0.5 ? "pass" : c.verdict });
+    events.push({ c: c, t0: tNow, done: false, shown: false, mode: c.verdict });
     if (events.length > 6) events.shift();
     dirty = true;
   }
-  // exhibit tabs drive the world: a replayed run goes through the gate, or a part of the log lights
-  var exTab = d.querySelector('[role="tab"][aria-selected="true"]'), exLight = null, nextEx = 0;
-  function exhibitAct(t) {
-    exTab = t;
-    var r = t.getAttribute("data-replay");
-    exLight = t.getAttribute("data-light");
-    if (r) { for (var ci = 0; ci < calls.length; ci++) if (calls[ci].cmd.indexOf(r) === 0) { fire(ci, false); break; } }
-    dirty = true;
-  }
-  var PART_AT = {
-    gate: function () { return [0, 3.6, 0]; },
-    seam: function () { return [0, 3.4, 0]; },
-    log: function () { return [LOG[0], 0.1 + Math.floor(stackN) * SLAB_STEP + 0.45, 0]; },
-    native: function () { return [0, 3.6, 0]; },
-    lessons: function () { return [LOG[0], 0.1 + Math.floor(stackN) * SLAB_STEP + 0.45, 0]; },
-    aside: function () { return [0, 3.6, 0]; },
-  };
-  var PART_TEXT = { gate: "<b>This plugin</b> the rules, as a deny in every mode", seam: "<b>This plugin</b> your configured check at turn end", log: "<b>This plugin</b> one redacted row per tool call", lessons: "<b>This plugin</b> up to 10 lessons at session start", aside: "<b>This plugin</b> a git-state report, not a hook", native: "<b>Claude Code</b> covers this already" };
   function scene(t, dt) {
     nO = 0; nG = 0;
     if (pres.gate < 0.02) { sceneFar(t, dt); return; }
-    var pf = power, i;
-    var gk = (1 - 0.55 * partHi.native - 0.35 * partHi.aside) * (0.55 + 0.45 * pf);
-    var metal = { col: scl(C.graphite, gk), metal: true, gloss: 0.62, r: 0.07, emi: scl(C.paper, 0.12 * partHi.gate) };
-    var armed = pf * (0.75 + 0.25 * Math.sin(t * 1.6));
+    var i;
+    var metal = { col: C.graphite, metal: true, gloss: 0.62, r: 0.07 };
+    var armed = 0.75 + 0.25 * Math.sin(t * 1.6);
 
     // rail: a dark track with steel edges and sleepers, straight into the log platform
     box([LOG[0], 0.03, 0], [1.25, 0.03, 0.9], { col: C.ink, r: 0.03, gloss: 0.45 });
-    var railOn = (weights.local || 0) < 0.45;
-    if (railOn) {
-      box([-7, 0.09, 0], [9.2, 0.03, 0.5], { col: C.ink2, r: 0.03, gloss: 0.55 });
-      box([2.0, 0.09, 0], [1.6, 0.03, 0.5], { col: C.ink2, r: 0.03, gloss: 0.55 });
-      [0.38, -0.38].forEach(function (z) {
-        box([-7, 0.125, z], [9.2, 0.01, 0.014], { col: C.steel, r: 0.006, gloss: 0.9, metal: true });
-        box([2.0, 0.125, z], [1.6, 0.01, 0.014], { col: C.steel, r: 0.006, gloss: 0.9, metal: true });
-      });
-      for (i = 0; i < 24; i++) box([-15.6 + i * 0.75, 0.022, 0], [0.05, 0.022, 0.62], { col: C.ink, r: 0.015, gloss: 0.3 });
-    }
-    if (railOn) {
-      // the stretch of rail in front of the gate carries the verdict
-      box([-1.45, 0.122, 0], [1.15, 0.006, 0.3], { col: C.ink, r: 0.004, emi: scl(curtainCol, railHold * 0.9 * pf) });
-      // and the stretch behind it lights up for a call that passes
-      box([2.0, 0.122, 0], [1.5, 0.006, 0.3], { col: C.ink, r: 0.004, emi: scl(C.paper, railPass * 0.8 * pf) });
-    }
+    box([-7, 0.09, 0], [9.2, 0.03, 0.5], { col: C.ink2, r: 0.03, gloss: 0.55 });
+    box([2.0, 0.09, 0], [1.6, 0.03, 0.5], { col: C.ink2, r: 0.03, gloss: 0.55 });
+    [0.38, -0.38].forEach(function (z) {
+      box([-7, 0.125, z], [9.2, 0.01, 0.014], { col: C.steel, r: 0.006, gloss: 0.9, metal: true });
+      box([2.0, 0.125, z], [1.6, 0.01, 0.014], { col: C.steel, r: 0.006, gloss: 0.9, metal: true });
+    });
+    for (i = 0; i < 24; i++) box([-15.6 + i * 0.75, 0.022, 0], [0.05, 0.022, 0.62], { col: C.ink, r: 0.015, gloss: 0.3 });
+    // the stretch of rail in front of the gate carries the verdict
+    box([-1.45, 0.122, 0], [1.15, 0.006, 0.3], { col: C.ink, r: 0.004, emi: scl(curtainCol, railHold * 0.9) });
+    // and the stretch behind it lights up for a call that passes
+    box([2.0, 0.122, 0], [1.5, 0.006, 0.3], { col: C.ink, r: 0.004, emi: scl(C.paper, railPass * 0.8) });
 
     // gate: satin graphite frame, glass curtain, lit seam
-    var openK = ease(pf);
-    // in the data section the gate sinks away and the sealed case has the stage to itself
-    var gs = 1 - ease((weights.local || 0) * 1.3);
     [1.22, -1.22].forEach(function (z) {
       var zi = z > 0 ? 1 : -1;
-      if (gs < 0.15) return;
-      box([0, 0.07, z], [0.32, 0.07, 0.32], { col: scl(C.graphite, gk * 0.7), metal: true, gloss: 0.45, r: 0.04 });
-      box([0, 1.5 * gs, z], [0.22, 1.4 * gs, 0.22], metal);
+      box([0, 0.07, z], [0.32, 0.07, 0.32], { col: scl(C.graphite, 0.7), metal: true, gloss: 0.45, r: 0.04 });
+      box([0, 1.5, z], [0.22, 1.4, 0.22], metal);
       // a recessed groove up the front of each post, and an armed light on its inner face
-      box([-0.222, 1.5 * gs, z], [0.006, 1.18 * gs, 0.045], { col: C.ink, r: 0.004, gloss: 0.2 });
-      box([0, 1.5 * gs, z - zi * 0.222], [0.06, 1.12 * gs, 0.006], { col: C.ink, r: 0.004, emi: scl(mix3(C.paper, curtainCol, clamp(curtain, 0, 1)), (0.45 * armed + curtain * 2.2 + partHi.gate * 1.2) * pf) });
+      box([-0.222, 1.5, z], [0.006, 1.18, 0.045], { col: C.ink, r: 0.004, gloss: 0.2 });
+      box([0, 1.5, z - zi * 0.222], [0.06, 1.12, 0.006], { col: C.ink, r: 0.004, emi: scl(mix3(C.paper, curtainCol, clamp(curtain, 0, 1)), (0.45 * armed + curtain * 2.2)) });
     });
-    if (gs >= 0.15) {
-      box([0, 3.07 * gs, 0], [0.32, 0.2 * gs, 1.48], metal);
-      box([-0.322, 3.07 * gs, 0], [0.004, 0.085 * gs, 1.28], { col: C.ink, r: 0.004, gloss: 0.2 });
-      var lineCol = mix3(C.paper, curtainCol, clamp(curtain, 0, 1));
-      box([-0.326, 3.07 * gs, 0], [0.004, 0.012, 1.0], { col: C.ink, r: 0.003, emi: scl(lineCol, (0.5 + 0.5 * armed + curtain * 4 + partHi.seam * 7) * pf) });
-      if (scan < 1) box([0, (2.78 - scan * 2.5) * gs, 0], [0.04, 0.026, 0.98], { col: C.ink, r: 0.01, emi: scl(C.paper, 6 * (1 - scan * 0.5) * pf) });
-      var ch = 1.32 * openK * gs + 0.001;
-      // in the comparison section the rules (the curtain) lift out of the hook frame Claude Code ships
-      var lift = ease(liftS);
-      glass([0, 2.84 * gs - ch + lift * 2.75, 0], [0.03, ch, 0.97], { emi: mix3(scl(curtainCol, curtain * 1.25 * pf), scl(C.signal, 0.9), Math.max(partHi.gate * 0.8, lift * 0.45)), alpha: 0.05 + 0.06 * pf + lift * 0.05, col: C.glass });
-      if (lift > 0.02) {
-        var py = 2.84 * gs - ch + lift * 2.75;
-        [0.985, -0.985].forEach(function (z) { box([0, py, z], [0.012, ch, 0.008], { col: C.ink, r: 0.004, emi: scl(C.signal, 1.4 * lift) }); });
-        // the rules as engraved lines on both faces of the lifted panel
-        for (var rl = 0; rl < 7; rl++) [-0.036, 0.036].forEach(function (x) {
-          box([x, py + ch * (0.72 - rl * 0.22), -0.12 * (rl % 3)], [0.003, 0.009, 0.78 - 0.12 * (rl % 3)], { col: C.ink, r: 0.003, emi: scl(C.signal, 1.1 * lift) });
-        });
-      }
-    }
+    box([0, 3.07, 0], [0.32, 0.2, 1.48], metal);
+    box([-0.322, 3.07, 0], [0.004, 0.085, 1.28], { col: C.ink, r: 0.004, gloss: 0.2 });
+    var lineCol = mix3(C.paper, curtainCol, clamp(curtain, 0, 1));
+    box([-0.326, 3.07, 0], [0.004, 0.012, 1.0], { col: C.ink, r: 0.003, emi: scl(lineCol, (0.5 + 0.5 * armed + curtain * 4)) });
+    if (scan < 1) box([0, (2.78 - scan * 2.5), 0], [0.04, 0.026, 0.98], { col: C.ink, r: 0.01, emi: scl(C.paper, 6 * (1 - scan * 0.5)) });
+    var ch = 1.321;
+    glass([0, 2.84 - ch, 0], [0.03, ch, 0.97], { emi: scl(curtainCol, curtain * 1.25), alpha: 0.11, col: C.glass });
     scan = Math.min(1, scan + dt * 2.6);
 
     // the log: paper rows, each with two engraved lines so it reads as a record
@@ -806,10 +661,9 @@
       var y = 0.1 + SLAB[1] + i * SLAB_STEP;
       var jx = Math.sin(i * 7.31) * 0.035, jz = Math.cos(i * 4.17) * 0.03, jr = Math.sin(i * 3.7) * 0.035;
       var top = i === nFull - 1;
-      var glow = (top ? slabGlow : 0) + partHi.log * 0.55 + (i >= nFull - 3 ? partHi.lessons * 0.8 : 0);
+      var glow = (top ? slabGlow : 0);
       if (top) y += Math.sin(Math.min(1, (1 - slabGlow) * 3) * Math.PI) * 0.06 * (slabGlow > 0 ? 1 : 0);
-      var dimS = 0.4 + 0.6 * pf;
-      box([LOG[0] + jx, y, jz], SLAB, { rot: jr, col: scl(i % 2 ? C.paper2 : C.paper, dimS), r: 0.03, gloss: 0.3, emi: scl(C.paper, glow * 0.9) });
+      box([LOG[0] + jx, y, jz], SLAB, { rot: jr, col: (i % 2 ? C.paper2 : C.paper), r: 0.03, gloss: 0.3, emi: scl(C.paper, glow * 0.9) });
       box([LOG[0] + jx - 0.92, y + 0.006, jz - 0.14], [0.006, 0.012, 0.32], { col: C.line, r: 0.004, gloss: 0.1 });
       box([LOG[0] + jx - 0.92, y + 0.006, jz + 0.31], [0.006, 0.012, 0.12], { col: C.line, r: 0.004, gloss: 0.1 });
     }
@@ -823,14 +677,6 @@
       if (e.done) return;
       var k = t - e.t0, c = e.c, deny = e.mode === "deny";
       var startX = -7.0;
-      if (e.mode === "pass") {
-        // plugin disabled: the call runs straight through and nothing logs it
-        var kp = k / 2.0;
-        var ps = 1 - easeIn(clamp((k - 2.2) / 0.5, 0, 1));
-        if (ps <= 0.001) { e.done = true; return; }
-        box([lerp(startX, 1.4, easeInOutQ(kp)), 0.38, 0], [CALL[0] * ps, CALL[1] * ps, CALL[2] * ps], { col: C.call, gloss: 0.55, r: 0.08 });
-        return;
-      }
       var p, h = CALL, col = C.call, emi = null, alive = true, gloss = 0.55;
       if (deny) {
         var impact = 0.8;
@@ -866,17 +712,12 @@
           h = lerp3(CALL, SLAB, u);
           col = mix3(C.call, C.paper, u);
           gloss = lerp(0.55, 0.3, u);
-          if (u >= 1) { alive = false; stackTarget = Math.min(stackTarget + 1, 16); stackN = Math.max(stackN, stackTarget); slabGlow = 1; plusUntil = tNow + 2.4; if (plusLabel) plusLabel.el.textContent = "+1 row, " + (Math.round(stackTarget)) + " logged"; }
+          if (u >= 1) { alive = false; stackTarget = Math.min(stackTarget + 1, 16); stackN = Math.max(stackN, stackTarget); slabGlow = 1; }
         }
       }
       if (!alive) { e.done = true; return; }
       box(p, h, { col: col, gloss: gloss, r: 0.08, emi: emi });
     });
-    // disabled: an outline where the next row would have gone, because nothing writes it
-    if (pf < 0.5) {
-      var ghostY = 0.1 + SLAB[1] + nFull * SLAB_STEP;
-      glass([LOG[0], ghostY, 0], SLAB, { alpha: 0.02, r: 0.03, col: C.glass, emi: scl(C.paper, 0.04 * (1 - pf)) });
-    }
     if (stackTarget >= 16 && !events.some(function (e) { return !e.done; })) stackTarget = 6;
     // verdict light: held while a refused call is parked at the gate, a short flash for a pass
     if (holding > 0) { curtain = Math.max(curtain, holding); railHold = holding; flash = holding; }
@@ -939,10 +780,8 @@
       });
     });
 
-    // Ambition: blocks that narrow as they climb, with a lit joint above each and a bright cap. Both
-    // pillars stand a third lower in the loop section, where the ring has the stage.
+    // Ambition: blocks that narrow as they climb, with a lit joint above each and a bright cap.
     var n = blockCount, bh = (AMB_TOP - 0.55) / n / 2;
-    pp *= 1 - 0.34 * ease(weights.loop || 0);
     box([AMB[0], 0.1, AMB[2]], [0.78, 0.1, 0.78], { rot: LOOP_YAW, col: scl(C.graphite, 0.6), metal: true, gloss: 0.45, r: 0.05 });
     for (i = 0; i < n; i++) {
       var k = n > 1 ? i / (n - 1) : 0, bw = 0.52 - 0.24 * k;
@@ -964,40 +803,6 @@
   function sceneFar(t, dt) {
     var i;
     // The alternate lane represents work outside the host’s tool-call hooks.
-    var wl = weights.limits || 0;
-    if (wl > 0.02) {
-      var a = clamp(wl * 1.4 - 0.2, 0, 1);
-      // the route around the gate: along the rail, out past the left post, and into a file
-      for (var di = 0; di < BYPASS_LEN; di += 0.34) {
-        var dp = bypassAt(di / BYPASS_LEN);
-        box([dp[0], 0.012, dp[1]], [0.09 * a, 0.006, 0.045 * a], { rot: -dp[2], col: C.ink, r: 0.004, emi: scl(C.warn, 0.9 * a) });
-      }
-      laneT = state.reduced ? 0.7 : (laneT + dt * 0.16) % 1.15;
-      var bp = bypassAt(Math.min(1, laneT));
-      var bs = a * (1 - ease((laneT - 1) / 0.15));
-      if (bs > 0.01) box([bp[0], 0.3, bp[1]], [0.4 * bs, 0.2 * bs, 0.28 * bs], { rot: -bp[2], col: scl(C.warn, 0.62), gloss: 0.45, r: 0.08, emi: scl(C.warn, 0.22) });
-      box([BYPASS_END[0] + 0.55, 0.42, BYPASS_END[1]], [0.26 * a, 0.36 * a, 0.32 * a], { col: C.paper2, r: 0.05, gloss: 0.3, emi: scl(C.warn, 0.25 * Math.max(0, laneT - 0.9) * 4 * a) });
-    }
-
-    // the sealed machine around the log
-    var wlc = weights.local || 0;
-    if (wlc > 0.02) {
-      var b = ease(wlc * 1.3);
-      var bx = 1.55 * b + 0.01, by = 1.2 * b + 0.01, bz = 1.25 * b + 0.01;
-      glass([LOG[0], 0.07 + by, 0], [bx, by, bz], { alpha: 0.09, r: 0.18, col: C.glass, emi: scl(C.glass, 0.015 * b) });
-      // two studio-light streaks on the front faces so the case reads as glass
-      [[-0.62, 0.05], [-0.44, 0.016]].forEach(function (st) {
-        glass([LOG[0] + st[0] * bx, 0.07 + by * 1.04, bz + 0.004], [st[1] * b, by * 0.86, 0.002], { alpha: 0.05, r: 0.002, col: C.glass, emi: scl(C.paper, 0.22 * b) });
-        glass([LOG[0] + bx + 0.004, 0.07 + by * 1.04, -st[0] * bz], [0.002, by * 0.86, st[1] * b], { alpha: 0.05, r: 0.002, col: C.glass, emi: scl(C.paper, 0.16 * b) });
-      });
-      // the seal: a lit seam where the case meets its base
-      box([LOG[0], 0.05, 0], [bx + 0.06, 0.05, bz + 0.06], { col: scl(C.graphite, 0.6), metal: true, gloss: 0.5, r: 0.04 });
-      [1, -1].forEach(function (q) {
-        box([LOG[0], 0.105, q * (bz + 0.062)], [bx + 0.06, 0.008, 0.004], { col: C.ink, r: 0.003, emi: scl(C.paper, 0.9 * b) });
-        box([LOG[0] + q * (bx + 0.062), 0.105, 0], [0.004, 0.008, bz + 0.06], { col: C.ink, r: 0.003, emi: scl(C.paper, 0.9 * b) });
-      });
-    }
-
     sceneLoop(t);
 
     // lifecycle ring: rises from the floor near its section
@@ -1046,7 +851,7 @@
     }
 
     // cost columns: one block per Node process
-    var wc = Math.min(weights.cost || 0, pres.cost);
+    var wc = tour[sceneIndex].key === "cost" ? pres.cost : 0;
     if (wc > 0.35) costBuild = Math.min(1, costBuild + dt * 1.4);
     else if (wc < 0.05) costBuild = Math.max(0, costBuild - dt * 0.5);
     if (state.reduced) costBuild = wc > 0.2 ? 1 : 0;
@@ -1105,34 +910,10 @@
     bA = tex(qw, qh); bB = tex(qw, qh);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     fitAll();
-    measure();
     dirty = true;
   }
 
-  /* ------------------------------------------------------------------ scroll to camera */
-  var centers = [], weights = {};
-  function measure() {
-    var sy = W.scrollY, narrow = narrowMQ.matches;
-    centers = [];
-    sections.forEach(function (s) {
-      if (s.closest("details:not([open])")) return;
-      var r = s.getBoundingClientRect(), top = r.top + sy, name = s.getAttribute("data-cam");
-      var y;
-      if (s.hasAttribute("data-cam-top")) y = top;
-      else if (narrow) y = top;
-      else y = top + r.height / 2 - vh / 2;
-      // a section taller than the screen holds its view from its first screenful to its last
-      if (s.hasAttribute("data-cam-hold") && r.height > vh) centers.push({ name: name, y: top }, { name: name, y: top + r.height - vh });
-      else centers.push({ name: name, y: y });
-    });
-  }
-  function camTarget() {
-    var chapter = tour[sceneIndex].key;
-    stageWeight = 1;
-    weights = {};
-    weights[chapter] = 1;
-    return stageKeys[chapter];
-  }
+  /* ------------------------------------------------------------------ tour camera */
   var cam = null;
   var pointer = [0, 0], pointerS = [0, 0];
   W.addEventListener("pointermove", function (e) {
@@ -1167,7 +948,7 @@
     if (pr.u.uCam) gl.uniform3fv(pr.u.uCam, eyeNow);
     if (pr.u.uFogCol) gl.uniform3fv(pr.u.uFogCol, C.bg);
     if (pr.u.uFog) gl.uniform2f(pr.u.uFog, 18.0, 0.09);
-    if (pr.u.uFlash) gl.uniform4f(pr.u.uFlash, -0.2, 0.0, 2.6, Math.max(flash * 1.6, 0.18 * pres.gate) * power);
+    if (pr.u.uFlash) gl.uniform4f(pr.u.uFlash, -0.2, 0.0, 2.6, Math.max(flash * 1.6, 0.18 * pres.gate));
     if (pr.u.uFlashCol) gl.uniform3fv(pr.u.uFlashCol, mix3(scl(C.paper, 0.6), flashCol, clamp(flash * 3, 0, 1)));
   }
   function fsPass(pr, target, w, h) {
@@ -1188,57 +969,37 @@
     // a frame's timestamp can be older than the script's own clock, so the first step is never negative
     var dt = clamp((now - last) / 1000, 0, 0.05); last = now;
     var animating = !state.reduced;
-    var busy = events.some(function (e) { return !e.done; }) || Math.abs(power - powerTarget) > 1e-3 || curtain > 0 || slabGlow > 0 || railPass > 0;
+    var busy = events.some(function (e) { return !e.done; }) || curtain > 0 || slabGlow > 0 || railPass > 0;
     if (!animating && !dirty && !busy && frameNo > 2) return;
     var t0 = performance.now();
     tNow += dt;
     dirty = false;
 
-    var tg = camTarget();
-    var wr = clamp((weights.native || 0) * 0.35 + (weights.installs || 0), 0, 1);
-    var wcst = clamp(weights.cost || 0, 0, 1);
-    liftS += ((weights.native || 0) - liftS) * (state.reduced ? 1 : Math.min(1, dt * 2.5));
+    var chapter = tour[sceneIndex].key, tg = stageKeys[chapter];
     var pk = state.reduced ? 1 : Math.min(1, dt * 2.2);
-    pres.ring += (wr - pres.ring) * pk; pres.cost += (wcst - pres.cost) * pk;
-    var wp = clamp((weights.hero || 0) + (weights.loop || 0) + (weights.ambition || 0), 0, 1);
-    // the pillars are down by the middle of the way to the gate, before the turn takes them under the text
-    pres.pillars += (clamp(wp * 2 - 1, 0, 1) - pres.pillars) * pk;
-    var wg = 1 - clamp((weights.installs || 0) + (weights.cost || 0) + wp, 0, 1);
-    pres.gate += (wg - pres.gate) * pk;
+    pres.ring += ((chapter === "installs" ? 1 : 0) - pres.ring) * pk;
+    pres.cost += ((chapter === "cost" ? 1 : 0) - pres.cost) * pk;
+    pres.pillars += ((chapter === "hero" ? 1 : 0) - pres.pillars) * pk;
+    pres.gate += ((chapter === "gate" ? 1 : 0) - pres.gate) * pk;
     var k = state.reduced || !cam ? 1 : 1 - Math.exp(-dt * 5);
-    if (!cam) cam = { pos: tg.pos.slice(), tgt: tg.tgt.slice(), fov: tg.fov, sx: tg.sx, sy: tg.sy, spot: tg.spot.slice(), dim: tg.dim };
+    if (!cam) cam = { pos: tg.pos.slice(), tgt: tg.tgt.slice(), fov: tg.fov, sx: tg.sx, sy: tg.sy, spot: tg.spot.slice() };
     cam.pos = lerp3(cam.pos, tg.pos, k); cam.tgt = lerp3(cam.tgt, tg.tgt, k); cam.fov = lerp(cam.fov, tg.fov, k);
     cam.sx = lerp(cam.sx, tg.sx, k); cam.sy = lerp(cam.sy, tg.sy, k);
-    cam.spot = cam.spot.map(function (v, i) { return lerp(v, tg.spot[i], k); }); cam.dim = lerp(cam.dim, tg.dim, k);
+    cam.spot = cam.spot.map(function (v, i) { return lerp(v, tg.spot[i], k); });
     if (animating) {
       pointerS[0] += (pointer[0] - pointerS[0]) * Math.min(1, dt * 3);
       pointerS[1] += (pointer[1] - pointerS[1]) * Math.min(1, dt * 3);
     }
-    power += (powerTarget - power) * (state.reduced ? 1 : Math.min(1, dt * 3));
-
-    // When the gate, off switch or exhibits leave the screen, clear the previous replay.
-    if ((weights.gate || 0) < 0.15 && (weights.off || 0) < 0.15 && (weights.exhibits || 0) < 0.15 && events.length) { events.forEach(function (e) { e.done = true; }); events = []; curtain = 0; railHold = 0; flash = 0; }
-    // idle autoplay while Discipline holds the camera, paused 9 s after the visitor picks a call
-    if (animating && (weights.gate || 0) > 0.5 && tNow - lastUser > 9 && tNow > nextAuto && calls.length) {
+    if (chapter !== "gate" && events.length) { events.length = 0; curtain = railHold = flash = 0; }
+    if (animating && chapter === "gate" && tNow > nextAuto && calls.length) {
       var tries = 0;
       while (tries++ < calls.length && calls[autoIdx % calls.length].el.getAttribute("data-auto") === "no") autoIdx++;
-      fire(autoIdx % calls.length, false);
+      fire(autoIdx % calls.length);
       autoIdx++;
       nextAuto = tNow + 4.4;
     }
-    // in the turn-off section the same refused call repeats, so the switch shows what it changes
-    if (animating && (weights.off || 0) > 0.6 && tNow > nextOff && calls.length) {
-      fire(0, false);
-      nextOff = tNow + 3.6;
-    }
-    // in the exhibits section the selected run repeats behind the card
-    if (animating && (weights.exhibits || 0) > 0.6 && exTab && tNow > nextEx) { exhibitAct(exTab); nextEx = tNow + 4.6; }
-    var pt2 = partTarget || ((weights.exhibits || 0) > 0.5 ? exLight : null);
-    for (var pk2 in partHi) partHi[pk2] += ((pt2 === pk2 ? 1 : 0) - partHi[pk2]) * Math.min(1, state.reduced ? 1 : dt * 6);
-
-    var narrow = narrowMQ.matches;
     var dist = Math.hypot(cam.pos[0] - cam.tgt[0], cam.pos[1] - cam.tgt[1], cam.pos[2] - cam.tgt[2]);
-    var drift = animating ? Math.sin(tNow * 0.21) * (stageWeight * 0.115 + (narrow ? 0 : 0.015)) : 0;
+    var drift = animating ? Math.sin(tNow * 0.21) * (narrowMQ.matches ? 0.115 : 0.13) : 0;
     var ox = (pointerS[0] * 0.05 + drift) * dist, oy = -pointerS[1] * 0.025 * dist;
     var dir = norm([cam.pos[0] - cam.tgt[0], cam.pos[1] - cam.tgt[1], cam.pos[2] - cam.tgt[2]]);
     var right = norm(cross([0, 1, 0], dir));
@@ -1314,14 +1075,12 @@
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rsTex.t);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, bA.t);
     gl.uniform1i(P.comp.u.uTex, 0); gl.uniform1i(P.comp.u.uBloom, 1);
-    gl.uniform1f(P.comp.u.uExposure, 1.15 * (1 - cam.dim));
+    gl.uniform1f(P.comp.u.uExposure, 1.15);
     gl.uniform1f(P.comp.u.uBloomK, 0.9);
     gl.uniform1f(P.comp.u.uTime, tNow);
     gl.uniform2f(P.comp.u.uRes, bw, bh);
     fsPass(P.comp, null, bw, bh);
     gl.activeTexture(gl.TEXTURE0);
-
-    placeHud(vp, narrow);
 
     frameNo++;
     var cost = performance.now() - t0;
@@ -1348,59 +1107,6 @@
       state.lumaMean = +m.toFixed(2);
     } catch (e) { state.lumaStd = -1; }
   }
-  // A label shows only when its section owns the screen, its anchor is in front of the camera, and it
-  // lands inside the stage: clear of the header, the copy column (desktop) or the copy below (phone).
-  function placeHud(vp, narrow) {
-    var inTour = stageWeight > 0.5;
-    var copyEdge = narrow || inTour ? 0 : copyRight() + 20;
-    var stageBottom = narrow ? vh * 0.56 : vh - 16;
-    var rows = [];
-    for (var i = 0; i < hudEls.length; i++) {
-      var o = hudEls[i];
-      var vis = !inTour && (weights[o.set] || 0) > 0.6;
-      var p = project(vp, o.anchor);
-      if (p[2] <= 0) vis = false;
-      if (o.o.desktopOnly && narrow) vis = false;
-      if (o.o.until && tNow >= plusUntil) vis = false;
-      if (o.o.noPart) { for (var pk4 in partHi) if (partHi[pk4] > 0.3) vis = false; }
-      if (o.o.part) {
-        var pt = null, best = 0.3;
-        for (var pk3 in partHi) if (partHi[pk3] > best) { best = partHi[pk3]; pt = pk3; }
-        if (!pt) vis = false;
-        else { o.anchor = PART_AT[pt](); if (o.part !== pt) { o.part = pt; o.el.innerHTML = PART_TEXT[pt]; } }
-      }
-      var leftEdge = o.set === "cost" ? 16 : Math.max(16, copyEdge);
-      if (p[0] < leftEdge || p[0] > vw - 16 || p[1] < 76 || p[1] > stageBottom) vis = false;
-      if (o.vis !== vis) { o.vis = vis; o.el.classList.toggle("show", vis); o.el.tabIndex = vis ? 0 : -1; o.el.setAttribute("aria-hidden", vis ? "false" : "true"); }
-      if (vis && o.o.row) rows.push([o, p]);
-      else if (vis) o.el.style.transform = "translate3d(" + p[0].toFixed(1) + "px," + p[1].toFixed(1) + "px,0)";
-    }
-    // labels in a row share one baseline, the lowest of their anchors
-    var rowY = 0;
-    rows.forEach(function (r) { rowY = Math.max(rowY, r[1][1]); });
-    rows.forEach(function (r) { r[0].el.style.transform = "translate3d(" + r[1][0].toFixed(1) + "px," + rowY.toFixed(1) + "px,0)"; });
-    if (scrim) scrim.style.opacity = String((1 - stageWeight) * (1 - clamp(((weights.cost || 0) - 0.2) * 1.6, 0, 1)));
-    if (card) {
-      var show = !inTour && (weights.gate || 0) > 0.5 && !narrow;
-      card.classList.toggle("float", show);
-      if (show) {
-        var cp2 = project(vp, [LOG[0] - 0.4, 0, 1.3]);
-        var cx = clamp(cp2[0] + 20, Math.max(16, copyEdge), vw - 340 - 56), cy = clamp(cp2[1] + 70, 90, vh - 150);
-        card.style.transform = "translate3d(" + cx.toFixed(1) + "px," + cy.toFixed(1) + "px,0)";
-        // a hairline from the card to the foot of the gate it reports on
-        if (leader) {
-          var gp2 = project(vp, [0.15, 0.35, -1.0]);
-          var lx = cx + 24, ly = cy, dx = gp2[0] - lx, dy = gp2[1] - ly;
-          leader.style.width = Math.max(0, Math.hypot(dx, dy) - 8).toFixed(1) + "px";
-          leader.style.transform = "translate3d(" + lx.toFixed(1) + "px," + ly.toFixed(1) + "px,0) rotate(" + Math.atan2(dy, dx).toFixed(4) + "rad)";
-        }
-      }
-      if (leader) leader.classList.toggle("show", show && card.classList.contains("on"));
-      if (false) {
-      }
-    }
-  }
-
   if (!guide.open) {
     resize();
     pendingFrame = W.requestAnimationFrame(frame);
