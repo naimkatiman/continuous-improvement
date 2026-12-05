@@ -6,6 +6,11 @@ All notable changes to this skill are documented here.
 
 ## [Unreleased]
 
+## [3.32.1] (2026-12-05)
+
+- Simplified the README and animation-led setup guide. The linked technical reference holds the workflow, supported integrations and limits.
+- Aligned installed guidance with steering preferences, available choices and hook settings. The installation check uses a read-only Git command.
+
 ## [3.32.0] (2026-12-05)
 
 - Project setup now remembers when you want to steer. Choose at meaningful decisions by default, or agree on a goal and success check and let the agent work independently between milestones.
