@@ -187,6 +187,8 @@ describe("proceed-with-the-recommendation P-MAG Phase 0 behavioral spec", () => 
         });
 
         it("enumerates unresolved needs-approval trigger", () => {
+          assert.match(rule2, /prerequisite for the selected work/);
+          assert.match(rule2, /continue independent approved work/i);
           assertContains(
             rule2,
             "needs-approval",
@@ -211,6 +213,7 @@ describe("proceed-with-the-recommendation P-MAG Phase 0 behavioral spec", () => 
         });
 
         it("requires a specific prior session citation", () => {
+          assert.match(rule3, /If there is no relevant record, omit this field/i);
           assertContains(
             rule3,
             "cite a specific prior session",
