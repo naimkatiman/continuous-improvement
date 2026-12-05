@@ -42,7 +42,7 @@ describe("commands/discipline.md", () => {
 
   it("contains the self-check checklist", () => {
     assert.match(content, /Code runs without errors/);
-    assert.match(content, /Build passes/);
+    assert.match(content, /Relevant project checks pass/);
   });
 });
 
@@ -336,16 +336,19 @@ describe("commands/verify-install.md", () => {
     }
   });
 
-  it("tells an unwired install what to check and points at a README heading that exists", () => {
+  it("distinguishes an unverified installation and links to its troubleshooting steps", () => {
     const check2 = content.split("## Check 2")[1]?.split("## Check 3")[0] ?? "";
     assert.match(check2, /node.*PATH/);
     assert.match(check2, /restart Claude Code/i);
 
-    const heading = check2.match(/see README → ([^)`;]+)/)?.[1]?.trim();
-    assert.ok(heading, "Check 2 should point the reader at a README heading");
-    const readme = readFileSync(join(__dirname, "..", "README.md"), "utf8");
-    const headings = readme.split(/\r?\n/).filter((line) => /^#{2,6} /.test(line)).map((line) => line.replace(/^#+ /, "").trim());
-    assert.ok(headings.includes(heading), `README.md should have a heading "${heading}"`);
+    assert.match(check2, /different refusal leaves the hook unverified/i);
+    assert.match(content, /new row matches this session/i);
+    const target = check2.match(/see (QUICKSTART\.md)#([\w-]+)/);
+    assert.ok(target, "Check 2 should link the troubleshooting section");
+    const doc = readFileSync(join(__dirname, "..", target[1]!), "utf8");
+    const anchors = doc.split(/\r?\n/).filter((line) => /^#{2,6} /.test(line))
+      .map((line) => line.replace(/^#+ /, "").trim().toLowerCase().replace(/[^\w\s-]/g, "").replaceAll(" ", "-"));
+    assert.ok(anchors.includes(target[2]!), target[0]);
   });
 });
 

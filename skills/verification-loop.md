@@ -7,7 +7,7 @@ origin: continuous-improvement
 
 # Verification Loop Skill
 
-A checklist the agent runs after a change: resolve the project's own commands, run them, read the diff, then confirm the goal landed. It is text the agent reads. No hook runs the build, lint or tests; the one optional typecheck hook is described under Integration with Hooks.
+A checklist the agent runs after a change: resolve the project's own commands, run them, read the diff, then confirm the goal landed. This skill guides the whole review. The optional turn-end check is described under Integration with Hooks.
 
 ## When to Use
 
@@ -259,4 +259,4 @@ To run it, invoke this skill by name (`verification-loop`). The `/ship` command 
 
 No hook runs this loop. The agent runs it because it read this text.
 
-One optional hook covers part of Phase 2: `hooks/typecheck-stop.mjs`, a Stop hook that is off by default. With `CI_TYPECHECK_GATE=block` (older name `CLAUDE_TYPECHECK_GATE`), it runs the project typecheck at the end of a turn when TypeScript files changed and sends a failure back to the agent. It covers TypeScript only. No hook runs the build, lint or tests.
+On hosts with a Stop gate, `hooks/typecheck-stop.mjs` can run one trusted project command from `CI_PROJECT_CHECK`. Choose a short test, lint or build command. A failure or timeout asks the agent to continue. When no project command is set, `CI_TYPECHECK_GATE=block` runs the project typecheck after TypeScript changes. Both checks are opt-in.

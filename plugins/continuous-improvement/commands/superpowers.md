@@ -32,7 +32,7 @@ If both Obra `superpowers` and continuous-improvement are loaded, you can call e
 
 ## Choosing a workflow
 
-Handle routine work independently and honor decisions the user already made or delegated. Follow the user's steering preference. With milestone steering, bring a choice to the user when a milestone needs their judgment. When you ask, offer three concise, viable options, recommend one and explain why. Pause only the work that depends on that choice. Ask directly for an essential missing fact or required permission.
+Handle routine work independently and honor decisions the user already made or delegated. Follow the user's steering preference. With milestone steering, bring a choice to the user when a milestone needs their judgment. When you ask, offer three concise, viable options when available. If fewer are viable, use only those. Recommend one and explain why. Pause only the work that depends on that choice. Ask directly for an essential missing fact or required permission.
 
 Use an installed skill when it fits the current stage and follow its invocation rules. Use parallel review for genuinely independent work, TDD for changed behavior and isolated checkouts when the project requires them. Respect branch protections and the user's merge or deployment scope. Distinguish the Obra companion from this plugin's dispatcher when both are installed.
 
@@ -132,8 +132,8 @@ This is the Law 4 list from the core `continuous-improvement` skill. The `verifi
 
 `/superpowers` pairs with:
 
-- **`/seven-laws`**: run it at the end of the task to write the reflection and save its rule as an instinct (Laws 5 + 7). No hook runs it between stages.
-- **`/proceed-with-the-recommendation`**: walks a list of recommendations end to end, and routes each item with the same kind of table.
+- **`/seven-laws`**: use it when the user requests reflection. After a correction, a dropped approach or the same check failing twice during work, follow the core skill's reflection steps (Laws 5 and 7).
+- **`/proceed-with-the-recommendation`**: carries out the selected alternative or an explicitly approved checklist.
 ## Example session
 
 ```
@@ -152,9 +152,7 @@ User: "Stripe, yes guest checkout"
 AI: "Created worktree at ../checkout-feature"
 
 [writing-plans, from obra/superpowers]
-AI: "Plan created with 6 tasks. Approve?"
-
-User: "Approved"
+AI: "I’ll implement the agreed guest checkout, then run the cart and payment tests."
 
 [tdd-workflow, from continuous-improvement]
 AI: "Task 1 RED: write failing test for cart validation..."
@@ -165,5 +163,5 @@ AI: "Task 1 REFACTOR: extract validator, tests still green. Committing."
 AI: "Build [x] Types [x] Lint [x] Tests 42/42 [x] Security scan clean [x]"
 
 [finishing-a-development-branch, from obra/superpowers]
-AI: "Options: merge / PR / keep / discard?"
+AI: "I recommend a PR so the team can review checkout. We can also merge it now or keep it on this branch."
 ```

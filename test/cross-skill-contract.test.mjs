@@ -101,6 +101,7 @@ describe("routine work and material choices across planning entrypoints", () => 
                 const body = readFileSync(join(REPO_ROOT, file), "utf8");
                 assert.match(body, /routine work/i, file);
                 assert.match(body, /three concise.{0,12}options/i, file);
+                assert.match(body, /fewer.*viable/i, file);
                 assert.match(body, /recommend one.{0,25}why/i, file);
                 assert.doesNotMatch(body, /ask whether to install it or continue without it/i, file);
                 assert.doesNotMatch(body, /relentlessly about every aspect|approval is required before implementation on all three paths|wait for explicit approval before proceeding/i, file);
@@ -111,6 +112,8 @@ describe("routine work and material choices across planning entrypoints", () => 
         for (const file of ["skills/verification-loop.md", "plugins/continuous-improvement/skills/verification-loop/SKILL.md"]) {
             const body = readFileSync(join(REPO_ROOT, file), "utf8");
             assert.match(body, /optional.*unavailable/i, file);
+            assert.match(body, /CI_PROJECT_CHECK/, file);
+            assert.doesNotMatch(body, /no hook runs the build, lint or tests/i, file);
             assert.match(body, /essential.*outcome/i, file);
             assert.doesNotMatch(body, /ask the operator for it, and if they have none/i, file);
         }
