@@ -64,7 +64,7 @@ The philosophy is not a slogan on the landing page. It decides design questions:
 - **"Done" is an observed outcome.** Law 4 requires the actual command output. A reply that says "should work" is, in the sentence's terms, wishing upon the reviewer.
 - **Nothing learned is permanent.** A lesson weakens when a correction is recorded against it with `ci_reinforce`. Nothing fades one in the background. Self-accounting that happens once is not self-accounting.
 - **Reflection is structured, not optional.** The Law 5 block has fixed fields because an unstructured "lessons learned" paragraph is how "I'll remember..." disguises itself.
-- **The stance is model-forward.** As models improve, the reminders merge into the model. The self-accounting loop does not. The durable core is goal-driven execution plus guardrails, which is the sentence restated. Those are the two pillars: ambition and discipline.
+- **The stance is model-forward.** Ambition starts with the outcome worth pursuing. Drive puts the user in charge of decisions that change that outcome and lets the agent take routine steps. Discipline supplies the habit of checking a result and learning from it.
 
 ## The two names
 

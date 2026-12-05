@@ -6,6 +6,8 @@ All notable changes to this skill are documented here.
 
 ## [Unreleased]
 
+- Ambition sets the goal. Drive lets the agent handle routine work and brings the user in for meaningful choices. The agent offers three concise options, recommends one with a reason and follows the selected direction.
+
 ## [3.31.0] (2026-12-05)
 
 - Agents can discover mode-specific tool schemas with `continuous-improvement describe --json`, launch the MCP server with `continuous-improvement mcp`, and read the bundled skills as MCP resources. The repository also publishes its verification commands through the existing JSON verification resolver.
