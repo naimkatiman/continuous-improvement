@@ -18,10 +18,7 @@ Write a reflection for this session from what happened. Where an observation log
 - What I'd do differently:
 - Rule to add: When <situation>, <action>. Evidence: <what happened, with a log time or file path>.
 - Saved as: <instinct id, as ci_instincts or the file shows it> | not saved: <reason> | nothing to save
-- Iteration — Next best recommendations (ranked, top 3):
-  1. <primary — strongest next move>
-  2. <alternative — different angle>
-  3. <alternative — smaller/larger scope>
+- Next action (if needed): <one remaining step within the user's goal>
 ```
 
 `Rule to add` is one sentence in three parts: the situation it applies to, the one action to take or check first, and the evidence from this session. Rewrite a rule that would fit any session, such as "be more careful". If no rule would have caught the problem, write `None`, and `nothing to save` on the next line.
@@ -32,11 +29,7 @@ If there's a "Rule to add", record it as an instinct with 0.6 starting confidenc
 2. **Save.** When the `ci_create_instinct` MCP tool is available (the plugin install starts the server in expert mode), call it with `id`, `trigger` (the situation) and `body` (the action, then the evidence): it writes the file to the project's instinct directory. Keep trigger and body under 180 characters together, because the session-start block prints one line of at most 200 characters per instinct. Otherwise write `<id>.yaml` in that directory by hand; Step 2 says how the directory is named, and the Instinct Format section of the core skill shows the file layout.
 3. **Confirm.** Call `ci_instincts` and find the id, or read the file back. Only then write the id in `Saved as`. If you could neither call the tool nor write the file, write `not saved: <reason>` and put the YAML in your reply so the user can save it.
 
-The "Iteration — Next best recommendations" field is the Law 6 handoff. List the **top 3 ranked** core-development moves — what to build, fix, refactor, or investigate next so the feature/system advances. Item #1 is the strongest; #2 and #3 are alternatives the user can pivot to. NOT git steps (commit, push, PR), NOT verification re-runs, NOT deploy actions — those belong in the end-of-run summary.
-
-Format per item: `<verb> <object at path:line> (<why, one clause grounded in current context>)`.
-
-Rules: always exactly 3 distinct directions, not padding. If fewer real moves exist, fill remaining slots with `None — goal met from this angle.` If the goal is fully met across all angles, write `1. None — goal met, stop.` and omit #2 and #3.
+If the goal is met, finish with the evidence and omit the next action. If a check failed, record one concrete retry within the approved scope. When an unresolved choice changes the outcome, follow Law 2: give three viable options, recommend one with a reason and follow only the user's selection.
 
 ## Step 2: Analyze Observations
 
@@ -80,10 +73,7 @@ Display all instincts for the current project + global:
 - What I'd do differently: [from this session]
 - Rule to add: [the rule, or None]
 - Saved as: [instinct id | not saved: reason | nothing to save]
-- Iteration — Next best recommendations (ranked, top 3):
-  1. [primary core-development move]
-  2. [alternative angle]
-  3. [alternative scope]
+- Next action (if needed): <one remaining step within the user's goal>
 
 ## Learning
   NEW  [instinct-id]        [domain]  [confidence]  (from reflection | from analysis)
