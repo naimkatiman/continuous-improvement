@@ -18,7 +18,7 @@ A selection by number or label authorizes one alternative. “The recommended on
 
 ## Fast-path: `--once` mode
 
-For a single-item, `safe`-tagged confirmation, append `--once` to skip P-MAG, Plan, Reflect, and the longer completion report. Runs Phase 1 + Phase 3 + Phase 4 only and ends with one line: `Done: <item>. Verified: <check + output>.`
+For a single-item, `safe`-tagged confirmation, append `--once` to skip P-MAG, Plan, Reflect, and the longer completion report. Runs the approved item and its check. If the change caused a failure, repair it within scope and retry once. On success the reply can be one line: `Done: <item>. Verified: <check + output>.`
 
 Trigger phrases:
 
@@ -44,14 +44,11 @@ Full behavior is defined in [`skills/proceed-with-the-recommendation.md`](../ski
 4. **Verify (Law 4)** — smallest check per item, non-transitive (no later item retroactively verifies an earlier one)
 5. **Iterate (Law 6)** — one change → verify → next; never carry a failure forward
 6. **Reflect (Laws 5 + 7)** — record a useful lesson when the work calls for it
-7. **Close** — give the verified outcome. Only if another meaningful decision remains, offer three concise alternatives with one recommended and a reason. Respect the optional three-heading close when enabled.
+7. **Close** — give the verified outcome. Only if another meaningful decision remains, offer three concise alternatives with one recommended and a reason. Finish once the goal is met.
 
-## Hard halts (never silently proceed)
+## Scope and permissions
 
-- Any `needs-approval` item: deploy, force-push, DB drop, secret change, shared-state mutation
-- Verification failure with non-obvious fix
-- Drive-by temptation outside the original list
-- Context budget above 80%
+Hold only the affected item when an action needs authorization or a required dependency is blocked. Continue independent approved work. Leave changes unrelated to the selected outcome outside the plan, and respect any explicit file or scope limits. When verification fails, try a safe in-scope repair and rerun the check once. Report any remaining failure.
 
 ## Pairs best with
 

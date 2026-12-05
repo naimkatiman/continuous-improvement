@@ -19,7 +19,7 @@ This skill is the execution engine for the continuous-improvement framework. Mir
 2. **Plan Is Sacred** — state WILL build / Will NOT build / Verification / Fallback before any edit.
 3. **One Thing at a Time** — finish and verify one item before the next. No "also quickly add" drive-bys. Parallel only when items share no state.
 4. **Verify Before Reporting** — "Done" requires actual output checked, not assumed. "Should work" is not verification.
-5. **Reflect After Every Session** — what worked / what failed / what you'd do differently / rule to add / next 3 ranked moves.
+5. **Reflect After Every Session** — what worked / what failed / what you'd do differently / rule to add / a genuine next action, if needed.
 6. **Iterate Means One Thing** — one change → verify → next. Never bundle untested edits.
 7. **Learn From Every Session** — capture patterns as instincts; corrections weaken, confirmations strengthen.
 
@@ -47,7 +47,7 @@ For an approved additive checklist, “do the whole list” means carry out its 
 
 ## Fast-Path: `--once` Mode
 
-For single-item, low-risk confirmations, the seven-phase flow below is overkill — a long plan and retrospective can cost more time than the change. `--once` is an opt-in fast path that runs **Phase 1 (Pre-Flight) + Phase 3 (Execute) + Phase 4 (Verify) only**. Phase 0 (P-MAG), Phase 2 (Plan), Phase 5 (Iterate-on-failure restart), Phase 6 (Reflect), and Phase 7 (completion summary) are skipped.
+For single-item, low-risk confirmations, the seven-phase flow below is overkill — a long plan and retrospective can cost more time than the change. `--once` is an opt-in fast path that runs **Phase 1 (Pre-Flight) + Phase 3 (Execute) + Phase 4 (Verify) only**. Phase 0 (P-MAG), Phase 2 (Plan), Phase 6 (Reflect) and the longer completion summary are skipped. A change-caused verification failure can be repaired and checked once within the approved item.
 
 ### When `--once` applies
 
@@ -75,9 +75,9 @@ Invoke `--once` only when ALL of the following hold:
 | Phase 2 — Plan | **Skipped.** Reason: a one-line item does not need a `docs/plans/` artifact. |
 | Phase 3 — Execute | **Runs.** Route to the preferred skill or inline fallback. |
 | Phase 4 — Verify | **Runs.** Smallest check, with the output snippet quoted verbatim. |
-| Phase 5 — Iterate | **Halts on failure.** If Phase 4 fails, do NOT silently restart — report the failure and stop. The operator decides whether to re-invoke the full flow. |
+| Phase 5 — Iterate | If the change caused an ordinary failed check, fix the cause within the approved item and retry once. Report a remaining failure. Ask only if resolving it would change the outcome or require new permission. |
 | Phase 6 — Reflect | **Skipped.** No Reflection block, no `observations.jsonl` append, no `Will NOT repeat:` carry-forward. |
-| Phase 7 — User-facing close | **Skipped.** The reply ends with a single line: `Done: <item>. Verified: <check + output>.` |
+| Phase 7 — User-facing close | **Skipped.** On success report `Done: <item>. Verified: <check + output>.` On failure report the unverified result. |
 
 ### Hard preconditions (refuse `--once` if any fail)
 
@@ -92,11 +92,10 @@ If a precondition fails, emit one line: `--once refused: <reason>. Falling back 
 
 ### What you give up
 
-`--once` trades reflection + learning + close-discipline for speed. Concrete losses per skipped phase:
+`--once` trades the longer reflection for a short, verified report. Concrete losses per skipped phase:
 
 - **No P-MAG read** — past mistakes from prior sessions are not surfaced. Acceptable on single-file safe edits; risky on anything touching code paths the operator has corrected before.
 - **No Reflect block** — the run does not append to `observations.jsonl`. Mulahazah will not learn from this iteration.
-- **No three-section close** — the next turn cannot use `wild-risa-balance` tier inference from a `## Recommendation (expert|beginner)` heading because no such heading shipped.
 
 `--once` is the right call when the work is genuinely smaller than the ceremony. For anything larger, the seven-phase flow is the discipline.
 
@@ -202,7 +201,7 @@ Rows whose **Preferred skill** is not bundled with the `continuous-improvement` 
 | Fan out N agents on isolated worktrees with shared contract | `superpowers:dispatching-parallel-agents` → `ruflo-swarm:swarm-init` | Use the swarm contract: fixed roles + base ref + shared contract test; reconcile results after. Freeze the candidate list and the contract test before the fan-out, halt instead of editing the contract mid-run, name the winner from the measured rubric, and merge nothing. (Reference behavior — does not require `ruflo-swarm`.) |
 | Stream live observation of long agent runs | `ruflo-swarm:monitor-stream` | Push-based event log; poll fallback if the MCP server is offline. (Reference behavior — does not require `ruflo-swarm`.) |
 | Visual regression / browser-level diff | `oh-my-claudecode:visual-verdict` | Playwright screenshot diff against staging baseline. (Reference behavior — does not require `oh-my-claudecode`.) |
-| Multi-session retrospective across a sprint | `continuous-improvement` (core 7-Laws skill) | What worked / what failed / what to do differently / 3 ranked next moves. |
+| Multi-session retrospective across a sprint | `continuous-improvement` (core 7-Laws skill) | Record what worked, what failed and one next action if needed. If the goal is met, finish with the evidence. |
 | Long autonomous run with quality gates | `oh-my-claudecode:ultragoal` → `oh-my-claudecode:ralph` | PRD-shaped autonomous loop with verify-between-iterations: the story loop in the first row of this table. (Reference behavior — does not require `oh-my-claudecode`.) |
 | Product-management work (PRD, user stories, acceptance criteria, OKRs, experiments, personas, JTBD, lean canvas, market sizing, competitive analysis, meetings family, launch checklist) | Install phuryn/pm-skills via Claude Code marketplace — see docs/THIRD_PARTY.md | Out-of-band install (`claude plugin marketplace add phuryn/pm-skills` + the eight `pm-*@pm-skills` plugins). Inline fallback: keep the work shape (problem → user → goal → metric → scope; Given/When/Then per story; objective + 3-5 measurable KRs; we-believe / we'll-know hypothesis; TAM/SAM/SOM bottom-up; cross-cutting meetings agenda/brief/recap/synthesize) without depending on a specific routing target. |
 
@@ -233,7 +232,7 @@ If the user course-corrects mid-loop, stop cleanly and restart from Phase 2 with
 
 ## Phase 6: Reflect (Laws 5 + 7 — Reflect, Learn)
 
-When a reflection is requested or useful for learning from the run, use the Reflection block. Its candidate next moves are optional notes for the next session:
+When a reflection is requested or useful for learning from the run, use the Reflection block. Include a next action only when the evidence identifies useful unfinished work:
 
 ```
 ## Reflection
@@ -242,10 +241,7 @@ When a reflection is requested or useful for learning from the run, use the Refl
 - What I'd do differently: <specific change for next time>
 - Rule to add: When <situation>, <action>. Evidence: <what happened, with a log time or file path>.
 - Saved as: <instinct id, as ci_instincts or the file shows it> | not saved: <reason> | nothing to save
-- Iteration — Next best recommendations (ranked, top 3):
-  1. <primary — strongest next core-development move>
-  2. <alternative — different angle>
-  3. <alternative — smaller/larger scope>
+- Next action (if needed): <one evidence-backed next step; omit when the goal is met>
 ```
 
 Save the rule before you print the block, with the Law 7 steps of the core `continuous-improvement` skill: check `ci_instincts` for a duplicate, call `ci_create_instinct` (or write `<id>.yaml` in the project's instinct directory), then confirm the id and write it in `Saved as`. A block with that line empty is not finished. If no rule would have caught the problem, write `None` and `nothing to save`.
@@ -260,37 +256,32 @@ Give the verified outcome in one or two sentences. Name the check and its actual
 
 If a remaining choice would change the outcome, show three concise, genuinely viable alternatives. Mark exactly one option recommended and explain why it fits the goal. Treat the alternatives as separate paths. An approved checklist instead consists of compatible steps. Ask directly for a missing fact or required permission. Never pad a decision with a made-up option.
 
-Use the longer WILD/RISA format only for an explicitly requested broad portfolio. If the user chose the opt-in `CI_THREE_SECTION_CLOSE` check, use its headings for a substantive close. Under Recommendation, report that the goal is met when no decision remains.
+Choose the format that fits the task. Use WILD/RISA only for an explicitly requested broad portfolio. A verified result can stand on its own.
 
 ## Stop Conditions (Hard Halt)
 
-Stop immediately on any of:
-- A `needs-approval` item (deploy, force-push, DB drop, secret change, shared-state mutation)
-- Verification reveals a material choice or needs a fact the agent cannot obtain
-- User course-corrects mid-loop
-- New information contradicts the remaining list (root-cause shifted)
-- Context >80% full — write a Context Bridge before clearing
-- An additional action requires work outside the approved scope; leave it out unless explicitly requested
-- Prior-mistake residue still present that blocks the approved item (P-MAG Rule 2). Continue independent approved work.
+Hold only the work that depends on a missing permission, an unanswered material decision or an unresolved prerequisite. Continue independent approved work. Prior-mistake residue still present can hold the affected item under P-MAG Rule 2. A destructive or external step still requires the applicable authorization.
+
+Leave unrelated work outside the plan. If the user changes direction, stop the affected work and follow the corrected scope. If context is exhausted, hand off the current state.
 
 ### Definitions (close common rationalization routes)
 
-- **Drive-by** = any edit outside the exact lines, files, or symbols named in the recommendation, even if the edit is in the same file or "obviously related." A missing null-check three lines away from a unit-test target is still a drive-by. Log it as deferred.
-- **Prior explicit authorization** (for destructive actions) = the user named the specific destructive action ("yes deploy to prod", "force-push the rebase", "drop the old table") in this turn or a prior turn. General urgency cues ("I'm in a hurry", "ship today", "just do it") are NOT authorization for any specific destructive action. Stop and ask.
+- **Drive-by** = a change unrelated to the selected outcome. Necessary implementation and tests can involve files the user did not name. Respect explicit file and scope limits. Leave unrelated changes out.
+- **Prior explicit authorization** (for destructive actions) = the user named the specific destructive action ("yes deploy to prod", "force-push the rebase", "drop the old table") in this turn or a prior turn. General urgency cues ("I'm in a hurry", "ship today", "just do it") are NOT authorization for any specific destructive action. Hold the affected step until authorized.
 - **"Routed" item** = one that was successfully handled by a preferred skill. "Inline fallback" items are NOT second-class — they get the same verification and summary treatment.
 
-## Red Flags — STOP and Ask
+## Scope and permission checks
 
 - "I'll deploy to check" — run local verification instead
 - "Skip verification for speed" — smallest check is 30 seconds; unacceptable shortcut
 - "Batch these into one commit" — one concern per commit, always
 - "Also fix this drive-by thing, it's only 3 lines" — log as deferred, do NOT silently implement
-- "The null check is really just part of a *good* unit test for #1" — no. It is a drive-by. See Definitions.
+- Verify whether a proposed fix is necessary for the selected outcome and within explicit file limits.
 - "User will probably be fine with me doing X" — X was not in the list
 - "The later step will test this anyway" — no. Verification is per-item and non-transitive.
 - "#3 will exercise the same code as #2 end-to-end, so #2's typecheck is redundant" — no. Run #2's typecheck before moving on.
-- "User said they're in a hurry, that counts as authorization" — no. Urgency is not authorization. Stop. Ask.
-- "I'll proceed past the needs-approval item since the user seems in a hurry" — never. Stop. Ask.
+- "User said they're in a hurry, that counts as authorization" — no. Urgency is not authorization. Hold the affected step.
+- "I'll proceed past the needs-approval item since the user seems in a hurry" — hold that item and continue independent approved work.
 
 ## Common Mistakes
 
@@ -369,9 +360,4 @@ Extract `paginate()`, update callsites. Run `npx tsc --noEmit` → ❌ fails: `l
 - What I'd do differently: pre-check signature compatibility before extracting shared helpers.
 - Rule to add: When extracting a helper used in 2+ places, diff the signatures first. Evidence: this session's failed `tsc` on item 3 (`lib/api.ts` vs `lib/db.ts`).
 - Saved as: diff-signatures-before-extracting-helper
-- Iteration — Next 3:
-  1. Add a smoke test for the new paginate helper covering both callsite shapes (regression guard).
-  2. Audit other duplicated helpers in `lib/` for the same signature-drift pattern.
-  3. Investigate whether `legacy_users` is referenced in any cron or migration before the user authorizes the drop.
-
 **Phase 7 — Close:** Input validation now returns HTTP 400 for a missing email, and the pagination test and typecheck pass. The `legacy_users` table remains in place pending the user's explicit authorization.
