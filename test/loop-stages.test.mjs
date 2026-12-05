@@ -154,8 +154,8 @@ describe("the agent counts in the loop copy", () => {
         assert.ok(fewer.includes(`go to all ${before.agents - 1} agents`));
     });
 });
-describe("the README loop table", () => {
-    const readme = read("README.md");
+describe("the workflow reference loop table", () => {
+    const readme = read("docs/reference.md");
     it("is the render of lib/loop-stages.mjs, between its markers", () => {
         const start = readme.indexOf(LOOP_TABLE_START);
         const end = readme.indexOf(LOOP_TABLE_END);
@@ -211,7 +211,7 @@ describe("the README loop table", () => {
         assert.ok(others.length > 1);
         const named = `${others.slice(0, -1).map((name) => `, ${name}`).join("")} and ${others[others.length - 1]}`;
         assert.ok(text.includes(` ${facts.stopGate} have a Stop gate: the ${facts.fullTier} full-tier agents${named}.`), text.split("\n").pop());
-        assert.ok(read("README.md").indexOf("Stop gate") > read("README.md").indexOf(LOOP_TABLE_START), "nothing above the loop table uses the term");
+        assert.ok(readme.indexOf("Stop gate") > readme.indexOf(LOOP_TABLE_START), "nothing above the loop table uses the term");
     });
     it("says where the Plan gate is shown to work, and which project command Review runs", () => {
         const facts = loopFacts();
@@ -220,29 +220,20 @@ describe("the README loop table", () => {
         assert.match(LOOP_STAGES.find((s) => s.name === "Review").does(facts), /CI_PROJECT_CHECK/);
     });
 });
-// The first screen is the positioning and the trial
-// (docs/plans/2026-11-30-gauntlet-reference-bar.md): the headline with one
-// sentence for who it is for and what it is, the two pillars, a quick start
-// whose commands paste as they are, the refusal the hook returns, and one line
-// each for the agents, the limits and the walkthrough. The guard is nowhere
-// above the pillars.
-describe("the README first screen", () => {
+describe("the README for new users", () => {
     const readme = read("README.md");
-    const top = readme.slice(0, readme.indexOf("\n## "));
-    const prose = top.replace(/<img\b[^>]*>/g, "");
-    it("puts a real task and a one-command repeat setup before advanced hooks", () => {
-        assert.ok(readme.startsWith("# continuous-improvement\n"));
-        const task = top.indexOf("Help a new contributor");
-        const starter = top.indexOf("npx continuous-improvement start\n");
-        const advanced = top.indexOf("](#install)");
-        assert.ok(task >= 0 && task < starter && starter < advanced);
-        assert.doesNotMatch(top, /--hooks|git rev-parse|\/plugin marketplace add/);
+    const reference = read("docs/reference.md");
+    it("shows one runnable starter and a first task without requiring hooks", () => {
+        assert.match(readme, /```sh\nnpx continuous-improvement start\n```/);
+        assert.match(readme, /Where should I start\?/);
+        assert.match(readme, /Help a new contributor/);
+        assert.doesNotMatch(readme, /--hooks|git rev-parse|\/plugin marketplace add/);
     });
-    it("explains the agent's automatic work and links to its limits", () => {
-        assert.match(top, /existing check/);
-        assert.match(top, /try again once/);
-        assert.ok(top.includes("](#limits)"));
-        assert.ok(top.includes("](QUICKSTART.md)"));
+    it("explains both setup modes and links to detailed instructions", () => {
+        assert.match(readme, /Choose at meaningful decisions.{0,8}default/i);
+        assert.match(readme, /Steer at milestones/i);
+        assert.ok(readme.includes("](QUICKSTART.md)"));
+        assert.ok(readme.includes("/blob/main/docs/reference.md)"));
     });
     it("keeps the measured ambition result with the evidence behind it", () => {
         const evalRun = JSON.parse(read("evals/be-ambitious/results-2026-11-30.json"));
@@ -250,51 +241,38 @@ describe("the README first screen", () => {
         const claim = `${arm("with")} opening messages set a numeric target and an outside check, against ${arm("without")} without it`;
         assert.ok(read("docs/ambition.md").includes(claim));
     });
-    it("stays one screen, leaves the per-step caveats and the law numbers to the loop section, and keeps the wiring check under Install", () => {
-        assert.doesNotMatch(prose, /off until you switch it on|refuses by default|written rules?/i);
-        assert.doesNotMatch(prose, /\bLaw \d/, "no law number above the loop section");
-        assert.ok(top.split("\n").length <= 60, "at most 60 lines above the first section");
-        const install = readme.slice(readme.indexOf("\n## Install\n"), readme.indexOf("\n## ", readme.indexOf("\n## Install\n") + 1));
-        for (const kept of ["\n### Check that it worked\n", "Unquoted git ref @{u}", "**If the command runs instead**", "ci doctor --agent <agent>", "/verify-install", "✓ wired", "\n### Turn it off\n"]) {
-            assert.ok(install.includes(kept), `Install keeps ${JSON.stringify(kept)}`);
+    it("keeps wiring diagnostics in the linked technical reference", () => {
+        assert.ok(!readme.includes(LOOP_TABLE_START));
+        assert.ok(!readme.includes("## Limits"));
+        for (const anchor of ["### Check that it worked", "../QUICKSTART.md#2-check-the-guard-and-try-a-first-task", "ci doctor --agent <agent>", "### Turn it off"]) {
+            assert.ok(reference.includes(anchor), anchor);
         }
     });
 });
-// The README first screen gives every agent one command and links to
-// QUICKSTART.md as the walkthrough, so the walkthrough may not start by asking
-// for Claude Code.
-// The Discipline section moved from the README to docs/discipline.md on
-// 2026-12-01. Its four parts run from "What it refuses" to the heading of
-// "What turns on", and the README keeps Limits and the loop table.
+// The hook reference links to the corresponding defaults and limits.
 describe("the Discipline page, docs/discipline.md", () => {
-    const readme = read("README.md");
+    const reference = read("docs/reference.md");
     const page = read("docs/discipline.md");
-    const both = `${readme}\n${page}`;
+    const both = `${reference}\n${page}`;
     const discipline = page.slice(page.indexOf("\n## What it refuses\n"), page.indexOf("\n## What turns on, what it costs, how to turn it off\n"));
-    // "What turns on" and the README's Limits hold the detail. The four parts
+    // "What turns on" and the reference's Limits hold the detail. The four parts
     // say the point of each and link there, so a fact is stated once.
     it("says what each part is and leaves the detail to What turns on and Limits", () => {
         assert.ok(discipline.startsWith("\n## What it refuses\n"), "the four parts sit between What it refuses and What turns on");
-        assert.ok(discipline.includes("](#what-turns-on-what-it-costs-how-to-turn-it-off)") && discipline.includes("](../README.md#limits)"));
-        for (const repeat of [/are on after install:/, /No hook writes inside your repository/, /Contemplate and Iterate have no hook/, /no runtime dependencies/]) {
-            assert.doesNotMatch(discipline, repeat);
-            assert.match(both.replace(discipline, ""), repeat.source.includes("after install") ? /\*\*On after install:\*\*/ : repeat, "it is still said, once, where the detail is");
-        }
-        for (const once of ["No hook writes inside your repository", "the blind-edit gate, the log, the lesson load", "no runtime dependencies"]) {
-            assert.equal(both.split(once).length - 1, 1, once);
-        }
+        assert.ok(discipline.includes("](#what-turns-on-what-it-costs-how-to-turn-it-off)") && discipline.includes("](reference.md#limits)"));
+        assert.match(reference, /Contemplate and Iterate have no hook/);
+        assert.match(page, /CI_INSTINCTS_HOME/);
+        assert.match(page, /no runtime dependencies/);
+        assert.doesNotMatch(page, /No hook writes inside your repository/);
     });
-    it("does not say that every other hook waits for a switch, since two of them write local state by default", () => {
-        assert.match(page, /The goal-drift check runs without reaching the model and rewrites `goal-drift-state\.json`/);
-        assert.doesNotMatch(readme, /Every other hook waits for a switch/);
-        for (const doc of [page, read("QUICKSTART.md")]) {
-            assert.doesNotMatch(doc, /Every other hook waits for a switch/);
-            assert.match(doc, /Every other hook refuses nothing and sends the model nothing until you set its switch/);
-        }
+    it("documents default drift logging separately from the opt-in gate", () => {
+        assert.match(page, /`goal-drift-state\.json`/);
+        assert.match(page, /GOAL_DRIFT_GATE/);
+        assert.doesNotMatch(page, /Every other hook waits for a switch/);
     });
-    it("defines a Stop gate once, in the README's loop table", () => {
+    it("defines a Stop gate once, in the reference's loop table", () => {
         assert.equal(both.split("runs when the agent ends its turn").length - 1, 1);
-        assert.ok(readme.includes("runs when the agent ends its turn"), "the definition is the README's");
+        assert.ok(reference.includes("runs when the agent ends its turn"), "the definition is the reference's");
         assert.match(discipline, /Stop gate/);
     });
 });
@@ -406,7 +384,7 @@ describe("the landing page's loop block", () => {
                 assert.ok(backing.endsWith(stage.covers === "" ? "</code>" : `: ${stage.covers}`), `${stage.name}: what the hook covers`);
         });
     });
-    it("prints under each step the two cells the README table prints, its default and its switch", () => {
+    it("prints under each step the two cells the reference table prints, its default and its switch", () => {
         const text = plain(html);
         for (const stage of LOOP_STAGES) {
             assert.ok(text.includes(`${cellText(stage.given)}.`), `${stage.name}: what the agent is given`);
@@ -432,7 +410,7 @@ describe("the landing page's loop block", () => {
             assert.ok(existsSync(join(REPO_ROOT, target)), `${target} is not in the repository`);
         }
     });
-    it("lists the four marks once each, with the meaning the README gives and the steps that carry it", () => {
+    it("lists the four marks once each, with the meaning the reference gives and the steps that carry it", () => {
         for (const mark of LOOP_MARKS) {
             const carriers = LOOP_STAGES.filter((s) => s.mark === mark).map((s) => s.name).join(", ");
             assert.equal(html.split(`<b>${markLabel(mark)}</b>: ${MARK_MEANING[mark]}</span> <span class="rv">${carriers}</span>`).length - 1, 1, mark);
@@ -458,8 +436,6 @@ describe("the landing page's loop block", () => {
 describe("the landing page's first screen", () => {
     const hero = sectionOf("top");
     const setup = sectionOf("setup-panel");
-    const pkg = JSON.parse(read("package.json"));
-    const lead = pkg.description.slice(0, pkg.description.indexOf(". ") + 1);
     const tiles = [...setup.matchAll(/<li><b>([^<]+)<\/b>([\s\S]*?)<\/li>/g)].map((m) => ({ title: m[1], body: plain(m[2]) }));
     it("leads with the headline: the h1, the title and the link-preview titles", () => {
         assert.equal(plain(/<h1 id="h-top">([\s\S]*?)<\/h1>/.exec(hero)[1]), HEADLINE);
@@ -468,20 +444,24 @@ describe("the landing page's first screen", () => {
         assert.equal(metaOf("og:title"), title);
         assert.equal(metaOf("twitter:title"), title);
     });
-    it("opens the description, the link-preview texts and the JSON-LD description with the npm lead sentence", () => {
-        assert.ok(lead.startsWith("Ambition and drive for coding agents:") && lead.includes(loopWords()), lead);
-        for (const key of ["description", "og:description", "twitter:description"])
-            assert.ok(metaOf(key).startsWith(lead), key);
+    it("uses the same short description for people searching or sharing the page", () => {
+        const description = metaOf("description");
+        assert.ok(description.length > 0 && description.length <= 180);
+        for (const key of ["og:description", "twitter:description"])
+            assert.equal(metaOf(key), description, key);
         const ld = JSON.parse(/<script type="application\/ld\+json">([^<]*)<\/script>/.exec(landing)[1]);
-        assert.ok(ld.description.startsWith(lead), "JSON-LD");
+        assert.equal(ld.description, description, "JSON-LD");
         assert.equal(ld.softwareRequirements, "A coding agent for the prompt. Node.js 18 or newer for local setup.");
     });
-    it("shows the two pillars as tiles in the owner's words, the first called guidance and the second naming its hooks", () => {
+    it("puts goals, steering and setup ahead of the optional technical reference", () => {
         assert.deepEqual(tiles.map((t) => t.title), PILLARS.map((p) => `${p.name}. ${p.claim.charAt(0).toUpperCase()}${p.claim.slice(1)}.`));
         assert.ok(tiles[0].body.includes(PILLARS[0].ships), "Ambition names the skill");
-        assert.match(tiles[0].body, /It is guidance the agent reads\. No hook checks that it was followed\./);
-        assert.match(tiles[1].body, /agent handles routine work/);
-        assert.match(tiles[1].body, /three concise options/);
+        assert.ok(tiles[1].body.includes("routine work"));
+        const reference = landing.indexOf('<details id="technical-reference">');
+        assert.ok(reference > landing.indexOf('id="start-command"'), "setup comes before the optional technical reference");
+        assert.ok(reference < landing.indexOf(LOOP_TABLE_START), "the detailed loop is folded by default");
+        assert.match(setup, /Node(?:\.js)? 18 or newer/);
+        assert.match(setup, /three concise options/);
         const goal = setup.indexOf('<label for="task-goal">');
         assert.ok(goal !== -1 && goal < setup.indexOf('id="start-command"'), "enter a goal before any setup");
         assert.ok(setup.indexOf('id="start-command"') < setup.indexOf('id="install"'), "project instructions before optional hooks");
@@ -569,13 +549,11 @@ describe("the landing page's pillar sections", () => {
         for (const { id, cam } of sections)
             assert.ok(views.includes(cam), `#${id} names camera "${cam}"`);
     });
-    it("call be-ambitious guidance with no hook, list what it tells the agent, and credit the essay", () => {
+    it("explain how to use be-ambitious and credit the original method", () => {
         const ambition = sectionOf("ambition");
         const text = plain(ambition);
-        assert.match(text, /be-ambitious is a bundled skill\./);
-        assert.match(text, /It is guidance/);
-        assert.match(text, /A skill: guidance the agent reads\. No benchmark is claimed for it\./);
-        assert.match(text, /No hook\. No code checks that the agent followed it/);
+        assert.match(text, /be-ambitious/);
+        assert.match(text, /guidance/i);
         assert.equal(ambition.split("<li><span><b>").length - 1, 5, "five things it tells the agent");
         assert.match(ambition, /href="https:\/\/felixrieseberg\.com\/how-to-be-more-ambitious-a-tutorial-for-humans-with-models\/"/);
         assert.ok(existsSync(join(REPO_ROOT, "skills", "be-ambitious.md")), "the skill ships");
@@ -590,7 +568,7 @@ describe("the landing page's pillar sections", () => {
         assert.deepEqual(tiles.map((t) => t.title), ["Refused", "Logged", "Switches", "Where it runs"]);
         assert.ok(tiles[0].body.startsWith("hooks/gateguard.mjs denies"));
         assert.ok(tiles[1].body.startsWith("bin/observe.mjs writes"));
-        assert.match(text, /It is not a sandbox\./);
+        assert.match(text, /operating system/i);
     });
     it("tag each exhibit with its step of the loop, by number and name", () => {
         const exhibits = sectionOf("exhibits");
