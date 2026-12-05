@@ -1,6 +1,6 @@
 # continuous-improvement
 
-**Aim high. Stay in control.** Ambition sets the goal. Drive keeps the work moving. Your agent handles routine steps and checks the result. When a choice changes the outcome, it offers three concise options, recommends one and explains why. You steer the next step.
+**Aim high. Stay in control.** Ambition sets the goal. Drive keeps the work moving. Your agent handles routine steps and checks the result. By default, when a choice changes the outcome, it offers three concise options, recommends one and explains why.
 
 **Try one task.** Paste this into your agent, or [use your own goal](https://continuous-improvement.dev/#setup):
 
@@ -11,6 +11,8 @@
 ```sh
 npx continuous-improvement start
 ```
+
+Press Enter for **Choose at meaningful decisions**, or select **Steer at milestones**. With milestones, agree on the goal and what success looks like up front. The agent works independently and checks back when a milestone needs your decision. To select this directly or switch later, run `npx continuous-improvement start --steering milestones`.
 
 Setup saves a short instruction for your agent, looks for an existing check and recommends one first step. In a new project chat, ask “Where should I start?” The agent is asked to suggest one improvement based on what it sees and explain how to check the result. If you already have a task, give it that task directly. For changes, the instruction tells the agent to fix a failure it caused and try again once.
 
@@ -30,7 +32,7 @@ Three terms the table uses. A **Law** is the core skill's name for the rule at a
 | Step | Law | What the agent is given | What a hook does |
 |---|---|---|---|
 | 1. Research | Law 1, Research Before Executing | The rule: find what exists, the constraints and what can break before acting. Skills `recall`, `reconcile`, `grill-me`, `roast`. The `ci_recall` MCP tool searches the log when called | **Refuses by default.** [`hooks/gateguard.mjs`](hooks/gateguard.mjs) denies an edit of an existing file when the session's log shows no read of it. It checks that one thing. Switch: `CI_GATEGUARD_FILE_GATE=off` |
-| 2. Plan | Law 2, Plan Is Sacred | `be-ambitious` sets the goal and a target first. State the scope, check and fallback. Continue routine work. When the user's choice changes the outcome, offer three concise options, recommend one and explain why. `ci_plan_init` writes `task_plan.md`, and `ci_goal_check` scores recent calls against its `## Goal` | **Off until you switch it on.** [`hooks/goal-drift-stop.mjs`](hooks/goal-drift-stop.mjs) with `CI_GOAL_DRIFT_GATE=block` sends a drifted wrap-up back. Claude Code has a recorded host run. Tests replay final replies from Codex, Devin, Gemini, Goose, Grok and Qwen. No hook requires a plan before the first edit |
+| 2. Plan | Law 2, Plan Is Sacred | `be-ambitious` sets the goal and a target first. State the scope, check and fallback. Follow the user's setup preference: ask at meaningful decisions by default, or work independently until a milestone needs a decision. When asking, offer three concise options, recommend one and explain why. `ci_plan_init` writes `task_plan.md`, and `ci_goal_check` scores recent calls against its `## Goal` | **Off until you switch it on.** [`hooks/goal-drift-stop.mjs`](hooks/goal-drift-stop.mjs) with `CI_GOAL_DRIFT_GATE=block` sends a drifted wrap-up back. Claude Code has a recorded host run. Tests replay final replies from Codex, Devin, Gemini, Goose, Grok and Qwen. No hook requires a plan before the first edit |
 | 3. Implement | Law 3, One Thing at a Time | The rule: finish and verify one task before the next. Skills `tdd-workflow`, `ship` | **Refuses by default.** [`hooks/gateguard.mjs`](hooks/gateguard.mjs) denies destructive commands on every matching call, with no switch. With `CI_HOOKPACK_GATE=block`, [`hooks/hook-pack.mjs`](hooks/hook-pack.mjs) denies a push to `main`, `master` or `release/*` and a commit over 15 files, including tracked changes that an all-files commit would stage. No hook checks "one thing at a time" itself |
 | 4. Review | Law 4, Verify Before Reporting | The rule: done means the code ran and the result was checked. Skills `verification-loop`, `simplicity-review`, `audit` | **Off until you switch it on.** [`hooks/typecheck-stop.mjs`](hooks/typecheck-stop.mjs) runs a trusted project command set in `CI_PROJECT_CHECK` on the 12 agents with a Stop gate (a hook that runs when the agent ends its turn and can send it back). Use a short test, lint or build command. A failed or timed-out check holds the turn open. The existing `CI_TYPECHECK_GATE=block` checks TypeScript changes when no project command is set. After the run, the [transcript linter](#unattended-runs-and-ci) flags a code change with no test or build command |
 | 5. Contemplate | Law 5, Reflect After Every Session | The reflection block: what worked, what failed, what to do differently, a rule worth saving and an optional next action if work remains. The `ci_reflect` MCP tool can record a measured attempt and show its latest result | **None.** A written rule. When called with an outcome, the reflection tool stores the reported evidence and requires a next attempt for a retry |
@@ -72,7 +74,7 @@ From a checkout, run `node bin/cli.mjs describe --json` to list the package vers
 
 Start the same interface over stdio with `node bin/cli.mjs mcp`. An MCP client can call `tools/list`, read a skill returned by `resources/list`, and call `ci_status` to inspect the current project. The default mode exposes four tools. Pass `--mode expert` to either command for the 19-tool inventory. The repository’s [MCP configuration](.mcp.json) selects expert mode explicitly.
 
-With npm, run `npx --yes continuous-improvement@3.31.0 describe --json` for discovery or `npx --yes continuous-improvement@3.31.0 mcp` for the stdio server. For contributor checks, run `node scripts/resolve-verify-ladder.mjs --json` from the repository root. [Agent guide](llms.txt)
+With npm, run `npx --yes continuous-improvement@3.32.0 describe --json` for discovery or `npx --yes continuous-improvement@3.32.0 mcp` for the stdio server. For contributor checks, run `node scripts/resolve-verify-ladder.mjs --json` from the repository root. [Agent guide](llms.txt)
 
 ## Install
 

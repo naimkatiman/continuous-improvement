@@ -245,6 +245,7 @@ body:has(#guide:not([open])) :is(#scrim, #hud, footer) { display: none; }
 .starter label { display: block; font-size: 17px; font-weight: 600; }
 .starter textarea { width: 100%; min-height: 76px; margin: 10px 0; padding: 10px 12px; resize: vertical; border: 1px solid var(--line-2); border-radius: 8px; color: var(--text); background: var(--bg); font: inherit; }
 .starter textarea:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.starter .pick { padding: 12px 0; }
 .starter p, .project-start p { color: var(--soft); font-size: 15px; }
 .starter .copy-btn { padding: 10px 18px; }
 .starter summary, #guard-setup > summary { cursor: pointer; color: var(--soft); }
@@ -587,7 +588,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
         <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2.5" y="2.5" width="27" height="27" rx="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 24 L24 8" stroke="var(--signal)" stroke-width="4" stroke-linecap="round"/><rect x="13" y="13" width="6" height="6" rx="1.5" fill="currentColor"/></svg>
         <span class="name">continuous-improvement</span>
       </a>
-      <span class="ver vh">v3.31.0</span>
+      <span class="ver vh">v3.32.0</span>
     </div>
     <a class="back-to-scene" href="#top">Back to animation</a>
     <a class="start-link" href="#setup" aria-controls="guide">Get started <span aria-hidden="true">&#8595;</span></a>
@@ -630,7 +631,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
     </nav>
   <section class="sec setup-panel" id="setup-panel" aria-labelledby="h-setup">
     <div class="copy">
-      <span class="kicker"><i aria-hidden="true"></i><b>16 coding agents</b> REV 3.31.0</span>
+      <span class="kicker"><i aria-hidden="true"></i><b>16 coding agents</b> REV 3.32.0</span>
       <h2 id="h-setup">Get started</h2>
       <p class="lead">Give your agent a goal. It can try an improvement, check whether it worked and tell you what changed.</p>
       <div class="starter" id="setup" tabindex="-1">
@@ -638,13 +639,22 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
           <div class="goal-editor">
             <label for="task-goal">What would you like to improve?</label>
             <textarea id="task-goal" rows="2" autocomplete="off" aria-describedby="task-help"></textarea>
-            <p id="task-help">Enter your goal or use the example. Copy the task into the agent you already use.</p>
+            <div class="pick">
+              <label for="task-steering">When should your agent ask you?</label>
+              <select id="task-steering">
+                <option value="decisions" selected>Choose at meaningful decisions</option>
+                <option value="milestones">Steer at milestones</option>
+              </select>
+            </div>
+            <p id="task-help">Copy the task into your agent. With milestone steering, you agree on the goal and success check before it works independently.</p>
             <button class="copy-btn" id="copy-task" type="button" data-target="first-prompt" data-copy="">Copy task</button>
           </div>
           <noscript><p>Copy the task below into your agent and replace the first sentence with your own goal.</p></noscript>
           <details id="task-preview" open>
             <summary>Read the task</summary>
             <blockquote id="first-prompt"><span id="task-outcome">Help a new contributor run this project.</span>
+
+<span id="task-steering-prompt">Handle routine work independently. Ask me when a choice changes the outcome.</span> When you need my decision, give me three concise options, recommend one and explain why.
 
 <span id="task-method">Look at how things work today and make the smallest useful improvement toward this goal. Use the closest existing check, or try one local example. If your change causes a failure, fix it and retry it once. Tell me what you changed and what you observed. When an available skill would help with a new stage, briefly show me how it helps. Skip skill tips if I ask.</span></blockquote>
           </details>
@@ -655,6 +665,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
         <p>Run this once in your project folder. Setup recommends a first step and saves the workflow. Open your agent and ask “Where should I start?” to get one improvement based on your project, or give it a task of your own.</p>
         <p>As the work changes, the agent can point out a useful skill. Ask “Which skill would help here?” or say “Skip skill tips” to pause suggestions for this chat. <a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/skill-use-cases.md">See skills by task</a>.</p>
         <div class="start-line"><code id="start-command">npx continuous-improvement start</code><button class="copy-btn" type="button" data-target="start-command" data-copy="npx continuous-improvement start">Copy command</button></div>
+        <noscript><p>Prefer to steer at milestones? Use <code>npx continuous-improvement start --steering milestones</code>. For a single chat, ask the agent to agree on the goal and success check up front, then work independently until a milestone needs your decision.</p></noscript>
       </div>
       <details id="guard-setup">
         <summary>Optional checks for shell commands and file edits</summary>
@@ -682,7 +693,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
       </details>
       <ul class="tiles pillars">
         <li><b>Ambition. You set the goal.</b>The <code>be-ambitious</code> skill tells the agent to work on the goal behind the task, with a target and a check set before it starts. It is guidance the agent reads. No hook checks that it was followed. <a href="#ambition">What it tells the agent</a></li>
-        <li><b>Drive. You steer the outcome.</b>The agent handles routine work. When a choice changes the outcome, it gives three concise options, recommends one and explains why. <a href="#discipline">How the checks help</a></li>
+        <li><b>Drive. You steer the outcome.</b>The agent handles routine work. By default, it asks when a choice changes the outcome. You can also steer at milestones. When it needs your decision, it gives three concise options, recommends one and explains why. <a href="#discipline">How the checks help</a></li>
       </ul>
     </div>
   </section>
@@ -716,7 +727,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
             <details class="hc-more">
               <summary>What it is given, and what backs it</summary>
               <dl class="facts">
-                <div><dt>The agent is given</dt><dd><code>be-ambitious</code> sets the goal and a target first. State the scope, check and fallback. Continue routine work. When the user's choice changes the outcome, offer three concise options, recommend one and explain why. <code>ci_plan_init</code> writes <code>task_plan.md</code>, and <code>ci_goal_check</code> scores recent calls against its <code>## Goal</code>.</dd></div>
+                <div><dt>The agent is given</dt><dd><code>be-ambitious</code> sets the goal and a target first. State the scope, check and fallback. Follow the user's setup preference: ask at meaningful decisions by default, or work independently until a milestone needs a decision. When asking, offer three concise options, recommend one and explain why. <code>ci_plan_init</code> writes <code>task_plan.md</code>, and <code>ci_goal_check</code> scores recent calls against its <code>## Goal</code>.</dd></div>
                 <div><dt>A hook</dt><dd><a href="https://github.com/naimkatiman/continuous-improvement/blob/main/hooks/goal-drift-stop.mjs"><code>hooks/goal-drift-stop.mjs</code></a> with <code>CI_GOAL_DRIFT_GATE=block</code> sends a drifted wrap-up back. Claude Code has a recorded host run. Tests replay final replies from Codex, Devin, Gemini, Goose, Grok and Qwen. No hook requires a plan before the first edit.</dd></div>
                 <div><dt>Default</dt><dd>Warns only: a debug-log line, and the turn ends</dd></div>
                 <div><dt>Switch</dt><dd><code>CI_GOAL_DRIFT_GATE=block</code></dd></div>
@@ -840,7 +851,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
   <section class="sec" id="discipline" data-cam="gate" data-cam-hold aria-labelledby="h-discipline">
     <div class="copy">
       <h2 id="h-discipline"><span class="nb">Pillar two.</span> <span class="nb">You steer the outcome.</span></h2>
-      <p class="lead">Drive keeps routine work moving. When your choice changes the result, the agent will offer three concise options, recommend one and explain why. Project checks provide feedback along the way. The optional hooks below support that discipline.</p>
+      <p class="lead">Choose when the agent asks for direction in <a href="#setup">setup</a>. Steer at each meaningful decision, or agree on the goal and success check up front and steer at milestones. When it needs your decision, the agent will offer three concise options, recommend one and explain why.</p>
       <ul class="tiles">
         <li tabindex="0" data-part="gate"><b>Refused</b><code>hooks/<wbr>gateguard.mjs</code> denies destructive commands and blind edits before they run when the guard hooks are installed and trusted.</li>
         <li tabindex="0" data-part="log"><b>Logged</b><code>bin/<wbr>observe.mjs</code> writes one redacted row per tool call that runs, on your own disk.</li>
@@ -1669,16 +1680,16 @@ push feature/price-fix: unverified — git ls-remote exited 128; absence of the 
     <ul class="colophon">
       <li><span class="v">22</span><span class="k">Bundled skills</span></li>
       <li><span class="v">0</span><span class="k">Runtime deps</span></li>
-      <li><span class="v">5,226</span><span class="k">Tests in the suite</span></li>
+      <li><span class="v">5,228</span><span class="k">Tests in the suite</span></li>
       <li><span class="v">MIT</span><span class="k">License</span></li>
-      <li><span class="v">v3.31.0</span><span class="k">Current rev</span></li>
+      <li><span class="v">v3.32.0</span><span class="k">Current rev</span></li>
     </ul>
     <details class="more">
       <summary>This repository's own checks</summary>
       <div class="drawer">
         <p>CI checks the stated total against the number of tests discovered. Each operating system can skip tests intended for another platform. Three numbers above are pinned by a check: the version in four places (<code>verify:landing-version</code>), the skill count (<code>verify:skill-count</code>) and the test count in two (<code>verify:test-count</code>).</p>
 <pre class="tape">checks     20 invariants + typecheck
-tests      5,226 discovered
+tests      5,228 discovered
 ci         Linux (Node 18, 20, 22) and macOS (Node 22)</pre>
       </div>
     </details>
@@ -1688,7 +1699,7 @@ ci         Linux (Node 18, 20, 22) and macOS (Node 22)</pre>
 
 <footer>
   <div class="foot">
-    <span class="foot-doc">CONTINUOUS-IMPROVEMENT &middot; REV 3.31.0 &middot; MIT LICENSE</span>
+    <span class="foot-doc">CONTINUOUS-IMPROVEMENT &middot; REV 3.32.0 &middot; MIT LICENSE</span>
     <div class="foot-links">
       <a href="https://github.com/naimkatiman/continuous-improvement">GitHub</a>
       <a href="https://www.npmjs.com/package/continuous-improvement">npm</a>
@@ -1710,15 +1721,28 @@ ci         Linux (Node 18, 20, 22) and macOS (Node 22)</pre>
 
   var goal = d.getElementById("task-goal"), outcome = d.getElementById("task-outcome");
   var task = d.getElementById("first-prompt"), copyTask = d.getElementById("copy-task");
+  var steering = d.getElementById("task-steering"), steeringPrompt = d.getElementById("task-steering-prompt");
+  var startCommand = d.getElementById("start-command"), copyStart = d.querySelector('[data-target="start-command"]');
   var exampleGoal = outcome.textContent;
+  var defaultSteering = steeringPrompt.textContent, defaultStart = startCommand.textContent;
   function updateTask() {
     outcome.textContent = goal.value.trim() || exampleGoal;
     copyTask.setAttribute("data-copy", task.textContent.trim());
   }
+  function updateSteering() {
+    var milestones = steering.value === "milestones";
+    steeringPrompt.textContent = milestones
+      ? "Agree with me on the goal and success check up front. Work independently between milestones. Bring me back when a milestone needs my decision, or sooner if you need permission or cannot proceed."
+      : defaultSteering;
+    startCommand.textContent = milestones ? defaultStart + " --steering milestones" : defaultStart;
+    copyStart.setAttribute("data-copy", startCommand.textContent);
+    updateTask();
+  }
   goal.placeholder = exampleGoal;
   goal.addEventListener("input", updateTask);
+  steering.addEventListener("change", updateSteering);
   d.getElementById("task-preview").open = false;
-  updateTask();
+  updateSteering();
 
   // A denied clipboard request leaves the actual text selected for manual copying.
   var status = d.getElementById("copy-status");
