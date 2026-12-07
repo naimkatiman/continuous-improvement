@@ -1442,3 +1442,84 @@ describe("install: CI_INSTINCTS_HOME and CI_UPDATE_CHECK", () => {
         assert.equal(existsSync(join(home, ".claude", "instincts", hashProjectRoot(workspace))), false, "the default root was used");
     });
 });
+// CLI-04, CLI-05 and CLI-16 from the 2026-12-06 audit: arguments the installer
+// read wrongly or not at all, each of which ran a different install than the
+// one asked for.
+describe("installer - arguments", () => {
+    const PACKAGE_VERSION = JSON.parse(readFileSync(join(__dirname, "..", "package.json"), "utf8")).version;
+    const fixture = () => {
+        const root = mkdtempSync(join(tmpdir(), "ci-install-args-"));
+        const home = join(root, "home");
+        const project = join(root, "project");
+        mkdirSync(home);
+        mkdirSync(project);
+        execFileSync("git", ["init", "-q"], { cwd: project });
+        const run = (...args) => spawnSync(process.execPath, [INSTALL_SCRIPT, ...args], {
+            cwd: project, encoding: "utf8",
+            env: { ...process.env, HOME: home, USERPROFILE: home, CLAUDE_PROJECT_DIR: project,
+                CI_INSTINCTS_HOME: join(home, ".claude", "instincts"), CLAUDE_CI_UPDATE_CHECK: "off" },
+        });
+        return { root, home, project, run };
+    };
+    it("prints the version for --version, -v and version, and exits 0", () => {
+        const { root, run } = fixture();
+        try {
+            for (const flag of ["--version", "-v", "version"]) {
+                const result = run(flag);
+                assert.equal(result.status, 0, `${flag}: ${result.stderr}`);
+                assert.equal(String(result.stdout).trim(), PACKAGE_VERSION, flag);
+            }
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+    it("reads --target=<id> and --mode=<mode> like the spaced forms", () => {
+        const { root, home, project, run } = fixture();
+        try {
+            const codex = run("install", "--target=codex");
+            assert.equal(codex.status, 0, String(codex.stderr));
+            assert.ok(existsSync(join(project, "AGENTS.md")), "the Codex rules file is written");
+            assert.equal(existsSync(join(home, ".claude", "commands")), false, "no Claude Code install");
+            const expert = run("install", "--mode=expert");
+            assert.equal(expert.status, 0, String(expert.stderr));
+            const settings = JSON.parse(readFileSync(join(home, ".claude", "settings.json"), "utf8"));
+            assert.ok(settings.mcpServers?.["continuous-improvement"], "expert mode registers the MCP server");
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+    it("refuses an option it does not know, before writing anything", () => {
+        const { root, home, run } = fixture();
+        try {
+            for (const args of [["install", "--targt", "codex"], ["install", "--targt=codex"], ["--uninstall", "--forse"]]) {
+                const result = run(...args);
+                assert.notEqual(result.status, 0, args.join(" "));
+                assert.match(String(result.stderr), /Unknown option: --(targt|forse)/, args.join(" "));
+            }
+            assert.equal(existsSync(join(home, ".claude")), false, "nothing was installed");
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+    it("never runs the Claude Code uninstall for --uninstall --target <rules-only or unknown name>", () => {
+        const { root, home, run } = fixture();
+        try {
+            assert.equal(run("install").status, 0);
+            const commands = join(home, ".claude", "commands");
+            const before = readdirSync(commands).length;
+            for (const target of ["zed", "aider", "no-such-agent"]) {
+                const result = run("install", "--uninstall", "--target", target);
+                assert.notEqual(result.status, 0, target);
+                assert.match(String(result.stderr), /Nothing was removed/, target);
+                assert.equal(readdirSync(commands).length, before, `${target}: the Claude Code commands are untouched`);
+            }
+            assert.match(String(run("install", "--uninstall", "--target", "zed").stderr), /\.rules/);
+        }
+        finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+});

@@ -53,6 +53,11 @@ const TARGET_SPECS: Record<string, TargetSpec> = {
 
 export const TARGET_IDS: readonly string[] = ["claude", ...Object.keys(TARGET_SPECS)];
 
+/** The project file `--target <id>` writes its rules to, or null for claude and unknown names. */
+export function targetRulesPath(id: string): string | null {
+  return Object.hasOwn(TARGET_SPECS, id) ? TARGET_SPECS[id]!.relPath : null;
+}
+
 export function resolveTargets(csv: string): { targets: string[]; unknown: string[] } {
   const targets: string[] = [];
   const unknown: string[] = [];

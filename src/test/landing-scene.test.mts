@@ -338,6 +338,19 @@ describe("the hero tour", () => {
 
 });
 
+// SITE-01: the world canvas is fixed at z-index 0 inside <main>, so a bar that
+// is not positioned paints under it: a click on "Read the guide" hit the canvas
+// at every viewport. The bar sits on a layer of its own above the canvas.
+describe("the guide bar", () => {
+  it("is positioned above the fixed world canvas", () => {
+    const html = readFileSync(join(REPO_ROOT, "docs", "landing", "index.html"), "utf8");
+    const rule = /^\.guide-toggle \{([^}]*)\}/m.exec(html)?.[1] ?? "";
+    assert.match(rule, /position: relative;/);
+    assert.match(rule, /z-index: [1-9]/);
+    assert.match(/^#world \{([^}]*)\}/m.exec(html)?.[1] ?? "", /z-index: 0;/);
+  });
+});
+
 describe("reading the guide", () => {
   for (const reduced of [false, true]) {
     it(`renders an interactive companion at the panel size with reduced motion ${reduced ? "on" : "off"}`, () => {

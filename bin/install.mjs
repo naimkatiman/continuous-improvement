@@ -18,7 +18,7 @@ import { PACKAGE_NAME, VERSION, getToolNames } from "../lib/plugin-metadata.mjs"
 import { hashProjectRoot, resolveProjectRoot } from "../lib/gateguard-state.mjs";
 import { resolveInstinctsRoot } from "../lib/agent-paths.mjs";
 import { readKnob } from "../lib/agent-env.mjs";
-import { TARGET_IDS, planTargetWrites, resolveTargets } from "../lib/install-targets.mjs";
+import { TARGET_IDS, planTargetWrites, resolveTargets, targetRulesPath } from "../lib/install-targets.mjs";
 import { parseHookArgs } from "../lib/agent-install-plans.mjs";
 import { AGENT_SUPPORT, blocksPreTool, installFlags } from "../lib/agent-support.mjs";
 import { HEADLINE, LOOP_STAGES, PILLARS } from "../lib/loop-stages.mjs";
@@ -157,7 +157,14 @@ function warnOnMarketplaceCollision() {
             "    Pick ONE path — marketplace (/plugin install) or npx — not both.\n");
     }
 }
-const rawArgs = process.argv.slice(2);
+// The options that take a value. `--mode=expert` and `--target=codex` are
+// read as `--mode expert` and `--target codex`: before, the `=` form was not
+// read at all and the default install ran instead.
+const VALUE_OPTIONS = new Set(["--mode", "--target", "--pack", "--scope"]);
+const rawArgs = process.argv.slice(2).flatMap((arg) => {
+    const eq = arg.indexOf("=");
+    return eq > 0 && VALUE_OPTIONS.has(arg.slice(0, eq)) ? [arg.slice(0, eq), arg.slice(eq + 1)] : [arg];
+});
 const modeIndex = rawArgs.indexOf("--mode");
 const requestedMode = modeIndex !== -1 ? rawArgs[modeIndex + 1] : undefined;
 const INSTALL_MODE = isInstallMode(requestedMode) ? requestedMode : "beginner";
@@ -870,6 +877,10 @@ if (command === "start") {
     const { runProjectStarter } = await import("../lib/project-starter.mjs");
     process.exit(await runProjectStarter(args.slice(1), getHomeDir()));
 }
+if (command === "--version" || command === "-v" || command === "version") {
+    console.log(VERSION);
+    process.exit(0);
+}
 const validCommands = new Set(["install", "backfill", "--help", "-h", "--uninstall"]);
 if (args.includes("--help") || args.includes("-h")) {
     printUsage();
@@ -892,6 +903,21 @@ if (command === "backfill") {
         // status without a stack trace so operator output stays clean.
     }
     process.exit(0);
+}
+// A misspelt option was ignored, so `install --targt codex` ran the Claude Code
+// install. Refuse an option the installer does not read before anything is
+// written. An unknown --mode value still falls back to beginner, as before.
+const INSTALL_FLAGS = new Set(["--hooks", "--dry-run", "--run", "--fail-closed", "--lean", "--uninstall", "--yes", "--help", "-h"]);
+for (let i = 1; i < rawArgs.length; i++) {
+    const arg = rawArgs[i];
+    if (VALUE_OPTIONS.has(arg)) {
+        i++;
+        continue;
+    }
+    if (arg.startsWith("-") && !INSTALL_FLAGS.has(arg)) {
+        console.error(`Unknown option: ${arg}. Run \`npx continuous-improvement --help\` to see the options. Nothing was installed.`);
+        process.exit(1);
+    }
 }
 // --hooks, --scope, --dry-run, --run, --fail-closed and --uninstall --target
 // <agent> (docs/plans/2026-11-21-all-agents.md, PR 12). An argv with none of
@@ -932,6 +958,27 @@ if (hookArgs.mode !== "none") {
         process.exit(status);
     }
     process.exit(runHookUninstall(hookArgs, hookIo));
+}
+// `--uninstall --target <agent with hooks>` was handled above, and `--target
+// claude` is the Claude Code uninstall below. Any other name used to fall
+// through to that uninstall too and delete ~/.claude files.
+if (args.includes("--uninstall") && rawArgs.includes("--target")) {
+    const csv = rawArgs[rawArgs.indexOf("--target") + 1] ?? "";
+    const { targets, unknown } = resolveTargets(csv.startsWith("-") ? "" : csv);
+    const lines = targets.flatMap((name) => {
+        const file = targetRulesPath(name);
+        return file === null
+            ? []
+            : [`${name}: \`install --target ${name}\` writes only a rules block, in ${file}. Remove the lines from the continuous-improvement:begin marker to the end marker there.`];
+    });
+    if (unknown.length > 0)
+        lines.push(`Unknown --target name(s): ${unknown.join(", ")}. Valid targets: ${TARGET_IDS.join(", ")}`);
+    if (targets.length === 0 && unknown.length === 0)
+        lines.push(`--uninstall --target requires a value. Valid targets: ${TARGET_IDS.join(", ")}`);
+    if (lines.length > 0) {
+        console.error(`${lines.join("\n")}\nNothing was removed.`);
+        process.exit(1);
+    }
 }
 if (args.includes("--uninstall")) {
     process.exit(uninstallAll() ? 0 : 1);
