@@ -6,6 +6,17 @@ All notable changes to this skill are documented here.
 
 ## [Unreleased]
 
+- gateguard refuses seven ways around its destructive-command rules that deleted files in the 2026-12-06 audit while the plain spelling was refused:
+  - A program that runs the command after its own options is read past, with those options: `nice -n 10`, `timeout 30s`, `xargs -n 1`, `sudo -u deploy`, `env -i`, `nohup`, `exec`, `busybox`, `doas`, `ionice`, `setsid` and `stdbuf`.
+  - The text that `echo`, `printf` or a string literal pipes into `bash`, `sh`, `zsh` or `Invoke-Expression` is checked as a command, and so is the word of a `bash <<<` here-string.
+  - The body of a `$(…)` or Bash backtick substitution is checked as a command, also inside double quotes, a commit message or the text of `echo` or `grep`. The shell runs it before the command starts.
+  - Under the PowerShell tool, an en dash or an em dash before a switch reads as `-`.
+  - `.Delete($true)` is refused as a recursive delete.
+  - `rd /s/q` and `del /f/s/q` are refused like `rd /s` and `del /s`.
+  - `git push --mirror` and `git push --prune` are refused under the new rule id `git-push-mirror-prune`, because both delete remote refs.
+
+  On Windows, the file gate now reads a Git Bash redirect target such as `/c/repo/app.ts` as `C:/repo/app.ts`. Before, it checked `C:\c\repo\app.ts`, a file that does not exist, and let a redirect overwrite a file the session had not read. `xargs rm -rf` and `echo "rm -rf build" | bash` are now refused by `rm-recursive-force` instead of `substring:rm -rf`.
+
 ## [3.33.0] (2026-12-06)
 
 - continuous-improvement.dev gains seven pages drawn from the repository's own Markdown (`/start`, `/faq`, `/quickstart`, `/hooks`, `/agents`, `/claude-code` and `/be-ambitious`) and a sitemap of all eight addresses. `node bin/render-site-pages.mjs --write` redraws them, and a test fails when a committed page differs from its source.

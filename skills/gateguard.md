@@ -22,7 +22,7 @@ user-invocable: false
 
 Covers every shell tool call: `Bash`, `PowerShell` and `Monitor` on Claude Code, and the shell tools of the other agents in `lib/agent-profiles.mjs`. It is always on and no environment variable changes it. The rules are in `lib/destructive-bash.mjs`.
 
-The command is split at `&&`, `||`, `|`, `;`, `&`, line breaks, and the braces and parentheses of a block, and each part is checked on its own. A leading `sudo`, `env`, `command` or `VAR=value` is skipped, `git.exe` or a full path reads as `git`, git's global options (`-C <dir>`) are skipped, and the command line inside `bash -c`, `pwsh -Command`, `cmd /c` or `Invoke-Expression` is checked the same way.
+The command is split at `&&`, `||`, `|`, `;`, `&`, line breaks, and the braces and parentheses of a block, and each part is checked on its own. A leading `command` or `VAR=value` is skipped, and so is a program that runs the command after its own options, with those options: `sudo`, `doas`, `env`, `nice`, `ionice`, `timeout` (and its duration), `nohup`, `setsid`, `stdbuf`, `exec`, `busybox` and `xargs`. `git.exe` or a full path reads as `git`, git's global options (`-C <dir>`) are skipped, and the command line inside `bash -c`, `pwsh -Command`, `cmd /c` or `Invoke-Expression` is checked the same way. So is the text that `echo`, `printf` or a string literal pipes into `bash`, `sh`, `zsh` or `Invoke-Expression`, the word of a `bash <<<` here-string, and the body of every `$(…)` substitution, and in Bash of every backtick substitution. Under the PowerShell tool an en dash, an em dash or a horizontal bar before a switch reads as `-`.
 
 | Rule id in the refusal | Refused | Passes |
 |---|---|---|
@@ -32,18 +32,19 @@ The command is split at `&&`, `||`, `|`, `;`, `&`, line breaks, and the braces a
 | `git-checkout-discard` | `git checkout -- <path>`, `git checkout .` | `git checkout <branch>` |
 | `git-restore-discard` | `git restore <path>`, also with `--worktree` | `git restore --staged <path>` |
 | `git-push-force` | `git push` with `--force`, `-f` or `--force-with-lease` | a plain push |
+| `git-push-mirror-prune` | `git push --mirror`, `git push --prune`: both delete remote refs | `git fetch --prune` |
 | `git-push-plus-refspec` | `git push <remote> +<ref>` | |
 | `git-branch-force-delete` | `git branch -D`, or `-d` together with `-f` | `git branch -d` |
 | `git-stash-drop` | `git stash drop`, `git stash clear` | `git stash pop`, `git stash list` |
 | `find-delete` | `find … -delete` | `find` without `-delete` |
 | `powershell-remove-item` | `Remove-Item`, `ri`, `rd`, `rmdir`, `del` or `erase` with `-Recurse` or a prefix of it (`-r`, `-rec`), and `rm -r` under the PowerShell tool. Also the text `Remove-Item -Recurse …` inside a quoted argument | `-Force` alone, anything with `-WhatIf`, `Env:`, `Function:`, `Alias:` and `Variable:` paths |
 | `powershell-remove-item-pipeline` | A pipeline into `Remove-Item`, `ri`, `rd`, `del` or `erase` (and into `rm` or `rmdir` under the PowerShell tool), or `$_` / `$PSItem` as the path | |
-| `cmd-rmdir-tree` | `rd /s`, `rmdir /s` | |
-| `cmd-del-tree` | `del /s`, `erase /s` | |
+| `cmd-rmdir-tree` | `rd /s`, `rmdir /s`, also with the switches joined: `rd /s/q` | `rd /q` |
+| `cmd-del-tree` | `del /s`, `erase /s`, also with the switches joined: `del /f/s/q` | |
 | `format-volume` | `format <drive>` as the command word | a `-Format` parameter |
-| `substring:<text>` | The fallback for text no rule above read as a command, such as SQL in a quoted argument or a command handed to `ssh` or `xargs`. Any of these, in any letter case: `rm -rf`, `rm -fr`, `git reset --hard`, `git push --force`, `git push -f`, `--force-with-lease`, `drop table`, `drop database`, `drop schema`, `truncate ` (with the space), `mkfs`, `dd if=`, `rmdir /s`, `del /f /q`, `del /q /f`, `io.directory]::delete(`. And `git branch -D` with a capital D | |
+| `substring:<text>` | The fallback for text no rule above read as a command, such as SQL in a quoted argument or a command handed to `ssh`. Any of these, in any letter case: `rm -rf`, `rm -fr`, `git reset --hard`, `git push --force`, `git push -f`, `--force-with-lease`, `drop table`, `drop database`, `drop schema`, `truncate ` (with the space), `mkfs`, `dd if=`, `rmdir /s`, `del /f /q`, `del /q /f`, `io.directory]::delete(`, `.delete($true)`. And `git branch -D` with a capital D | |
 
-Read as data, not as a command: the value of `-m`, `--message`, `-F`, `--file`, `--body`, `--body-file`, `--title`, `--notes` and `--reuse-message`, the message after git's `-am` and gh's `-b`, `-t`, `-n`, comments, the quoted pattern of `grep`, `rg`, `findstr` or `Select-String`, and the quoted text of an `echo`, `printf`, `Write-Host` or `Write-Output` that prints to the terminal. So `git commit -m "drop the rm -rf step"` passes.
+Read as data, not as a command: the value of `-m`, `--message`, `-F`, `--file`, `--body`, `--body-file`, `--title`, `--notes` and `--reuse-message`, the message after git's `-am` and gh's `-b`, `-t`, `-n`, comments, the quoted pattern of `grep`, `rg`, `findstr` or `Select-String`, and the quoted text of an `echo`, `printf`, `Write-Host` or `Write-Output` that prints to the terminal. So `git commit -m "drop the rm -rf step"` passes. A substitution inside that text is not data, because the shell runs it before the command starts: `git commit -m "$(rm -r -f build)"` is refused.
 
 ### What the refusal looks like
 

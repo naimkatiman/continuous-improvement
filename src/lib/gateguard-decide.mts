@@ -200,6 +200,15 @@ function isAbsolutePathString(p: string): boolean {
   return /^[A-Za-z]:[\\/]/.test(p) || p.startsWith("/") || p.startsWith("\\\\");
 }
 
+// Git Bash writes the drive C: as /c, so on Windows `> /c/repo/app.ts` is
+// C:/repo/app.ts. Read as a POSIX path it resolved onto the current drive, to
+// a file that does not exist, and the file gate let the overwrite through.
+function gitBashDrivePath(path: string): string {
+  if (process.platform !== "win32") return path;
+  const drive = /^\/([A-Za-z])(?:\/(.*))?$/s.exec(path);
+  return drive ? `${drive[1]!.toUpperCase()}:/${drive[2] ?? ""}` : path;
+}
+
 function isTargetOutsideRoot(filePath: string, projectRoot: string): boolean {
   if (!isAbsolutePathString(filePath)) return false;
   const root = canonicalizeProjectRoot(projectRoot);
@@ -518,7 +527,7 @@ export async function decideGateguard(event: NeutralEvent, config: GateguardConf
     for (const shell of readings) {
       const paths = shellOutputPaths(event.command, shell === "PowerShell");
       if (paths === null) return deny("The shell output path cannot be verified. Use a literal absolute path or the file editing tool.");
-      redirected.push(...paths);
+      redirected.push(...(shell === "Bash" ? paths.map(gitBashDrivePath) : paths));
     }
     if (!redirected.length) return allow();
     if (!event.cwd && redirected.some((path) => !isAbsolutePathString(path))) return deny(unknownDirectory);

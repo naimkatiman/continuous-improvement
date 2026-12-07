@@ -80,6 +80,21 @@ describe("decideGateguard, shell", () => {
             assert.match(decision.kind === "deny" ? decision.reason : "", /notes\.txt/);
         }
     });
+    // HOOK-11: Git Bash writes C:\x as /c/x. Resolved as a POSIX path on Windows
+    // it named C:\c\x, a file that does not exist, so the evidence gate let a
+    // redirect overwrite a file the session had not read. Strict mode shows which
+    // file the gate checked.
+    it("reads a Git Bash /c/ redirect target as the drive path", { skip: process.platform !== "win32" }, async () => {
+        const target = join(projectDir, "app.ts");
+        const slashed = target.replace(/\\/g, "/");
+        const msys = slashed.replace(/^([A-Za-z]):\//, (_m, drive) => `/${drive.toLowerCase()}/`);
+        for (const path of [slashed, msys]) {
+            const payload = { session_id: "hook-11", tool_name: "Bash", tool_input: { command: `printf x > ${path}` }, cwd: projectDir };
+            const decision = await decideGateguard(pre(payload), config({ CI_GATEGUARD_FILE_GATE: "strict" }));
+            const reason = decision.kind === "deny" ? decision.reason : "";
+            assert.ok(reason.toLowerCase().includes(target.toLowerCase()), `${path}: ${reason.split("\n")[0]}`);
+        }
+    });
     it("checks an out-of-project redirect even when the file gate is off", async () => {
         const command = "printf report > ../summary.txt";
         const decision = await decideGateguard(pre({ tool_name: "Bash", tool_input: { command }, cwd: projectDir }), config({ CI_GATEGUARD_TARGET_LOCK: "block", CI_GATEGUARD_FILE_GATE: "off" }));
