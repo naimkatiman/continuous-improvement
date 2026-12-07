@@ -68,6 +68,8 @@ export const DESTRUCTIVE_PATTERNS: readonly string[] = [
   "del /f /q",
   "del /q /f",
   "io.directory]::delete(",
+  // A DirectoryInfo's recursive delete: `(Get-Item build).Delete($true)`.
+  ".delete($true)",
 ];
 
 // Flags whose VALUE is human prose (a commit message, a PR body) or a filename —
@@ -382,17 +384,63 @@ function commandWord(token: string): string {
 // `then git clean -fdx`, `do git reset --hard`, `while ! git push`.
 const SHELL_KEYWORDS: ReadonlySet<string> = new Set(["if", "then", "else", "elif", "do", "while", "until", "!", "time"]);
 
-// Drop `sudo`, `env`, leading VAR=value assignments, a PowerShell capture and
-// (with `keywords`) the shell keywords, then normalise the command word, so the
-// first word is the command the rules look at. A heredoc body is read without
-// `keywords`: a line of a note that opens with "if" or "then" is prose.
+interface PrefixCommand {
+  /** The options that take the next word as their value. */
+  values: ReadonlySet<string>;
+  /** The plain words before the command: timeout's duration. */
+  positionals: number;
+}
+
+const prefix = (values: readonly string[], positionals = 0): PrefixCommand => ({ values: new Set(values), positionals });
+
+// Programs that run the command after their own options: `nice -n 10 rm …`,
+// `timeout 30s git clean …`, `xargs -n 1 rm …`, `sudo -u deploy rm …`. Each is
+// skipped with its options, so the command it runs is the one the rules read.
+const PREFIX_COMMANDS: ReadonlyMap<string, PrefixCommand> = new Map([
+  ["sudo", prefix(["-u", "-g", "-h", "-p", "-r", "-t", "-U", "-C", "-D", "-T", "-R"])],
+  ["doas", prefix(["-u", "-C"])],
+  ["env", prefix(["-u", "-C", "--unset", "--chdir"])],
+  ["nice", prefix(["-n", "--adjustment"])],
+  ["ionice", prefix(["-c", "-n", "-p", "-P", "-u", "--class", "--classdata"])],
+  ["timeout", prefix(["-s", "-k", "--signal", "--kill-after"], 1)],
+  ["nohup", prefix([])],
+  ["setsid", prefix([])],
+  ["stdbuf", prefix(["-i", "-o", "-e"])],
+  ["exec", prefix(["-a"])],
+  ["busybox", prefix([])],
+  ["xargs", prefix(["-a", "-d", "-E", "-I", "-L", "-n", "-P", "-s", "--arg-file", "--delimiter", "--max-args", "--max-procs", "--max-chars"])],
+]);
+
+// The index of the first word after a prefix command, its options and its
+// plain words.
+function skipPrefix(words: readonly Word[], at: number, command: PrefixCommand): number {
+  let i = at + 1;
+  while (i < words.length && words[i]!.text.startsWith("-") && words[i]!.text !== "-") {
+    const t = words[i]!.text;
+    i++;
+    if (t === "--") break;
+    if (command.values.has(t)) i++;
+  }
+  return Math.min(words.length, i + command.positionals);
+}
+
+// Drop the prefix commands, `command`, leading VAR=value assignments, a
+// PowerShell capture and (with `keywords`) the shell keywords, then normalise
+// the command word, so the first word is the command the rules look at. A
+// heredoc body is read without `keywords`: a line of a note that opens with
+// "if" or "then" is prose.
 function commandWords(segment: string, keywords = true): Word[] {
   const words = splitWords(segment);
   let i = 0;
   while (i < words.length) {
     const t = words[i]!.text;
-    if (t === "sudo" || t === "env" || t === "command" || /^[A-Za-z_][A-Za-z0-9_]*=/.test(t)) {
+    if (t === "command" || /^[A-Za-z_][A-Za-z0-9_]*=/.test(t)) {
       i++;
+      continue;
+    }
+    const wrapper = PREFIX_COMMANDS.get(commandWord(t));
+    if (wrapper !== undefined) {
+      i = skipPrefix(words, i, wrapper);
       continue;
     }
     if (keywords && SHELL_KEYWORDS.has(t)) {
@@ -480,6 +528,103 @@ function wrappedCommand(segment: string, words: readonly Word[]): Wrapped | null
   if (shell === "invoke-expression" || shell === "iex") {
     if (args.length === 0) return null;
     return after(/^-c/i.test(args[0]!.text) ? args[0]! : words[0]!, true);
+  }
+  return null;
+}
+
+const STDIN_SHELLS: ReadonlySet<string> = new Set(["bash", "sh", "zsh", "dash", "ksh"]);
+
+// The script a shell reads from its input instead of from an argument, or
+// null. `fed` is the simple command whose output a single `|` sends in.
+//   - `echo 'rm -r -f build' | bash`, `printf '…\n' | sh -s`: the printed text.
+//   - `'Remove-Item build -Recurse' | Invoke-Expression`: the string itself.
+//   - `bash <<< 'rm -r -f build'`: the here-string word.
+// `cat script.sh | bash` runs a file this classifier cannot read, like `bash
+// script.sh`, and is not refused for that.
+function stdinScript(tokens: readonly string[], fed: readonly string[] | null): Wrapped | null {
+  const shell = tokens[0]!;
+  const args = tokens.slice(1);
+  if (STDIN_SHELLS.has(shell)) {
+    const hereString = args.findIndex((t) => t.startsWith("<<<"));
+    if (hereString !== -1) {
+      const word = args[hereString] === "<<<" ? args[hereString + 1] : args[hereString]!.slice(3);
+      return word === undefined ? null : { text: peelQuotes(word), powershell: false };
+    }
+    if (fed === null || !args.every((t) => t.startsWith("-") && !SH_COMMAND_FLAG_RE.test(t))) return null;
+    const printed = printedText(fed);
+    return printed === null ? null : { text: printed, powershell: false };
+  }
+  if ((shell === "invoke-expression" || shell === "iex") && args.length === 0 && fed !== null) {
+    const printed = printedText(fed);
+    return printed === null ? null : { text: printed, powershell: true };
+  }
+  return null;
+}
+
+// What a print command, or a lone string literal, sends down a pipe, with the
+// quotes off and `\n` read as a line break. Null for any other command.
+function printedText(tokens: readonly string[]): string | null {
+  const literal = tokens.length === 1 && /^(["']).*\1$/s.test(tokens[0]!);
+  if (!literal && !PRINT_COMMANDS.has(tokens[0]!)) return null;
+  const words = literal ? tokens : tokens.slice(1).filter((t) => !/^-[neE]+$/.test(t));
+  return words.map((t) => peelQuotes(t)).join(" ").replace(/\\n/g, "\n");
+}
+
+// The bodies of the command substitutions in a command text: `$(…)`, in Bash
+// also `` `…` ``. A substitution runs wherever it sits outside single quotes,
+// inside double quotes and inside the value of a message flag too, so
+// `git commit -m "$(rm -r -f build)"` deletes before git starts. `$((` is
+// arithmetic. A backslash in Bash, or a backtick in PowerShell, makes the next
+// character literal.
+function substitutionBodies(code: string, powershell: boolean): string[] {
+  const bodies: string[] = [];
+  const escape = powershell ? "`" : "\\";
+  let quote: '"' | "'" | null = null;
+  for (let i = 0; i < code.length; i++) {
+    const ch = code[i]!;
+    if (quote === "'") {
+      if (ch === "'") quote = null;
+      continue;
+    }
+    if (ch === escape) {
+      i++;
+      continue;
+    }
+    if (ch === '"') {
+      quote = quote === '"' ? null : '"';
+    } else if (ch === "'" && quote === null) {
+      quote = "'";
+    } else if (ch === "$" && code[i + 1] === "(" && code[i + 2] !== "(") {
+      const close = closingParen(code, i + 1);
+      if (close === null) continue;
+      bodies.push(code.slice(i + 2, close));
+      i = close;
+    } else if (ch === "`" && !powershell) {
+      let close = i + 1;
+      while (close < code.length && code[close] !== "`") close += code[close] === "\\" ? 2 : 1;
+      if (close >= code.length) continue;
+      bodies.push(code.slice(i + 1, close));
+      i = close;
+    }
+  }
+  return bodies;
+}
+
+// The `)` that closes the `(` at `open`, past nested parentheses and quotes.
+function closingParen(code: string, open: number): number | null {
+  let depth = 0;
+  let quote: '"' | "'" | null = null;
+  for (let j = open; j < code.length; j++) {
+    const ch = code[j]!;
+    if (quote) {
+      if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === "(") {
+      depth++;
+    } else if (ch === ")" && --depth === 0) {
+      return j;
+    }
   }
   return null;
 }
@@ -662,8 +807,9 @@ function switchFirstDelete(text: string): string | null {
   return null;
 }
 
-// cmd.exe's "and every subdirectory" switch.
-const CMD_SUBTREE_RE = /^\/{1,2}s$/i;
+// cmd.exe's "and every subdirectory" switch, alone (`/s`, `//s` from Git Bash)
+// or joined to the others (`/s/q`, `/f/s/q`).
+const cmdSubtree = (t: string): boolean => /^(?:\/{1,2}[A-Za-z?])+$/.test(t) && /\/s(?![A-Za-z])/i.test(t);
 
 interface Rule {
   id: string;
@@ -685,13 +831,13 @@ const STRUCTURED_RULES: readonly Rule[] = [
     // cmd.exe's tree delete, reached through `cmd /c`: `rd /s` and `rmdir /s`
     // (`//s` when Git Bash passes the switch through).
     id: "cmd-rmdir-tree",
-    test: (tokens) => (tokens[0] === "rd" || tokens[0] === "rmdir") && tokens.slice(1).some((t) => CMD_SUBTREE_RE.test(t)),
+    test: (tokens) => (tokens[0] === "rd" || tokens[0] === "rmdir") && tokens.slice(1).some(cmdSubtree),
   },
   {
     // cmd.exe's `del /s` and `erase /s` delete the matching files in every
     // subdirectory.
     id: "cmd-del-tree",
-    test: (tokens) => (tokens[0] === "del" || tokens[0] === "erase") && tokens.slice(1).some((t) => CMD_SUBTREE_RE.test(t)),
+    test: (tokens) => (tokens[0] === "del" || tokens[0] === "erase") && tokens.slice(1).some(cmdSubtree),
   },
   {
     // The DOS/Windows volume formatter, as the command word only. This used to
@@ -767,6 +913,15 @@ const STRUCTURED_RULES: readonly Rule[] = [
       const git = gitSubcommand(tokens);
       if (!git || git.sub !== "push") return false;
       return git.args.some((t) => t === "--force" || t.startsWith("--force-with-lease") || hasShortLetter(t, /f/));
+    },
+  },
+  {
+    // `--mirror` makes every remote ref match a local one and deletes the
+    // rest; `--prune` deletes each remote branch with no local counterpart.
+    id: "git-push-mirror-prune",
+    test: (tokens) => {
+      const git = gitSubcommand(tokens);
+      return git !== null && git.sub === "push" && git.args.some((t) => t === "--mirror" || t === "--prune");
     },
   },
   {
@@ -1032,6 +1187,9 @@ export function classifyDestructiveBash(command: string, tool?: string): Destruc
 // where `#` starts no comment.
 function classify(command: string, powershell: boolean, depth: number, cmd = false): DestructiveVerdict {
   if (typeof command !== "string" || command.trim() === "") return ALLOWED;
+  // PowerShell reads an en dash, an em dash and a horizontal bar as the `-`
+  // of a parameter: `Remove-Item build –Recurse` is the tree delete.
+  if (powershell) command = command.replace(/[–—―]/g, "-");
   const lifted = extractHereBodies(command);
   // Comments blanked and escaped quotes masked, as collectGit does for the push
   // gate: a comment that mentions a command is not one, and neither an
@@ -1041,15 +1199,33 @@ function classify(command: string, powershell: boolean, depth: number, cmd = fal
   const data = dataSpans(code, powershell);
   const scanned = scannableBodies(code, lifted.bodies, data.messages);
 
+  // The command a single `|` feeds the current one from. Each split pass starts
+  // with a segment no pipe feeds, so the previous segment is always its own pass's.
+  let feeder: string[] | null = null;
   for (const segment of allSimpleCommands(stripped, powershell)) {
     const words = commandWords(segment.text);
+    const fed = segment.piped ? feeder : null;
+    feeder = null;
     if (words.length === 0) continue;
     const tokens = words.map((word) => word.text);
+    feeder = tokens;
     const rule = matchStructuredRule(tokens, segment.piped, powershell);
     if (rule !== null) return { destructive: true, rule };
-    const wrapped = depth < MAX_WRAPPER_DEPTH ? wrappedCommand(segment.text, words) : null;
-    if (wrapped !== null) {
+    if (depth >= MAX_WRAPPER_DEPTH) continue;
+    for (const wrapped of [wrappedCommand(segment.text, words), stdinScript(tokens, fed)]) {
+      if (wrapped === null) continue;
       const inner = classify(unmaskQuotes(wrapped.text), wrapped.powershell, depth + 1, wrapped.cmd === true);
+      if (inner.destructive) return inner;
+    }
+  }
+
+  // A substitution runs where the rules above read only text: inside double
+  // quotes, a message value or a print command's argument.
+  if (depth < MAX_WRAPPER_DEPTH) {
+    // Each distinct body once: a long text repeats the same substitution.
+    for (const body of new Set(substitutionBodies(code, powershell))) {
+      if (!/[A-Za-z]/.test(body)) continue;
+      const inner = classify(unmaskQuotes(body), powershell, depth + 1, cmd);
       if (inner.destructive) return inner;
     }
   }

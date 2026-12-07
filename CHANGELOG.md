@@ -7,6 +7,16 @@ All notable changes to this skill are documented here.
 ## [Unreleased]
 
 - `npx continuous-improvement install` no longer overwrites or deletes a user's own file in `~/.claude/commands` that has the name of one of its commands. Before, a user's `dashboard.md` was replaced by the package's copy, and a user's `ralph.md`, `swarm.md`, `learn-eval.md` or `workspace-surface-audit.md` was deleted as a retired command, with no backup. `--uninstall` deleted all of them as well. The installer now replaces or removes such a file only when its contents match a version this package shipped, read with Windows line endings as Unix ones. Any other file is kept, and the installer prints `Kept your own <path>` with what it skipped. `src/lib/command-ownership.mts` holds the shipped versions' hashes, and a test fails when a command changes without its new hash.
+- gateguard refuses seven ways around its destructive-command rules that deleted files in the 2026-12-06 audit while the plain spelling was refused:
+  - A program that runs the command after its own options is read past, with those options: `nice -n 10`, `timeout 30s`, `xargs -n 1`, `sudo -u deploy`, `env -i`, `nohup`, `exec`, `busybox`, `doas`, `ionice`, `setsid` and `stdbuf`.
+  - The text that `echo`, `printf` or a string literal pipes into `bash`, `sh`, `zsh` or `Invoke-Expression` is checked as a command, and so is the word of a `bash <<<` here-string.
+  - The body of a `$(…)` or Bash backtick substitution is checked as a command, also inside double quotes, a commit message or the text of `echo` or `grep`. The shell runs it before the command starts.
+  - Under the PowerShell tool, an en dash or an em dash before a switch reads as `-`.
+  - `.Delete($true)` is refused as a recursive delete.
+  - `rd /s/q` and `del /f/s/q` are refused like `rd /s` and `del /s`.
+  - `git push --mirror` and `git push --prune` are refused under the new rule id `git-push-mirror-prune`, because both delete remote refs.
+
+  On Windows, the file gate now reads a Git Bash redirect target such as `/c/repo/app.ts` as `C:/repo/app.ts`. Before, it checked `C:\c\repo\app.ts`, a file that does not exist, and let a redirect overwrite a file the session had not read. `xargs rm -rf` and `echo "rm -rf build" | bash` are now refused by `rm-recursive-force` instead of `substring:rm -rf`.
 
 ## [3.33.0] (2026-12-06)
 

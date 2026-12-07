@@ -240,8 +240,10 @@ describe("lib/destructive-bash — classifier table", () => {
         ["Microsoft.PowerShell.Management\\Remove-Item build -Recurse -Force", "powershell-remove-item"],
         ["C:\\Windows\\System32\\format.com d: /q", "format-volume"],
         ["C:\\Windows\\System32\\cmd.exe /c rd /s /q build", "cmd-rmdir-tree"],
-        // The substring fallback reads git.exe as git too.
-        ["xargs -n1 git.exe reset --hard", "substring:git reset --hard"],
+        // xargs runs the command after its options, and the substring fallback
+        // reads git.exe as git too.
+        ["xargs -n1 git.exe reset --hard", "git-reset-hard"],
+        ['ssh build-host "git.exe reset --hard"', "substring:git reset --hard"],
     ];
     for (const [command, rule] of COMMAND_WORD_SPELLING_CAUGHT) {
         it(`catches the command however its word is spelled: ${command}`, () => {
@@ -709,7 +711,7 @@ describe("lib/destructive-bash — classifier table", () => {
         ['psql -c "DROP TABLE users"', "substring:drop table", "Bash"],
         ['ssh build-host "rm -rf /srv/app/build"', "substring:rm -rf", "Bash"],
         ['echo "DROP TABLE users;" | psql "$DATABASE_URL"', "substring:drop table", "Bash"],
-        ['echo "rm -rf build" | bash', "substring:rm -rf", "Bash"],
+        ['echo "rm -rf build" | bash', "rm-recursive-force", "Bash"],
         ['echo "DROP TABLE users;" \\\n  | psql "$DATABASE_URL"', "substring:drop table", "Bash"],
         ['echo "DROP TABLE users;"\n  | psql $env:DATABASE_URL', "substring:drop table", "PowerShell"],
         ['printf "%s" "git reset --hard" | sh', "substring:git reset --hard", "Bash"],
@@ -719,18 +721,18 @@ describe("lib/destructive-bash — classifier table", () => {
         ['x=$(echo "rm -rf build"); $x', "substring:rm -rf", "Bash"],
         ['x=`echo "rm -rf build"`; $x', "substring:rm -rf", "Bash"],
         ['{ echo "DROP TABLE users;"; echo "COMMIT;"; } | psql "$DATABASE_URL"', "substring:drop table", "Bash"],
-        ['(echo "rm -rf build") | bash', "substring:rm -rf", "Bash"],
-        ['echo "rm -rf build" ${EXTRA} | bash', "substring:rm -rf", "Bash"],
+        ['(echo "rm -rf build") | bash', "rm-recursive-force", "Bash"],
+        ['echo "rm -rf build" ${EXTRA} | bash', "rm-recursive-force", "Bash"],
         ['echo "rm -rf build" &> cleanup.sh', "substring:rm -rf", "Bash"],
         ['echo "a" \\\\\npsql -c "DROP TABLE users"', "substring:drop table", "Bash"],
         ['Write-Output "Remove-Item -Recurse -Force build" | Invoke-Expression', "powershell-remove-item", "PowerShell"],
-        ['grep -rl "TODO" . | xargs rm -rf', "substring:rm -rf", "Bash"],
+        ['grep -rl "TODO" . | xargs rm -rf', "rm-recursive-force", "Bash"],
         ['grep -q "x" notes.txt && rm -rf build', "rm-recursive-force", "Bash"],
         ['git commit -am "wip"; rm -rf build', "rm-recursive-force", "Bash"],
         ["git commit -am wip; git reset --hard HEAD~1", "git-reset-hard", "Bash"],
         ['gh pr comment 1 -b "x"; git push --force origin main', "git-push-force", "Bash"],
         // Outside git and gh these letters are other flags, and their next word is not a message.
-        ["xargs -t rm -rf < list.txt", "substring:rm -rf", "Bash"],
+        ["xargs -t rm -rf < list.txt", "rm-recursive-force", "Bash"],
         ['deploy-tool -am "rm -rf /srv/app/build"', "substring:rm -rf", "Bash"],
         ['runner -b "git reset --hard origin/main" -t nightly', "substring:git reset --hard", "Bash"],
         ["docker exec -t app rm -rf /data", "substring:rm -rf", "Bash"],
@@ -855,9 +857,10 @@ describe("lib/destructive-bash — classifier table", () => {
         ["git branch -D feat/old", "git-branch-force-delete"],
         ["GIT.EXE branch -D feat/old", "git-branch-force-delete"],
         ["git branch -d --force feat/old", "git-branch-force-delete"],
-        // Text no rule reads as a command keeps the substring, with its capital D.
-        ["git branch --merged | xargs git branch -D", "substring:git branch -D"],
-        ["git branch --merged | xargs -n1 git.exe branch -D", "substring:git branch -D"],
+        // xargs runs the command after its options. Text no rule reads as a
+        // command keeps the substring, with its capital D.
+        ["git branch --merged | xargs git branch -D", "git-branch-force-delete"],
+        ["git branch --merged | xargs -n1 git.exe branch -D", "git-branch-force-delete"],
         ['ssh build-host "cd repo && git branch -D feat/old"', "substring:git branch -D"],
     ];
     for (const tool of [undefined, "Bash", "PowerShell", "Monitor"]) {
@@ -947,4 +950,86 @@ describe("lib/destructive-bash — gitInvocations: where each git command runs",
             assert.ok(elapsed < 1000, `took ${elapsed.toFixed(0)} ms for ${command.length} chars`);
         }
     });
+});
+// Bypasses the 2026-12-06 audit reproduced (HOOK-01, HOOK-06, HOOK-07,
+// HOOK-X1). Each refused row really deleted files or a remote branch while
+// the plain spelling was refused. The allowed rows are the everyday commands
+// the same fixes must not start refusing.
+describe("lib/destructive-bash — audit bypasses", () => {
+    // [command, tool, expected rule id]
+    const REFUSED = [
+        // HOOK-06: a program that runs the command after its own options.
+        ["nice rm -r -f build", "Bash", "rm-recursive-force"],
+        ["nice -n 10 rm -r -f build", "Bash", "rm-recursive-force"],
+        ["timeout 10 rm -r -f build", "Bash", "rm-recursive-force"],
+        ["timeout -s KILL 30s git clean -fdx", "Bash", "git-clean-force"],
+        ["ls -d build | xargs rm -r -f", "Bash", "rm-recursive-force"],
+        ["find . -name build | xargs -I{} rm -r -f {}", "Bash", "rm-recursive-force"],
+        ["cat dirs.txt | xargs -n 1 rm -r -f", "Bash", "rm-recursive-force"],
+        ["sudo -u deploy rm -r -f /srv/app", "Bash", "rm-recursive-force"],
+        ["env -i PATH=/usr/bin rm -r -f build", "Bash", "rm-recursive-force"],
+        ["nohup git clean -fdx &", "Bash", "git-clean-force"],
+        ["exec rm -r -f build", "Bash", "rm-recursive-force"],
+        ["busybox rm -r -f build", "Bash", "rm-recursive-force"],
+        ["/usr/bin/nice -n 5 git reset --hard origin/main", "Bash", "git-reset-hard"],
+        // HOOK-06: a backtick substitution, and text a shell reads from its input.
+        ["echo `rm -r -f build`", "Bash", "rm-recursive-force"],
+        ["echo 'rm -r -f build' | bash", "Bash", "rm-recursive-force"],
+        ["printf 'git clean -fdx\\n' | sh", "Bash", "git-clean-force"],
+        ["echo 'rm -r -f build' | bash -s", "Bash", "rm-recursive-force"],
+        ["bash <<< 'rm -r -f build'", "Bash", "rm-recursive-force"],
+        ["'Remove-Item build -Recurse' | Invoke-Expression", "PowerShell", "powershell-remove-item"],
+        // HOOK-01: a substitution runs inside double quotes and inside a message.
+        ['echo "$(rm -r -f build)"', "Bash", "rm-recursive-force"],
+        ['git commit -m "$(rm -r -f build)"', "Bash", "rm-recursive-force"],
+        ['grep "$(git clean -fdx)" notes.md', "Bash", "git-clean-force"],
+        ['echo "done: `rm -r -f build`"', "Bash", "rm-recursive-force"],
+        ['gh pr create --title "x" --body "run `git reset --hard origin/main` first"', "Bash", "git-reset-hard"],
+        ['Write-Host "$(Remove-Item build -Recurse -Force)"', "PowerShell", "powershell-remove-item"],
+        // HOOK-07: PowerShell takes an en or em dash for a switch, .Delete($true)
+        // removes a tree, and cmd joins its switches.
+        ["Remove-Item build –Recurse –Force", "PowerShell", "powershell-remove-item"],
+        ["Remove-Item build —Recurse", "PowerShell", "powershell-remove-item"],
+        ["(Get-Item build).Delete($true)", "PowerShell", "substring:.delete($true)"],
+        ["cmd /c rd /s/q build", "Bash", "cmd-rmdir-tree"],
+        ['cmd /c "del /f/s/q *.log"', "Bash", "cmd-del-tree"],
+        // HOOK-X1: a push that deletes remote refs.
+        ["git push --mirror origin", "Bash", "git-push-mirror-prune"],
+        ["git push --prune origin 'refs/heads/*:refs/heads/*'", "Bash", "git-push-mirror-prune"],
+    ];
+    for (const [command, tool, rule] of REFUSED) {
+        it(`refuses (${tool}): ${command}`, () => {
+            assert.deepEqual(classifyDestructiveBash(command, tool), { destructive: true, rule });
+        });
+    }
+    const ALLOWED_STILL = [
+        ["nice -n 10 npm test", "Bash"],
+        ["timeout 30 npm test", "Bash"],
+        ["ls | xargs wc -l", "Bash"],
+        ["xargs -n 1 echo < list.txt", "Bash"],
+        ["sudo -u deploy ls /srv", "Bash"],
+        ["env -i PATH=/usr/bin node build.mjs", "Bash"],
+        ["git fetch --prune", "Bash"],
+        ["git remote prune origin", "Bash"],
+        ["git push origin main", "Bash"],
+        ['echo "$(date): build done"', "Bash"],
+        ['echo "cost: `date`"', "Bash"],
+        ['git commit -m "docs: run `npm test` before a push"', "Bash"],
+        ["git commit -m \"$(cat <<'EOF'\nremove the rm -r -f step\nEOF\n)\"", "Bash"],
+        ["echo 'rm -r -f build'", "Bash"],
+        ["echo 'echo hello' | bash", "Bash"],
+        ["echo '`rm -r -f build`'", "Bash"],
+        ['echo "price: \\$(rm -r -f build)"', "Bash"],
+        ['echo "a \\`rm -r -f build\\` b"', "Bash"],
+        ['Write-Host "$(Get-Date)"', "PowerShell"],
+        ["Write-Host 'literal $(Remove-Item build -Recurse)'", "PowerShell"],
+        ["Remove-Item scratch.txt –Force", "PowerShell"],
+        ["cmd /c rd /q build", "Bash"],
+    ];
+    for (const [command, tool] of ALLOWED_STILL) {
+        it(`allows (${tool}): ${JSON.stringify(command)}`, () => {
+            const verdict = classifyDestructiveBash(command, tool);
+            assert.equal(verdict.destructive, false, `expected allowed (rule ${verdict.rule})`);
+        });
+    }
 });
