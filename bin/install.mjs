@@ -24,6 +24,7 @@ import { AGENT_SUPPORT, blocksPreTool, installFlags } from "../lib/agent-support
 import { HEADLINE, LOOP_STAGES, PILLARS } from "../lib/loop-stages.mjs";
 import { firstRecommendation } from "../lib/first-recommendation.mjs";
 import { resolveDocumentsDir, runHookInstall, runHookUninstall } from "../lib/install-runtime.mjs";
+import { COMMAND_FILES, RETIRED_COMMAND_FILES, isPackageCommand } from "../lib/command-ownership.mjs";
 import { evaluateUpdateCheck, fetchLatestNpmVersion, isThrottled, pendingNotice, } from "../lib/version-check.mjs";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -31,28 +32,6 @@ const SKILL_SOURCE = join(__dirname, "..", "SKILL.md");
 const SHIP_SKILL_SOURCE = join(__dirname, "..", "skills", "ship.md");
 const SKILL_NAME = "continuous-improvement";
 const REPO_ROOT = join(__dirname, "..");
-const COMMAND_FILES = [
-    "continuous-improvement.md",
-    "dashboard.md",
-    "discipline.md",
-    "harvest.md",
-    "planning-with-files.md",
-    "proceed-with-the-recommendation.md",
-    "release-train.md",
-    "seven-laws.md",
-    "superpowers.md",
-    "verify-install.md",
-];
-// Commands an earlier version copied into ~/.claude/commands and this version
-// no longer ships. Install and --uninstall both remove them by name, because
-// nothing else would: a name that leaves COMMAND_FILES is otherwise never
-// rewritten or deleted. Add a name here in the commit that retires the command.
-const RETIRED_COMMAND_FILES = [
-    "workspace-surface-audit.md",
-    "ralph.md",
-    "swarm.md",
-    "learn-eval.md",
-];
 // The lib modules each installed hook imports as ../lib/<file>. A hook resolves
 // ../lib from the REAL path of where it is installed, not from the package and
 // not from the path written to settings.json, so both hooks sit one level inside
@@ -212,6 +191,11 @@ function isOwnedShipSkill() {
     catch {
         return false;
     }
+}
+// A file in ~/.claude/commands with a package command's name whose contents
+// match no version the package shipped is the user's (or another tool's).
+function warnKeptOwnCommand(path, consequence) {
+    console.warn(`  ! Kept your own ${path}: ${consequence}`);
 }
 function isSameOrChildPath(parent, candidate) {
     const relativePath = relative(parent, candidate);
@@ -392,17 +376,25 @@ function setupMulahazah() {
     for (const commandFile of COMMAND_FILES) {
         const commandSource = join(REPO_ROOT, "commands", commandFile);
         const commandDest = join(commandsDir, commandFile);
-        if (existsSync(commandSource)) {
-            copyFileSync(commandSource, commandDest);
-            console.log(`  ✓ /${commandFile.replace(".md", "")} command → ${commandDest}`);
+        if (!existsSync(commandSource))
+            continue;
+        if (pathEntryExists(commandDest) && !isPackageCommand(commandFile, commandDest, commandSource)) {
+            warnKeptOwnCommand(commandDest, `the package's /${commandFile.replace(".md", "")} was not installed`);
+            continue;
         }
+        copyFileSync(commandSource, commandDest);
+        console.log(`  ✓ /${commandFile.replace(".md", "")} command → ${commandDest}`);
     }
     for (const retiredFile of RETIRED_COMMAND_FILES) {
         const retiredDest = join(commandsDir, retiredFile);
-        if (existsSync(retiredDest)) {
-            rmSync(retiredDest, { force: true });
-            console.log(`  ✓ Removed retired /${retiredFile.replace(".md", "")} command`);
+        if (!pathEntryExists(retiredDest))
+            continue;
+        if (!isPackageCommand(retiredFile, retiredDest)) {
+            warnKeptOwnCommand(retiredDest, "it is not a copy this package installed");
+            continue;
         }
+        rmSync(retiredDest, { force: true });
+        console.log(`  ✓ Removed retired /${retiredFile.replace(".md", "")} command`);
     }
     patchClaudeSettings(observerJsDest, sessionDest);
     if (INSTALL_MODE === "expert") {
@@ -609,7 +601,11 @@ function uninstallAll() {
     }
     for (const commandName of [...COMMAND_FILES, ...RETIRED_COMMAND_FILES]) {
         const commandFile = join(home, ".claude", "commands", commandName);
-        if (!existsSync(commandFile)) {
+        if (!pathEntryExists(commandFile)) {
+            continue;
+        }
+        if (!isPackageCommand(commandName, commandFile, join(REPO_ROOT, "commands", commandName))) {
+            warnKeptOwnCommand(commandFile, "it is not a copy this package installed");
             continue;
         }
         try {

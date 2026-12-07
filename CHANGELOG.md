@@ -6,6 +6,8 @@ All notable changes to this skill are documented here.
 
 ## [Unreleased]
 
+- `npx continuous-improvement install` no longer overwrites or deletes a user's own file in `~/.claude/commands` that has the name of one of its commands. Before, a user's `dashboard.md` was replaced by the package's copy, and a user's `ralph.md`, `swarm.md`, `learn-eval.md` or `workspace-surface-audit.md` was deleted as a retired command, with no backup. `--uninstall` deleted all of them as well. The installer now replaces or removes such a file only when its contents match a version this package shipped, read with Windows line endings as Unix ones. Any other file is kept, and the installer prints `Kept your own <path>` with what it skipped. `src/lib/command-ownership.mts` holds the shipped versions' hashes, and a test fails when a command changes without its new hash.
+
 ## [3.33.0] (2026-12-06)
 
 - continuous-improvement.dev gains seven pages drawn from the repository's own Markdown (`/start`, `/faq`, `/quickstart`, `/hooks`, `/agents`, `/claude-code` and `/be-ambitious`) and a sitemap of all eight addresses. `node bin/render-site-pages.mjs --write` redraws them, and a test fails when a committed page differs from its source.

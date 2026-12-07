@@ -858,12 +858,14 @@ describe("installer - retired commands", () => {
     // commit that retires the command.
     const RETIRED_COMMANDS = ["workspace-surface-audit.md", "ralph.md", "swarm.md", "learn-eval.md"];
     const OWN_COMMAND = "my-own-command.md";
+    // The last copy of the command a release shipped, so the installer can tell
+    // it from a user's file with the same name.
     function seedOlderInstall(tempHome, retiredFile) {
         const commandsDir = join(tempHome, ".claude", "commands");
         mkdirSync(commandsDir, { recursive: true });
         const retired = join(commandsDir, retiredFile);
         const own = join(commandsDir, OWN_COMMAND);
-        writeFileSync(retired, `---\nname: ${retiredFile.replace(".md", "")}\n---\n`);
+        writeFileSync(retired, readFileSync(join(__dirname, "..", "fixtures", "retired-commands", retiredFile)));
         writeFileSync(own, "# mine\n");
         return { retired, own };
     }
@@ -904,6 +906,64 @@ describe("installer - retired commands", () => {
             }
         });
     }
+});
+// ~/.claude/commands is shared. A user's own command that happens to carry the
+// name of a package command, current or retired, is not the package's to
+// replace or delete.
+describe("installer - the user's own commands", () => {
+    const USER_FILES = ["dashboard.md", "ralph.md", "swarm.md"];
+    const ownText = (file) => `---\nname: ${file.replace(".md", "")}\n---\nMY OWN command, written by hand\n`;
+    // stdout and stderr together: the installer prints a kept file as a warning.
+    const runInstaller = (tempHome, ...args) => {
+        const result = spawnSync(process.execPath, [INSTALL_SCRIPT, ...args], {
+            env: { ...process.env, HOME: tempHome, USERPROFILE: tempHome, CLAUDE_CI_UPDATE_CHECK: "off" },
+            encoding: "utf8",
+        });
+        assert.equal(result.status, 0, result.stderr);
+        return `${result.stdout}${result.stderr}`;
+    };
+    it("install and uninstall keep a user's own file with a package command's name", () => {
+        const tempHome = join(tmpdir(), `ci-test-own-commands-${process.pid}-${Date.now()}`);
+        const commandsDir = join(tempHome, ".claude", "commands");
+        try {
+            mkdirSync(commandsDir, { recursive: true });
+            for (const file of USER_FILES)
+                writeFileSync(join(commandsDir, file), ownText(file));
+            const installed = runInstaller(tempHome, "install");
+            for (const file of USER_FILES) {
+                assert.equal(readFileSync(join(commandsDir, file), "utf8"), ownText(file), `install changed ${file}`);
+                assert.ok(installed.includes(`Kept your own ${join(commandsDir, file)}`), installed);
+            }
+            assert.ok(existsSync(join(commandsDir, "continuous-improvement.md")), "the other commands still install");
+            const uninstalled = runInstaller(tempHome, "--uninstall");
+            for (const file of USER_FILES) {
+                assert.equal(readFileSync(join(commandsDir, file), "utf8"), ownText(file), `uninstall changed ${file}`);
+            }
+            assert.ok(uninstalled.includes(`Kept your own ${join(commandsDir, "dashboard.md")}`), uninstalled);
+            assert.equal(existsSync(join(commandsDir, "continuous-improvement.md")), false);
+        }
+        finally {
+            rmSync(tempHome, { recursive: true, force: true });
+        }
+    });
+    it("install replaces a copy it shipped, whichever line endings the copy has", () => {
+        const tempHome = join(tmpdir(), `ci-test-shipped-command-${process.pid}-${Date.now()}`);
+        const commandsDir = join(tempHome, ".claude", "commands");
+        const source = join(__dirname, "..", "commands", "dashboard.md");
+        try {
+            mkdirSync(commandsDir, { recursive: true });
+            const dest = join(commandsDir, "dashboard.md");
+            // The other line endings from the package's copy, so the bytes differ.
+            const text = readFileSync(source, "utf8");
+            writeFileSync(dest, text.includes("\r\n") ? text.replace(/\r\n/g, "\n") : text.replace(/\n/g, "\r\n"));
+            const output = runInstaller(tempHome, "install");
+            assert.deepEqual(readFileSync(dest), readFileSync(source));
+            assert.equal(output.includes("Kept your own"), false, output);
+        }
+        finally {
+            rmSync(tempHome, { recursive: true, force: true });
+        }
+    });
 });
 describe("installer - lifecycle mode transitions", () => {
     it("migrates legacy expert hooks through beginner reinstalls and uninstalls cleanly", () => {
