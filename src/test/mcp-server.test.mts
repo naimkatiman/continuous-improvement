@@ -187,6 +187,44 @@ describe("MCP server — stdio wire format", () => {
       "Each NDJSON message must terminate with a newline",
     );
   });
+
+  // MCP-01: one line that was not JSON stayed in front of every later line, so
+  // the server never answered again. It now answers -32700 and reads on.
+  async function exchange(lines: string[]): Promise<Array<Record<string, unknown>>> {
+    const tempHome = mkdtempSync(join(tmpdir(), "ci-mcp-parse-"));
+    const proc = spawn("node", [MCP_SERVER, "--mode", "beginner"], {
+      env: { ...process.env, HOME: tempHome, USERPROFILE: tempHome },
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+    const chunks: Buffer[] = [];
+    proc.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
+    proc.stdin.write(lines.map((line) => `${line}\n`).join(""));
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    proc.kill();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    try {
+      rmSync(tempHome, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    } catch {
+      // Windows stdio handle linger
+    }
+    return Buffer.concat(chunks).toString("utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line) as Record<string, unknown>);
+  }
+  const initialize = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} });
+  const toolsList = JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+
+  it("answers a line that is not JSON with a parse error and keeps answering", async () => {
+    const replies = await exchange(["{this is not json", initialize, "not json at all", toolsList]);
+    const errors = replies.filter((reply) => (reply.error as { code?: number } | undefined)?.code === -32700);
+    assert.equal(errors.length, 2, JSON.stringify(replies));
+    assert.ok(errors.every((reply) => reply.id === null));
+    assert.deepEqual(replies.filter((reply) => reply.result !== undefined).map((reply) => reply.id), [1, 2]);
+  });
+
+  it("still reads a message split across lines", async () => {
+    const pretty = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }, null, 2).split("\n");
+    const replies = await exchange([...pretty, toolsList]);
+    assert.deepEqual(replies.map((reply) => reply.id), [1, 2], JSON.stringify(replies));
+  });
 });
 
 describe("MCP server — beginner mode", () => {

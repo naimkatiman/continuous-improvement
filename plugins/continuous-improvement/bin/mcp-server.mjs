@@ -14,7 +14,6 @@ import { randomUUID } from "node:crypto";
 import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readdirSync, readSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { getBundledSkills, readBundledSkill } from "../lib/agent-discovery.mjs";
 import { PACKAGE_NAME, VERSION, getToolDefinitions, isPluginMode, } from "../lib/plugin-metadata.mjs";
@@ -1382,19 +1381,75 @@ function handleTool(name, params) {
             return error(`Unknown tool: ${name}`);
     }
 }
-const rl = createInterface({ input: process.stdin, terminal: false });
-let buffer = "";
-rl.on("line", (line) => {
-    buffer += line;
-    let parsed;
-    try {
-        parsed = JSON.parse(buffer);
+// MCP's stdio transport sends one JSON-RPC message per line. A message split
+// across lines is still put back together, but only while it is unfinished
+// JSON and under MAX_PENDING_CHARS. Any other line is answered with a parse
+// error and dropped: before, it stayed in front of every later line, and the
+// server never answered again.
+const MAX_PENDING_CHARS = 1024 * 1024;
+let pending = "";
+// An object or array whose brackets or last string are still open: the next
+// line may finish it. Read from the structure, because V8's wording for a cut-off
+// text differs between Node versions.
+function unfinishedJson(text) {
+    const first = text.trimStart()[0];
+    if (first !== "{" && first !== "[")
+        return false;
+    let depth = 0;
+    let inString = false;
+    for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (inString) {
+            if (ch === "\\")
+                i++;
+            else if (ch === '"')
+                inString = false;
+        }
+        else if (ch === '"') {
+            inString = true;
+        }
+        else if (ch === "{" || ch === "[") {
+            depth++;
+        }
+        else if (ch === "}" || ch === "]") {
+            depth--;
+        }
     }
-    catch {
-        // incomplete JSON, keep buffering
+    return inString || depth > 0;
+}
+function sendParseError() {
+    send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error: a line was not JSON-RPC and was dropped" } });
+}
+// The message a line completes, or undefined when it completes none.
+function readLine(line) {
+    if (pending === "" && line.trim() === "")
+        return undefined;
+    const joined = pending === "" ? line : `${pending}\n${line}`;
+    for (const text of pending === "" ? [line] : [joined, line]) {
+        try {
+            const value = JSON.parse(text);
+            // The line parsed on its own: the text before it was never a message.
+            if (text === line && pending !== "")
+                sendParseError();
+            pending = "";
+            return value;
+        }
+        catch {
+            // tried below
+        }
+    }
+    if (unfinishedJson(joined) && joined.length <= MAX_PENDING_CHARS) {
+        pending = joined;
+        return undefined;
+    }
+    pending = "";
+    sendParseError();
+    return undefined;
+}
+function handleLine(line) {
+    const parsed = readLine(line);
+    if (parsed === undefined)
         return;
-    }
-    buffer = "";
     const message = asRecord(parsed);
     if (!message) {
         return;
@@ -1419,6 +1474,27 @@ rl.on("line", (line) => {
             send({ jsonrpc: "2.0", id: message.id, error: { code: -32603, message: `${label} failed: ${reason}` } });
         }
     }
+}
+// The transport ends each message with "\n". readline also ends a line at
+// U+2028 and U+2029, which JSON.stringify leaves raw inside a string, so the
+// input is split here at "\n" alone (a "\r" before it is dropped).
+let unread = "";
+process.stdin.setEncoding("utf8");
+process.stdin.on("data", (chunk) => {
+    unread += chunk;
+    let newline = unread.indexOf("\n");
+    while (newline !== -1) {
+        const line = unread.slice(0, newline).replace(/\r$/, "");
+        unread = unread.slice(newline + 1);
+        handleLine(line);
+        newline = unread.indexOf("\n");
+    }
+});
+process.stdin.on("end", () => {
+    const last = unread.replace(/\r$/, "");
+    unread = "";
+    if (last !== "")
+        handleLine(last);
 });
 function send(response) {
     // MCP stdio transport spec: newline-delimited JSON-RPC over stdout, no
