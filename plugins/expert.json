@@ -1,6 +1,6 @@
 {
   "name": "continuous-improvement",
-  "version": "3.33.1",
+  "version": "3.33.2",
   "mode": "expert",
   "description": "Ambition and drive for coding agents, expert mode of the MCP server: all 20 tools. Search the log (ci_recall), save and weigh lessons (ci_create_instinct, ci_reinforce), write the plan files (ci_plan_init) and score recent calls against the goal (ci_goal_check). The bundled skills, be-ambitious among them, are guidance the agent reads. Nothing applies a lesson for you.",
   "tools": [
