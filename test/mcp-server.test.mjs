@@ -793,6 +793,40 @@ describe("MCP server — an instinct id cannot leave the instincts dir (expert)"
         assert.deepEqual(created, [`${projectRel}/my_renamed_recipe.yaml`]);
         assert.equal(existsSync(draftPath), false, "a promoted draft is consumed");
     });
+    // Audit MCP-04: ci_create_instinct and ci_distill_promote replaced an existing lesson,
+    // and on Windows a case-only different id replaced it too.
+    describe("an existing lesson is not replaced (audit MCP-04)", () => {
+        const original = (id) => readFileSync(join(projectDir, `${id}.yaml`), "utf8");
+        it("ci_create_instinct refuses an id that exists, in any letter case or scope, and writes nothing", async () => {
+            const first = await call("ci_create_instinct", { id: "keep-mine", trigger: "when testing", body: "original body" });
+            assert.ok(!first.result.isError, first.result.content[0].text);
+            const before = original("keep-mine");
+            const global = await call("ci_create_instinct", { id: "shared-lesson", trigger: "when testing", body: "global body", scope: "global" });
+            assert.ok(!global.result.isError, global.result.content[0].text);
+            for (const [id, scope] of [["keep-mine", "project"], ["Keep-Mine", "project"], ["KEEP-MINE", "global"], ["shared-lesson", "project"]]) {
+                const { created, response } = await createdBy(() => call("ci_create_instinct", { id, trigger: "when replacing", body: "replacement body", scope }));
+                assert.ok(response.result.isError, `${id} (${scope}) must be refused`);
+                assert.match(response.result.content[0].text, /already exists.*Nothing was written.*ci_reinforce/s, id);
+                assert.deepEqual(created, [], `${id} (${scope}) must not create a file`);
+            }
+            assert.equal(original("keep-mine"), before, "the existing lesson is unchanged");
+        });
+        it("ci_distill_promote refuses a draft whose id exists, keeps the draft and the lesson", async () => {
+            const first = await call("ci_create_instinct", { id: "promote-target", trigger: "when testing", body: "original body" });
+            assert.ok(!first.result.isError, first.result.content[0].text);
+            const before = original("promote-target");
+            const draftsDir = join(projectDir, "drafts");
+            mkdirSync(draftsDir, { recursive: true });
+            const draftPath = join(draftsDir, "draft-collides.yaml");
+            writeFileSync(draftPath, ["id: Promote-Target", 'trigger: "when promoting"', "confidence: 0.3", "---", "draft body", ""].join("\n"));
+            const { created, response } = await createdBy(() => call("ci_distill_promote", { id: "draft-collides" }));
+            assert.ok(response.result.isError, "the promotion must be refused");
+            assert.match(response.result.content[0].text, /already exists.*draft-collides\.yaml was kept/s);
+            assert.deepEqual(created, []);
+            assert.ok(existsSync(draftPath), "the draft is kept");
+            assert.equal(original("promote-target"), before, "the existing lesson is unchanged");
+        });
+    });
     // Dots are allowed inside an id, never as the first character, so "." and ".."
     // and dot-files stay out. A colon would open an NTFS alternate data stream.
     for (const id of [".", "..", ".hidden", "a/../b", "stream:alt", "tab\tid", "space id"]) {

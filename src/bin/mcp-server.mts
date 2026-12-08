@@ -13,7 +13,7 @@
  */
 
 import { randomUUID } from "node:crypto";
-import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readdirSync, readSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, fstatSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, readSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -416,10 +416,24 @@ function detectLevel(project: ProjectInfo): Level {
 // "invalid-id" means the id is not a safe file name; `error` carries the
 // filesystem message when the directory or file could not be written. Nothing
 // is written in either case, and every caller must turn both into a tool error.
-type WriteOutcome = "written" | "invalid-id" | { error: string };
+type WriteOutcome = "written" | "invalid-id" | "exists" | { error: string };
 
 function writeFailed(id: string, reason: string): string {
   return `Could not write instinct ${JSON.stringify(id)}: ${reason}`;
+}
+
+// The lesson a new id would replace: any scope, any letter case. Windows and macOS
+// file systems treat Foo.yaml and foo.yaml as one file (audit MCP-04).
+function findInstinctId(project: ProjectInfo, id: string): Instinct | undefined {
+  const wanted = id.toLowerCase();
+  return readInstincts(project).find((instinct) => instinct.id.toLowerCase() === wanted);
+}
+
+function instinctExists(id: string, found?: Instinct): string {
+  const which = found
+    ? `An instinct with the id ${JSON.stringify(found.id)} already exists (${found.scope === "global" ? "global" : "project"}, confidence ${found.confidence})`
+    : `The file ${id}.yaml already exists`;
+  return `${which}. Nothing was written. Use ci_reinforce to change how much it is trusted, or choose another id for a different lesson.`;
 }
 
 // Every writer stores a confidence in 0 to 0.9, the documented range.
@@ -433,8 +447,11 @@ function headerValue(value: string): string {
   return value.replace(/[\r\n\v\f\x85\p{Zl}\p{Zp}]+/gu, " ");
 }
 
-// The one place an instinct id becomes a filesystem path.
-function writeInstinct(projectHash: string, instinct: Instinct): WriteOutcome {
+// The one place an instinct id becomes a filesystem path. "create" never replaces
+// a file; "replace" rewrites the lesson in place (ci_reinforce, /setup).
+function writeInstinct(projectHash: string, instinct: Instinct, mode?: "replace"): Exclude<WriteOutcome, "exists">;
+function writeInstinct(projectHash: string, instinct: Instinct, mode: "create"): WriteOutcome;
+function writeInstinct(projectHash: string, instinct: Instinct, mode: "create" | "replace" = "replace"): WriteOutcome {
   const scope = instinct.scope === "global" ? "global" : "project";
   const dir = scope === "global" ? GLOBAL_DIR : join(INSTINCTS_DIR, projectHash);
   const filePath = resolve(dir, `${instinct.id}.yaml`);
@@ -461,8 +478,10 @@ function writeInstinct(projectHash: string, instinct: Instinct): WriteOutcome {
 
   try {
     mkdirSync(dir, { recursive: true });
-    writeFileSync(filePath, `${yaml}\n`);
+    writeFileSync(filePath, `${yaml}\n`, { flag: mode === "create" ? "wx" : "w" });
   } catch (err) {
+    // A directory in the way is a write failure, not a lesson to reinforce.
+    if (mode === "create" && (err as NodeJS.ErrnoException).code === "EEXIST" && lstatSync(filePath).isFile()) return "exists";
     return { error: err instanceof Error ? err.message : String(err) };
   }
   return "written";
@@ -473,7 +492,7 @@ function updateInstinctConfidence(
   project: ProjectInfo,
   instinctId: string,
   delta: number,
-): { instinct: Instinct; outcome: WriteOutcome } | null {
+): { instinct: Instinct; outcome: Exclude<WriteOutcome, "exists"> } | null {
   const instincts = readInstincts(project);
   const instinct = instincts.find((candidate) => candidate.id === instinctId);
   if (!instinct) {
@@ -1029,9 +1048,19 @@ function handleTool(name: string, params: Record<string, unknown>): ToolResult {
         scope,
         observation_count: 1,
       };
-      const outcome = writeInstinct(project.hash, instinct);
+      if (!isSafeInstinctId(instinct.id)) {
+        return error(invalidInstinctId(instinct.id));
+      }
+      const existing = findInstinctId(project, instinct.id);
+      if (existing) {
+        return error(instinctExists(instinct.id, existing));
+      }
+      const outcome = writeInstinct(project.hash, instinct, "create");
       if (outcome === "invalid-id") {
         return error(invalidInstinctId(instinct.id));
+      }
+      if (outcome === "exists") {
+        return error(instinctExists(instinct.id));
       }
       if (outcome !== "written") {
         return error(writeFailed(instinct.id, outcome.error));
@@ -1501,9 +1530,20 @@ function handleTool(name: string, params: Record<string, unknown>): ToolResult {
         scope: "project",
         observation_count: 1,
       };
-      const outcome = writeInstinct(project.hash, promoted);
+      const kept = `The draft at ${draftPath} was kept: change its id: line and promote again.`;
+      if (!isSafeInstinctId(promoted.id)) {
+        return error(`${invalidInstinctId(promoted.id)} ${kept}`);
+      }
+      const existing = findInstinctId(project, promoted.id);
+      if (existing) {
+        return error(`${instinctExists(promoted.id, existing)} ${kept}`);
+      }
+      const outcome = writeInstinct(project.hash, promoted, "create");
       if (outcome === "invalid-id") {
-        return error(`${invalidInstinctId(promoted.id)} The draft at ${draftPath} was kept: correct its id: line and promote again.`);
+        return error(`${invalidInstinctId(promoted.id)} ${kept}`);
+      }
+      if (outcome === "exists") {
+        return error(`${instinctExists(promoted.id)} ${kept}`);
       }
       if (outcome !== "written") {
         return error(`${writeFailed(promoted.id, outcome.error)}. The draft at ${draftPath} was kept.`);
