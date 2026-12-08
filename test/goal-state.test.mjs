@@ -126,6 +126,34 @@ describe("pathMatchesGlob", () => {
         assert.ok(pathMatchesGlob("src/auth/login.test.ts", "src/auth/*.test.ts"));
         assert.ok(!pathMatchesGlob("src/auth/nested/login.test.ts", "src/auth/*.test.ts"));
     });
+    it("keeps the glob forms it read before: **/ may match nothing, other characters are literal", () => {
+        const cases = [
+            ["src/x.ts", "src/**/x.ts", true],
+            ["src/a/b/x.ts", "src/**/x.ts", true],
+            ["docs/a.md", "**/*.md", true],
+            ["a.md", "**/*.md", true],
+            ["/abs/any/thing", "**", true],
+            ["src/auth", "src/auth/**", false],
+            ["lib/(a)+.ts", "lib/(a)+.ts", true],
+            ["lib/aa.ts", "lib/(a)+.ts", false],
+            ["a?.ts", "a?.ts", true],
+            ["ab.ts", "a?.ts", false],
+            ["src/a/b.ts", "src/*.ts", false],
+            ["/repo/src/a.ts", "src/*.ts", true],
+        ];
+        for (const [path, glob, expected] of cases)
+            assert.equal(pathMatchesGlob(path, glob), expected, `${glob} vs ${path}`);
+    });
+    // Audit MCP-02 and MCP-X1: each **/ became .*, and eight of them took minutes to fail on one path.
+    it("answers a glob of many repeated **/ in linear time", () => {
+        const path = `/home/me/repo/${"a/".repeat(20)}file.ts`;
+        const started = performance.now();
+        assert.equal(pathMatchesGlob(path, `${"**/".repeat(8)}nomatch.md`), false);
+        assert.equal(pathMatchesGlob(path, `${"**/".repeat(200)}nomatch.md`), false);
+        assert.equal(pathMatchesGlob(path, `${"**/".repeat(200)}file.ts`), true);
+        assert.equal(pathMatchesGlob(`${"a".repeat(5000)}/b`, `${"*a".repeat(500)}/c`), false);
+        assert.ok(performance.now() - started < 1000, `took ${Math.round(performance.now() - started)} ms`);
+    });
 });
 describe("scoreObservations", () => {
     const goal = {
