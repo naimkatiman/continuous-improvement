@@ -166,42 +166,52 @@ export function parseGoalFromPlan(planMarkdown: string): GoalSpec | null {
   };
 }
 
-function globToRegExp(glob: string): RegExp {
-  let re = "";
+// A glob token: "**" (with an optional trailing /) matches any text, "*" any
+// text without a /, and every other character itself.
+type GlobToken = "**" | "*" | { char: string };
+
+function globTokens(glob: string): GlobToken[] {
+  const tokens: GlobToken[] = [];
   for (let i = 0; i < glob.length; i += 1) {
-    const char = glob[i];
-    if (char === "*") {
-      if (glob[i + 1] === "*") {
-        re += ".*";
-        i += 1;
-        if (glob[i + 1] === "/") i += 1;
-      } else {
-        re += "[^/]*";
-      }
-    } else if ("\\^$.|?+()[]{}".includes(char)) {
-      re += `\\${char}`;
-    } else {
-      re += char;
+    const char = glob[i]!;
+    if (char !== "*") {
+      tokens.push({ char });
+      continue;
     }
+    if (glob[i + 1] !== "*") {
+      tokens.push("*");
+      continue;
+    }
+    i += 1;
+    if (glob[i + 1] === "/") i += 1;
+    if (tokens[tokens.length - 1] !== "**") tokens.push("**");
   }
-  return new RegExp(`^${re}$`);
+  return tokens;
 }
 
 /**
- * Whether a (possibly absolute) path matches a relative glob. Tries the full
- * normalized path and every `/`-boundary suffix, so `src/auth/**` matches both
- * `src/auth/x.ts` and `/home/me/repo/src/auth/x.ts`.
+ * Whether a (possibly absolute) path matches a relative glob. A match may start
+ * at the beginning of the normalized path or after any `/`, so `src/auth/**`
+ * matches both `src/auth/x.ts` and `/home/me/repo/src/auth/x.ts`.
+ *
+ * One pass over the glob, each step over the path: O(glob x path). The regular
+ * expression this replaced made each `**` a `.*`, and repeated ones backtracked
+ * for minutes on a path that did not match (audit MCP-02, MCP-X1).
  */
 export function pathMatchesGlob(rawPath: string, glob: string): boolean {
   const path = rawPath.replace(/\\/g, "/");
-  const re = globToRegExp(glob);
-  if (re.test(path)) return true;
-
-  const parts = path.split("/");
-  for (let i = 1; i < parts.length; i += 1) {
-    if (re.test(parts.slice(i).join("/"))) return true;
+  // reached[j]: the tokens so far match path[start..j) for some allowed start.
+  let reached = Array.from({ length: path.length + 1 }, (_, j) => j === 0 || path[j - 1] === "/");
+  for (const token of globTokens(glob)) {
+    const next = new Array<boolean>(path.length + 1).fill(false);
+    for (let j = 0; j <= path.length; j += 1) {
+      if (token === "**") next[j] = reached[j]! || (j > 0 && next[j - 1]!);
+      else if (token === "*") next[j] = reached[j]! || (j > 0 && next[j - 1]! && path[j - 1] !== "/");
+      else next[j] = j > 0 && reached[j - 1]! && path[j - 1] === token.char;
+    }
+    reached = next;
   }
-  return false;
+  return reached[path.length]!;
 }
 
 /**

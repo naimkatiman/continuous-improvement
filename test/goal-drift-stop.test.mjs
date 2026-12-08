@@ -53,6 +53,7 @@ function runHook(mode, extra = {}, payload = { transcript_path: transcriptPath }
         input: JSON.stringify(payload),
         env,
         encoding: "utf8",
+        timeout: 20000,
     });
     return { status: result.status, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
 }
@@ -115,6 +116,16 @@ describe("goal-drift-stop hook", () => {
         const { status, stdout } = runHook("block");
         assert.equal(status, 0);
         assert.equal(stdout.trim(), "", "on-goal work must not be blocked");
+    });
+    // Audit MCP-X1: this Goal Scope ran the hook into its 30 s timeout at every turn end.
+    it("scores a plan whose Goal Scope repeats **/ in well under a second per path", () => {
+        writeFileSync(join(project, "task_plan.md"), `${GOAL_PLAN}\n## Goal Scope\npaths: ${"**/".repeat(8)}nomatch.md\n`);
+        seedObservations(project, Array.from({ length: 5 }, (_, i) => `/home/me/repo/${"a/".repeat(20)}file-${i}.ts`));
+        const started = Date.now();
+        const { status, stdout } = runHook("block");
+        assert.equal(status, 0, "the hook finished before the spawn timeout");
+        assert.ok(Date.now() - started < 5000, `took ${Date.now() - started} ms`);
+        assert.equal(JSON.parse(stdout.trim()).decision, "block", "the off-goal log is still scored as drift");
     });
     // The plan of a branch lives in .plans/<branch>/ (lib/plan-paths.mjs). The
     // hook reads .git/HEAD for the branch, so a HEAD file is the whole fixture.
