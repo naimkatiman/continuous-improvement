@@ -106,6 +106,19 @@ describe("mergeManagedBlock", () => {
     const twice = mergeManagedBlock(once, block);
     assert.equal(twice, once);
   });
+
+  // Audit CLI-02: with the end marker gone, a reinstall appended a second block, and the
+  // next one replaced everything from the first begin to that block's end, user text included.
+  it("throws on an unpaired, reversed or repeated marker instead of guessing what to replace", () => {
+    for (const broken of [
+      `${MANAGED_BEGIN}\nold body\n\n# My notes\n`,
+      `# My notes\n${MANAGED_END}\n`,
+      `${MANAGED_END}\nmine\n${MANAGED_BEGIN}\n`,
+      `${MANAGED_BEGIN}\na\n${MANAGED_END}\nmine\n${MANAGED_BEGIN}\nb\n${MANAGED_END}\n`,
+    ]) {
+      assert.throws(() => mergeManagedBlock(broken, block), /markers are unpaired or repeated/, broken);
+    }
+  });
 });
 
 describe("planTargetWrites", () => {
