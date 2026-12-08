@@ -6,6 +6,9 @@ All notable changes to this skill are documented here.
 
 ## [Unreleased]
 
+- The transcript linter (`ci-lint-transcript` and the GitHub Action) reads a file saved in UTF-16 with a byte-order mark, which Windows PowerShell 5.1 writes with `>` and `Out-File`, and drops a UTF-8 byte-order mark. It refuses input in which no line is a JSON object, such as a JSON array or plain text: it names the file, says one JSON object per line is expected and exits 1, also without `--strict`. Before, all of these ended in "No events found" with exit 0, so a CI check passed with every violation in the file unread.
+- `npx continuous-improvement install` reads a `~/.claude/settings.json` that starts with a byte-order mark, which Windows PowerShell 5.1's `Set-Content -Encoding utf8` writes. A `settings.json` that is not valid JSON now ends the install in "Failed." with exit 1, names the file and leaves it unchanged. Before, both cases printed a warning, skipped the hooks and the MCP server, and ended in "Done.". `--uninstall` also reads a `settings.json` with a byte-order mark now.
+
 ## [3.33.1] (2026-12-08)
 
 - `ci_create_instinct` and `ci_distill_promote` no longer replace a lesson that is already saved. Before, a second lesson with the same id overwrote the first with no warning, and on Windows and macOS so did an id that differed only in letter case. Both tools now compare the id with every saved lesson in either scope, ignoring case, and refuse a match: the reply names the saved lesson, says nothing was written and points to `ci_reinforce`. A refused promotion keeps its draft. `ci_reinforce` and `/setup` still update their lesson in place.
