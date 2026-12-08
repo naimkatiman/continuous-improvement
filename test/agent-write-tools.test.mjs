@@ -247,10 +247,10 @@ for (const { agent, tool } of TOOLS) {
             for (const key of KEYS)
                 assert.ok(reason.includes(key), `${reason}\nnames ${key}`);
             assert.ok(reason.includes("gateguard-clear"), reason);
-            // The reason's clear command, run as printed (its quoted arguments are JSON strings).
+            // The reason's clear command, run as printed (its arguments are single-quoted shell words).
             const line = reason.split("\n").find((text) => text.includes("gateguard-clear"));
             const command = line.slice(line.indexOf("node ") + "node ".length);
-            const args = [...command.matchAll(/"(?:[^"\\]|\\.)*"|--state/g)].map((match) => (match[0].startsWith("\"") ? JSON.parse(match[0]) : match[0]));
+            const args = [...command.matchAll(/'((?:[^']|'\\'')*)'|--state/g)].map((match) => (match[1] === undefined ? match[0] : match[1].replace(/'\\''/g, "'")));
             const [script, ...rest] = args;
             assert.ok(script && script.endsWith("gateguard-clear.mjs"), command);
             const cleared = await runScript(script, rest, "", dirs);

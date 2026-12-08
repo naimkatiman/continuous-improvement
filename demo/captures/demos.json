@@ -1,7 +1,7 @@
 {
   "about": "Written by `node bin/capture-readme-demos.mjs` from real runs of this checkout's hooks and tools. bin/render-readme-assets.mjs draws the README images from it. Do not edit by hand.",
   "version": "3.33.0",
-  "unreleased": false,
+  "unreleased": true,
   "demos": [
     {
       "id": "force-push",
@@ -146,7 +146,7 @@
           "run": "node hooks/gateguard.mjs --agent codex",
           "stdin": "{\"session_id\":\"codex-session\",\"transcript_path\":null,\"cwd\":\"~/project\",\"hook_event_name\":\"PreToolUse\",\"model\":\"gpt-5.5\",\"permission_mode\":\"default\",\"turn_id\":\"turn-1\",\"tool_name\":\"apply_patch\",\"tool_use_id\":\"call_edit\",\"tool_input\":{\"command\":\"*** Begin Patch\\n*** Update File: ~/project/src/app.ts\\n@@\\n-a\\n+b\\n*** End Patch\"}}",
           "exit": 0,
-          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"This session's observation log shows no read of ~/project/src/app.ts. Read it, then retry the same call.\\nIf it is already in context (a file attached with @ or by the IDE leaves no row in the log), clear the gate and retry: node \\\"<plugin>/bin/gateguard-clear.mjs\\\" --state \\\"~/.claude/instincts/<hash>/sessions/codex-session/gateguard-session.json\\\" \\\"~/project/src/app.ts\\\"\"}}\n",
+          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"This session's observation log shows no read of ~/project/src/app.ts. Read it, then retry the same call.\\nIf it is already in context (a file attached with @ or by the IDE leaves no row in the log), clear the gate and retry: node '<plugin>/bin/gateguard-clear.mjs' --state '~/.claude/instincts/<hash>/sessions/codex-session/gateguard-session.json' '~/project/src/app.ts'\"}}\n",
           "stderr": ""
         },
         {

@@ -147,11 +147,13 @@ function assertUnreadDeny(run, file) {
     assert.match(lines[1] ?? "", /--state /);
     assert.doesNotMatch(run.reason, /present these facts/);
 }
+/** A path as the printed Bash clear command quotes it: single quotes, so the shell expands nothing. */
+const shellQuoted = (path) => `'${forwardSlashes(path).replace(/'/g, "'\\''")}'`;
 /** The strict deny, as hooks/gateguard.mjs has printed it since the clear routes were added. */
 function strictReason(verb, file, stateFile) {
     const quoted = JSON.stringify(forwardSlashes(file));
     const state = JSON.stringify(forwardSlashes(stateFile));
-    const cli = JSON.stringify(forwardSlashes(CLEAR_CLI_PATH));
+    const command = `node ${shellQuoted(CLEAR_CLI_PATH)} --state ${shellQuoted(stateFile)} ${shellQuoted(file)}`;
     return [
         `Before ${verb} ${file}, present these facts:`,
         "",
@@ -161,7 +163,7 @@ function strictReason(verb, file, stateFile) {
         "  4. Quote the user's current instruction verbatim",
         "",
         "Then clear the gate and retry the same call. Either route works:",
-        `  A. Bash (always works — run verbatim): node ${cli} --state ${state} ${quoted}`,
+        `  A. Bash (always works — run verbatim): ${command}`,
         `  B. MCP tool (when the continuous-improvement server is connected): ci_gateguard_clear  {file_paths: [${quoted}], state_path: ${state}}`,
         "  Both canonicalize paths — drive-letter case and separators don't matter.",
         "  (Harnesses that forward unknown tool params may instead retry the call with",
@@ -375,7 +377,7 @@ describe("hooks/gateguard.mjs file gate, evidence mode (the default)", () => {
         assert.match(lines[1], /attached with @ or by the IDE/);
         for (const file of [first, second]) {
             assert.ok(lines[0].includes(file), `the first line names ${file}`);
-            assert.ok(lines[1].includes(JSON.stringify(forwardSlashes(file))), `the clear command names ${file}`);
+            assert.ok(lines[1].includes(shellQuoted(file)), `the clear command names ${file}`);
         }
     });
     it("keeps the manual clear route: the printed command clears the file", () => {
@@ -383,9 +385,9 @@ describe("hooks/gateguard.mjs file gate, evidence mode (the default)", () => {
         const file = makeFile(fixture, "src/cleared-by-hand.ts");
         const denied = gate(fixture, session, "Edit", { file_path: file, ...EDIT });
         assertUnreadDeny(denied, file);
-        const printedState = /--state ("(?:[^"\\]|\\.)*")/.exec(denied.reason);
+        const printedState = /--state '((?:[^']|'\\'')*)'/.exec(denied.reason);
         assert.ok(printedState, `no --state argument in: ${denied.reason}`);
-        const stateFile = JSON.parse(printedState[1]);
+        const stateFile = printedState[1].replace(/'\\''/g, "'");
         assert.equal(forwardSlashes(stateFile), forwardSlashes(sessionStateFile(fixture, session)));
         const cleared = spawnSync(process.execPath, [CLEAR_CLI_PATH, "--state", stateFile, file], {
             encoding: "utf8",

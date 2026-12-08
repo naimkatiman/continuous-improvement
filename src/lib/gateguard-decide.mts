@@ -290,18 +290,27 @@ function formatFileTarget(filePaths: string[]): string {
   return `${nonEmpty.length} files (${nonEmpty.join(", ")})`;
 }
 
-// Quote a path for the printed clearance command. Forward slashes (node accepts
-// them on every platform and they survive a Bash double-quote without escaping)
-// inside JSON quotes — JSON.stringify still escapes any embedded quote, so a
-// path like a"b.ts stays safe rather than collapsing into a bare-quoted token.
-function quotePath(p: string): string {
+// Paths in the printed clearance routes use forward slashes, which node accepts on
+// every platform. The Bash command single-quotes each one, so the shell expands
+// nothing in it: inside double quotes a file name's $(...), backticks or $var
+// would run or vanish (audit HOOK-02). An embedded ' becomes '\''.
+function shellPath(p: string): string {
+  return `'${p.replace(/\\/g, "/").replace(/'/g, "'\\''")}'`;
+}
+
+// The MCP route's arguments are JSON values.
+function jsonPath(p: string): string {
   return JSON.stringify(p.replace(/\\/g, "/"));
+}
+
+function clearCommand(clearCliPath: string, stateFilePath: string, paths: string[]): string {
+  return `node ${shellPath(clearCliPath)} --state ${shellPath(stateFilePath)} ${paths.map(shellPath).join(" ")}`;
 }
 
 function buildMutatingFileReason(toolName: string, filePaths: string[], stateFilePath: string, clearCliPath: string): string {
   const target = formatFileTarget(filePaths);
   const pathList = filePaths.filter((p) => p !== "");
-  const quoted = (pathList.length > 0 ? pathList : [target]).map((p) => quotePath(p));
+  const paths = pathList.length > 0 ? pathList : [target];
   return [
     `Before ${toolName === "Write" ? "creating" : "editing"} ${target}, present these facts:`,
     "",
@@ -311,8 +320,8 @@ function buildMutatingFileReason(toolName: string, filePaths: string[], stateFil
     "  4. Quote the user's current instruction verbatim",
     "",
     "Then clear the gate and retry the same call. Either route works:",
-    `  A. Bash (always works — run verbatim): node ${quotePath(clearCliPath)} --state ${quotePath(stateFilePath)} ${quoted.join(" ")}`,
-    `  B. MCP tool (when the continuous-improvement server is connected): ci_gateguard_clear  {file_paths: [${quoted.join(", ")}], state_path: ${quotePath(stateFilePath)}}`,
+    `  A. Bash (always works — run verbatim): ${clearCommand(clearCliPath, stateFilePath, paths)}`,
+    `  B. MCP tool (when the continuous-improvement server is connected): ci_gateguard_clear  {file_paths: [${paths.map(jsonPath).join(", ")}], state_path: ${jsonPath(stateFilePath)}}`,
     "  Both canonicalize paths — drive-letter case and separators don't matter.",
     "  (Harnesses that forward unknown tool params may instead retry the call with",
     "  `_gateguard_facts_presented: true`; Claude Code's strict schema rejects that, so use A or B.)",
@@ -332,14 +341,14 @@ function buildUnreadReason(unread: string[], stateFilePath: string, clearCliPath
       : `This session's observation log shows no read of ${unread.length} files (${unread.join(", ")}). Read them`;
   return [
     `${subject}, then retry the same call.`,
-    `If it is already in context (a file attached with @ or by the IDE leaves no row in the log), clear the gate and retry: node ${quotePath(clearCliPath)} --state ${quotePath(stateFilePath)} ${unread.map((p) => quotePath(p)).join(" ")}`,
+    `If it is already in context (a file attached with @ or by the IDE leaves no row in the log), clear the gate and retry: ${clearCommand(clearCliPath, stateFilePath, unread)}`,
   ].join("\n");
 }
 
 function buildNoSessionReason(unread: string[], stateFilePath: string, clearCliPath: string): string {
   return [
     `This hook payload names no session, so no read in the observation log can be matched to this edit of ${unread.join(", ")}.`,
-    `Clear the gate and retry: node ${quotePath(clearCliPath)} --state ${quotePath(stateFilePath)} ${unread.map((p) => quotePath(p)).join(" ")}`,
+    `Clear the gate and retry: ${clearCommand(clearCliPath, stateFilePath, unread)}`,
   ].join("\n");
 }
 
@@ -453,7 +462,7 @@ function buildPathlessWriteReason(tool: InboundTool, stateFilePath: string, clea
       : `${tool.name} names no file at any key the guard reads (${keys}; unverified for this tool), so the blind-edit gate cannot see what it writes. Send the call with the file under one of those keys.`;
   return [
     what,
-    `If the tool cannot name it there, read the file first, then clear the gate for ${tool.name}'s path-less writes in this session and retry: node ${quotePath(clearCliPath)} --state ${quotePath(stateFilePath)} ${quotePath(pathlessWriteKey(tool.name))}`,
+    `If the tool cannot name it there, read the file first, then clear the gate for ${tool.name}'s path-less writes in this session and retry: ${clearCommand(clearCliPath, stateFilePath, [pathlessWriteKey(tool.name)])}`,
   ].join("\n");
 }
 

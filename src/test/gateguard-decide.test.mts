@@ -215,7 +215,7 @@ describe("decideGateguard, file gate", () => {
     assert.equal(decision.kind, "deny");
     const reason = decision.kind === "deny" ? decision.reason : "";
     assert.ok(reason.startsWith("Before editing src/app.ts, present these facts:\n"));
-    assert.ok(reason.includes(`node "${CLEAR_CLI}" --state "${join(sessionDir, "gateguard-session.json").replace(/\\/g, "/")}" "src/app.ts"`));
+    assert.ok(reason.includes(`node '${CLEAR_CLI}' --state '${join(sessionDir, "gateguard-session.json").replace(/\\/g, "/")}' 'src/app.ts'`));
   });
 
   it("an unknown mode is evidence, and its notice rides along with the decision", async () => {
