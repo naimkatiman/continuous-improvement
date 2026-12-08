@@ -6,6 +6,8 @@ All notable changes to this skill are documented here.
 
 ## [Unreleased]
 
+## [3.33.1] (2026-12-08)
+
 - `ci_create_instinct` and `ci_distill_promote` no longer replace a lesson that is already saved. Before, a second lesson with the same id overwrote the first with no warning, and on Windows and macOS so did an id that differed only in letter case. Both tools now compare the id with every saved lesson in either scope, ignoring case, and refuse a match: the reply names the saved lesson, says nothing was written and points to `ci_reinforce`. A refused promotion keeps its draft. `ci_reinforce` and `/setup` still update their lesson in place.
 - A `## Goal Scope` glob with repeated `**/` no longer hangs the goal check. Each `**` was a `.*` in a regular expression, and eight in a row took minutes to fail on one path: the goal-drift Stop hook ran into its 30-second timeout at every turn end, and `ci_goal_check` held up every later MCP request. Globs are now matched in one pass, in time proportional to the glob times the path. A glob matches the same paths as before.
 - gateguard's printed clear command single-quotes each path, so Bash expands nothing in a file name. Before, the paths sat in double quotes: running the command as printed ran a `$(…)` or backticks in a file name, and a file such as `posts.$postId.tsx` could never be cleared, because `$postId` expanded to nothing and the command cleared `posts..tsx`. The `ci_gateguard_clear` route still takes JSON strings.
