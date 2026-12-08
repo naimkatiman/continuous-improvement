@@ -253,14 +253,23 @@ describe("hooks/gateguard.mjs (runtime PreToolUse hook — issue #106)", () => {
                 rmSync(dir, { recursive: true, force: true });
             }
         });
-        it("block reason CLI args are JSON-escaped, not bare-quoted", () => {
+        // Audit HOOK-02: the printed command ran a $(...) or backticks in a file name,
+        // and cleared posts..tsx for posts.$postId.tsx. Run it in bash as printed.
+        const hasBash = spawnSync("bash", ["-c", "exit 0"], { stdio: "ignore" }).status === 0;
+        it("the printed clear command, run in bash, runs nothing from the file name and clears that file", { skip: !hasBash && "bash not on PATH" }, () => {
             const dir = mkdtempSync(join(tmpdir(), "gateguard-esc-"));
             try {
-                const decision = runHook("Write", { file_path: 'a"b.ts', content: "x" }, dir);
-                assert.equal(decision.decision, "block");
-                const cliLine = (decision.reason ?? "").split("\n").find((line) => line.includes("gateguard-clear.mjs")) ?? "";
-                assert.match(cliLine, /a\\"b\.ts/, "CLI arg must be JSON-escaped");
-                assert.doesNotMatch(cliLine, /"a"b\.ts"/, "CLI arg must not contain a bare unescaped quote");
+                for (const name of ["posts.$postId.tsx", "$(touch pwned-1).ts", "a`touch pwned-2`.ts", 'a"b.ts', "it's.ts", "$HOME.ts"]) {
+                    const file = join(dir, name);
+                    const decision = runHook("Write", { file_path: file, content: "x" }, dir);
+                    assert.equal(decision.decision, "block", name);
+                    const cliLine = (decision.reason ?? "").split("\n").find((line) => line.includes("gateguard-clear.mjs")) ?? "";
+                    const command = cliLine.slice(cliLine.indexOf("node "));
+                    const cleared = spawnSync("bash", ["-c", command], { cwd: dir, encoding: "utf8" });
+                    assert.equal(cleared.status, 0, `${name}: ${command}\n${cleared.stderr}`);
+                    assert.equal(runHook("Write", { file_path: file, content: "x" }, dir).decision, "allow", `${name}: cleared as printed`);
+                }
+                assert.ok(!existsSync(join(dir, "pwned-1")) && !existsSync(join(dir, "pwned-2")), "nothing in a file name ran");
             }
             finally {
                 rmSync(dir, { recursive: true, force: true });

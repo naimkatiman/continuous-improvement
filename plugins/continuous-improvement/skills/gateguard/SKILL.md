@@ -101,7 +101,7 @@ Anything else is refused. A call that names several files is refused until each 
 
 ```
 This session's observation log shows no read of src/app.ts. Read it, then retry the same call.
-If it is already in context (a file attached with @ or by the IDE leaves no row in the log), clear the gate and retry: node "<path>/bin/gateguard-clear.mjs" --state "<path>/gateguard-session.json" "src/app.ts"
+If it is already in context (a file attached with @ or by the IDE leaves no row in the log), clear the gate and retry: node '<path>/bin/gateguard-clear.mjs' --state '<path>/gateguard-session.json' 'src/app.ts'
 ```
 
 What you do: read the file with the read tool, then send the same edit again. Done when the edit goes through. Run the printed clear command, exactly as printed, only when the file really is in your context and the log cannot show it: attached with `@`, attached by the IDE, or read before the log rotated (at 10,000 rows). A read in another session, a denied call and a failed call leave no row that counts.

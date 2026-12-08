@@ -1853,4 +1853,23 @@ describe("installer - arguments", () => {
       rmSync(root, { recursive: true, force: true });
     }
   });
+
+  // Audit CLI-02: the first reinstall appended a second block, the second cut "# My notes".
+  it("leaves AGENTS.md untouched when the block's end marker is gone, on every reinstall", () => {
+    const { root, project, run } = fixture();
+    try {
+      assert.equal(run("install", "--target", "codex").status, 0);
+      const agentsPath = join(project, "AGENTS.md");
+      const edited = readFileSync(agentsPath, "utf8").replace("<!-- continuous-improvement:end -->", "") + "\n# My notes\n\nkeep me\n";
+      writeFileSync(agentsPath, edited);
+      for (const attempt of [1, 2]) {
+        const result = run("install", "--target", "codex");
+        assert.equal(result.status, 1, `reinstall ${attempt}: ${String(result.stdout)}`);
+        assert.match(String(result.stderr), /AGENTS\.md: the continuous-improvement block markers are unpaired or repeated.*Nothing was written/s);
+        assert.equal(readFileSync(agentsPath, "utf8"), edited, `reinstall ${attempt} left the file as it was`);
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 });

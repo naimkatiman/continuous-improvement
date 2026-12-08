@@ -82,18 +82,24 @@ export function stripFrontmatter(skillMd: string): string {
   return skillMd.slice(afterClose + 1).replace(/^\s*\n/, "");
 }
 
+const count = (text: string, part: string): number => text.split(part).length - 1;
+
+// A file with neither marker gets the block appended; one ordered pair is replaced
+// in place. Anything else throws: with one marker gone, the old fallback appended a
+// second block, and the next run cut the user's text between the two (audit CLI-02).
 export function mergeManagedBlock(existing: string | null, block: string): string {
   if (existing === null || existing.trim() === "") {
     return `${block}\n`;
   }
+  const begins = count(existing, MANAGED_BEGIN);
+  const ends = count(existing, MANAGED_END);
+  if (begins === 0 && ends === 0) return `${existing.trimEnd()}\n\n${block}\n`;
   const beginAt = existing.indexOf(MANAGED_BEGIN);
   const endAt = existing.indexOf(MANAGED_END);
-  if (beginAt !== -1 && endAt !== -1 && endAt > beginAt) {
-    const before = existing.slice(0, beginAt);
-    const after = existing.slice(endAt + MANAGED_END.length);
-    return `${before}${block}${after}`;
+  if (begins !== 1 || ends !== 1 || endAt < beginAt) {
+    throw new Error("the continuous-improvement block markers are unpaired or repeated");
   }
-  return `${existing.trimEnd()}\n\n${block}\n`;
+  return `${existing.slice(0, beginAt)}${block}${existing.slice(endAt + MANAGED_END.length)}`;
 }
 
 function renderManagedBlock(skillMd: string): string {
@@ -153,7 +159,13 @@ export function planTargetWrites(
     writes.push({ relPath: spec.relPath, content, previousRule });
   } else {
     const block = renderManagedBlock(skillMd);
-    writes.push({ relPath: spec.relPath, content: mergeManagedBlock(readExisting(spec.relPath), block) });
+    let content: string;
+    try {
+      content = mergeManagedBlock(readExisting(spec.relPath), block);
+    } catch (error) {
+      throw new Error(`${spec.relPath}: ${error instanceof Error ? error.message : String(error)}. Fix or remove them by hand, then rerun. Nothing was written.`);
+    }
+    writes.push({ relPath: spec.relPath, content });
   }
 
   if (targetId === "aider") {
