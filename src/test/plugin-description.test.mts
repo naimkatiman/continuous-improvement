@@ -200,7 +200,7 @@ describe("package description (npm and llms.txt)", () => {
     for (const guard of ["gateguard.mjs", "hook-pack.mjs", "config-guard.mjs", "typecheck-stop.mjs"]) {
       assert.ok(!wires(installer, guard), `the installer now wires hooks/${guard}; update the description`);
     }
-    assert.match(installer, /if \(INSTALL_MODE === "expert"\) \{\s*setupMcpServer\(\);/);
+    assert.match(installer, /INSTALL_MODE === "expert" \? setupMcpServer\(\) : true;/);
     assert.match(
       pkg.description,
       /`npx continuous-improvement install` wires only the tool-call log for Claude Code \(with --mode expert, also the session-start loader and the MCP server\)/,

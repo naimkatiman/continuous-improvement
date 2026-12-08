@@ -184,9 +184,11 @@ function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+// A leading byte-order mark (Windows PowerShell 5.1's `Set-Content -Encoding
+// utf8` writes one) is not JSON to JSON.parse, so it is dropped first.
 function readJsonFile<T>(filePath: string): T | null {
   try {
-    return JSON.parse(readFileSync(filePath, "utf8")) as T;
+    return JSON.parse(readFileSync(filePath, "utf8").replace(/^\uFEFF/, "")) as T;
   } catch {
     return null;
   }
@@ -414,15 +416,15 @@ function installSkill(): InstallOutcome {
     copyFileSync(SKILL_SOURCE, join(SKILL_DIR, "SKILL.md"));
     console.log(`  ✓ Claude Code skill → ${SKILL_DIR}/SKILL.md`);
     const shipOutcome = installShipSkill();
-    setupMulahazah();
-    return shipOutcome;
+    return setupMulahazah() ? shipOutcome : "failed";
   } catch (error) {
     console.error(`  ✗ Install failed: ${getErrorMessage(error)}`);
     return "failed";
   }
 }
 
-function setupMulahazah(): void {
+// False when settings.json could not be read, so the hooks were not wired.
+function setupMulahazah(): boolean {
   const home = getHomeDir();
   const instinctsDir = join(home, ".claude", "instincts");
   const globalDir = join(instinctsDir, "global");
@@ -493,22 +495,23 @@ function setupMulahazah(): void {
     console.log(`  ✓ Removed retired /${retiredFile.replace(".md", "")} command`);
   }
 
-  patchClaudeSettings(observerJsDest, sessionDest);
-
-  if (INSTALL_MODE === "expert") {
-    setupMcpServer();
-  }
+  if (!patchClaudeSettings(observerJsDest, sessionDest)) return false;
+  return INSTALL_MODE === "expert" ? setupMcpServer() : true;
 }
 
-function setupMcpServer(): void {
+function reportUnreadableSettings(settingsPath: string, skipped: string): void {
+  console.error(`  ✗ ${settingsPath} is not valid JSON. ${skipped} Fix it and rerun the installer.`);
+}
+
+function setupMcpServer(): boolean {
   const home = getHomeDir();
   const mcpServerPath = join(REPO_ROOT, "bin", "mcp-server.mjs");
   const settingsPath = join(home, ".claude", "settings.json");
   const settings = existsSync(settingsPath) ? readJsonFile<ClaudeSettings>(settingsPath) : {};
 
   if (settings === null) {
-    console.warn("  ! Could not parse settings.json — skipping MCP setup");
-    return;
+    reportUnreadableSettings(settingsPath, "The MCP server was not registered.");
+    return false;
   }
 
   if (!settings.mcpServers) {
@@ -528,12 +531,12 @@ function setupMcpServer(): void {
 
   const desktopConfigPath = join(home, ".claude", "claude_desktop_config.json");
   if (!existsSync(desktopConfigPath)) {
-    return;
+    return true;
   }
 
   const desktopConfig = readJsonFile<ClaudeSettings>(desktopConfigPath);
   if (!desktopConfig) {
-    return;
+    return true;
   }
 
   if (!desktopConfig.mcpServers) {
@@ -548,6 +551,7 @@ function setupMcpServer(): void {
     writeFileSync(desktopConfigPath, JSON.stringify(desktopConfig, null, 2) + "\n");
     console.log("  ✓ Claude Desktop MCP config updated");
   }
+  return true;
 }
 
 function hookAlreadyPatched(entries: HookEntry[], expectedCommand: string): boolean {
@@ -560,13 +564,13 @@ function hookAlreadyPatched(entries: HookEntry[], expectedCommand: string): bool
   );
 }
 
-function patchClaudeSettings(observePath: string, sessionPath: string): void {
+function patchClaudeSettings(observePath: string, sessionPath: string): boolean {
   const settingsPath = join(getHomeDir(), ".claude", "settings.json");
   const settings = existsSync(settingsPath) ? readJsonFile<ClaudeSettings>(settingsPath) : {};
 
   if (settings === null) {
-    console.warn(`  ! Could not parse ${settingsPath} — skipping hook patch`);
-    return;
+    reportUnreadableSettings(settingsPath, "The hooks were not added.");
+    return false;
   }
 
   if (!settings.hooks) {
@@ -688,6 +692,7 @@ function patchClaudeSettings(observePath: string, sessionPath: string): void {
   } else {
     console.log("  ✓ settings.json already has hooks — no change needed");
   }
+  return true;
 }
 
 function uninstallAll(): boolean {

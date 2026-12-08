@@ -110,9 +110,11 @@ function isInstallMode(value) {
 function getErrorMessage(error) {
     return error instanceof Error ? error.message : String(error);
 }
+// A leading byte-order mark (Windows PowerShell 5.1's `Set-Content -Encoding
+// utf8` writes one) is not JSON to JSON.parse, so it is dropped first.
 function readJsonFile(filePath) {
     try {
-        return JSON.parse(readFileSync(filePath, "utf8"));
+        return JSON.parse(readFileSync(filePath, "utf8").replace(/^\uFEFF/, ""));
     }
     catch {
         return null;
@@ -331,14 +333,14 @@ function installSkill() {
         copyFileSync(SKILL_SOURCE, join(SKILL_DIR, "SKILL.md"));
         console.log(`  ✓ Claude Code skill → ${SKILL_DIR}/SKILL.md`);
         const shipOutcome = installShipSkill();
-        setupMulahazah();
-        return shipOutcome;
+        return setupMulahazah() ? shipOutcome : "failed";
     }
     catch (error) {
         console.error(`  ✗ Install failed: ${getErrorMessage(error)}`);
         return "failed";
     }
 }
+// False when settings.json could not be read, so the hooks were not wired.
 function setupMulahazah() {
     const home = getHomeDir();
     const instinctsDir = join(home, ".claude", "instincts");
@@ -403,10 +405,12 @@ function setupMulahazah() {
         rmSync(retiredDest, { force: true });
         console.log(`  ✓ Removed retired /${retiredFile.replace(".md", "")} command`);
     }
-    patchClaudeSettings(observerJsDest, sessionDest);
-    if (INSTALL_MODE === "expert") {
-        setupMcpServer();
-    }
+    if (!patchClaudeSettings(observerJsDest, sessionDest))
+        return false;
+    return INSTALL_MODE === "expert" ? setupMcpServer() : true;
+}
+function reportUnreadableSettings(settingsPath, skipped) {
+    console.error(`  ✗ ${settingsPath} is not valid JSON. ${skipped} Fix it and rerun the installer.`);
 }
 function setupMcpServer() {
     const home = getHomeDir();
@@ -414,8 +418,8 @@ function setupMcpServer() {
     const settingsPath = join(home, ".claude", "settings.json");
     const settings = existsSync(settingsPath) ? readJsonFile(settingsPath) : {};
     if (settings === null) {
-        console.warn("  ! Could not parse settings.json — skipping MCP setup");
-        return;
+        reportUnreadableSettings(settingsPath, "The MCP server was not registered.");
+        return false;
     }
     if (!settings.mcpServers) {
         settings.mcpServers = {};
@@ -433,11 +437,11 @@ function setupMcpServer() {
     }
     const desktopConfigPath = join(home, ".claude", "claude_desktop_config.json");
     if (!existsSync(desktopConfigPath)) {
-        return;
+        return true;
     }
     const desktopConfig = readJsonFile(desktopConfigPath);
     if (!desktopConfig) {
-        return;
+        return true;
     }
     if (!desktopConfig.mcpServers) {
         desktopConfig.mcpServers = {};
@@ -450,6 +454,7 @@ function setupMcpServer() {
         writeFileSync(desktopConfigPath, JSON.stringify(desktopConfig, null, 2) + "\n");
         console.log("  ✓ Claude Desktop MCP config updated");
     }
+    return true;
 }
 function hookAlreadyPatched(entries, expectedCommand) {
     return entries.some((entry) => entry &&
@@ -460,8 +465,8 @@ function patchClaudeSettings(observePath, sessionPath) {
     const settingsPath = join(getHomeDir(), ".claude", "settings.json");
     const settings = existsSync(settingsPath) ? readJsonFile(settingsPath) : {};
     if (settings === null) {
-        console.warn(`  ! Could not parse ${settingsPath} — skipping hook patch`);
-        return;
+        reportUnreadableSettings(settingsPath, "The hooks were not added.");
+        return false;
     }
     if (!settings.hooks) {
         settings.hooks = {};
@@ -573,6 +578,7 @@ function patchClaudeSettings(observePath, sessionPath) {
     else {
         console.log("  ✓ settings.json already has hooks — no change needed");
     }
+    return true;
 }
 function uninstallAll() {
     console.log("\nUninstalling continuous-improvement skills...\n");

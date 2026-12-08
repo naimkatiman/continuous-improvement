@@ -1108,10 +1108,79 @@ describe("lint-transcript.mjs", () => {
             assert.equal(result.stats.totalEvents, 1);
             assert.equal(result.stats.toolCalls, 1);
         });
-        it("reports no events for a file that holds only such lines", () => {
-            const { status, stdout } = lintLines(["null", "42", "[]"]);
-            assert.match(stdout, /No events found/);
-            assert.equal(status, 0);
+        it("refuses a file that holds only such lines: none of them is a row the linter reads", () => {
+            const { status, stdout, stderr } = lintLines(["null", "42", "[]"]);
+            assert.doesNotMatch(stdout, /No events found/);
+            assert.match(stderr, /not a JSONL transcript/);
+            assert.equal(status, 1);
+        });
+    });
+    // Audit HOOK-13: the file was decoded as UTF-8 whatever it held, and a file
+    // with no readable row ended in "No events found" with exit 0. A transcript
+    // saved by Windows PowerShell 5.1 (`>` or Out-File writes UTF-16LE) passed
+    // the CI check with every violation unread, and so did a JSON array or a
+    // plain-text file.
+    describe("the file's encoding and shape (audit HOOK-13)", () => {
+        const ROWS = OBSERVATIONS_WITH_VIOLATIONS.map((row) => JSON.stringify(row)).join("\n") + "\n";
+        function lintBytes(bytes, flags = [], viaStdin = false) {
+            const dir = join(tmpdir(), `ci-lint-bytes-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+            mkdirSync(dir, { recursive: true });
+            const file = join(dir, "transcript.jsonl");
+            writeFileSync(file, bytes);
+            try {
+                const result = viaStdin
+                    ? spawnSync("node", [LINTER, "--stdin", ...flags], { input: bytes, encoding: "utf8" })
+                    : spawnSync("node", [LINTER, file, ...flags], { encoding: "utf8" });
+                return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+            }
+            finally {
+                rmSync(dir, { recursive: true, force: true });
+            }
+        }
+        const utf16be = (text) => Buffer.from(text, "utf16le").swap16();
+        const baseline = JSON.parse(lintBytes(Buffer.from(ROWS, "utf8"), ["--json"]).stdout);
+        it("the UTF-8 baseline has violations to find", () => {
+            assert.ok(baseline.violations.length > 0);
+        });
+        for (const [name, bytes] of [
+            ["UTF-16LE with a byte-order mark", Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(ROWS, "utf16le")])],
+            ["UTF-16BE with a byte-order mark", Buffer.concat([Buffer.from([0xfe, 0xff]), utf16be(ROWS)])],
+            ["UTF-8 with a byte-order mark", Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(ROWS, "utf8")])],
+        ]) {
+            it(`reads a file in ${name} as it reads UTF-8`, () => {
+                const { status, stdout, stderr } = lintBytes(bytes, ["--json", "--strict"]);
+                assert.equal(stderr, "");
+                assert.equal(status, 1, "--strict must fail on the violations the file holds");
+                assert.deepEqual(JSON.parse(stdout), baseline);
+            });
+            it(`reads ${name} from stdin as it reads UTF-8`, () => {
+                const { status, stdout } = lintBytes(bytes, ["--json", "--strict"], true);
+                assert.equal(status, 1);
+                assert.deepEqual(JSON.parse(stdout), baseline);
+            });
+        }
+        for (const [name, text] of [
+            ["a JSON array on one line", JSON.stringify(OBSERVATIONS_WITH_VIOLATIONS)],
+            ["a pretty-printed JSON array", JSON.stringify(OBSERVATIONS_WITH_VIOLATIONS, null, 2)],
+            ["plain text", "Session log\nRead src/a.ts\nEdited src/a.ts\n"],
+        ]) {
+            it(`refuses ${name}, without --strict too, and names the expected format`, () => {
+                const { status, stdout, stderr } = lintBytes(Buffer.from(text, "utf8"));
+                assert.equal(status, 1);
+                assert.doesNotMatch(stdout, /No events found/);
+                assert.match(stderr, /transcript\.jsonl is not a JSONL transcript/);
+                assert.match(stderr, /one JSON object per line/);
+            });
+        }
+        it("refuses UTF-16 with no byte-order mark instead of reporting no events", () => {
+            const { status, stderr } = lintBytes(Buffer.from(ROWS, "utf16le"));
+            assert.equal(status, 1);
+            assert.match(stderr, /not a JSONL transcript/);
+        });
+        it("refuses such input on stdin as well", () => {
+            const { status, stderr } = lintBytes(Buffer.from("plain text\n", "utf8"), [], true);
+            assert.equal(status, 1);
+            assert.match(stderr, /stdin is not a JSONL transcript/);
         });
     });
     // The npm installer wires the observer on PreToolUse and PostToolUse, so its

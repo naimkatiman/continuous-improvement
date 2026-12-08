@@ -385,6 +385,80 @@ describe("installer - global ship skill replacement safety", () => {
             rmSync(tempHome, { recursive: true, force: true });
         }
     });
+    // Audit CLI-10: JSON.parse rejects a leading byte-order mark, which Windows
+    // PowerShell 5.1 writes with `Set-Content -Encoding utf8`. The installer read
+    // such a settings.json as unparseable, skipped the hooks and the MCP server,
+    // and still ended with "Done.".
+    describe("a settings.json the installer cannot use as it stands (audit CLI-10)", () => {
+        const BOM = "\uFEFF";
+        function runInstaller(home, ...args) {
+            const result = spawnSync(process.execPath, [INSTALL_SCRIPT, ...args], {
+                env: { ...process.env, HOME: home, USERPROFILE: home, CLAUDE_CI_UPDATE_CHECK: "off" },
+                encoding: "utf8",
+            });
+            return { status: result.status, output: `${result.stdout ?? ""}${result.stderr ?? ""}` };
+        }
+        function homeWithSettings(name, text) {
+            const home = join(tmpdir(), `ci-test-${name}-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+            mkdirSync(join(home, ".claude"), { recursive: true });
+            const settingsPath = join(home, ".claude", "settings.json");
+            writeFileSync(settingsPath, text);
+            return { home, settingsPath };
+        }
+        const hasObserver = (settings) => (settings.hooks?.PreToolUse ?? []).some((entry) => entry.hooks?.some((hook) => hook.command?.includes("bin/observe.mjs")));
+        for (const mode of ["beginner", "expert"]) {
+            it(`reads a settings.json that starts with a byte-order mark (${mode})`, () => {
+                const { home, settingsPath } = homeWithSettings("bom-settings", `${BOM}{\r\n  "theme": "dark"\r\n}\r\n`);
+                try {
+                    const { status, output } = runInstaller(home, "install", "--mode", mode);
+                    assert.equal(status, 0, output);
+                    assert.doesNotMatch(output, /Could not parse/);
+                    assert.match(output, /\nDone\.\n/);
+                    const settings = JSON.parse(readFileSync(settingsPath, "utf8"));
+                    assert.equal(settings.theme, "dark");
+                    assert.ok(hasObserver(settings), "the observer hook was not added");
+                    assert.equal(Boolean(settings.mcpServers?.["continuous-improvement"]), mode === "expert");
+                }
+                finally {
+                    rmSync(home, { recursive: true, force: true });
+                }
+            });
+        }
+        it("removes its hooks from a settings.json that starts with a byte-order mark", () => {
+            const { home, settingsPath } = homeWithSettings("bom-uninstall", `${BOM}{"theme": "dark"}\n`);
+            try {
+                assert.equal(runInstaller(home, "install", "--mode", "expert").status, 0);
+                writeFileSync(settingsPath, `${BOM}${readFileSync(settingsPath, "utf8")}`);
+                const { status, output } = runInstaller(home, "--uninstall");
+                assert.equal(status, 0, output);
+                const settings = JSON.parse(readFileSync(settingsPath, "utf8"));
+                assert.equal(settings.theme, "dark");
+                assert.ok(!hasObserver(settings), "the observer hook was left behind");
+                assert.equal(settings.mcpServers?.["continuous-improvement"], undefined);
+            }
+            finally {
+                rmSync(home, { recursive: true, force: true });
+            }
+        });
+        for (const mode of ["beginner", "expert"]) {
+            it(`reports a failed install, not Done, when settings.json is not valid JSON (${mode})`, () => {
+                const broken = '{\n  "theme": "dark",\n}\n';
+                const { home, settingsPath } = homeWithSettings("bad-settings", broken);
+                try {
+                    const { status, output } = runInstaller(home, "install", "--mode", mode);
+                    assert.equal(status, 1, output);
+                    assert.doesNotMatch(output, /\nDone/);
+                    assert.match(output, /\nFailed\.\n/);
+                    assert.match(output, /settings\.json is not valid JSON/);
+                    assert.match(output, /Fix it and rerun the installer/);
+                    assert.equal(readFileSync(settingsPath, "utf8"), broken, "the user's file was changed");
+                }
+                finally {
+                    rmSync(home, { recursive: true, force: true });
+                }
+            });
+        }
+    });
     it("exits nonzero when uninstall cannot safely clean owned settings", () => {
         const tempHome = join(tmpdir(), `ci-test-uninstall-failure-${Date.now()}`);
         const claudeDir = join(tempHome, ".claude");

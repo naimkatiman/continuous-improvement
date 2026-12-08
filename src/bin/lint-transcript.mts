@@ -7,7 +7,11 @@
  * the 7 Laws of AI Agent Discipline.
  *
  * Accepted input is JSONL, one JSON object per line, in any of three row
- * shapes. Rows are normalised one at a time, so a file may mix them. A line
+ * shapes. The file is read as UTF-8, or as UTF-16 when it starts with a UTF-16
+ * byte-order mark (Windows PowerShell 5.1 writes UTF-16LE with `>`); a UTF-8
+ * byte-order mark is dropped. Input in which no line is a JSON object is not a
+ * transcript: the linter says so on stderr and exits 1, with or without
+ * --strict. Rows are normalised one at a time, so a file may mix them. A line
  * that is JSON but not an object (null, a number, a string, an array) is
  * skipped; a line that is not JSON is counted as a parse failure.
  *
@@ -78,7 +82,6 @@
  */
 
 import { readFileSync } from "node:fs";
-import { createInterface } from "node:readline";
 
 import { isReadOnlyLookup, isVerificationRun } from "../lib/shell-intent.mjs";
 import { shellOutputPaths } from "../lib/destructive-bash.mjs";
@@ -661,6 +664,20 @@ function formatReport(result: AnalysisResult): string {
 
 const args = process.argv.slice(2);
 
+/** The text of a transcript file or stdin: UTF-16 by its byte-order mark, else UTF-8. */
+function decodeTranscript(bytes: Buffer): string {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return bytes.subarray(2).toString("utf16le");
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return Buffer.from(bytes.subarray(2)).swap16().toString("utf16le");
+  const text = bytes.toString("utf8");
+  return text.startsWith("\uFEFF") ? text.slice(1) : text;
+}
+
+async function readStdin(): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks);
+}
+
 function actionInput(name: string): string {
   return (process.env[`INPUT_${name.toUpperCase()}`] ?? "").trim();
 }
@@ -689,6 +706,8 @@ Accepted input (JSONL, one JSON object per line, shapes may be mixed):
                            not linted; the report says how many there were
   Flat tool events         {"tool":"Edit","tool_input":{"file_path":"..."}}
 A line that is JSON but not an object (null, a number, an array) is skipped.
+The input is UTF-8, or UTF-16 with a byte-order mark. Input in which no line
+is a JSON object is not a transcript: it is refused with exit 1.
 
 A write is a Write, Edit, MultiEdit or NotebookEdit call, or a Bash or
 PowerShell call with a literal output redirection to a file. Other shell
@@ -745,15 +764,11 @@ const isJson = args.includes("--json");
 const isStdin = args.includes("--stdin");
 
 async function main(): Promise<void> {
-  let lines: string[] = [];
+  let bytes: Buffer;
+  let source = "stdin";
 
   if (isStdin) {
-    const rl = createInterface({ input: process.stdin, terminal: false });
-    for await (const line of rl) {
-      if (line.trim()) {
-        lines.push(line.trim());
-      }
-    }
+    bytes = await readStdin();
   } else {
     const filePath = args.find((arg) => !arg.startsWith("--"))
       || actionInput("transcript-path")
@@ -763,13 +778,15 @@ async function main(): Promise<void> {
       process.exit(1);
     }
 
-    const content = readFileSync(filePath, "utf8");
-    lines = content.split("\n").filter((line) => line.trim().length > 0);
+    bytes = readFileSync(filePath);
+    source = filePath;
   }
+  const lines = decodeTranscript(bytes).split("\n").map((line) => line.trim()).filter((line) => line.length > 0);
 
   const events: TranscriptEvent[] = [];
   const state = newNormaliseState();
   let parseFailures = 0;
+  let objectRows = 0;
   for (const line of lines) {
     let row: unknown;
     try {
@@ -778,7 +795,16 @@ async function main(): Promise<void> {
       parseFailures++;
       continue;
     }
+    if (isObject(row)) objectRows++;
     events.push(...normaliseRow(row, state));
+  }
+
+  if (lines.length > 0 && objectRows === 0) {
+    console.error(
+      `Error: ${source} is not a JSONL transcript: none of its ${plural(lines.length, "line")} is a JSON object ` +
+        `(${parseFailures} are not JSON). Expected one JSON object per line, in UTF-8 or in UTF-16 with a byte-order mark.`,
+    );
+    process.exit(1);
   }
 
   if (events.length === 0) {
