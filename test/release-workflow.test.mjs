@@ -172,4 +172,20 @@ describe("ci workflow", () => {
         assert.match(job, /needs\.shard\.result/);
         assert.match(job, /--actual-from shard-1\/test-run\.log --actual-from shard-2\/test-run\.log/);
     });
+    // On 2026-12-08 shard (22, 2/2) hung for 36 minutes on main. With no cap a
+    // job runs for GitHub's six-hour default, and the release gate gave up after
+    // its 15 minutes with only "did not finish". A shard that stops inside the
+    // gate's wait fails CI instead, and the gate reports that run with its link.
+    it("stops a hung shard before the release gate stops waiting for CI", () => {
+        const workflow = readFileSync(ciPath, "utf8");
+        const job = workflow.slice(workflow.indexOf("\n  shard:\n"), workflow.indexOf("\n  test:\n"));
+        const cap = /^    timeout-minutes: (\d+)$/m.exec(job);
+        assert.ok(cap, "the shard job must set timeout-minutes");
+        const release = readFileSync(workflowPath, "utf8");
+        const polls = /for attempt in \$\(seq 1 (\d+)\)/.exec(release);
+        const pause = /^            sleep (\d+)$/m.exec(release);
+        assert.ok(polls && pause, "the release gate's wait loop was not found");
+        const gateMinutes = (Number(polls[1]) * Number(pause[1])) / 60;
+        assert.ok(Number(cap[1]) < gateMinutes, `a shard may run ${cap[1]} minutes and the gate waits ${gateMinutes}`);
+    });
 });

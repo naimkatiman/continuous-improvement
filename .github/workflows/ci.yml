@@ -17,9 +17,15 @@ jobs:
   # The suite is split in two per Node version: tests were ~45s of every ~70s
   # job, and each half runs in parallel on its own runner. Shard 1 also runs the
   # repo invariants below, which take ~2s and need to run once per Node version.
+  #
+  # A shard takes about a minute. The cap stops a hung one well inside the 15
+  # minutes release.yml waits for this run, so the release reports a failed CI
+  # run instead of running out of time (shard (22, 2/2) hung for 36 minutes on
+  # 2026-12-08, against GitHub's six-hour default).
   shard:
     name: shard (${{ matrix.node-version }}, ${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       matrix:
         node-version: [18, 20, 22]
