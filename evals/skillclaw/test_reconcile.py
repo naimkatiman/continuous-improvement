@@ -1,0 +1,60 @@
+"""Offline integration checks against a real SkillClaw checkout on PYTHONPATH."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class ReconcilePilot(unittest.TestCase):
+    def test_review_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            observations = Path(tmp) / "observations.jsonl"
+            response = Path(tmp) / "response.json"
+            command = [sys.executable, "evals/skillclaw/reconcile.py", observations]
+
+            def run(*args):
+                return subprocess.run(command + list(args), cwd=ROOT, capture_output=True, text=True)
+
+            rows = []
+            for index, tool in enumerate(["Bash", "Bash", "exec_command"]):
+                for step in ["git status", "git diff private-marker", "git fetch", "npm test"]:
+                    code = 1 if index == 1 and step == "npm test" else 0
+                    rows.append(json.dumps(dict(session=f"private-marker-{index}", tool=tool,
+                                                input_summary=step, output_summary="private-marker",
+                                                exit_code=code, event="tool_complete")))
+                observations.write_text("\n".join(rows), encoding="utf-8")
+                if index == 1:
+                    self.assertNotEqual(run().returncode, 0)
+            prompt = run()
+            self.assertEqual(prompt.returncode, 0, prompt.stderr)
+            self.assertNotIn("private-marker", prompt.stdout)
+            self.assertIn("Session evidence (2 sessions)", prompt.stdout)
+            self.assertIn("git diff (ok)", prompt.stdout)
+
+            source = ROOT / "skills/reconcile.md"
+            original = source.read_bytes()
+            body = original.decode().split("\n---\n", 1)[1]
+            skill = {"name": "reconcile", "content": body + "\nReview the current branch again.\n"}
+            for action in ["create_skill", "skip", "improve_skill"]:
+                response.write_text(json.dumps(dict(action=action, skill=skill)), encoding="utf-8")
+                result = run("--response", response)
+                if action == "create_skill":
+                    self.assertNotEqual(result.returncode, 0)
+                elif action == "skip":
+                    self.assertEqual(result.returncode, 0)
+                    self.assertEqual(result.stdout, "")
+                else:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn("+Review the current branch again.", result.stdout)
+                    self.assertEqual(result.stdout.count("\n+"), 3)
+                    subprocess.run(["git", "apply", "--check", "-"], input=result.stdout,
+                                   cwd=ROOT, text=True, check=True)
+            self.assertEqual(source.read_bytes(), original)
+
+
+if __name__ == "__main__":
+    unittest.main()

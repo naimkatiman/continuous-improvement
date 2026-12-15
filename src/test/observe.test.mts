@@ -145,7 +145,7 @@ describe("observe.mjs (Node observer entrypoint)", () => {
       tool_name: "Bash",
       session_id: "session-B",
       tool_input: { command: "echo hi" },
-      tool_response: { stdout: "hi\n", stderr: "", interrupted: false },
+      tool_response: { stdout: "hi\n", stderr: "", interrupted: false, exitCode: 0 },
     });
     const result = runObserve(payload, {
       HOME: tempHome,
@@ -157,6 +157,7 @@ describe("observe.mjs (Node observer entrypoint)", () => {
     const last = rows[rows.length - 1];
     assert.equal(last.event, "tool_complete");
     assert.equal(last.input_summary, "echo hi", "rich schema captures Bash command on Post events too");
+    assert.equal((last as { exit_code?: number }).exit_code, 0);
     assert.match(last.output_summary, /"stdout":"hi/);
   });
 

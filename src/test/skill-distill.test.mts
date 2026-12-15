@@ -61,6 +61,19 @@ describe("extractTrajectories", () => {
     assert.equal(trajectories.length, 2);
   });
 
+  it("requires the latest evidence for every observed check", () => {
+    const test = (output_summary: string, exit_code?: number) =>
+      obs("Bash", { input_summary: "npm test", output_summary, exit_code });
+    const succeeds = (...rows: DistillObservation[]) =>
+      extractTrajectories([obs("Read"), obs("Edit"), ...rows])[0]!.succeeded;
+    assert.equal(succeeds(test("passed"), test("failed")), false);
+    assert.equal(succeeds(test("failed"), test("")), false);
+    assert.equal(succeeds(test("failed"), test("", 0)), true);
+    assert.equal(succeeds(test("passed"), test("passed", 1)), false);
+    assert.equal(succeeds(test("failed"), obs("Bash", { input_summary: "npm run build", output_summary: "passed" })), false);
+    assert.equal(succeeds(test("failed"), obs("Stop", { output_summary: "verified" })), false);
+  });
+
   it("classifies a verify-exit-0 success", () => {
     const trajectories = extractTrajectories(successfulRun("a"));
     assert.equal(trajectories[0]!.succeeded, true);
@@ -300,6 +313,12 @@ describe("workflowRunFromObservations + draftFromWorkflowRun (workflow bridge)",
 
   it("returns null for a launched workflow with no following verify (async_launched is not success)", () => {
     assert.equal(workflowRunFromObservations([obs("Read"), wfRow(goodScript), obs("Read")]), null);
+  });
+
+  it("rejects a workflow after a failed or inconclusive rerun", () => {
+    for (const output_summary of ["failed", ""]) {
+      assert.equal(workflowRunFromObservations([wfRow(goodScript), verifyRow(), { ...verifyRow(), output_summary }]), null);
+    }
   });
 
   it("returns the run when a Workflow row is followed by a passing verify", () => {
