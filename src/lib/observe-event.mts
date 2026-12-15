@@ -32,6 +32,7 @@ export interface HookPayload {
   session_id: string;
   tool_input: unknown;
   tool_response: unknown;
+  exit_code?: number;
   /** The agent's id for this tool call, or "" when the payload has none. */
   tool_use_id?: string;
   /** True for a finished call (a tool_complete row), false for one about to run. */
@@ -75,7 +76,7 @@ const PRE_EVENTS: ReadonlySet<string> = new Set(["PreToolUse", "BeforeTool", "pr
  * result (Goose's PostToolUse carries none), and not when it is a pre-tool one;
  * a payload that names no event (Copilot camelCase) falls back to the result.
  */
-export function parseHookPayload(raw: string, agent = "claude"): Required<HookPayload> | null {
+export function parseHookPayload(raw: string, agent = "claude"): (HookPayload & { tool_use_id: string; complete: boolean }) | null {
   if (!raw) return null;
   let parsed: unknown;
   try {
@@ -94,7 +95,9 @@ export function parseHookPayload(raw: string, agent = "claude"): Required<HookPa
   const cline = obj.postToolUse !== null && typeof obj.postToolUse === "object" ? (obj.postToolUse as Record<string, unknown>) : null;
   const key = cline?.result !== undefined ? undefined : RESULT_KEYS.find((name) => obj[name] !== undefined);
   let toolResponse = key !== undefined ? obj[key] : cline?.result;
-  const output = (toolResponse as Record<string, unknown> | null | undefined)?.output;
+  const response = toolResponse as Record<string, unknown> | null | undefined;
+  const output = response?.output;
+  const exitCode = response?.exit_code ?? response?.exitCode ?? obj.exit_code ?? obj.exitCode;
   if (agent !== "claude" && key === "tool_response" && typeof toolResponse === "object" && typeof output === "string") {
     toolResponse = output;
   }
@@ -105,6 +108,7 @@ export function parseHookPayload(raw: string, agent = "claude"): Required<HookPa
     session_id: payloadSessionId(obj) ?? "",
     tool_input: call.input,
     tool_response: toolResponse,
+    ...(typeof exitCode === "number" && Number.isSafeInteger(exitCode) ? { exit_code: exitCode } : {}),
     tool_use_id: TOOL_USE_ID_KEYS.map((name) => obj[name]).find((value): value is string => typeof value === "string" && value !== "") ?? "",
     complete: named ?? toolResponse !== undefined,
   };

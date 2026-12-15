@@ -391,6 +391,7 @@ function readDistillObservations(projectHash: string): DistillObservation[] {
     tool: getString(observation.tool),
     input_summary: getString((observation as Record<string, unknown>).input_summary),
     output_summary: getString((observation as Record<string, unknown>).output_summary),
+    ...(typeof observation.exit_code === "number" ? { exit_code: observation.exit_code } : {}),
     event: getString(observation.event),
   }));
 }

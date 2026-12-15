@@ -78,6 +78,8 @@ function readObservations(instinctsProjectDir) {
                 tool: typeof row.tool === "string" ? row.tool : "",
                 input_summary: typeof row.input_summary === "string" ? row.input_summary : "",
                 output_summary: typeof row.output_summary === "string" ? row.output_summary : "",
+                event: typeof row.event === "string" ? row.event : "",
+                ...(typeof row.exit_code === "number" ? { exit_code: row.exit_code } : {}),
             });
         }
         return out;
