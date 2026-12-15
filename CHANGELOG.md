@@ -6,6 +6,11 @@ All notable changes to this skill are documented here.
 
 ## [Unreleased]
 
+## [3.34.0] (2026-12-15)
+
+- Distillation checks the latest result of each observed verification command, including reruns after a Workflow. A silent command needs an explicit zero exit code.
+- The npm package includes an optional SkillClaw review adapter under `evals/skillclaw`. Run it separately for each project's selected reconcile sessions. It rejects mixed project IDs and emits a proposed diff for review.
+
 ## [3.33.2] (2026-12-08)
 
 - The transcript linter (`ci-lint-transcript` and the GitHub Action) reads a file saved in UTF-16 with a byte-order mark, which Windows PowerShell 5.1 writes with `>` and `Out-File`, and drops a UTF-8 byte-order mark. It refuses input in which no line is a JSON object, such as a JSON array or plain text: it names the file, says one JSON object per line is expected and exits 1, also without `--strict`. Before, all of these ended in "No events found" with exit 0, so a CI check passed with every violation in the file unread.

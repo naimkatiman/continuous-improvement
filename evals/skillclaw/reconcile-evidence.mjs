@@ -5,6 +5,7 @@ import { resolveInboundTool } from "../../lib/agent-profiles.mjs";
 import { extractTrajectories } from "../../lib/skill-distill.mjs";
 
 const sessions = new Map();
+let project;
 for (const line of readFileSync(0, "utf8").split("\n")) {
   if (!line.trim()) continue;
   let row;
@@ -13,10 +14,16 @@ for (const line of readFileSync(0, "utf8").split("\n")) {
   } catch {
     throw new Error("Invalid observation JSONL");
   }
-  const id = row?.session || row?.session_id;
+  if (typeof row?.project_id !== "string" || !row.project_id.trim()) {
+    throw new Error("Missing project_id. Select observations from one project.");
+  }
+  project ??= row.project_id;
+  if (project !== row.project_id) throw new Error("Mixed projects. Run separately for each project.");
+  const id = row.session || row.session_id;
   if (typeof id !== "string" || !id) throw new Error("Missing session identifier");
-  if (!sessions.has(id)) sessions.set(id, []);
-  sessions.get(id).push(row);
+  const key = JSON.stringify([row.agent || "claude", id]);
+  if (!sessions.has(key)) sessions.set(key, []);
+  sessions.get(key).push(row);
 }
 
 const evidence = [];

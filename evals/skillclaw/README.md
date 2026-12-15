@@ -1,6 +1,6 @@
 # Review a reconcile revision with SkillClaw
 
-This optional experiment runs from the source checkout. It uses SkillClaw's
+Run this optional experiment from a source checkout or the installed npm package directory. It uses SkillClaw's
 evolution prompt and parser with a manual model turn. The adapter prints a
 review diff. It has no publishing client, API key, daemon or skill sync.
 Keep the same checkout and observation selection for both steps.
@@ -18,7 +18,14 @@ export PYTHONPATH="$PWD/../SkillClaw"
 python3 evals/skillclaw/test_reconcile.py
 ```
 
-## GoldTraders pilot
+## Run separately for each project
+
+Use one selection and one response per project. For example, run once for
+GoldTraders, once for RoboForex and once for GoldTraders World. Any repository
+with continuous-improvement observations works. Mixed or missing project IDs
+stop processing before the prompt is generated. A lesson intended for the
+shared skill needs independent evidence across projects. Keep project-specific
+instructions in the corresponding project's own guidance.
 
 1. Locally select complete, chronological observation rows from one project's
    Claude Code or Codex reconcile sessions. Store the selection outside the

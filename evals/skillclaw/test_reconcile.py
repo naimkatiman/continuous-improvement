@@ -23,7 +23,8 @@ class ReconcilePilot(unittest.TestCase):
             for index, tool in enumerate(["Bash", "Bash", "exec_command"]):
                 for step in ["git status", "git diff private-marker", "git fetch", "npm test"]:
                     code = 1 if index == 1 and step == "npm test" else 0
-                    rows.append(json.dumps(dict(session=f"private-marker-{index}", tool=tool,
+                    rows.append(json.dumps(dict(project_id="private-marker-project",
+                                                session=f"private-marker-{index}", tool=tool,
                                                 input_summary=step, output_summary="private-marker",
                                                 exit_code=code, event="tool_complete")))
                 observations.write_text("\n".join(rows), encoding="utf-8")
@@ -54,6 +55,17 @@ class ReconcilePilot(unittest.TestCase):
                     subprocess.run(["git", "apply", "--check", "-"], input=result.stdout,
                                    cwd=ROOT, text=True, check=True)
             self.assertEqual(source.read_bytes(), original)
+
+            for project in ["goldtradersapp", "Roboforex", "goldtraders-world"]:
+                selection = "\n".join(rows).replace("private-marker-project", project)
+                observations.write_text(selection, encoding="utf-8")
+                self.assertEqual(run().stdout, prompt.stdout)
+            for extra in [dict(project_id="another-project"), {}]:
+                extra["session"] = "outside"
+                observations.write_text(selection + "\n" + json.dumps(extra), encoding="utf-8")
+                rejected = run()
+                self.assertNotEqual(rejected.returncode, 0)
+                self.assertEqual(rejected.stdout, "")
 
 
 if __name__ == "__main__":
