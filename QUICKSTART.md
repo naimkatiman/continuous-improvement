@@ -45,6 +45,17 @@ Keep asking for work in your own words. When you finish a fix and ask how to che
 
 Ask **“Which skill would help with this?”** whenever you want a suggestion. Say **“Skip skill tips”** to pause the coaching for this chat, or **“Show skill tips again”** to resume. You can also browse the [skill guide by task](https://github.com/naimkatiman/continuous-improvement/blob/main/docs/skill-use-cases.md).
 
+### Example use cases
+
+Each example pairs a goal with a steering mode and a concrete check. You can load any of them into the [interactive task builder](https://continuous-improvement.dev/#use-cases).
+
+| Use case | Steering | Example goal | How the result is checked |
+|---|---|---|---|
+| Fix broken onboarding | Decisions | Help a new contributor run this project from the README. Fix the first step that fails, then repeat it and show me the result. | Re-run the setup command from a clean shell and report the output |
+| Fix a recurring bug | Decisions | Fix the checkout timeout bug and add a test so it cannot come back. | Reproducing test fails first (`tdd-workflow`), then passes with the project suite (`verification-loop`) |
+| Refactor a multi-step flow | Milestones | Migrate our CSV export to streaming without changing the output format. | Empty diff against the existing fixture plus a passing test suite |
+| Keep lessons across sessions | Decisions | Record our Windows staging and CI traps as project lessons so future sessions start with them. | Next session opens with the saved lessons loaded in context |
+
 To remove the starter from a Codex project, run `npx continuous-improvement start --undo --target codex`. Substitute your agent’s name for `codex`. Run setup again to refresh a detected project check.
 
 <a id="1-install"></a>
