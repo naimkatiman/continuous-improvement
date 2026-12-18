@@ -334,6 +334,39 @@ describe("resolveProjectRoot: payload and git", () => {
       assert.equal(resolveProjectRoot({ workspaceRoot: repo, workspaceRoots: [repo] }), GLOBAL_PROJECT_ROOT);
     });
   });
+
+  it("resolves repo root, subdirectory, linked worktree, and non-git dir without spawning git", () => {
+    // Create a linked worktree pointing at repo so the .git-file branch is exercised too.
+    execFileSync("git", ["commit", "--allow-empty", "-m", "init"], {
+      cwd: repo,
+      env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" },
+    });
+    const wt = join(base, "wt");
+    execFileSync("git", ["worktree", "add", "-q", "-b", "wt-branch", wt], { cwd: repo });
+    const moduleUrl = pathToFileURL(join(REPO_ROOT, "lib", "agent-paths.mjs")).href;
+    const probe = [
+      `import { resolveProjectRoot } from ${JSON.stringify(moduleUrl)};`,
+      `const cases = JSON.parse(process.env.CASES);`,
+      `console.log(JSON.stringify(cases.map((cwd) => resolveProjectRoot({ cwd }))));`,
+    ].join(" ");
+    const env: NodeJS.ProcessEnv = { ...process.env, PATH: "", Path: "" };
+    for (const key of [...PROJECT_DIR_ENV, "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_CEILING_DIRECTORIES"]) {
+      delete env[key];
+    }
+    env.CASES = JSON.stringify([repo, join(repo, "packages", "app"), wt, join(repo, ".git")]);
+    const res = spawnSync(process.execPath, ["--input-type=module", "-e", probe], {
+      cwd: outside,
+      env,
+      encoding: "utf8",
+      timeout: 10_000,
+    });
+    assert.equal(res.status, 0, res.stderr);
+    const [fromRoot, fromSub, fromWt, fromDotGit] = JSON.parse(res.stdout.trim()) as string[];
+    same(fromRoot!, gitToplevel(repo));
+    same(fromSub!, gitToplevel(repo));
+    same(fromWt!, gitToplevel(wt));
+    assert.equal(fromDotGit, GLOBAL_PROJECT_ROOT, "inside .git/ is not a working tree");
+  });
 });
 
 describe("hooks and observer use the shared root", () => {

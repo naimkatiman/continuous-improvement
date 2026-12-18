@@ -221,4 +221,48 @@ describe("goal-drift-stop hook", () => {
       assert.equal(stdout.trim(), "", "the root plan is about OAuth, and the log is OAuth work");
     });
   });
+
+  describe("tail reading and NO_GOAL short-circuit", () => {
+    it("reads the last assistant text across chunk boundaries with multi-byte UTF-8 in a large transcript", () => {
+      seedObservations(project, ["src/marketing/banner.ts", "src/dashboard/widget.ts", "docs/roadmap.md"]);
+      const filler = JSON.stringify({ type: "user", message: { content: "x".repeat(4096) } }) + "\n";
+      const utf8Reply = "Résumé — ".repeat(120) + "✓ done";
+      const assistant = JSON.stringify({ type: "assistant", message: { content: [{ type: "text", text: utf8Reply }] } }) + "\n";
+      const trailingUser = JSON.stringify({ type: "user", message: { content: "ok" } }) + "\n";
+      // Span well beyond one 256 KiB tail chunk and put multi-byte UTF-8 across the tail boundary.
+      const bigTranscript = join(home, "big-transcript.jsonl");
+      writeFileSync(bigTranscript, filler.repeat(300) + assistant + filler.repeat(80) + trailingUser);
+      const { status, stdout } = runHook("block", {}, { transcript_path: bigTranscript });
+      assert.equal(status, 0);
+      const decision = JSON.parse(stdout.trim());
+      assert.equal(decision.decision, "block");
+      assert.match(decision.reason, /DRIFT/i);
+    });
+
+    it("scores only the last 100 observations when the observation log spans multiple tail chunks", () => {
+      const dir = instinctsDirFor(project);
+      mkdirSync(dir, { recursive: true });
+      const padding = "p".repeat(3000);
+      const oldOnGoal = Array.from({ length: 30 }, (_, i) =>
+        JSON.stringify({ ts: "2026-06-03T12:00:00Z", tool: "Edit", input_summary: `src/auth/oauth-login-${i}.ts`, output_summary: padding }),
+      );
+      const recentOffGoal = Array.from({ length: 100 }, (_, i) =>
+        JSON.stringify({ ts: "2026-06-03T12:05:00Z", tool: "Edit", input_summary: `src/marketing/banner-${i}.ts`, output_summary: padding }),
+      );
+      writeFileSync(join(dir, "observations.jsonl"), [...oldOnGoal, ...recentOffGoal].join("\n") + "\n");
+      const { status, stdout } = runHook("block");
+      assert.equal(status, 0);
+      assert.equal(JSON.parse(stdout.trim()).decision, "block", "oldest on-goal rows outside the 100-row tail must not dilute recent drift");
+    });
+
+    it("persists NO_GOAL without blocking when no goal file exists", () => {
+      rmSync(join(project, "task_plan.md"));
+      const { status, stdout } = runHook("block");
+      assert.equal(status, 0);
+      assert.equal(stdout.trim(), "");
+      const state = JSON.parse(readFileSync(join(instinctsDirFor(project), "goal-drift-state.json"), "utf8")) as { status: string; action: string };
+      assert.equal(state.status, "no-goal");
+      assert.equal(state.action, "allow");
+    });
+  });
 });
