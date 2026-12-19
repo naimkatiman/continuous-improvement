@@ -21,7 +21,7 @@
 // The hook is: read stdin, decide (lib/goal-drift-gate.mjs), encode for the
 // agent (lib/hook-io.mjs).
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { readKnob } from "../lib/agent-env.mjs";
@@ -35,6 +35,9 @@ import { resolveHomeDir } from "../lib/resolve-home-dir.mjs";
 
 const EVENT = "Stop";
 const ALLOW: Decision = { kind: "allow" };
+const TAIL_CHUNK_BYTES = 256 * 1024;
+const MAX_LINE_BYTES = 16 * 1024 * 1024;
+const LINE_FEED = 0x0a;
 
 interface Payload {
   transcript_path?: string;
@@ -74,15 +77,75 @@ function readGoalMarkdown(projectRoot: string, instinctsProjectDir: string): str
   return "";
 }
 
+// Walks non-empty lines from EOF backwards in fixed-size chunks, stopping as
+// soon as `visit` returns false. Keeps partial line fragments as raw Buffers so
+// multi-byte UTF-8 sequences split across chunk boundaries never corrupt, and
+// avoids loading multi-hundred-MB Claude transcripts into a single V8 string.
+function forEachLineReverse(filePath: string, visit: (line: string) => boolean): void {
+  const fd = openSync(filePath, "r");
+  try {
+    let pos = fstatSync(fd).size;
+    if (pos === 0) return;
+    let trailing: Buffer = Buffer.alloc(0);
+    let oversizedLine = false;
+    while (pos > 0) {
+      const readStart = Math.max(0, pos - TAIL_CHUNK_BYTES);
+      const readLen = pos - readStart;
+      const chunk = Buffer.allocUnsafe(readLen);
+      let offset = 0;
+      while (offset < readLen) {
+        const bytesRead = readSync(fd, chunk, offset, readLen - offset, readStart + offset);
+        if (bytesRead <= 0) break;
+        offset += bytesRead;
+      }
+      const slice = offset === readLen ? chunk : chunk.subarray(0, offset);
+      let end = slice.length;
+      while (end > 0) {
+        const nl = slice.lastIndexOf(LINE_FEED, end - 1);
+        if (nl === -1) break;
+        const segment = slice.subarray(nl + 1, end);
+        const total = segment.length + trailing.length;
+        if (!oversizedLine && total > 0 && total <= MAX_LINE_BYTES) {
+          const lineBuf = trailing.length === 0 ? segment : Buffer.concat([segment, trailing]);
+          const line = lineBuf.toString("utf8").trim();
+          if (line.length > 0 && !visit(line)) return;
+        }
+        trailing = Buffer.alloc(0);
+        oversizedLine = false;
+        end = nl;
+      }
+      if (end > 0) {
+        const head = slice.subarray(0, end);
+        if (oversizedLine || head.length + trailing.length > MAX_LINE_BYTES) {
+          trailing = Buffer.alloc(0);
+          oversizedLine = true;
+        } else {
+          trailing = trailing.length === 0 ? Buffer.from(head) : Buffer.concat([head, trailing]);
+        }
+      }
+      pos = readStart;
+    }
+    if (!oversizedLine && trailing.length > 0) {
+      const line = trailing.toString("utf8").trim();
+      if (line.length > 0) visit(line);
+    }
+  } finally {
+    closeSync(fd);
+  }
+}
+
 function readObservations(instinctsProjectDir: string): GoalObservation[] {
   const file = join(instinctsProjectDir, "observations.jsonl");
   try {
     if (!existsSync(file)) return [];
-    const lines = readFileSync(file, "utf8")
-      .split("\n")
-      .filter((line) => line.trim().length > 0);
+    const tailLines: string[] = [];
+    forEachLineReverse(file, (line) => {
+      tailLines.push(line);
+      return tailLines.length < 100;
+    });
+    tailLines.reverse();
     const out: GoalObservation[] = [];
-    for (const line of lines.slice(-100)) {
+    for (const line of tailLines) {
       const row = safeJsonParse(line) as Record<string, unknown> | null;
       if (!row) continue;
       out.push({
@@ -99,15 +162,13 @@ function readObservations(instinctsProjectDir: string): GoalObservation[] {
 }
 
 function lastAssistantTextLength(transcriptPath: string): number {
+  let found = 0;
   try {
-    const lines = readFileSync(transcriptPath, "utf8").split(/\r?\n/);
-    for (let i = lines.length - 1; i >= 0; i -= 1) {
-      const line = lines[i].trim();
-      if (!line) continue;
+    forEachLineReverse(transcriptPath, (line) => {
       const obj = safeJsonParse(line) as Record<string, unknown> | null;
-      if (!obj || obj.type !== "assistant") continue;
+      if (!obj || obj.type !== "assistant") return true;
       const blocks = (obj.message as Record<string, unknown> | undefined)?.content;
-      if (!Array.isArray(blocks)) continue;
+      if (!Array.isArray(blocks)) return true;
       const text = blocks
         .filter(
           (b: unknown) =>
@@ -118,13 +179,14 @@ function lastAssistantTextLength(transcriptPath: string): number {
         )
         .map((b: unknown) => (b as Record<string, unknown>).text as string)
         .join("\n");
-      if (text.length === 0) continue;
-      return text.length;
-    }
+      if (text.length === 0) return true;
+      found = text.length;
+      return false;
+    });
   } catch {
     // fall through to 0
   }
-  return 0;
+  return found;
 }
 
 function finalTextLength(agent: string, payload: Payload): number {
@@ -172,8 +234,9 @@ function decideGoalDrift(): Decision {
   const instinctsProjectDir = join(resolveInstinctsRoot(home), projectHash(projectRoot));
 
   const goalMarkdown = readGoalMarkdown(projectRoot, instinctsProjectDir);
-  const observations = readObservations(instinctsProjectDir);
-  const textLength = finalTextLength(hookAgent(), payload);
+  const hasGoal = goalMarkdown.trim().length > 0;
+  const observations = hasGoal ? readObservations(instinctsProjectDir) : [];
+  const textLength = hasGoal ? finalTextLength(hookAgent(), payload) : 0;
 
   const decision = evaluateGoalDrift({ goalMarkdown, observations, textLength, mode });
   persistState(instinctsProjectDir, {

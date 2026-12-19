@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 
+import { hashProjectRoot } from "../lib/gateguard-state.mjs";
 import { decideBriefing, formatBriefing } from "../lib/recall-briefing.mjs";
 import type { RecallHit } from "../lib/recall-index.mjs";
+
+const HOOK_PATH = join(fileURLToPath(new URL(".", import.meta.url)), "..", "hooks", "recall-briefing.mjs");
 
 function hit(partial: Partial<RecallHit> = {}): RecallHit {
   return {
@@ -121,5 +129,37 @@ describe("formatBriefing", () => {
     const out = formatBriefing([{ ts: "", session: "", tool: "", snippet: "a\n\n  b", score: 1, index: 0 }]);
     assert.ok(!out.includes("\n\n  b"));
     assert.ok(out.includes("a b"));
+  });
+});
+
+describe("recall-briefing hook", () => {
+  it("briefs once per session and short-circuits subsequent prompts", () => {
+    const home = mkdtempSync(join(tmpdir(), "ci-rb-home-"));
+    const project = join(home, "proj");
+    mkdirSync(project, { recursive: true });
+    try {
+      const storeDir = join(home, ".claude", "instincts", hashProjectRoot(project));
+      mkdirSync(storeDir, { recursive: true });
+      writeFileSync(
+        join(storeDir, "observations.jsonl"),
+        JSON.stringify({
+          ts: "2026-06-01T10:00:00.000Z",
+          session: "prev",
+          tool: "Edit",
+          input_summary: "src/auth/useAuth.ts",
+          output_summary: "fixed the login redirect loop in useAuth.ts",
+        }) + "\n",
+      );
+      const env = { ...process.env, HOME: home, USERPROFILE: home, CLAUDE_PROJECT_DIR: project, CLAUDE_RECALL_BRIEFING: "1" };
+      const payload = JSON.stringify({ prompt: LONG_PROMPT, session_id: "sess-once", cwd: project });
+      const first = spawnSync(process.execPath, [HOOK_PATH], { input: payload, env, encoding: "utf8", timeout: 15_000 });
+      assert.equal(first.status, 0);
+      assert.match(first.stdout, /useAuth\.ts/);
+      const second = spawnSync(process.execPath, [HOOK_PATH], { input: payload, env, encoding: "utf8", timeout: 15_000 });
+      assert.equal(second.status, 0);
+      assert.equal(second.stdout.trim(), "", "an already-briefed session returns empty without re-briefing");
+    } finally {
+      rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
   });
 });

@@ -9,7 +9,7 @@
  * GATEGUARD_SESSION_DIR, never the real home.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -215,5 +215,23 @@ describe("decideGateguard, file gate", () => {
         const warned = await decideGateguard(patch, config());
         assert.equal(warned.kind, "allow");
         assert.match(warned.notices?.[0] ?? "", /^\[continuous-improvement\] gateguard: apply_patch names no file the gate can read/);
+    });
+    it("defers session-dir creation until after exclude, off, and read-mode exits", async () => {
+        const freshSession = join(projectDir, "untouched-session-dir");
+        const prev = process.env.GATEGUARD_SESSION_DIR;
+        process.env.GATEGUARD_SESSION_DIR = freshSession;
+        try {
+            const target = join(projectDir, "docs", "note.md");
+            assert.equal((await decideGateguard(pre({ tool_name: "Write", tool_input: { file_path: target }, cwd: projectDir }), config({ CI_GATEGUARD_EXCLUDE: "docs/" }))).kind, "allow");
+            assert.equal((await decideGateguard(pre({ tool_name: "Write", tool_input: { file_path: target }, cwd: projectDir }), config({ CI_GATEGUARD_FILE_GATE: "off" }))).kind, "allow");
+            assert.equal((await decideGateguard(pre({ tool_name: "Write", tool_input: { file_path: target }, cwd: projectDir }), config({ CI_GATEGUARD_FILE_GATE: "read" }))).kind, "allow");
+            assert.equal(existsSync(freshSession), false, "resolveSessionDir must not run on exclude/off/read early exits");
+        }
+        finally {
+            if (prev === undefined)
+                delete process.env.GATEGUARD_SESSION_DIR;
+            else
+                process.env.GATEGUARD_SESSION_DIR = prev;
+        }
     });
 });

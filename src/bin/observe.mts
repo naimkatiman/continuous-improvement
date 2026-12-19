@@ -92,7 +92,8 @@ function runObserver(): void {
     input_summary: pathsOnly && !pathTool ? "" : summariseInput(payload.tool_name, payload.tool_input),
     output_summary: pathsOnly ? "" : summariseOutput(payload.tool_response),
     ...(payload.complete && !pathsOnly && payload.exit_code !== undefined &&
-      (payload.tool_name === "Bash" || toolKind === "shell") ? { exit_code: payload.exit_code } : {}),
+      (payload.tool_name === "Bash" || payload.tool_name === "PowerShell" || payload.tool_name === "Monitor" || toolKind === "shell")
+      ? { exit_code: payload.exit_code } : {}),
     project_id: projectHash,
     project_name: projectName,
     ...(readDigest ? { read_digest: readDigest } : {}),

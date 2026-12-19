@@ -120,6 +120,7 @@ function decideRecall(): Decision {
   const dir = instinctsDir(home, event.payload);
   const state = readState(dir);
   const alreadyBriefed = Object.prototype.hasOwnProperty.call(state.briefed, sessionKey);
+  if (alreadyBriefed) return ALLOW;
 
   const observations = readObservations(dir);
   const index = buildIndex(observations);

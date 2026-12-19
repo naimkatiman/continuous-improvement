@@ -135,6 +135,25 @@ describe("observe.mjs (Node observer entrypoint)", () => {
         assert.equal(last.exit_code, 0);
         assert.match(last.output_summary, /"stdout":"hi/);
     });
+    it("records exit_code for PowerShell and Monitor tool_complete rows", () => {
+        for (const tool of ["PowerShell", "Monitor"]) {
+            const payload = JSON.stringify({
+                tool_name: tool,
+                session_id: `session-${tool}`,
+                tool_input: { command: "npm test" },
+                tool_response: { stdout: "ok\n", stderr: "", interrupted: false, exitCode: 0 },
+            });
+            const result = runObserve(payload, {
+                HOME: tempHome,
+                CLAUDE_PROJECT_DIR: "/tmp/test-project-A",
+            });
+            assert.equal(result.status, 0);
+            const rows = readObservations(tempHome);
+            const last = rows[rows.length - 1];
+            assert.equal(last.tool, tool);
+            assert.equal(last.exit_code, 0, `${tool} should preserve exit_code`);
+        }
+    });
     it("treats legacy tool_output as tool_response for back-compat", () => {
         const payload = JSON.stringify({
             tool_name: "Read",
