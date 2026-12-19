@@ -21,12 +21,15 @@ const DEFAULT_MIN_OCCURRENCES = 3;
 const DEFAULT_MIN_SESSIONS = 2;
 const DRAFT_CONFIDENCE = 0.4;
 
-const VERIFY_CMD =
-  /\b(npm\s+(run\s+)?(test|verify(:[\w-]+)?|build)|pnpm\s+(test|build)|yarn\s+(test|build)|pytest|cargo\s+test|go\s+test|jest|vitest|make\s+test)\b/i;
+const CLAUDE_SHELL_TOOLS: ReadonlySet<string> = new Set(["Bash", "PowerShell", "Monitor"]);
+const VERIFY_SCRIPT = /^(?:test|verify|build|typecheck|type-check|check|lint)(?::[\w.-]+)?$/i;
+const ZERO_FAILURE =
+  /\b(?:fail(?:ed|ures?|ing)?|errors?)\s*[:=]?\s*0\b|\b0\s+(?:fail(?:ed|ures?|ing)?|errors?)\b/gi;
 const FAILURE_MARKER =
-  /\b(error|errors|fail|failed|failing|not found|denied|cannot|exception|traceback)\b|exit code [1-9]/i;
+  /\b(error|errors|fail|failed|failing|not found|denied|cannot|exception|traceback)\b|exit code [1-9]|✖|(?:^|\\n|\r?\n)\s*×\s/i;
+const STRUCTURED_FAILURE = /"hiddenRunFailure"\s*:\s*"[^"]+"|"interrupted"\s*:\s*true\b/;
 const SUCCESS_MARKER =
-  /\b(pass|passed|passing|success|succeeded|green|0 failures|all tests)\b|\bok\b/i;
+  /\b(pass|passed|passing|success|succeeded|green|0 failures|all tests)\b|\bok\b|✔|✓|ℹ\s*pass\s+[1-9]\d*/i;
 const REFLECTION_MARKER = /\b(verified|phase[- ]?4|verify:all green|all tests pass)\b/i;
 
 const NOISE_TOOL = /^(ci_|mcp__|TodoWrite$)/;
@@ -81,19 +84,183 @@ function text(obs: DistillObservation): string {
   return `${obs.input_summary ?? ""}\n${obs.output_summary ?? ""}`;
 }
 
+function isShellTool(tool: string): boolean {
+  return CLAUDE_SHELL_TOOLS.has(tool) || resolveInboundTool(tool)?.kind === "shell";
+}
+
+// Claude Code's PowerShell tool stores its input_summary as JSON {"command":"..."}
+// (possibly truncated mid-string). Unwrap it so verification checks work on Windows.
+function shellCommand(tool: string, inputSummary: string): string {
+  const raw = inputSummary.trim();
+  if (tool !== "PowerShell" || !raw.startsWith("{")) return raw;
+  try {
+    const parsed = JSON.parse(raw) as { command?: unknown };
+    if (typeof parsed.command === "string") return parsed.command.trim();
+  } catch {
+    const match = raw.match(/"command"\s*:\s*"((?:[^"\\]|\\.)*)/);
+    if (match) {
+      try {
+        return (JSON.parse(`"${match[1]}"`) as string).trim();
+      } catch {
+        return match[1]!.replace(/\\n/g, "\n").replace(/\\"/g, '"').trim();
+      }
+    }
+  }
+  return raw;
+}
+
+// Split a shell command line into simple command segments on unquoted
+// &&, ||, ;, |, and newlines so verification checks only match command
+// positions (never quoted search terms in grep/echo/cat).
+function splitShellSegments(command: string): string[] {
+  const segments: string[] = [];
+  let start = 0;
+  let quote: string | null = null;
+  for (let i = 0; i < command.length; i += 1) {
+    const ch = command[i]!;
+    if (quote) {
+      if (ch === "\\" && quote === '"' && i + 1 < command.length) {
+        i += 1;
+      } else if (ch === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch;
+      continue;
+    }
+    if (ch === "\n" || ch === ";" || ch === "|" || (ch === "&" && command[i + 1] === "&")) {
+      const seg = command.slice(start, i).trim();
+      if (seg) segments.push(seg);
+      if ((ch === "|" && command[i + 1] === "|") || (ch === "&" && command[i + 1] === "&")) {
+        i += 1;
+      }
+      start = i + 1;
+    }
+  }
+  const tail = command.slice(start).trim();
+  if (tail) segments.push(tail);
+  return segments;
+}
+
+function tokenizeSegment(segment: string): string[] {
+  const tokens: string[] = [];
+  const re = /"([^"\\]*(?:\\.[^"\\]*)*)"|'([^']*)'|(\S+)/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(segment)) !== null) {
+    tokens.push((m[1] ?? m[2] ?? m[3] ?? "").trim());
+  }
+  return tokens;
+}
+
+function baseProgram(word: string): string {
+  const base = word.slice(Math.max(word.lastIndexOf("/"), word.lastIndexOf("\\")) + 1);
+  return base.toLowerCase().replace(/\.(?:exe|cmd|bat|ps1)$/, "");
+}
+
+function isVerifySegment(segment: string): boolean {
+  let tokens = tokenizeSegment(segment);
+  while (tokens.length > 0) {
+    const first = tokens[0]!;
+    if (first === "&" || first === "env" || first === "time" || first === "command" || /^[A-Za-z_][A-Za-z0-9_]*=/.test(first)) {
+      tokens = tokens.slice(1);
+      continue;
+    }
+    break;
+  }
+  if (tokens.length === 0) return false;
+  let prog = baseProgram(tokens[0]!);
+  let args = tokens.slice(1);
+
+  if (prog === "npx" || prog === "pnpx" || prog === "bunx" || prog === "cross-env") {
+    let i = 0;
+    while (i < args.length && (args[i]!.startsWith("-") || /^[A-Za-z_][A-Za-z0-9_]*=/.test(args[i]!))) {
+      if (args[i] === "-p" || args[i] === "--package") i += 2;
+      else i += 1;
+    }
+    if (i >= args.length) return false;
+    prog = baseProgram(args[i]!);
+    args = args.slice(i + 1);
+  }
+
+  if (
+    prog === "vitest" || prog === "jest" || prog === "mocha" || prog === "tsc" || prog === "vue-tsc" ||
+    prog === "pytest" || prog === "py.test" || prog === "mypy" || prog === "invoke-pester"
+  ) {
+    return true;
+  }
+  if (prog === "playwright") return args[0] === "test";
+  if (prog === "cargo") return /^(?:test|check|clippy|build)$/.test(args[0] ?? "");
+  if (prog === "go") return /^(?:test|vet|build)$/.test(args[0] ?? "");
+  if (prog === "dotnet") return /^(?:test|build)$/.test(args[0] ?? "");
+  if (prog === "make") return args.some((a) => /^(?:test|check|build)$/.test(a));
+  if (/^python[\d.]*$|^py$/.test(prog)) {
+    const mIdx = args.indexOf("-m");
+    return mIdx >= 0 && /^(?:pytest|unittest|mypy)$/.test(args[mIdx + 1] ?? "");
+  }
+  if (prog === "node") {
+    for (let i = 0; i < args.length; i += 1) {
+      const arg = args[i]!;
+      if (arg === "--test") return true;
+      if (arg === "-e" || arg === "--eval" || arg === "-p" || arg === "--print") return false;
+      if (!arg.startsWith("-")) {
+        const script = baseProgram(arg).replace(/\.[cm]?js$/, "");
+        return script === "vitest" || script === "jest" || script === "tsc";
+      }
+    }
+    return false;
+  }
+  if (prog === "npm" || prog === "pnpm" || prog === "yarn" || prog === "bun") {
+    const withValue = new Set(["--prefix", "-C", "--dir", "--cwd", "--filter", "-F", "--workspace", "-w"]);
+    let i = 0;
+    while (i < args.length && args[i]!.startsWith("-")) {
+      if (withValue.has(args[i]!)) i += 2;
+      else i += 1;
+    }
+    const sub = args[i] ?? "";
+    const rest = args.slice(i + 1);
+    if (sub === "test" || sub === "t" || sub === "tst") return true;
+    if (sub === "run" || sub === "run-script") {
+      const script = rest.find((a) => !a.startsWith("-")) ?? "";
+      return VERIFY_SCRIPT.test(script);
+    }
+    if (sub === "exec" || sub === "x" || sub === "dlx") {
+      const bin = rest.find((a) => !a.startsWith("-"));
+      return bin ? isVerifySegment([bin, ...rest.slice(rest.indexOf(bin) + 1)].join(" ")) : false;
+    }
+    if (prog === "yarn" && sub === "workspace") {
+      return isVerifySegment(["yarn", ...rest.slice(1)].join(" "));
+    }
+    return prog !== "npm" && VERIFY_SCRIPT.test(sub);
+  }
+  return false;
+}
+
+function isVerifyCommand(command: string): boolean {
+  return splitShellSegments(command).some(isVerifySegment);
+}
+
+function verifyOutputPassed(output: string): boolean {
+  if (STRUCTURED_FAILURE.test(output)) return false;
+  const withoutZeroFailures = output.replace(ZERO_FAILURE, " ");
+  return SUCCESS_MARKER.test(output) && !FAILURE_MARKER.test(withoutZeroFailures);
+}
+
 // Each distinct observed command must pass. A later attempt supersedes its
 // previous result, even when the new attempt has no completion evidence.
 function verification(observations: DistillObservation[]): string | null | undefined {
   const checks = new Map<string, boolean>();
   let lastCommand: string | undefined;
   for (const row of observations) {
-    if (row.tool !== "Bash" && resolveInboundTool(row.tool ?? "")?.kind !== "shell") continue;
-    const command = String(row.input_summary ?? "").trim();
-    if (!VERIFY_CMD.test(command)) continue;
+    const tool = row.tool ?? "";
+    if (!isShellTool(tool)) continue;
+    const command = shellCommand(tool, String(row.input_summary ?? ""));
+    if (!command || !isVerifyCommand(command)) continue;
     const complete = row.event !== "tool_start" && row.event !== "PreToolUse";
     const output = String(row.output_summary ?? "");
     const passed = row.exit_code === undefined
-      ? SUCCESS_MARKER.test(output) && !FAILURE_MARKER.test(output)
+      ? verifyOutputPassed(output)
       : row.exit_code === 0;
     checks.set(command, complete && passed);
     lastCommand = command;

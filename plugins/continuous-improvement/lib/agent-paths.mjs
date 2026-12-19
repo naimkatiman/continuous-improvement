@@ -8,9 +8,9 @@
 // bucket under it, so the hooks, the observer and the MCP server must agree on
 // it: a hook that hashes a different root reads an empty observation log.
 import { execFileSync } from "node:child_process";
-import { statSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { isAbsolute, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 /** The root used when no env var, payload dir or git toplevel names one. */
 export const GLOBAL_PROJECT_ROOT = "global";
@@ -57,7 +57,8 @@ export function resolveInstinctsRoot(home) {
         return resolve(override);
     return join(home ?? defaultHome(), ".claude", "instincts");
 }
-function gitToplevel(cwd) {
+const GIT_OVERRIDE_ENV = ["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_CEILING_DIRECTORIES"];
+function gitToplevelFromGit(cwd) {
     try {
         // execFileSync, not execSync: no shell, a fixed argv.
         const root = execFileSync("git", ["rev-parse", "--show-toplevel"], {
@@ -69,6 +70,61 @@ function gitToplevel(cwd) {
     }
     catch {
         return null;
+    }
+}
+// Resolves the git working tree root by walking parent directories for .git
+// without spawning a git subprocess (saves seconds per hook on Windows). Falls
+// back to `git rev-parse --show-toplevel` whenever git override env vars are
+// set, inside a .git admin directory, or on any unusual/broken .git entry.
+function gitToplevel(cwd) {
+    if (GIT_OVERRIDE_ENV.some((name) => Boolean(process.env[name]))) {
+        return gitToplevelFromGit(cwd);
+    }
+    let start;
+    try {
+        start = realpathSync.native(cwd ?? process.cwd());
+    }
+    catch {
+        return null;
+    }
+    if (!isDirectory(start))
+        return null;
+    if (start.split(/[\\/]/).includes(".git"))
+        return gitToplevelFromGit(cwd);
+    let dir = start;
+    for (;;) {
+        const dotGit = join(dir, ".git");
+        let stat;
+        try {
+            stat = statSync(dotGit, { throwIfNoEntry: false });
+        }
+        catch {
+            return gitToplevelFromGit(cwd);
+        }
+        if (stat) {
+            if (stat.isDirectory()) {
+                return existsSync(join(dotGit, "HEAD")) ? dir.replace(/\\/g, "/") : gitToplevelFromGit(cwd);
+            }
+            if (stat.isFile()) {
+                try {
+                    const head = readFileSync(dotGit, "utf8").slice(0, 512);
+                    const match = /^gitdir:\s*(.+)$/m.exec(head);
+                    const target = match?.[1]?.trim();
+                    if (target && existsSync(join(resolve(dir, target), "HEAD"))) {
+                        return dir.replace(/\\/g, "/");
+                    }
+                }
+                catch {
+                    // fall through to git
+                }
+                return gitToplevelFromGit(cwd);
+            }
+            return gitToplevelFromGit(cwd);
+        }
+        const parent = dirname(dir);
+        if (parent === dir)
+            return null;
+        dir = parent;
     }
 }
 function isDirectory(path) {

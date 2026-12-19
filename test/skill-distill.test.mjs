@@ -52,6 +52,39 @@ describe("extractTrajectories", () => {
         assert.equal(succeeds(test("failed"), obs("Bash", { input_summary: "npm run build", output_summary: "passed" })), false);
         assert.equal(succeeds(test("failed"), obs("Stop", { output_summary: "verified" })), false);
     });
+    it("recognizes PowerShell verify commands, node --test fail-0 / checkmarks, and rejects hidden or glyph failures", () => {
+        const succeeds = (...rows) => extractTrajectories([obs("Read"), obs("Edit"), obs("Edit"), ...rows])[0].succeeded;
+        // node --test passing summary contains `ℹ fail 0` — must NOT false-positive as failure.
+        assert.equal(succeeds(obs("Bash", {
+            input_summary: "cd /d/repo && node --test test/app.test.mjs",
+            output_summary: JSON.stringify({ stdout: "ℹ tests 12\nℹ pass 12\nℹ fail 0\n", stderr: "", interrupted: false }),
+        })), true);
+        // node --test checkmark lines without the word "pass" still count as passing.
+        assert.equal(succeeds(obs("Bash", {
+            input_summary: "node --disable-warning=ExperimentalWarning --test tests/",
+            output_summary: JSON.stringify({ stdout: "✔ handles valid payload (1.2ms)\n", stderr: "", interrupted: false }),
+        })), true);
+        // PowerShell stores input_summary as JSON {"command":"..."} and supports pnpm --filter / vitest / tsc.
+        assert.equal(succeeds(obs("PowerShell", {
+            input_summary: JSON.stringify({ command: "cd D:/repo; pnpm --filter web test" }),
+            output_summary: JSON.stringify({ stdout: "✓ src/app.test.ts (3 tests)\n", stderr: "", interrupted: false }),
+        })), true);
+        // Non-zero failure glyph (✖), vitest failure (× ), and Claude hiddenRunFailure must stay failed.
+        assert.equal(succeeds(obs("Bash", {
+            input_summary: "node --test test/app.test.mjs",
+            output_summary: JSON.stringify({ stdout: "✔ one\n✖ two\n", stderr: "", interrupted: false }),
+        })), false);
+        assert.equal(succeeds(obs("Bash", {
+            input_summary: "npx vitest run",
+            output_summary: JSON.stringify({ stdout: "     × broken test 4ms\n", stderr: "", interrupted: false }),
+        })), false);
+        assert.equal(succeeds(obs("Bash", {
+            input_summary: "npm test",
+            output_summary: JSON.stringify({ stdout: "3 passing", stderr: "", interrupted: false, hiddenRunFailure: "tests" }),
+        })), false);
+        // A grep mentioning "npm test" is not a verification command and must not poison a passing check.
+        assert.equal(succeeds(obs("Bash", { input_summary: 'grep -n "npm test" package.json', output_summary: "" }), obs("Bash", { input_summary: "npm run typecheck", output_summary: "0 errors, ok" })), true);
+    });
     it("classifies a verify-exit-0 success", () => {
         const trajectories = extractTrajectories(successfulRun("a"));
         assert.equal(trajectories[0].succeeded, true);

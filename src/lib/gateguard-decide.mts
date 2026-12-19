@@ -557,9 +557,6 @@ export async function decideGateguard(event: NeutralEvent, config: GateguardConf
   // bleeds across concurrent same-day sessions. session_id is the standard hook
   // stdin field (see recall-briefing / observe-event); absent → legacy dir.
   const sessionId = event.sessionId;
-  const sessionDir = resolveSessionDir(sessionId, payload);
-  const stateFilePath = join(sessionDir, "gateguard-session.json");
-  let state = loadState(sessionDir);
   // A Claude-named write tool of another agent (Grok's Write, Junie's Edit) is
   // read with the Claude keys and its agent's own; a Claude Code event has no
   // profile, so its reading is unchanged.
@@ -611,6 +608,9 @@ export async function decideGateguard(event: NeutralEvent, config: GateguardConf
     if (unread.length) return deny(`Read each file with the file-reading tool in this session, then retry. A successful read must be recorded by the observer: ${formatFileTarget(unread)}.`);
     return allow();
   }
+  const sessionDir = resolveSessionDir(sessionId, payload);
+  const stateFilePath = join(sessionDir, "gateguard-session.json");
+  let state = loadState(sessionDir);
   const factsFlagged = toolInput._gateguard_facts_presented === true;
 
   // Before the observation log is consulted: with no file there is no read to
