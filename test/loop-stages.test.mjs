@@ -482,6 +482,13 @@ describe("the landing page's first screen", () => {
         assert.ok(landing.indexOf('<details id="guide">') < landing.indexOf('<section class="sec setup-panel"'));
         assert.match(hero, /id="scene-prev"/);
         assert.match(hero, /id="scene-next"/);
+        assert.match(hero, /class="story-card"/);
+        assert.match(hero, /class="story-rail"/);
+        assert.match(hero, /id="stage-hit"/);
+        assert.match(hero, /id="story-track"/);
+        assert.match(hero, /id="story-more"[^>]*href="#setup"/);
+        assert.equal([...hero.matchAll(/data-story-step="/g)].length, 4, "four story rail buttons");
+        assert.equal([...hero.matchAll(/data-story-beat="/g)].length, 4, "four story scroll beats");
     });
     it("shows the --target install command by default, and the Claude Code plugin commands as the other state", () => {
         const command = "npx continuous-improvement install --target codex --hooks";

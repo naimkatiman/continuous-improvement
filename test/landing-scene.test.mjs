@@ -40,7 +40,7 @@ const MARK_CLASS = { "refuses by default": "deny", "off until you switch it on":
 const marks = LOOP_STAGES.map((stage) => MARK_CLASS[stage.mark]);
 class El {
     attrs;
-    style = {};
+    style = Object.assign({}, { setProperty(name, value) { this[name] = value; } });
     classes = new Set();
     parts = new Map();
     listeners = new Map();
@@ -82,6 +82,9 @@ const VIEW = { width: 1280, height: 900 };
 class Page {
     view;
     chips;
+    storySteps;
+    storyBeats;
+    scrollCalls = [];
     byId = new Map();
     window;
     frameId = 0;
@@ -92,23 +95,29 @@ class Page {
     uploads = [];
     drawn = [];
     scrollListeners = [];
+    wheelListeners = [];
     toggleListeners = [];
     created = [];
     constructor(reduced = false, guideOpen = false, webgl = true, view = VIEW) {
         this.view = view;
         this.chips = tagsWith(html, "data-call").map((attrs) => new El(attrs));
+        this.storySteps = tagsWith(html, "data-story-step").map((attrs) => new El(attrs));
+        this.storyBeats = tagsWith(html, "data-story-beat").map((attrs) => new El(attrs));
         const guide = this.el("guide");
         guide.open = guideOpen;
         const steps = (sectionOf("ambition").split('<ol class="steps">')[1] ?? "").split("<li>").length - 1;
         const tiles = [...sectionOf("discipline").matchAll(/<li[^>]*><b>/g)].length;
         const lists = {
             "[data-call]": this.chips,
+            "[data-story-step]": this.storySteps,
+            "[data-story-beat]": this.storyBeats,
             "tr[data-hook]": tagsWith(html, "data-hook").map((attrs) => new El(attrs)),
             "[data-cost]": tagsWith(html, "data-cost").map((attrs) => new El(attrs)),
             "li[data-loop]": tagsWith(html, "data-loop").map((attrs) => new El(attrs)),
             "#ambition .steps > li": Array.from({ length: steps }, () => new El()),
             "#discipline .tiles > li": Array.from({ length: tiles }, () => new El()),
         };
+        this.el("h-top").innerHTML = '<span class="nb">Aim high.</span> <span class="nb">Stay in control.</span>';
         this.el("world").attrs.set("id", "world");
         Object.assign(this.el("world"), { getContext: () => webgl ? this.gl() : null });
         const document = {
@@ -130,9 +139,19 @@ class Page {
             innerHeight: view.height,
             devicePixelRatio: 1,
             scrollY: 0,
+            scrollTo: (arg, y) => {
+                if (typeof arg === "number")
+                    this.scrollCalls.push({ top: y ?? 0 });
+                else
+                    this.scrollCalls.push({ top: arg.top ?? 0, behavior: arg.behavior });
+            },
             matchMedia: (query) => ({ matches: query.includes("reduced-motion") ? reduced : query.includes("max-width") && view.width <= 860, addEventListener: () => undefined }),
-            addEventListener: (type, fn) => { if (type === "scroll")
-                this.scrollListeners.push(fn); },
+            addEventListener: (type, fn) => {
+                if (type === "scroll")
+                    this.scrollListeners.push(fn);
+                if (type === "wheel")
+                    this.wheelListeners.push(fn);
+            },
             requestAnimationFrame: (fn) => {
                 this.frames.set(++this.frameId, fn);
                 return this.frameId;
@@ -148,6 +167,25 @@ class Page {
     stepScene(button) {
         this.el("scene-" + button).listeners.get("click")?.forEach((listener) => listener());
         return this.el("scene-name").textContent;
+    }
+    clickStep(index) {
+        const step = this.storySteps[index];
+        assert.ok(step, `missing story step ${index}`);
+        step.listeners.get("click")?.forEach((listener) => listener());
+        return this.el("scene-name").textContent;
+    }
+    clickStage() {
+        this.el("stage-hit").listeners.get("click")?.forEach((listener) => listener());
+        return this.el("scene-name").textContent;
+    }
+    scrollStory(beatIndex, extraOffset = 0, manualWheel = true) {
+        const beatHeight = Math.round(this.view.height * 0.85);
+        this.window["scrollY"] = beatIndex * beatHeight + extraOffset;
+        if (manualWheel)
+            this.wheelListeners.forEach((fn) => fn());
+        this.layout();
+        this.scrollListeners.forEach((fn) => fn());
+        return this;
     }
     setGuide(open) { this.setDisclosure("guide", open); }
     setDisclosure(id, open) {
@@ -166,6 +204,11 @@ class Page {
         canvas.clientHeight = guide ? (narrow ? 190 : this.view.height - 110) : this.view.height;
         canvas.left = guide && !narrow ? this.view.width - canvas.clientWidth : 0;
         canvas.top = guide ? 55 : 0;
+        const beatHeight = Math.round(this.view.height * 0.85);
+        this.storyBeats.forEach((beat, i) => {
+            beat.top = i * beatHeight - Number(this.window["scrollY"]);
+            beat.clientHeight = guide ? 0 : beatHeight;
+        });
         for (const [i, id] of sectionIds.entries()) {
             const section = this.el(id);
             section.top = i * this.view.height - Number(this.window["scrollY"]);
@@ -315,6 +358,52 @@ describe("the hero tour", () => {
         }
         assert.ok(nearest.length >= 8, "more than one lap in 12 s");
         nearest.slice(1).forEach((at, i) => assert.equal(at, (nearest[i] + 1) % 7, `after ${LOOP_STAGES[nearest[i]].name}`));
+    });
+    it("follows scroll through all four story beats with synced simple explanations and More details targets", () => {
+        const page = new Page();
+        assert.equal(page.storySteps.length, 4, "four side-rail chapter steps");
+        assert.equal(page.storyBeats.length, 4, "four scroll beats");
+        const expected = [
+            { name: "Ambition & drive", step: "01 / 04", more: "#setup" },
+            { name: "Guard", step: "02 / 04", more: "#discipline" },
+            { name: "Hook lifecycle", step: "03 / 04", more: "#installs" },
+            { name: "Process cost", step: "04 / 04", more: "#cost" },
+        ];
+        for (const [i, item] of expected.entries()) {
+            page.scrollStory(i).run(1);
+            assert.equal(page.el("scene-name").textContent, item.name, `beat ${i} scene`);
+            assert.equal(page.el("story-step").textContent, item.step, `beat ${i} counter`);
+            assert.ok(page.el("story-body").textContent.length > 25, `beat ${i} explanation`);
+            assert.ok(page.el("story-visual").textContent.length > 15, `beat ${i} visual caption`);
+            assert.equal(page.el("story-more").getAttribute("href"), item.more, `beat ${i} More details target`);
+            const targetId = item.more.slice(1);
+            assert.match(html, new RegExp(`id="${targetId}"`), `target #${targetId} exists in index.html`);
+            page.storySteps.forEach((btn, j) => {
+                assert.equal(btn.getAttribute("aria-current"), j === i ? "step" : "false", `rail step ${j} at beat ${i}`);
+            });
+        }
+        assert.ok(page.scrollStory(1).run(4) > 0.5, "scrolling to Guard replays a captured refusal");
+    });
+    it("advances via side-rail buttons and stage clicks, syncing scroll cleanly including under reduced motion", () => {
+        const moving = new Page();
+        assert.equal(moving.clickStage(), "Guard");
+        assert.equal(moving.scrollCalls.at(-1)?.behavior, "smooth");
+        // Intermediate scroll events during a smooth jump to beat 3 do not bounce back to beat 1.
+        assert.equal(moving.clickStep(3), "Process cost");
+        moving.scrollStory(1, 0, false).run(0.2);
+        assert.equal(moving.el("scene-name").textContent, "Process cost", "smooth jump lock holds against mid-scroll beat 1");
+        // A manual wheel scroll immediately releases the lock and follows the visitor.
+        moving.scrollStory(2, 0, true).run(0.2);
+        assert.equal(moving.el("scene-name").textContent, "Hook lifecycle", "manual scroll overrides immediately");
+        const still = new Page(true);
+        const before = still.draws;
+        assert.equal(still.clickStep(2), "Hook lifecycle");
+        assert.equal(still.scrollCalls.at(-1)?.behavior, "auto", "reduced motion jumps without smooth scrolling");
+        still.run(1);
+        assert.ok(still.draws > before, "reduced motion redraws once after selecting a step");
+        const settled = still.draws;
+        still.run(2);
+        assert.equal(still.draws, settled, "reduced motion stays still after redrawing");
     });
 });
 // SITE-01: the world canvas is fixed at z-index 0 inside <main>, so a bar that
