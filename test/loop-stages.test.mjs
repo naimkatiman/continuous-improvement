@@ -232,6 +232,9 @@ describe("the README for new users", () => {
     it("explains both setup modes and links to detailed instructions", () => {
         assert.match(readme, /Choose at meaningful decisions.{0,8}default/i);
         assert.match(readme, /Steer at milestones/i);
+        assert.match(readme, /^## Example use cases$/m);
+        assert.ok(readme.includes("https://continuous-improvement.dev/#use-cases"));
+        assert.ok(readme.includes("docs/skill-use-cases.md"));
         assert.ok(readme.includes("](QUICKSTART.md)"));
         assert.ok(readme.includes("/blob/main/docs/reference.md)"));
     });
@@ -284,6 +287,7 @@ describe("QUICKSTART.md, the walkthrough the first screen links to", () => {
         assert.ok(intro.includes("npx continuous-improvement start"));
         assert.ok(intro.indexOf("without an install") < intro.indexOf("npx continuous-improvement start"));
         assert.ok(quick.indexOf("## 1. Install optional hooks") > intro.indexOf("npx continuous-improvement start"));
+        assert.match(intro, /^### Example use cases$/m);
         assert.doesNotMatch(intro, /You need Claude Code|uses Claude Code/);
     });
     it("installs with --target first and the Claude Code plugin second, with the ids of the table", () => {
@@ -530,6 +534,63 @@ describe("the landing page's first screen", () => {
             change();
             checkCommand(mode);
         }
+        assert.match(setup, /<div class="use-cases" id="use-cases"/);
+        const useCaseCards = [...setup.matchAll(/<button class="uc-load"[^>]*data-use-goal="([^"]+)"[^>]*data-use-steering="(decisions|milestones)"[^>]*>/g)];
+        assert.equal(useCaseCards.length, 4, "four concrete example use cases");
+        assert.ok(useCaseCards.some((m) => m[2] === "decisions") && useCaseCards.some((m) => m[2] === "milestones"), "examples cover both steering modes");
+        assert.match(landing, /\.no-js \.uc-load \{ display: none; \}/);
+        // Run the task editor together with the example use-case loader.
+        const editorWithExamples = /  var goal = d\.getElementById\("task-goal"\)[\s\S]*?\n  \/\/ A denied clipboard request/.exec(landing)?.[0] ?? "";
+        assert.ok(editorWithExamples.includes("data-use-goal"), "inline script wires the example use-case buttons");
+        const taskGoal = { value: "", addEventListener() { }, focus() { } };
+        const taskOutcome = { textContent: "My goal" };
+        const taskSteering = { value: defaultMode, addEventListener() { } };
+        const taskSteeringPrompt = { textContent: "My steering choice" };
+        const taskCmd = { textContent: /<code id="start-command">([^<]+)</.exec(setup)[1] };
+        const copiedStart = new Map();
+        const copiedTask = new Map();
+        const statusLive = { textContent: "" };
+        const preview = { open: false };
+        const setupEl = { scrollIntoView() { } };
+        const buttons = useCaseCards.map((m) => {
+            const attrs = new Map([["data-use-goal", plain(m[1])], ["data-use-steering", m[2]], ["aria-pressed", "false"]]);
+            let click = () => { };
+            return {
+                getAttribute: (name) => attrs.get(name) ?? null,
+                setAttribute: (name, value) => { attrs.set(name, value); },
+                addEventListener: (event, fn) => { if (event === "click")
+                    click = fn; },
+                click: () => click(),
+                attrs,
+            };
+        });
+        const exElements = {
+            "task-goal": taskGoal,
+            "task-outcome": taskOutcome,
+            "first-prompt": { get textContent() { return `${taskOutcome.textContent}\n\n${taskSteeringPrompt.textContent}`; } },
+            "copy-task": { setAttribute: (name, value) => copiedTask.set(name, value) },
+            "task-steering": taskSteering,
+            "task-steering-prompt": taskSteeringPrompt,
+            "start-command": taskCmd,
+            "task-preview": preview,
+            "copy-status": statusLive,
+            "setup": setupEl,
+        };
+        runInNewContext(editorWithExamples, { d: {
+                getElementById: (id) => exElements[id],
+                querySelector: () => ({ setAttribute: (name, value) => copiedStart.set(name, value) }),
+                querySelectorAll: (sel) => (sel === "[data-use-goal]" ? buttons : []),
+            } });
+        const milestoneIdx = useCaseCards.findIndex((m) => m[2] === "milestones");
+        buttons[milestoneIdx].click();
+        assert.equal(taskGoal.value, plain(useCaseCards[milestoneIdx][1]));
+        assert.equal(taskOutcome.textContent, plain(useCaseCards[milestoneIdx][1]));
+        assert.equal(taskSteering.value, "milestones");
+        assert.equal(taskCmd.textContent, "npx continuous-improvement start --steering milestones");
+        assert.equal(copiedStart.get("data-copy"), "npx continuous-improvement start --steering milestones");
+        assert.ok((copiedTask.get("data-copy") ?? "").includes(plain(useCaseCards[milestoneIdx][1])));
+        assert.equal(buttons[milestoneIdx].attrs.get("aria-pressed"), "true");
+        assert.ok(buttons.filter((_, idx) => idx !== milestoneIdx).every((b) => b.attrs.get("aria-pressed") === "false"));
     });
     it("works without scripting: CSS swaps the two states, and the copy button is not shown", () => {
         assert.match(landing, /\.for-claude \{ display: none; \}/);

@@ -216,6 +216,22 @@ details[open] > .guide-toggle i { transform: rotate(225deg); }
 .project-start p { margin: 6px 0 10px; }
 .start-line { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
 .no-js .goal-editor { display: none; }
+.use-cases { margin: 28px 0; scroll-margin-top: 85px; }
+.use-cases > p { color: var(--soft); font-size: 15px; margin: 6px 0 14px; max-width: 46em; }
+.uc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.use-case { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.use-case:has(.uc-load[aria-pressed="true"]) { border-color: var(--line-2); background: rgba(255, 255, 255, 0.04); }
+.uc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.use-case h4 { font: 600 15.5px/1.3 var(--sans); margin: 0; color: var(--text); }
+.uc-tag { font: 500 11.5px/1 var(--mono); color: var(--muted); border: 1px solid var(--line-2); border-radius: 999px; padding: 4px 8px; white-space: nowrap; }
+.uc-goal { margin: 0; font: 500 13px/1.45 var(--mono); color: var(--text); background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.uc-facts { margin: 0; display: grid; gap: 7px; font-size: 13.5px; line-height: 1.45; }
+.uc-facts dt { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.uc-facts dd { margin: 2px 0 0; color: var(--soft); }
+.uc-load { align-self: flex-start; margin-top: auto; font: 600 13px var(--sans); color: var(--text); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line-2); border-radius: 8px; padding: 7px 12px; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+.uc-load:hover { border-color: var(--text); background: rgba(255, 255, 255, 0.1); }
+.uc-load[aria-pressed="true"] { border-color: var(--signal); color: var(--signal); }
+.no-js .uc-load { display: none; }
 /* The install switch. Two radios swap the commands in CSS, so it works without scripting; the script
    adds the agent list, keeps the copy button on the command shown, and mirrors the choice in data-for. */
 .seg { position: relative; display: inline-flex; padding: 3px; border: 1px solid var(--line-2); border-radius: 999px; background: rgba(255, 255, 255, 0.03); }
@@ -491,7 +507,7 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
   .brand { font-size: 14px; }
   .power code { white-space: normal; overflow-wrap: anywhere; }
   .step-code { white-space: pre-wrap; }
-  .tiles, .limits { grid-template-columns: minmax(0, 1fr); }
+  .tiles, .limits, .uc-grid { grid-template-columns: minmax(0, 1fr); }
   .colophon { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gl .hook-pick { display: flex; flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 14px calc(-1 * var(--gutter)) 0; padding: 0 var(--gutter) 4px; }
   .gl .hook-pick button { flex: none; scroll-snap-align: start; }
@@ -630,6 +646,60 @@ footer { position: relative; z-index: 1; border-top: 1px solid var(--line); back
 
 <span id="task-method">Look at how things work today and make the smallest useful improvement toward this goal. Use the closest existing check, or try one local example. If your change causes a failure, fix it and retry it once. Tell me what you changed and what you observed. When an available skill would help with a new stage, briefly show me how it helps. Skip skill tips if I ask.</span></blockquote>
           </details>
+        </div>
+      </div>
+      <div class="use-cases" id="use-cases">
+        <h3>Example use cases</h3>
+        <p>Four everyday ways to use continuous-improvement. Load any example into the task above to copy its prompt and steering mode, or browse the <a href="https://github.com/naimkatiman/continuous-improvement/blob/main/docs/skill-use-cases.md">skill guide by task</a>.</p>
+        <div class="uc-grid">
+          <article class="use-case">
+            <div class="uc-head">
+              <h4>Fix broken onboarding</h4>
+              <span class="uc-tag">decisions</span>
+            </div>
+            <p class="uc-goal">Help a new contributor run this project from the README. Fix the first step that fails, then repeat it and show me the result.</p>
+            <dl class="uc-facts">
+              <div><dt>What happens</dt><dd>Walks the README step by step, fixes the smallest failing step and offers three options if a change affects contributor setup.</dd></div>
+              <div><dt>How it checks</dt><dd>Re-runs the setup command from a clean shell and reports the exact output.</dd></div>
+            </dl>
+            <button class="uc-load" type="button" aria-pressed="false" data-use-goal="Help a new contributor run this project from the README. Fix the first step that fails, then repeat it and show me the result." data-use-steering="decisions">Load into task</button>
+          </article>
+          <article class="use-case">
+            <div class="uc-head">
+              <h4>Fix a recurring bug</h4>
+              <span class="uc-tag">decisions</span>
+            </div>
+            <p class="uc-goal">Fix the checkout timeout bug and add a test so it cannot come back.</p>
+            <dl class="uc-facts">
+              <div><dt>What happens</dt><dd>Searches past session notes (<code>recall</code>) to avoid repeating a dead end, writes one failing test first (<code>tdd-workflow</code>) and runs the project check ladder (<code>verification-loop</code>).</dd></div>
+              <div><dt>How it checks</dt><dd>Reproducing test fails before the fix and passes alongside the full suite after.</dd></div>
+            </dl>
+            <button class="uc-load" type="button" aria-pressed="false" data-use-goal="Fix the checkout timeout bug and add a test so it cannot come back." data-use-steering="decisions">Load into task</button>
+          </article>
+          <article class="use-case">
+            <div class="uc-head">
+              <h4>Refactor a multi-step flow</h4>
+              <span class="uc-tag">milestones</span>
+            </div>
+            <p class="uc-goal">Migrate our CSV export to streaming without changing the output format.</p>
+            <dl class="uc-facts">
+              <div><dt>What happens</dt><dd>Agrees on the goal, scope (<code>task_plan.md</code>) and fixture check up front, handles routine work independently and pauses at milestones that change behavior.</dd></div>
+              <div><dt>How it checks</dt><dd>Output diff against the existing fixture is empty and the test suite passes.</dd></div>
+            </dl>
+            <button class="uc-load" type="button" aria-pressed="false" data-use-goal="Migrate our CSV export to streaming without changing the output format." data-use-steering="milestones">Load into task</button>
+          </article>
+          <article class="use-case">
+            <div class="uc-head">
+              <h4>Stop repeating repo traps</h4>
+              <span class="uc-tag">relearn &amp; learn</span>
+            </div>
+            <p class="uc-goal">Record our Windows staging and CI traps as project lessons so future sessions start with them.</p>
+            <dl class="uc-facts">
+              <div><dt>What happens</dt><dd>Saves a short rule after a correction (for example, staging files explicitly instead of <code>git add -A</code>) and distills repeated verified runs into reusable drafts (<code>skill-distillation</code>).</dd></div>
+              <div><dt>How it checks</dt><dd>Next session opens with saved lessons loaded in context instead of hitting the same error twice.</dd></div>
+            </dl>
+            <button class="uc-load" type="button" aria-pressed="false" data-use-goal="Record our Windows staging and CI traps as project lessons so future sessions start with them." data-use-steering="decisions">Load into task</button>
+          </article>
         </div>
       </div>
       <div class="project-start">
@@ -1598,6 +1668,25 @@ installer  Windows (Node 24), from the packed npm release candidate</pre>
   steering.addEventListener("change", updateSteering);
   d.getElementById("task-preview").open = false;
   updateSteering();
+
+  var useCaseButtons = [].slice.call(d.querySelectorAll("[data-use-goal]"));
+  useCaseButtons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      goal.value = btn.getAttribute("data-use-goal") || "";
+      steering.value = btn.getAttribute("data-use-steering") || "decisions";
+      updateSteering();
+      useCaseButtons.forEach(function (other) {
+        other.setAttribute("aria-pressed", other === btn ? "true" : "false");
+      });
+      var liveStatus = d.getElementById("copy-status");
+      if (liveStatus) liveStatus.textContent = "Example use case loaded into the task builder.";
+      var previewPanel = d.getElementById("task-preview");
+      if (previewPanel) previewPanel.open = true;
+      var setupBox = d.getElementById("setup");
+      if (setupBox && setupBox.scrollIntoView) setupBox.scrollIntoView();
+      if (goal.focus) goal.focus();
+    });
+  });
 
   // A denied clipboard request leaves the actual text selected for manual copying.
   var status = d.getElementById("copy-status");
