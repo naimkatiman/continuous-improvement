@@ -6,6 +6,12 @@ All notable changes to this skill are documented here.
 
 ## [Unreleased]
 
+## [3.34.1] (2026-12-19)
+
+- Hook execution no longer reads full transcripts or full observation logs on every turn and avoids spawning `git` when resolving project roots: `hooks/goal-drift-stop.mjs` short-circuits when no goal file exists and reads bounded backward tails from transcripts and observations, `hooks/recall-briefing.mjs` skips log reads and indexing once a session is already briefed, `lib/agent-paths.mjs` walks parent `.git` directories and worktree pointers directly, and `lib/gateguard-decide.mjs` defers state loading past excluded-path and read/off early returns.
+- `bin/observe.mjs`, `lib/skill-distill.mjs`, and `evals/skillclaw/reconcile-evidence.mjs` record and recognize `PowerShell` and `Monitor` tool completions, unwrap JSON PowerShell `input_summary` commands, recognize `node --test`, `npm run typecheck`, and `pnpm --filter ... test` at command position, handle zero-failure summaries without false failures, and extract allowlisted `git` subcommands across chained commands and `git -C` prefixes.
+- `README.md`, `QUICKSTART.md`, and `continuous-improvement.dev/#use-cases` add four concrete example use cases, with interactive cards on the site that populate the task builder goal, steering mode, and start command.
+
 ## [3.34.0] (2026-12-15)
 
 - Distillation checks the latest result of each observed verification command, including reruns after a Workflow. A silent command needs an explicit zero exit code.
