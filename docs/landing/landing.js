@@ -500,26 +500,100 @@
   ];
   var sceneIndex = 0, tourIndex = 0, stageKeys = {};
   var sceneName = d.getElementById("scene-name");
+  var storySteps = [].slice.call(d.querySelectorAll("[data-story-step]"));
+  var storyBeats = [].slice.call(d.querySelectorAll("[data-story-beat]"));
+  var stageHit = d.getElementById("stage-hit");
+  var storyCard = d.getElementById("story-card");
+  var storyStepEl = d.getElementById("story-step");
+  var storyTagEl = d.getElementById("story-tag");
+  var storyTitleEl = d.getElementById("h-top");
+  var storyBodyEl = d.getElementById("story-body");
+  var storyVisualEl = d.getElementById("story-visual");
+  var storyMoreEl = d.getElementById("story-more");
+  var storyHintEl = d.getElementById("story-hint");
+  var storyProgressEl = d.getElementById("story-progress");
+  var initialHeadlineHtml = storyTitleEl ? storyTitleEl.innerHTML : "";
+  var storyLockY = 0, storyLockUntil = 0;
+
+  function updateStoryUi(index, animate) {
+    var step = storySteps[index];
+    if (storyStepEl) storyStepEl.textContent = "0" + (index + 1) + " / 0" + tour.length;
+    if (step) {
+      if (storyTagEl) storyTagEl.textContent = step.getAttribute("data-story-tag") || "";
+      if (storyTitleEl) {
+        if (index === 0 && initialHeadlineHtml) storyTitleEl.innerHTML = initialHeadlineHtml;
+        else storyTitleEl.textContent = step.getAttribute("data-story-title") || "";
+      }
+      if (storyBodyEl) storyBodyEl.textContent = step.getAttribute("data-story-body") || "";
+      if (storyVisualEl) storyVisualEl.textContent = step.getAttribute("data-story-visual") || "";
+      if (storyMoreEl) {
+        storyMoreEl.setAttribute("href", step.getAttribute("data-story-more") || "#setup");
+        var moreLabel = step.getAttribute("data-story-more-label");
+        if (moreLabel) storyMoreEl.setAttribute("aria-label", moreLabel);
+      }
+      if (storyHintEl) storyHintEl.textContent = step.getAttribute("data-story-hint") || "";
+    }
+    storySteps.forEach(function (btn, j) {
+      var active = j === index;
+      btn.setAttribute("aria-current", active ? "step" : "false");
+      btn.classList.toggle("active", active);
+    });
+    if (storyProgressEl && storyProgressEl.style && storyProgressEl.style.setProperty) {
+      storyProgressEl.style.setProperty("--p", String((index + 1) / tour.length));
+    }
+    if (animate && !state.reduced && storyCard) {
+      storyCard.classList.remove("story-swap");
+      void storyCard.offsetWidth;
+      storyCard.classList.add("story-swap");
+    }
+  }
+
   function selectScene(index) {
     if (index === sceneIndex) return;
     sceneIndex = index;
     sceneName.textContent = tour[sceneIndex].label;
+    updateStoryUi(sceneIndex, true);
     if (tour[sceneIndex].key === "gate" && !state.reduced && calls.length) {
       fire(0);
       nextAuto = tNow + 4.4;
     }
     dirty = true;
   }
-  function changeScene(step) {
-    selectScene((sceneIndex + step + tour.length) % tour.length);
-    if (!guide.open) tourIndex = sceneIndex;
+
+  function scrollToBeat(index) {
+    if (guide.open || !storyBeats[index] || typeof W.scrollTo !== "function") return;
+    var targetY = Math.max(0, (W.scrollY || 0) + storyBeats[index].getBoundingClientRect().top);
+    storyLockY = targetY;
+    storyLockUntil = performance.now() + 900;
+    W.scrollTo({ top: targetY, behavior: state.reduced ? "auto" : "smooth" });
   }
+
+  function goToChapter(index, syncScroll) {
+    var target = (index + tour.length) % tour.length;
+    selectScene(target);
+    if (!guide.open) {
+      tourIndex = target;
+      if (syncScroll) scrollToBeat(target);
+    }
+  }
+
+  function changeScene(step) {
+    goToChapter(sceneIndex + step, !guide.open);
+  }
+
   var previousScene = d.getElementById("scene-prev"), nextScene = d.getElementById("scene-next");
   if (sceneName && previousScene && nextScene) {
     sceneName.textContent = tour[0].label;
     previousScene.addEventListener("click", function () { changeScene(-1); });
     nextScene.addEventListener("click", function () { changeScene(1); });
   }
+  storySteps.forEach(function (btn, idx) {
+    btn.addEventListener("click", function () { goToChapter(idx, true); });
+  });
+  if (stageHit) {
+    stageHit.addEventListener("click", function () { goToChapter(sceneIndex + 1, true); });
+  }
+  updateStoryUi(0, false);
   function fitKey(s, narrow, rect) {
     var b0 = s.box[0], b1 = s.box[1];
     var c = [(b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2, (b0[2] + b1[2]) / 2];
@@ -566,7 +640,9 @@
   function fitAll() {
     var nr = narrowMQ.matches;
     var stageRect = guide.open ? [0.06, 0.06, 0.94, 0.94] :
-      [0.06, Math.min(76 / vh, 0.24), 0.94, 1 - Math.min((nr ? 195 : 190) / vh, 0.4)];
+      nr ? [0.06, Math.min(68 / vh, 0.12), 0.94, Math.max(0.46, 1 - Math.min(350 / vh, 0.48))] :
+      vw >= 1100 ? [0.27, Math.min(68 / vh, 0.10), 0.85, 1 - Math.min(180 / vh, 0.23)] :
+      [0.24, Math.min(68 / vh, 0.11), 0.83, 1 - Math.min(200 / vh, 0.27)];
     tour.forEach(function (item) { stageKeys[item.key] = fitKey(SECT[item.key], nr, stageRect); });
   }
 
@@ -930,7 +1006,7 @@
     pointer = e.clientX >= bounds.left && e.clientX <= bounds.right && e.clientY >= bounds.top && e.clientY <= bounds.bottom ?
       [(e.clientX - bounds.left) / vw * 2 - 1, (e.clientY - bounds.top) / vh * 2 - 1] : [0, 0];
   }, { passive: true });
-  var dirty = true, guideScrollChanged = guide.open, activeSection = -1;
+  var dirty = true, guideScrollChanged = guide.open, storyScrollChanged = false, activeSection = -1;
   var reference = d.getElementById("technical-reference");
   var guideSections = [
     ["loop", 0], ["discipline", 1], ["installs", 2], ["exhibits", 1],
@@ -953,7 +1029,30 @@
       selectScene(section < 0 ? tourIndex : guideSections[section].chapter);
     }
   }
-  W.addEventListener("scroll", function () { guideScrollChanged = guide.open; }, { passive: true });
+  function syncStoryScroll() {
+    if (guide.open || !storyBeats.length) return;
+    if (storyLockUntil > performance.now()) {
+      if (Math.abs((W.scrollY || 0) - storyLockY) < 16) storyLockUntil = 0;
+      else return;
+    }
+    var line = W.innerHeight * 0.45;
+    var beat = 0;
+    for (var i = 0; i < storyBeats.length; i++) {
+      if (storyBeats[i].getBoundingClientRect().top <= line) beat = i;
+      else break;
+    }
+    if (beat !== sceneIndex) {
+      selectScene(beat);
+      tourIndex = beat;
+    }
+  }
+  var clearStoryLock = function () { storyLockUntil = 0; };
+  W.addEventListener("wheel", clearStoryLock, { passive: true });
+  W.addEventListener("touchstart", clearStoryLock, { passive: true });
+  W.addEventListener("scroll", function () {
+    guideScrollChanged = guide.open;
+    storyScrollChanged = !guide.open;
+  }, { passive: true });
   W.addEventListener("resize", function () { resize(); guideScrollChanged = guide.open; });
   if (W.ResizeObserver) new W.ResizeObserver(resize).observe(canvas);
   d.addEventListener("toggle", function (event) {
@@ -961,6 +1060,8 @@
       resize();
       if (!guide.open) {
         activeSection = -1;
+        storyLockUntil = 0;
+        storyScrollChanged = false;
         selectScene(tourIndex);
       }
     }
@@ -992,6 +1093,7 @@
     W.requestAnimationFrame(frame);
     if (d.hidden) { last = now; return; }
     if (guideScrollChanged) { guideScrollChanged = false; syncGuideScene(); }
+    if (storyScrollChanged) { storyScrollChanged = false; syncStoryScroll(); }
     // a frame's timestamp can be older than the script's own clock, so the first step is never negative
     var dt = clamp((now - last) / 1000, 0, 0.05); last = now;
     var animating = !state.reduced;
